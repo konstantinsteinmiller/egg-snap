@@ -1,0 +1,43 @@
+// Stage data. A stage is a plain object: board size, both formations, the
+// mechanics it switches on (with parameters), the NPC profile and the one new
+// idea it teaches. Adding a stage never touches the engine.
+
+export type UnitTypeId = 'normal'
+
+export interface UnitSpawn {
+  /** Board units; the board spans [0, units]². */
+  x: number
+  y: number
+  /** Unit type (default 'normal'). */
+  unit?: UnitTypeId
+}
+
+export interface StageMechanic {
+  id: string
+  params?: Record<string, unknown>
+}
+
+export type NpcProfile = 'planner' | 'legacy'
+
+export interface StageDef {
+  id: string
+  /** 1..6, 0 for the classic board and test boards. */
+  world: number
+  /** Campaign order 1..30, 0 outside the campaign. */
+  index: number
+  /** Board side in units (default 8). */
+  units?: number
+  formation: { player: UnitSpawn[]; npc: UnitSpawn[] }
+  mechanics?: StageMechanic[]
+  ai: {
+    /** Base NPC level (1 = easiest); the player's progression may raise it. */
+    level: number
+    /** 'planner' simulates candidate shots (#base-6); 'legacy' is the old
+     *  aim-scoring NPC, kept to reproduce the 17 Dec 2026 balance baseline. */
+    profile?: NpcProfile
+  }
+  /** Who opens. Campaign stages: the player (#base-20). */
+  opener?: 'player' | 'npc'
+  /** i18n key of the one new idea, shown by the "New!" card (#base-29). */
+  newIdea?: string
+}

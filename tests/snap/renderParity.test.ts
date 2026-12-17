@@ -1,0 +1,55 @@
+// The board canvas, call for call. A recording context logs every draw call
+// of fixed scenes (start, idle hint, a pull, a shot in flight, a fall); the
+// snapshot was taken from the engine as ported on 2026-12-17, before the
+// renderer moved into its own layered module (#base-3), so a refactor that
+// changes a single pixel-relevant call fails here.
+// Set RENDER_LOG_DIR to dump the full logs for a diff.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createRecorder } from './helpers/recordingContext'
+
+beforeEach(() => {
+  vi.resetModules()
+  // Spin, sparks and dust use randomness: a constant keeps every scene fixed.
+  vi.spyOn(Math, 'random').mockReturnValue(0.37)
+})
+afterEach(() => { vi.restoreAllMocks() })
+
+const W = 380
+
+const frame = (engine: { render: (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => void }, name: string) => {
+  const rec = createRecorder()
+  engine.render(rec.ctx, W, W, 0)
+  const dir = process.env.RENDER_LOG_DIR
+  if (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, `${name}.log`), rec.log.join('\n')) }
+  return rec.digest()
+}
+
+describe('board canvas render parity', () => {
+  it('draws the same calls for start, hint, pull, shot and fall', async () => {
+    const mod = await import('@/game/snap/engine')
+    const engine = mod.default()
+    engine.initGame({ perSide: 8, playerFirst: true, autoStart: true })
+    mod.__stepFor(1)
+    const out: Record<string, { calls: number; sha: string }> = {}
+    out.start = frame(engine, 'start')
+
+    mod.__stepFor(2.5)
+    out.hint = frame(engine, 'hint')
+
+    const me = mod.__pucks().filter((p) => p.owner === 'player')[3]!
+    engine.beginDrag(me.x, me.y)
+    engine.updateDrag(me.x + 0.4, me.y + 2.2)
+    out.pull = frame(engine, 'pull')
+
+    engine.releaseDrag()
+    mod.__stepFor(0.3)
+    out.shot = frame(engine, 'shot')
+
+    mod.__stepFor(0.35)
+    out.fall = frame(engine, 'fall')
+
+    expect(out).toMatchSnapshot()
+  })
+})

@@ -1,0 +1,62 @@
+// Mechanic registry. A mechanic (a wall, a bumper, a bomb unit, a conveyor…)
+// is a module that registers hooks; a stage lists the mechanics it uses by id.
+// The sim calls the hooks, the board renderer calls `draw`. Adding a mechanic
+// is: write the module, register it, name it in a stage file. The engine, the
+// sim step and the renderer never change for it.
+
+import type { Puck, PuckOwner } from '../types'
+import type { World } from './world'
+
+/** Where the board sits in the canvas, for `draw` (CSS px). */
+export interface BoardView {
+  x: number
+  y: number
+  cell: number
+  units: number
+  time: number
+}
+
+/** What a hook gets: the world, this mechanic's per-match state, its stage params. */
+export interface MechanicContext<S = unknown> {
+  world: World
+  state: S
+  params: Record<string, unknown>
+}
+
+export interface MechanicDef<S = unknown> {
+  id: string
+  /** Per-match state, built when the world is created. Must survive structuredClone
+   *  (the NPC's lookahead clones the world), or provide `clone`. */
+  setup?: (world: World, params: Record<string, unknown>) => S
+  clone?: (state: S) => S
+  /** Every fixed step, after pucks moved and before collisions. */
+  onStep?: (ctx: MechanicContext<S>, dt: number) => void
+  /** Two pucks collided (impact = relative normal speed). */
+  onCollision?: (ctx: MechanicContext<S>, a: Puck, b: Puck, impact: number) => void
+  /** The launched puck's first collision of this shot. */
+  onFirstImpact?: (ctx: MechanicContext<S>, shot: Puck, other: Puck, impact: number) => void
+  /** A shot has settled, before the outcome is checked and the turn passes. */
+  onTurnEnd?: (ctx: MechanicContext<S>, shooter: PuckOwner) => void
+  /** Board canvas, "elements" layer (above the board, below the units). */
+  draw?: (g: CanvasRenderingContext2D, ctx: MechanicContext<S>, view: BoardView) => void
+}
+
+export interface MechanicInstance {
+  def: MechanicDef<any>
+  state: unknown
+  params: Record<string, unknown>
+}
+
+const registry = new Map<string, MechanicDef<any>>()
+
+export const registerMechanic = <S>(def: MechanicDef<S>): MechanicDef<S> => {
+  registry.set(def.id, def as MechanicDef<any>)
+  return def
+}
+export const getMechanic = (id: string): MechanicDef<any> | undefined => registry.get(id)
+export const hasMechanic = (id: string): boolean => registry.has(id)
+export const listMechanics = (): string[] => [...registry.keys()]
+/** Test only. */
+export const __unregisterMechanic = (id: string): void => { registry.delete(id) }
+
+export const ctxOf = (world: World, m: MechanicInstance): MechanicContext<unknown> => ({ world, state: m.state, params: m.params })

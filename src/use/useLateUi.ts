@@ -18,6 +18,7 @@
 import { defineAsyncComponent, type Component } from 'vue'
 import { whenLoaderGone } from '@/use/useLoaderGone'
 import { preloadLateKit } from '@/use/useRuneKit'
+import type { LateKitSpec } from '@/use/useRuneKit'
 
 export const loadRecapCard = () => import('@/components/legion/RecapCard.vue')
 export const loadRunEndModal = () => import('@/components/legion/meta/RunEndModal.vue')
@@ -39,6 +40,16 @@ const wrappers: AsyncWrapper[] = []
 const resolveWrapper = (w: AsyncWrapper): void => { void w.__asyncLoader?.().catch(() => undefined) }
 
 let started = false
+let declared: LateKitSpec | null = null
+
+/**
+ * A scene declares its own late UI (Snap, #base-10): then only the late
+ * components it (and its children) register through `lateComponent` are
+ * prefetched, with only this kit, instead of the whole Merge Legions bundle
+ * (recap, run end, garrison, codex, achievements and every painted kit part,
+ * effect and portrait). Call during setup, before the loading screen goes.
+ */
+export const declareLateUi = (kit: LateKitSpec): void => { declared = kit }
 
 /**
  * An async component on one of the loaders above (no loading/error UI: they
@@ -64,8 +75,11 @@ export const lateComponent = (load: () => Promise<{ default: Component }>): Comp
 export const prefetchLateUi = (): void => {
   if (started) return
   started = true
-  preloadLateKit()
-  for (const load of LATE_UI) void load().catch(() => undefined)
+  if (declared) preloadLateKit(declared)
+  else {
+    preloadLateKit()
+    for (const load of LATE_UI) void load().catch(() => undefined)
+  }
   for (const w of wrappers) resolveWrapper(w)
 }
 void whenLoaderGone.then(prefetchLateUi)

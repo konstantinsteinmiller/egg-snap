@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 // the three shared modals, plus the arena's procedural clash / shot / hit names.
 import { legionNames } from '../scripts/sfx/legion-sfx-calls.mjs'
 import { SFX_FALLBACKS } from '@/use/useSound'
-import { GAMEPLAY_SFX } from '@/use/useSoundPreload'
+import { GAMEPLAY_SFX } from '@/use/legionSfxList'
 import { arenaSfxNames, createArenaSfx, impactKindFor, IMPACT_GAP_MS, IMPACT_MAX } from '@/components/legion/arena/arenaSfx'
 import { mergePitch, pipPitch, FOURTH_UP, FOURTH_DOWN } from '@/use/legionSfxPitch'
 

@@ -7,6 +7,8 @@
 // when its CENTER crosses a board boundary (x<0 || x>8 || y<0 || y>8), i.e.
 // more than 50% of it is past the edge.
 
+import type { StageDef, UnitTypeId } from './stages/types'
+
 export type PuckOwner = 'player' | 'npc'
 
 /**
@@ -35,6 +37,8 @@ export interface Puck {
   mass: number
   alive: boolean
   special: SpecialPuckType
+  /** Unit type from the stage formation (default 'normal'). */
+  unit?: UnitTypeId
   /** Cosmetic skin id (drives tint/decal at render). */
   skin: string
   // ── Fall animation ──
@@ -75,8 +79,12 @@ export interface BoardRect {
 }
 
 export interface SnapInitOptions {
-  /** Pucks per side (defaults to 8). */
+  /** Stage id or data (defaults to the classic board). */
+  stage?: string | StageDef
+  /** Classic board with this many pucks per side (ignored when `stage` is set). */
   perSide?: number
+  /** Seeded random source for the sim (tests); the game uses Math.random. */
+  rng?: () => number
   /** Whether the player takes the first turn (defaults to true). */
   playerFirst?: boolean
   /** Skin id for the player's pucks. */
@@ -85,7 +93,7 @@ export interface SnapInitOptions {
   npcSkin?: string
   /** Board theme id. */
   boardSkin?: string
-  /** NPC difficulty tier (1 = easiest); scales aim accuracy + targeting. */
+  /** NPC difficulty tier (1 = easiest; defaults to the stage's level). */
   npcLevel?: number
   /** Skip the tap-to-start screen and go straight into the first turn. */
   autoStart?: boolean

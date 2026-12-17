@@ -103,12 +103,35 @@ const LATE_ART_DIRS = [
  * every file under `LATE_ART_DIRS`. Idempotent.
  */
 let lateKitStarted = false
-export const preloadLateKit = (): void => {
+
+/** A scene's own late kit: only these parts, kit icons and public folders.
+ *  Snap (#base-10) wears 24 of the kit's parts and none of the Legion art
+ *  folders; without a spec the whole Merge Legions kit is fetched. */
+export interface LateKitSpec {
+  parts: readonly RuneKitPart[]
+  icons?: readonly string[]
+  dirs?: readonly string[]
+}
+
+export const preloadLateKit = (spec?: LateKitSpec): void => {
   if (lateKitStarted || typeof Image === 'undefined') return
   lateKitStarted = true
+  const queue: string[] = []
+  if (spec) {
+    const add = (src: string | null): void => { if (src && !queue.includes(src)) queue.push(src) }
+    if (spec.parts.includes('tap-finger')) add(runeKitSrc('tap-finger'))
+    for (const part of spec.parts) add(runeKitSrc(part))
+    for (const name of spec.icons ?? []) add(runeIconSrc(name))
+    for (const dir of spec.dirs ?? []) {
+      for (const path of publicAssetsUnder(dir)) {
+        if (/\.(webp|png|jpe?g)$/i.test(path)) { const src = shippedSrc(path); add(src && absolute(src)) }
+      }
+    }
+    for (const src of queue) void preloadHigh(src)
+    return
+  }
   const first = new Set<string>()
   for (const part of FIRST_SCREEN_KIT) { const src = runeKitSrc(part); if (src) first.add(src) }
-  const queue: string[] = []
   const add = (src: string | null): void => { if (src && !first.has(src) && !queue.includes(src)) queue.push(src) }
   add(runeKitSrc('tap-finger'))
   add(runeKitSrc('marker-corner'))

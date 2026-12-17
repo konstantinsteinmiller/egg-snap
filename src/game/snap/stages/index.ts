@@ -1,0 +1,24 @@
+// Stage loader. Campaign stages join this list as they are built
+// (world 1: #base-24..28); the classic board stays for the baseline.
+import '../mechanics/index'
+import { classicStage } from './classic'
+import type { StageDef } from './types'
+import { validateStage } from './validate'
+
+const STAGES: StageDef[] = [classicStage(8)]
+
+export const listStages = (): StageDef[] => STAGES.slice()
+
+/** A stage by id. Throws on an unknown id or invalid data. */
+export const getStage = (id: string): StageDef => {
+  const s = STAGES.find((x) => x.id === id)
+  if (!s) throw new Error(`unknown stage "${id}"`)
+  const errors = validateStage(s)
+  if (errors.length) throw new Error(`stage ${id} is invalid: ${errors.join('; ')}`)
+  return s
+}
+
+export const hasStage = (id: string): boolean => STAGES.some((x) => x.id === id)
+
+export { classicStage, validateStage }
+export type { StageDef }

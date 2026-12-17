@@ -29,6 +29,7 @@
     "type-check": "vue-tsc --build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "balance": "node --import ./scripts/art/ts-resolve.mjs scripts/balance/balance.mjs",
     "leaderboard:snapshot": "node scripts/leaderboard-snapshot.mjs",
     "leaderboard:seed": "node scripts/leaderboard-seed.mjs",
     "sfx:render": "node scripts/sfx/render-new-tier-reveal.mjs",

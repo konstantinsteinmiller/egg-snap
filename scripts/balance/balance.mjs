@@ -1,0 +1,134 @@
+/**
+ * Snap Duel Masters — stage balance harness.
+ *
+ *   pnpm balance [stage] [--npc planner|legacy] [--level N] [--n N] [--bots straight,random,lookahead]
+ *   (run it through the worker budget:
+ *    node ~/.claude/skills/worker-budget/budget.mjs run -- pnpm balance world1-3)
+ *
+ * Plays whole matches through the real sim and turn rules (src/game/snap/sim)
+ * with three player bots against the stage's NPC, both openers, and prints
+ * win rates against the targets of the implementation plan:
+ *   • stage 1 is easy on purpose; from campaign stage 3 the straight-shot bot
+ *     wins < 25 %
+ *   • the lookahead bot wins > 60 % (every stage is winnable)
+ *   • median match 45-120 s (sim time + 2.5 s aiming per player shot)
+ * Deterministic: the same arguments give the same table.
+ *
+ * `--npc legacy` swaps in the old aim-scoring NPC, which reproduces the
+ * 17 Dec 2026 evaluation baseline on the classic board (straight bot 77 %
+ * when it opens, 60 % when the NPC opens, NPC level 1).
+ */
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
+import { fileURLToPath } from 'node:url'
+import { getStage, listStages } from '../../src/game/snap/stages/index.ts'
+import { BOTS, playMatch } from '../../src/game/snap/sim/bots.ts'
+
+const CHUNK = 25
+
+const runChunk = ({ stageId, bot, playerFirst, npcProfile, npcLevel, seeds }) => {
+  const stage = getStage(stageId)
+  const out = { win: 0, lose: 0, draw: 0, timeout: 0, firstKill: 0, seconds: [], shots: 0 }
+  for (const seed of seeds) {
+    const r = playMatch({ stage, bot: BOTS[bot], seed, playerFirst, npcProfile, npcLevel })
+    out[r.result] += 1
+    out.firstKill += r.firstShotKill ? 1 : 0
+    out.seconds.push(r.estSeconds)
+    out.shots += r.shots.player + r.shots.npc
+  }
+  return out
+}
+
+if (!isMainThread) {
+  parentPort.on('message', (job) => parentPort.postMessage({ id: job.id, out: runChunk(job) }))
+} else {
+  const args = process.argv.slice(2)
+  const flag = (name, def) => {
+    const i = args.indexOf(`--${name}`)
+    return i >= 0 ? args[i + 1] : def
+  }
+  const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')))
+  if (args.includes('--list')) {
+    for (const s of listStages()) console.log(`${s.id}\tworld ${s.world}\tstage ${s.index}\tai ${s.ai.profile ?? 'planner'} L${s.ai.level}`)
+    process.exit(0)
+  }
+  const stageId = positional[0] ?? 'classic'
+  const stage = getStage(stageId)
+  const npcProfile = flag('npc', stage.ai.profile ?? 'planner')
+  const npcLevel = Number(flag('level', stage.ai.level))
+  const bots = flag('bots', 'straight,random,lookahead').split(',')
+  for (const b of bots) if (!BOTS[b]) { console.error(`unknown bot "${b}"`); process.exit(2) }
+  const defaultN = { straight: 2000, random: 1000, lookahead: 200 }
+  const nFor = (b) => Number(flag('n', defaultN[b]))
+  const WORKERS = Math.max(1, Number(process.env.WORKER_BUDGET_WORKERS) || 4)
+
+  const jobs = []
+  for (const bot of bots) {
+    for (const playerFirst of [true, false]) {
+      const n = nFor(bot)
+      for (let start = 0; start < n; start += CHUNK) {
+        const seeds = []
+        for (let k = start; k < Math.min(n, start + CHUNK); k++) seeds.push(1 + k * 7919 + (playerFirst ? 0 : 104729))
+        jobs.push({ id: jobs.length, stageId, bot, playerFirst, npcProfile, npcLevel, seeds })
+      }
+    }
+  }
+
+  const t0 = performance.now()
+  const results = new Array(jobs.length)
+  const queue = jobs.slice()
+  const self = fileURLToPath(import.meta.url)
+  await Promise.all(Array.from({ length: Math.min(WORKERS, jobs.length) }, () => new Promise((resolve, reject) => {
+    const w = new Worker(self)
+    const next = () => {
+      const job = queue.shift()
+      if (!job) { void w.terminate(); resolve(); return }
+      w.postMessage(job)
+    }
+    w.on('message', ({ id, out }) => { results[id] = out; next() })
+    w.on('error', reject)
+    next()
+  })))
+
+  const agg = {}
+  jobs.forEach((j, i) => {
+    const key = `${j.bot}|${j.playerFirst ? 'player' : 'npc'}`
+    const a = (agg[key] ??= { win: 0, lose: 0, draw: 0, timeout: 0, firstKill: 0, seconds: [], shots: 0, n: 0 })
+    const r = results[i]
+    for (const k of ['win', 'lose', 'draw', 'timeout', 'firstKill', 'shots']) a[k] += r[k]
+    a.seconds.push(...r.seconds)
+    a.n += j.seeds.length
+  })
+  const pct = (x) => `${(100 * x).toFixed(1).padStart(5)}%`
+  const median = (xs) => { const s = xs.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : NaN }
+
+  console.log(`\nStage ${stage.id} (world ${stage.world}, campaign stage ${stage.index || '-'}) · NPC ${npcProfile} level ${npcLevel} · ${WORKERS} workers · ${((performance.now() - t0) / 1000).toFixed(1)} s\n`)
+  console.log('bot        opener   matches   win    draw   lose  timeout  1st-shot kill  shots  median s')
+  const botWin = {}
+  const botSecs = {}
+  for (const bot of bots) {
+    let wins = 0, n = 0
+    botSecs[bot] = []
+    for (const opener of ['player', 'npc']) {
+      const a = agg[`${bot}|${opener}`]
+      if (!a) continue
+      wins += a.win; n += a.n
+      botSecs[bot].push(...a.seconds)
+      console.log(`${bot.padEnd(10)} ${opener.padEnd(7)} ${String(a.n).padStart(8)} ${pct(a.win / a.n)} ${pct(a.draw / a.n)} ${pct(a.lose / a.n)} ${pct(a.timeout / a.n)}   ${pct(a.firstKill / a.n)}     ${(a.shots / a.n).toFixed(1).padStart(5)}   ${median(a.seconds).toFixed(0).padStart(6)}`)
+    }
+    botWin[bot] = n ? wins / n : NaN
+  }
+
+  const verdicts = []
+  if (botWin.straight !== undefined) {
+    if (stage.index >= 3) verdicts.push([botWin.straight < 0.25, `straight-shot bot wins < 25 %: ${pct(botWin.straight)}`])
+    else verdicts.push([null, `straight-shot bot target applies from campaign stage 3 (now ${pct(botWin.straight)})`])
+  }
+  if (botWin.lookahead !== undefined) verdicts.push([botWin.lookahead > 0.6, `lookahead bot wins > 60 %: ${pct(botWin.lookahead)}`])
+  const lenBot = botSecs.lookahead?.length ? 'lookahead' : bots[0]
+  const med = median(botSecs[lenBot])
+  verdicts.push([med >= 45 && med <= 120, `median match 45-120 s (${lenBot} bot): ${med.toFixed(0)} s`])
+  console.log('')
+  for (const [ok, text] of verdicts) console.log(`${ok === null ? 'n/a ' : ok ? 'PASS' : 'FAIL'}  ${text}`)
+  const failed = verdicts.some(([ok]) => ok === false)
+  process.exitCode = args.includes('--strict') && failed ? 1 : 0
+}

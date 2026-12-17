@@ -12,8 +12,10 @@
  * the board area without being lost.
  *
  * Boot contract (same as the frame's other scenes): `markSceneReady()` once the
- * first screen has painted, `releaseDeferredLoading()` after it, music after the
- * loader is gone. The portal gameplay bracket is global (`usePortalGameplay`).
+ * first screen has painted, `releaseDeferredLoading()` after it (Snap's own
+ * sounds only, no Merge Legions art probe). Music starts on the player's
+ * first press: a browser will not sound it before a gesture anyway, and its
+ * 1.5 MB stay off the link until then (#base-10). The portal gameplay bracket is global (`usePortalGameplay`).
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -30,7 +32,8 @@ import { isGamePaused } from '@/use/useGamePause'
 import { markSceneReady, releaseDeferredLoading } from '@/use/useAssets'
 import { loaderGone, whenLoaderGone } from '@/use/useLoaderGone'
 import { startPlayClock } from '@/use/usePlayClock'
-import { lateComponent, loadOptionsModal, loadDailyRewards } from '@/use/useLateUi'
+import { declareLateUi, lateComponent, loadOptionsModal, loadDailyRewards } from '@/use/useLateUi'
+import { SNAP_LATE_KIT, SNAP_SFX } from '@/game/snap/assets'
 import { isBreakAdDue, playCountdownInterstitial, tickBreakInterstitial } from '@/use/useBreakInterstitial'
 import { androidNavBarPx, isCrazyWeb } from '@/use/useUser'
 import useBattlePass from '@/use/useBattlePass'
@@ -47,7 +50,13 @@ import IconCoin from '@/components/icons/IconCoin.vue'
 import SnapShop from '@/components/snap/SnapShop.vue'
 import SnapOpponent from '@/components/snap/SnapOpponent.vue'
 import SnapDragLesson from '@/components/snap/SnapDragLesson.vue'
+import { installDevHandle } from '@/game/snap/devHandle'
+import { getStage, listStages } from '@/game/snap/stages'
 
+let uninstallDevHandle: () => void = () => {}
+
+// Only Snap's own late UI and kit parts (#base-10), not the Merge Legions bundle.
+declareLateUi(SNAP_LATE_KIT)
 const OptionsModal = lateComponent(loadOptionsModal)
 const DailyRewards = lateComponent(loadDailyRewards)
 
@@ -58,9 +67,10 @@ const { shakeStyle, triggerShake } = useScreenshake()
 const snap = useSnapState()
 const battlePass = useBattlePass()
 const engine = useSnapEngine()
-const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hintPuck, lastFall, npcEmotion } = engine
+const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hintPuck, lastFall, npcEmotion, startCounts } = engine
 
-const PER_SIDE = 8
+/** Stage of the next match (the classic board until world 1 lands, #base-24+). */
+const currentStage = ref('classic')
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
@@ -164,7 +174,7 @@ const inMatch = computed(() => ['deciding_turn', 'player_turn', 'player_launched
 const buildMatch = (autoStart: boolean): void => {
   rewardGranted = false
   engine.initGame({
-    perSide: PER_SIDE,
+    stage: currentStage.value,
     // The player always opens until the first win (the playtest's
     // NPC-first openings were the worst first minutes).
     playerFirst: snap.state.value.firstWin ? Math.random() < 0.5 : true,
@@ -245,7 +255,7 @@ const onRewardContinue = (): void => {
 
 // Re-skin a not-yet-started match when the shop changes cosmetics.
 watch([snap.equippedPuckSkin, snap.equippedBoardSkin], () => {
-  if (phase.value === 'tap_to_start' || phase.value === 'player_turn' && engine.playerPucksLeft.value === PER_SIDE && engine.npcPucksLeft.value === PER_SIDE) {
+  if (phase.value === 'tap_to_start' || phase.value === 'player_turn' && engine.playerPucksLeft.value === startCounts.value.player && engine.npcPucksLeft.value === startCounts.value.npc) {
     buildMatch(phase.value !== 'tap_to_start')
   }
 })
@@ -258,7 +268,9 @@ const toBoard = (e: PointerEvent): { x: number; y: number } => {
   return engine.pixelToBoard(e.clientX - r.left, e.clientY - r.top)
 }
 const inputEl = ref<HTMLElement | null>(null)
+let musicStarted = false
 const onPointerDown = (e: PointerEvent): void => {
+  if (!musicStarted) { musicStarted = true; startBattleMusic() }
   if (isGamePaused.value) return
   if (phase.value === 'tap_to_start') { engine.startMatch(); maybeShowGoal(); return }
   if (phase.value !== 'player_turn') return
@@ -311,7 +323,7 @@ const releaseWhenPainted = async (): Promise<void> => {
   markSceneReady()
   await afterFrame()
   const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
-  const go = (): void => { window.setTimeout(releaseDeferredLoading, 1200) }
+  const go = (): void => { window.setTimeout(() => releaseDeferredLoading({ artProbe: false, sfx: SNAP_SFX }), 1200) }
   if (ric) ric(go, { timeout: 2500 }); else go()
 }
 
@@ -340,22 +352,30 @@ onMounted(() => {
   // The match starts the moment the loading screen is gone: no extra
   // "tap to start" screen; the first drag is the first input.
   void whenLoaderGone.then(() => {
-    startBattleMusic()
     if (phase.value === 'tap_to_start') { engine.startMatch(); maybeShowGoal() }
   })
-  if (import.meta.env.DEV || location.hostname === 'localhost') {
-    ;(window as unknown as { __snap?: unknown }).__snap = {
-      phase: () => phase.value,
-      result: () => gameResult.value,
-      win: () => __forceResult('win'),
-      lose: () => __forceResult('lose'),
-      state: () => JSON.parse(JSON.stringify(snap.state.value)),
-      coins: () => snap.coins.value
-    }
-  }
+  uninstallDevHandle = installDevHandle({
+    phase: () => phase.value,
+    result: () => gameResult.value,
+    win: () => __forceResult('win'),
+    lose: () => __forceResult('lose'),
+    state: () => JSON.parse(JSON.stringify(snap.state.value)),
+    coins: () => snap.coins.value,
+    setCoins: (n: number) => snap.addCoins(Math.max(0, Math.floor(n)) - snap.coins.value),
+    setLevel: (n: number) => snap.commit((st) => { st.level = Math.max(1, Math.floor(n)) }),
+    stages: () => listStages().map((x) => x.id),
+    loadStage: (id: string) => {
+      getStage(id)
+      currentStage.value = id
+      showReward.value = false
+      buildMatch(true)
+    },
+    stage: () => engine.stageId.value
+  }, import.meta.env.DEV, location.hostname)
 })
 
 onBeforeUnmount(() => {
+  uninstallDevHandle()
   ro?.disconnect()
   if (renderRaf !== null) cancelAnimationFrame(renderRaf)
   if (goalTimer !== null) clearTimeout(goalTimer)
@@ -413,7 +433,7 @@ onBeforeUnmount(() => {
 
     //- HUD
     div.snap-hud(:style="{ paddingTop: 'calc(6px + env(safe-area-inset-top, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))' }")
-      StageBadge(:stage-id="snap.level.value" :cleared="enemyKnockedOff" :target="PER_SIDE")
+      StageBadge(:stage-id="snap.level.value" :cleared="enemyKnockedOff" :target="startCounts.npc")
       div.hud-right
         CoinBadge(ref="coinBadgeRef")
         TreasureChest(:target-el="coinBadgeEl")

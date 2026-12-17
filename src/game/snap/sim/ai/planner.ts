@@ -1,0 +1,206 @@
+// The planning NPC: it tries shots on a copy of the world and keeps the one
+// with the best outcome. Because it simulates, it keeps working once stages
+// add walls, bumpers, bombs and other mechanics (their hooks run inside the
+// lookahead too).
+//
+//   1. candidates: the most promising own→enemy lines (cheap pre-score), each
+//      with small aim offsets and three powers, plus a few random shots
+//   2. each candidate is played to rest on a cloned world and scored:
+//      enemy pucks off, own pucks off (never on purpose while a safe shot
+//      exists), a won or lost match, enemies left near an edge
+//   3. level-scaled noise: the score is blurred (weaker levels pick worse
+//      shots) and the chosen shot is fired with aim/power error
+//   4. openings vary: the NPC's first shot of a match is picked among the
+//      top few, never the same line as its previous opener
+//
+// Work is spread over the think pause: `work` evaluates a few candidates per
+// fixed step; `decide` finishes whatever is left, so the result does not
+// depend on device speed.
+
+import { MAX_LAUNCH_SPEED } from '../../physics'
+import type { PuckOwner } from '../../types'
+import { createRng, triNoise } from '../rng'
+import type { Rng } from '../rng'
+import { anyMoving, cloneWorld, launchPuck, livingOnBoard, nearestEdge, stepWorld } from '../world'
+import type { World } from '../world'
+import type { Brain, Shot } from './types'
+
+const DT = 1 / 120
+/** Longest lookahead per candidate (s of sim time). */
+const MAX_SIM_S = 6
+/** Lines (own puck → enemy) kept after the cheap pre-score. */
+const TOP_LINES = 8
+const AIM_OFFSETS = [-0.07, 0, 0.07]
+const POWERS = [0.65, 0.85, 1]
+const RANDOM_CANDIDATES = 6
+/** Candidates evaluated per fixed step while thinking. */
+export const CANDIDATES_PER_STEP = 1
+
+export interface Candidate {
+  puckId: number
+  angle: number
+  power: number
+  /** Line key: own slot → target slot (for opener variety). */
+  key: string
+}
+
+export interface Evaluated extends Candidate {
+  score: number
+  theirLost: number
+  ownLost: number
+}
+
+const other = (side: PuckOwner): PuckOwner => (side === 'npc' ? 'player' : 'npc')
+const slot = (x: number, y: number): string => `${Math.round(x * 2)},${Math.round(y * 2)}`
+
+/** Candidate shots for `side`, most promising lines first. */
+export const candidateShots = (world: World, side: PuckOwner, rng: Rng): Candidate[] => {
+  const mine = livingOnBoard(world, side)
+  const foes = livingOnBoard(world, other(side))
+  const lines: { P: (typeof mine)[number]; E: (typeof foes)[number]; pre: number }[] = []
+  for (const P of mine) {
+    for (const E of foes) {
+      const dx = E.x - P.x
+      const dy = E.y - P.y
+      const d = Math.hypot(dx, dy) || 0.001
+      const ux = dx / d
+      const uy = dy / d
+      const edge = nearestEdge(E.x, E.y, world.units)
+      const align = ux * edge.nx + uy * edge.ny
+      let blocked = 0
+      for (const O of world.pucks) {
+        if (!O.alive || O.falling || O === P || O === E) continue
+        const ox = O.x - P.x
+        const oy = O.y - P.y
+        const proj = ox * ux + oy * uy
+        if (proj <= 0 || proj >= d) continue
+        if (Math.abs(ox * uy - oy * ux) < P.radius + O.radius) blocked += 1
+      }
+      lines.push({ P, E, pre: align + (1 - Math.min(edge.dist / 4, 1)) * 1.4 - blocked * 0.8 - d * 0.05 })
+    }
+  }
+  lines.sort((a, b) => b.pre - a.pre)
+  const out: Candidate[] = []
+  for (const { P, E } of lines.slice(0, TOP_LINES)) {
+    const base = Math.atan2(E.y - P.y, E.x - P.x)
+    const key = `${slot(P.x, P.y)}>${slot(E.x, E.y)}`
+    for (const off of AIM_OFFSETS) for (const power of POWERS) out.push({ puckId: P.id, angle: base + off, power, key })
+  }
+  for (let i = 0; i < RANDOM_CANDIDATES && mine.length; i++) {
+    const P = mine[Math.floor(rng() * mine.length)]!
+    out.push({ puckId: P.id, angle: rng() * Math.PI * 2, power: 0.45 + rng() * 0.55, key: `${slot(P.x, P.y)}>rand` })
+  }
+  return out
+}
+
+/** Play one candidate to rest on a copy of the world and score it. */
+export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): Evaluated => {
+  const w = cloneWorld(world, createRng(0x5eed))
+  const foeSide = other(side)
+  const mineBefore = livingOnBoard(w, side).length
+  const foesBefore = livingOnBoard(w, foeSide).length
+  const p = w.pucks.find((q) => q.id === c.puckId)
+  if (!p) return { ...c, score: -Infinity, theirLost: 0, ownLost: 0 }
+  const speed = c.power * MAX_LAUNCH_SPEED
+  launchPuck(w, p, Math.cos(c.angle) * speed, Math.sin(c.angle) * speed, side)
+  const steps = Math.round(MAX_SIM_S / DT)
+  for (let i = 0; i < steps; i++) {
+    stepWorld(w, DT)
+    if (!anyMoving(w)) break
+  }
+  const mineAfter = livingOnBoard(w, side)
+  const foesAfter = livingOnBoard(w, foeSide)
+  const theirLost = foesBefore - foesAfter.length
+  const ownLost = mineBefore - mineAfter.length
+  let score = theirLost * 10 - ownLost * 14
+  if (foesAfter.length === 0 && mineAfter.length > 0) score += 1000
+  if (mineAfter.length === 0) score -= 1000
+  // Leave the enemy near an edge, keep own pucks off the rim.
+  for (const E of foesAfter) score += 0.9 * (1 - Math.min(nearestEdge(E.x, E.y, w.units).dist / 1.5, 1))
+  for (const M of mineAfter) score -= 0.6 * (1 - Math.min(nearestEdge(M.x, M.y, w.units).dist / 0.9, 1))
+  return { ...c, score, theirLost, ownLost }
+}
+
+/** The plan without execution noise: index of the chosen candidate. */
+export const choosePlan = (
+  evaluated: Evaluated[],
+  level: number,
+  rng: Rng,
+  opts: { opener?: boolean; avoidKey?: string | null; scoreNoise?: boolean } = {}
+): Evaluated | null => {
+  if (!evaluated.length) return null
+  // Never a self-kill on purpose while a shot without one exists.
+  const safe = evaluated.filter((e) => e.ownLost === 0)
+  let pool = safe.length ? safe : evaluated.filter((e) => e.ownLost === Math.min(...evaluated.map((x) => x.ownLost)))
+  if (opts.avoidKey) {
+    const fresh = pool.filter((e) => e.key !== opts.avoidKey)
+    if (fresh.length) pool = fresh
+  }
+  const blur = opts.scoreNoise === false ? 0 : 7 / Math.sqrt(Math.max(1, level))
+  const ranked = pool
+    .map((e) => ({ e, s: e.score + triNoise(rng) * blur }))
+    .sort((a, b) => b.s - a.s)
+  if (opts.opener) {
+    // Openings vary: the best shot of each line, then any of up to five
+    // lines that score within a kill's worth (OPENER_WINDOW) of the best.
+    const bestPerLine = new Map<string, { e: Evaluated; s: number }>()
+    for (const r of ranked) if (!bestPerLine.has(r.e.key)) bestPerLine.set(r.e.key, r)
+    const lines = [...bestPerLine.values()]
+    const top = lines.filter((r) => r.s >= lines[0]!.s - OPENER_WINDOW).slice(0, 5)
+    return top[Math.floor(rng() * top.length)]!.e
+  }
+  return ranked[0]!.e
+}
+
+/** Score window for opener variety: smaller than one kill (10), so variety
+ *  never trades away a knock-off. */
+const OPENER_WINDOW = 6
+
+/** Turn a plan into a launch with level-scaled aim and power error. */
+export const executePlan = (plan: Candidate, level: number, rng: Rng, noise = true): Shot => {
+  const lvl = Math.max(1, level)
+  const ang = plan.angle + (noise ? triNoise(rng) * (0.22 / Math.sqrt(lvl)) : 0)
+  const power = Math.max(0.3, Math.min(1, plan.power + (noise ? triNoise(rng) * (0.1 / Math.sqrt(lvl)) : 0)))
+  const speed = power * MAX_LAUNCH_SPEED
+  return { puckId: plan.puckId, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed }
+}
+
+/** Plan and execute in one go (harness bots, the idle hint later). */
+export const planShot = (world: World, side: PuckOwner, level: number, rng: Rng, opts: { noise?: boolean } = {}): Shot | null => {
+  const evaluated = candidateShots(world, side, rng).map((c) => evaluateCandidate(world, side, c))
+  const plan = choosePlan(evaluated, level, rng, { scoreNoise: opts.noise !== false })
+  return plan ? executePlan(plan, level, rng, opts.noise !== false) : null
+}
+
+// The NPC's previous opener, across matches (variety, not persistence).
+let lastOpenerKey: string | null = null
+export const __resetOpenerMemory = (): void => { lastOpenerKey = null }
+export const __lastOpenerKey = (): string | null => lastOpenerKey
+
+export const plannerBrain = (): Brain => {
+  let queue: { world: World; cands: Candidate[]; done: Evaluated[]; side: PuckOwner } | null = null
+  let shotsTaken = 0
+  return {
+    begin(world, side) {
+      queue = { world, cands: candidateShots(world, side, world.rng), done: [], side }
+    },
+    work() {
+      if (!queue) return
+      for (let i = 0; i < CANDIDATES_PER_STEP && queue.cands.length; i++) {
+        queue.done.push(evaluateCandidate(queue.world, queue.side, queue.cands.shift()!))
+      }
+    },
+    decide(world, side, level) {
+      if (!queue || queue.world !== world || queue.side !== side) this.begin(world, side, level)
+      const q = queue!
+      while (q.cands.length) q.done.push(evaluateCandidate(world, side, q.cands.shift()!))
+      queue = null
+      const opener = shotsTaken === 0
+      const plan = choosePlan(q.done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null })
+      if (!plan) return null
+      if (opener) lastOpenerKey = plan.key
+      shotsTaken++
+      return executePlan(plan, level, world.rng)
+    }
+  }
+}

@@ -261,7 +261,7 @@ const decodeImage = (src: string): Promise<void> => {
 // parchment ribbon that IS used (FReward) loads via its own CSS background.
 let backgroundWarmStarted = false
 
-const runBackgroundWarmup = (): void => {
+const runBackgroundWarmup = (sfx?: readonly string[]): void => {
   if (backgroundWarmStarted) return
   backgroundWarmStarted = true
   void (async () => {
@@ -270,7 +270,7 @@ const runBackgroundWarmup = (): void => {
       // the loading screen is gone, whatever released the warm-up.
       await whenLoaderGone
       const sp = await import('@/use/useSoundPreload')
-      await sp.preloadGameplaySounds()
+      await sp.preloadGameplaySounds(sfx)
     } catch { /* non-critical */ }
   })()
 }
@@ -361,7 +361,9 @@ export default () => {
     // which then finished ~9 s later on Fast 3G. The scene now probes what it
     // shows (its units, the coming battle) and `artSrc` probes whatever else
     // renders, on demand; everything else follows `releaseDeferredLoading()`.
-    void trackSplashAsset(import('@/views/LegionScene.vue'), 'boot')
+    // Snap (#base-10): the routed scene's chunk, not the dormant LegionScene
+    // (294 kB + 200 kB CSS that Snap never shows were fetched here).
+    void trackSplashAsset(import('@/views/SnapScene.vue'), 'boot')
       .catch(() => undefined)
     // ── HOT PATH ── Just the two critical bitmaps (coin + splash logo). The
     // arena/HUD is DOM + inline SVG, so there's no renderer texture set to warm.
@@ -385,7 +387,7 @@ export default () => {
     // for the scene's first interactive frame — `releaseDeferredLoading()`,
     // called by LegionScene — so it never shares the link with the scene's
     // own code and UI kit. The timer is only a net for a scene that never calls.
-    if (typeof window !== 'undefined') window.setTimeout(releaseDeferredLoading, DEFERRED_NET_MS)
+    if (typeof window !== 'undefined') window.setTimeout(() => releaseDeferredLoading(), DEFERRED_NET_MS)
   }
 
   return {
@@ -402,20 +404,28 @@ let deferredReleased = false
  * #hot-1 — release everything the first screen does not need: the remaining
  * art slots (bosses, higher ranks, effects) and then the SFX decode. Idempotent.
  */
-export const releaseDeferredLoading = (): void => {
+export interface DeferredLoadingOptions {
+  /** Probe every Merge Legions art slot (units, bosses, effects). Default true
+   *  (the Legion scene); Snap passes false: it has no art slots. */
+  artProbe?: boolean
+  /** The SFX to decode; default: the Legion gameplay list. */
+  sfx?: readonly string[]
+}
+
+export const releaseDeferredLoading = (opts: DeferredLoadingOptions = {}): void => {
   if (deferredReleased) return
   deferredReleased = true
-  void import('@/use/useArtOverrides').then((m) => m.releaseArtProbe()).catch(() => {})
-  scheduleBackgroundWarmup()
+  if (opts.artProbe !== false) void import('@/use/useArtOverrides').then((m) => m.releaseArtProbe()).catch(() => {})
+  scheduleBackgroundWarmup(opts.sfx)
 }
 
 /** Schedule the off-hot-path warm-up on the first idle slot (rIC), falling back
  *  to a short timeout. Runs after the current frame so first paint isn't hit. */
-const scheduleBackgroundWarmup = (): void => {
-  if (typeof window === 'undefined') { runBackgroundWarmup(); return }
+const scheduleBackgroundWarmup = (sfx?: readonly string[]): void => {
+  if (typeof window === 'undefined') { runBackgroundWarmup(sfx); return }
   const ric = (window as any).requestIdleCallback as
     | ((cb: () => void, opts?: { timeout: number }) => number)
     | undefined
-  if (typeof ric === 'function') ric(() => runBackgroundWarmup(), { timeout: 3000 })
-  else setTimeout(runBackgroundWarmup, 0)
+  if (typeof ric === 'function') ric(() => runBackgroundWarmup(sfx), { timeout: 3000 })
+  else setTimeout(() => runBackgroundWarmup(sfx), 0)
 }
