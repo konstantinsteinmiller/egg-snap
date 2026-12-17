@@ -1,0 +1,770 @@
+/**
+ * Every wordless lesson of GDD §9, as data: when it wants to show, what it
+ * looks like, and which bus event means "the player did it".
+ *
+ * ORDER IS PRIORITY. Only one lesson shows at a time; the engine walks this
+ * list top to bottom and shows the first one whose trigger holds and whose
+ * anchors are on screen. The moments tied to an event (a heart cracking, the
+ * first win pip filling, the boss looming) come first because their window is
+ * short; the first-run chain buy → merge → deploy → fight comes next; the
+ * earned-feature lessons after that, quietest last.
+ *
+ * PURE (no Vue / DOM): anchors are checked through `ctx.has`, so the same table
+ * drives the real scene, the dev lab and the jsdom tests.
+ */
+import type { LessonId, RunPhase, FeatureId, RelicId, BossId, FamilyId, UnitRef } from '@/game/legion/types'
+import type { LegionEvent } from '@/game/legion/events'
+import type { ArtKey } from '@/game/artCatalogue'
+import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
+import { isBossRound, REROLL_COST, RELIC_SLOTS, UNIT_COST } from '@/game/legion/constants'
+import type { LessonPlan, BeckonSpec, ArcSpec } from '@/use/lessons/plan'
+import {
+  type LessonWorld, type Owned,
+  affordableUnitOffers, benchAndLineFull, bestBenchUnit, bestOwned, familyColor, familySlots, firstEmpty,
+  lineCount, locAnchor, offerTwinsOwned, ownedCount, ownedUnits, rangedBeforeMelee,
+  tierOf, twinBuyable, twinPair, weakestOwned,
+  GOLD, ICE, PACT, HEART, WAR_CHEST
+} from '@/use/lessons/world'
+
+/** A bus event armed an event-driven lesson (hearts, crown path, bench full,
+ *  a trait switching on / firing, a merge). */
+export interface PendingTrigger {
+  at: number
+  /** Expires (ms epoch). */
+  until: number
+  variant?: string
+  lives?: number
+  /** Trait lessons: the level that switched on / fired. */
+  level?: 2 | 4
+  /** Trait payoff: the sim entity the effect happened to. */
+  entity?: number
+  /** Rank lesson: where the merged unit stands (`bench-3`, `line-0`) and its new rank. */
+  loc?: string
+  rank?: number
+}
+
+export interface LessonCtx {
+  w: LessonWorld
+  now: number
+  visible: (f: FeatureId) => boolean
+  /** Seconds since FIGHT, paused time excluded (0 outside battle). */
+  battleClock: number
+  /** ms since the player's hand last touched the scene. */
+  idleFor: number
+  pending: PendingTrigger | null
+  has: (anchor: string) => boolean
+  /** This lesson is on screen right now (a plan may relax what it needs to keep going). */
+  showing?: boolean
+}
+
+export interface LessonDef {
+  id: LessonId
+  /** The basics (buy / merge / deploy / fight): gated on first-timer detection, skipped for veterans. */
+  core?: boolean
+  phases: readonly RunPhase[]
+  /** Hand-idle required before it shows, ms (default 900). */
+  idleMs?: number | ((c: LessonCtx) => number)
+  /** Completes by itself after this much on-screen time, ms. */
+  autoMs?: number
+  /** The bus event(s) that mean "the player did it". */
+  doneOn?: (e: LegionEvent) => boolean
+  /** Does a completion count before the lesson was ever armed/shown? (default true) */
+  preLearn?: boolean
+  /** Event-driven lessons: the event that arms them, and for how long (ms). */
+  armedBy?: (e: LegionEvent) => Omit<PendingTrigger, 'at' | 'until'> | null
+  armMs?: number
+  /** The player demonstrably knows it already (e.g. already plays at 2×). */
+  alreadyKnown?: (w: LessonWorld) => boolean
+  /** Retire after this many exposures the player chose to ignore — never nag. */
+  maxExposures?: number
+  /** One exposure lasts at most this long, then waits for the next touch + idle. */
+  showCapMs?: number
+  plan: (c: LessonCtx) => LessonPlan | null
+}
+
+/** GDD §5 relic → skill-icon art key (relics.ts is the battle workstream's; this is only the echo). */
+export const RELIC_ART: Record<RelicId, ArtKey> = {
+  meteor: 'meteor-button',
+  heal: 'spell-heal',
+  reviveGuard: 'spell-revive',
+  shieldCrest: 'spell-defender',
+  warcry: 'spell-warcry',
+  legionCall: 'spell-legion',
+  executionersMark: 'spell-execute',
+  soulPact: 'spell-pact'
+}
+
+const BOSS_ORDER: readonly BossId[] = ['slime-tower', 'orc', 'fire-dragon', 'troll', 'worm', 'silver-dragon']
+export const bossForRound = (round: number): BossId =>
+  BOSS_ORDER[Math.max(0, Math.floor(round / 5) - 1) % BOSS_ORDER.length]!
+
+const METEOR = '#ff7a2f'
+
+/** The merge visual: both twins breathe in lockstep, an arc carries one onto the other. */
+type MergeZone = 'bench' | 'line'
+
+/** What the merge demo shows after the fusion: the next tier, and its diamonds ranking up. */
+const mergeDemo = (to: UnitRef): NonNullable<ArcSpec['demo']> => {
+  const fam = FAMILIES[to.family]
+  return {
+    result: { kind: 'unit', tier: tierOf({ ...to, rank: to.rank + 1 }) },
+    pips: { from: Math.floor(to.rank), color: fam.color, deep: fam.colorDeep }
+  }
+}
+
+/**
+ * The merge visual for one ZONE (owner, 2026-12-17: a first-timer is shown it on
+ * repeat until they have merged once onto the bench AND once onto the line).
+ * An owned pair landing in `zone` first; else a shop card dropped on its owned twin.
+ */
+const twinVisual = (zone: MergeZone) => (c: LessonCtx): LessonPlan | null => {
+  const pair = twinPair(c.w, zone)
+  if (!pair) return buyMergeVisual(c, zone)
+  const from = locAnchor(pair.from.loc)
+  const to = locAnchor(pair.to.loc)
+  const color = familyColor(pair.to.unit.family)
+  return {
+    beckon: [
+      { anchor: from, color, mode: 'twin' },
+      { anchor: to, color, mode: 'twin' }
+    ],
+    // Roadmap #4: don't trust the player to find the drag — a ghost hand drags
+    // one twin onto the other, the two fuse and the next tier ranks up where they meet.
+    arcs: [{
+      from, to, color, color2: '#fff4d6',
+      echo: { kind: 'unit', tier: tierOf(pair.from.unit) },
+      demo: mergeDemo(pair.to.unit)
+    }],
+    requires: [from, to]
+  }
+}
+
+/** Any merge, wherever it lands (the bench-full way out). */
+const anyTwinVisual = (c: LessonCtx): LessonPlan | null => {
+  const pair = twinPair(c.w)
+  return twinVisual(pair ? (pair.to.loc.zone as MergeZone) : 'line')(c) ?? twinVisual('bench')(c)
+}
+
+/**
+ * The FIRST merge most players can make is a buy: the scripted opening shop
+ * holds three Magma Motes, the player owns one after the buy lesson, and no
+ * owned pair exists yet — so the pair visual above had nothing to show and the
+ * opening minute never taught merging (owner, 2026-12-13). Here the ghost hand
+ * drags a GHOST of the matching shop card onto the owned unit; on the way it
+ * turns into the unit, the two fuse, and the next tier ranks up where they meet.
+ * A card dropped on its twin buys and merges in one move.
+ */
+const buyMergeVisual = (c: LessonCtx, zone: MergeZone): LessonPlan | null => {
+  for (const i of affordableUnitOffers(c.w)) {
+    if (!offerTwinsOwned(c.w, i)) continue
+    const card = `shop-card-${i}`
+    const unit = c.w.offers[i]!.unit!
+    const twin = ownedUnits(c.w).find((o) => o.loc.zone === zone && o.unit.family === unit.family && o.unit.rank === unit.rank)
+    if (!twin || !c.has(card)) continue
+    const to = locAnchor(twin.loc)
+    const color = familyColor(unit.family)
+    return {
+      beckon: [
+        { anchor: card, color, mode: 'twin' },
+        { anchor: to, color, mode: 'twin' }
+      ],
+      arcs: [{
+        from: card, to, color, color2: '#fff4d6',
+        echo: { kind: 'unit', tier: tierOf(unit) },
+        demo: { ...mergeDemo(twin.unit), card: true }
+      }],
+      requires: [card, to]
+    }
+  }
+  return null
+}
+
+/** The sell visual: the shop area turns into a coin zone, the weakest unit arcs into it. */
+const sellVisual = (c: LessonCtx): LessonPlan | null => {
+  const low: Owned | null = weakestOwned(c.w)
+  if (!low || !c.has('shop-area')) return null
+  const a = locAnchor(low.loc)
+  const color = familyColor(low.unit.family)
+  return {
+    zones: [{ anchor: 'shop-area', tone: 'coin' }],
+    sparks: [{ anchor: 'shop-area', tone: 'coin' }],
+    beckon: [{ anchor: a, color, mode: 'breathe' }],
+    arcs: [{ from: a, to: 'shop-area', color, color2: GOLD, echo: { kind: 'unit', tier: tierOf(low.unit) } }],
+    requires: ['shop-area', a]
+  }
+}
+
+/** Seen the first battle of run 1 yet? (Round 1 of the first run belongs to buy → merge → deploy → FIGHT.) */
+const pastFirstRound = (w: LessonWorld): boolean => w.runIndex > 1 || w.round >= 2
+
+/**
+ * The trait ANTICIPATION (GDD §9): the line holds `have` (1 or 3) units of a
+ * family and the shop offers another one the player can afford — so buying it
+ * into the free slot would switch the family's trait on (2) or up (4). The
+ * card, the family's line units and its chip pulse in lockstep, the chip's
+ * next pip glows empty ("1/2", "3/4"), and an arc carries the card's echo
+ * into the front-most free line slot.
+ */
+const traitHintVisual = (c: LessonCtx, have: 1 | 3): LessonPlan | null => {
+  if (!pastFirstRound(c.w)) return null
+  const slot = firstEmpty(c.w.line)
+  if (slot < 0) return null
+  const to = `line-${slot}`
+  if (!c.has(to)) return null
+  const bySlots = familySlots(c.w.line)
+  // A card that would NOT merge on arrival reads cleanest ("one more of these").
+  const offers = affordableUnitOffers(c.w)
+    .filter((i) => (bySlots.get(c.w.offers[i]!.unit!.family)?.length ?? 0) === have)
+    .sort((a, b) => Number(offerTwinsOwned(c.w, a)) - Number(offerTwinsOwned(c.w, b)) || a - b)
+  for (const i of offers) {
+    const unit = c.w.offers[i]!.unit!
+    const card = `shop-card-${i}`
+    const chip = `trait-chip-${unit.family}`
+    const units = (bySlots.get(unit.family) ?? []).map((k) => `line-${k}`)
+    if (!c.has(card) || !c.has(chip) || !units.every((a) => c.has(a))) continue
+    const color = familyColor(unit.family)
+    const strong = have === 3
+    return {
+      beckon: [
+        { anchor: card, color, mode: 'twin' },
+        ...units.map((a): BeckonSpec => ({ anchor: a, color, mode: 'twin' })),
+        { anchor: chip, color, mode: 'twin', strong },
+        { anchor: to, color, mode: 'slot' }
+      ],
+      arcs: [{ from: card, to, color, color2: '#fff4d6', echo: { kind: 'unit', tier: tierOf(unit) } }],
+      ...(strong ? { glints: [{ anchor: chip, tone: 'gold' as const }], sparks: [{ anchor: chip, tone: 'ember' as const }] } : {}),
+      requires: [card, chip, to, ...units]
+    }
+  }
+  return null
+}
+
+/** Activation: the family's trait just switched on in the line. */
+const traitOnDef = (family: FamilyId): LessonDef => ({
+  id: `traitOn-${family}`,
+  phases: ['shop'],
+  idleMs: 350,
+  autoMs: 3600,
+  preLearn: false,
+  armedBy: (e) => (e.type === 'traitActive' && e.family === family ? { level: e.level } : null),
+  armMs: 12000,
+  plan: (c) => {
+    if (!c.pending) return null
+    const slots = familySlots(c.w.line).get(family) ?? []
+    const chip = `trait-chip-${family}`
+    if (slots.length < 2 || !c.has(chip)) return null
+    const units = slots.map((k) => `line-${k}`)
+    const color = familyColor(family)
+    const level = c.pending.level === 4 || slots.length >= 4 ? 4 : 2
+    return {
+      beckon: [
+        { anchor: chip, color, mode: 'twin', strong: level === 4 },
+        ...units.map((a): BeckonSpec => ({ anchor: a, color, mode: 'twin' }))
+      ],
+      thread: { anchors: [...units, chip], color },
+      moment: { kind: 'traitGlyph', family, level, chip },
+      requires: [chip, ...units]
+    }
+  }
+})
+
+/** Payoff: the family's trait just fired in battle (the battle tap's `traitEffect`). */
+const traitFxDef = (family: FamilyId): LessonDef => ({
+  id: `traitFx-${family}`,
+  phases: ['battle'],
+  idleMs: 0,
+  autoMs: 2600,
+  preLearn: false,
+  armedBy: (e) => (e.type === 'traitEffect' && e.family === family ? { entity: e.entity, level: e.level } : null),
+  armMs: 6000,
+  plan: (c) => {
+    if (!c.pending || c.pending.entity === undefined) return null
+    const target = `entity-${c.pending.entity}`
+    const chip = `trait-chip-${family}`
+    // The unit must be there to START; once showing, a unit that falls mid-way
+    // does not cut the beat short (the glyph holds where it stood).
+    if (!c.has(chip) || (!c.showing && !c.has(target))) return null
+    return {
+      beckon: [{ anchor: chip, color: familyColor(family), mode: 'twin' }],
+      moment: { kind: 'traitFx', family, target, chip },
+      requires: [chip]
+    }
+  }
+})
+
+const unitAt = (w: LessonWorld, loc: string): UnitRef | null => {
+  const m = /^(bench|line)-(\d+)$/.exec(loc)
+  if (!m) return null
+  return (m[1] === 'line' ? w.line : w.bench)[Number(m[2])] ?? null
+}
+
+/** The first shop after the show-off prologue: the ghost hand drags at once, no
+ *  idle wait — the scene's first lesson. Later it comes back after a short rest. */
+const mergeIdle = (c: LessonCtx): number => (c.w.runIndex === 1 && c.w.round === 1 ? 0 : 600)
+
+export const LESSON_DEFS: readonly LessonDef[] = [
+  // ── Moments: short windows, highest priority ────────────────────────────
+  {
+    id: 'hearts',
+    phases: ['battle', 'recap', 'shop'],
+    idleMs: 250,
+    autoMs: 3400,
+    preLearn: false,
+    armedBy: (e) => (e.type === 'lossForgiven'
+      ? { variant: 'forgiven' }
+      : e.type === 'lifeLost' ? { variant: 'lost', lives: e.lives } : null),
+    armMs: 15000,
+    plan: (c) => {
+      if (!c.pending || !c.has('hearts')) return null
+      const forgiven = c.pending.variant === 'forgiven'
+      // Lost: the heart that just emptied (hearts render full-first). Forgiven: the last full one.
+      const index = forgiven ? Math.max(0, c.w.lives - 1) : Math.max(0, c.pending.lives ?? c.w.lives)
+      return {
+        moment: { kind: 'heart', variant: forgiven ? 'forgiven' : 'lost', anchor: `hearts#${index}`, color: HEART },
+        beckon: [{ anchor: 'hearts', color: forgiven ? '#ffd6e0' : HEART, mode: 'still' }],
+        requires: ['hearts']
+      }
+    }
+  },
+  {
+    id: 'crownPath',
+    phases: ['battle', 'recap', 'shop'],
+    idleMs: 250,
+    autoMs: 2800,
+    preLearn: false,
+    armedBy: (e) => (e.type === 'battleEnd' && e.outcome === 'win' && !e.showOff ? {} : null),
+    armMs: 12000,
+    plan: (c) => {
+      if (!c.pending || !c.has('wins')) return null
+      const pip = Math.max(0, c.w.wins - 1)
+      const from = c.has('line-0') ? 'line-0' : '@arena'
+      return {
+        moment: { kind: 'crown', from, to: `wins#${pip}`, color: GOLD },
+        beckon: [{ anchor: 'wins', color: GOLD, mode: 'still' }],
+        requires: ['wins']
+      }
+    }
+  },
+  {
+    id: 'boss',
+    phases: ['shop'],
+    idleMs: 900,
+    autoMs: 4400,
+    preLearn: false,
+    plan: (c) => (isBossRound(c.w.round) && c.has('line-0')
+      ? { moment: { kind: 'boss', boss: bossForRound(c.w.round) }, requires: ['line-0'] }
+      : null)
+  },
+
+  // ── Traits switching on (one per family: each shows its own effect glyph) ─
+  ...FAMILY_ORDER.map(traitOnDef),
+
+  // ── A merge adds a diamond (non-discovery merges; a discovery's reveal label
+  //    plays the same fusion inside the NEW UNIT moment) ────────────────────
+  {
+    id: 'rank',
+    phases: ['shop'],
+    idleMs: 200,
+    autoMs: 3400,
+    preLearn: false,
+    armedBy: (e) => (e.type === 'merge' && !e.discovered ? { loc: locAnchor(e.at), rank: e.result.rank } : null),
+    armMs: 2600,
+    plan: (c) => {
+      const loc = c.pending?.loc
+      if (!loc) return null
+      const u = unitAt(c.w, loc)
+      if (!u || u.rank !== c.pending?.rank || u.rank < 2) return null
+      const pips = `${loc}~pips`
+      if (!c.has(loc) || !c.has(pips)) return null
+      const fam = FAMILIES[u.family]
+      return {
+        beckon: [{ anchor: loc, color: fam.color, mode: 'still', halo: false }],
+        moment: { kind: 'rankUp', anchor: loc, rank: u.rank, color: fam.color, deep: fam.colorDeep },
+        requires: [loc, pips]
+      }
+    }
+  },
+
+  // ── Battle ───────────────────────────────────────────────────────────────
+  // A trait at work: its glyph over the unit, a thread back to the chip.
+  ...FAMILY_ORDER.map(traitFxDef),
+  {
+    // The first fight with mixed ranks: the strongest unit's diamonds glow as
+    // the fight starts (quiet — no halo, no arc; the diamonds themselves light).
+    id: 'rankBattle',
+    phases: ['battle'],
+    idleMs: 0,
+    autoMs: 2200,
+    preLearn: false,
+    plan: (c) => {
+      if (c.battleClock < 1.9 || c.battleClock > 5.4) return null
+      let top = -1
+      const ranks = new Set<number>()
+      c.w.line.forEach((u, i) => {
+        if (!u) return
+        ranks.add(u.rank)
+        if (top < 0 || u.rank > c.w.line[top]!.rank) top = i
+      })
+      if (top < 0 || ranks.size < 2) return null
+      const pips = `fighter-${top}~pips`
+      if (!c.has(pips)) return null
+      return { beckon: [{ anchor: pips, color: familyColor(c.w.line[top]!.family), mode: 'twin', halo: false }], requires: [pips] }
+    }
+  },
+  {
+    id: 'meteor',
+    phases: ['battle'],
+    idleMs: 300,
+    maxExposures: 3,
+    doneOn: (e) => e.type === 'meteorCast',
+    plan: (c) => {
+      // The relic auto-casts at 6 s: teach inside the window where a tap still matters.
+      if (!c.w.relics.includes('meteor') || c.battleClock < 1.2 || c.battleClock > 5.6 || !c.has('meteor-btn')) return null
+      return {
+        beckon: [{ anchor: 'meteor-btn', color: METEOR }],
+        ripples: [{ anchor: 'meteor-btn', color: METEOR }],
+        sparks: [{ anchor: 'meteor-btn', tone: 'ember' }],
+        requires: ['meteor-btn']
+      }
+    }
+  },
+  {
+    id: 'speed',
+    phases: ['battle'],
+    idleMs: 300,
+    maxExposures: 3,
+    doneOn: (e) => e.type === 'battleSpeed',
+    alreadyKnown: (w) => w.speed === 2,
+    plan: (c) => {
+      if (!c.visible('speed') || c.battleClock < 3 || c.w.speed === 2 || !c.has('speed-btn')) return null
+      return {
+        beckon: [{ anchor: 'speed-btn', color: GOLD }],
+        ripples: [{ anchor: 'speed-btn', color: GOLD }],
+        requires: ['speed-btn']
+      }
+    }
+  },
+
+  // ── A blocked buy: show the way out right where the player is stuck ──────
+  {
+    id: 'benchFull',
+    phases: ['shop'],
+    idleMs: 600,
+    preLearn: false,
+    maxExposures: 3,
+    showCapMs: 8000,
+    armedBy: (e) => (e.type === 'buyBlocked' && e.reason === 'full' ? {} : null),
+    armMs: 20000,
+    doneOn: (e) => e.type === 'merge' || e.type === 'sell',
+    plan: (c) => {
+      if (!c.pending) return null
+      return anyTwinVisual(c) ?? (c.visible('sell') ? sellVisual(c) : null)
+    }
+  },
+
+  // ── The first-run chain (GDD §8: first merge ≤ 10 s, first battle ≤ 25 s) ─
+  {
+    id: 'buy',
+    core: true,
+    phases: ['shop'],
+    doneOn: (e) => e.type === 'buy',
+    plan: (c) => {
+      if (ownedCount(c.w) > 0) return null
+      const i = affordableUnitOffers(c.w).find((k) => c.has(`shop-card-${k}`))
+      if (i === undefined) return null
+      const unit = c.w.offers[i]!.unit!
+      const card = `shop-card-${i}`
+      const color = familyColor(unit.family)
+      const bench = firstEmpty(c.w.bench)
+      const to = bench >= 0 ? `bench-${bench}` : `line-${Math.max(0, firstEmpty(c.w.line))}`
+      const beckon: BeckonSpec[] = [{ anchor: card, color }]
+      const arcs: ArcSpec[] = []
+      if (c.has(to)) {
+        beckon.push({ anchor: to, color: GOLD, mode: 'still' })
+        arcs.push({ from: card, to, color, color2: '#fff4d6', echo: { kind: 'unit', tier: tierOf(unit) } })
+      }
+      return { beckon, arcs, requires: [card] }
+    }
+  },
+  // The merge is THE mechanic (owner, 2026-12-17, #Event-Analysis): a first-timer
+  // is shown it on repeat — no exposure cap, back the moment the hand rests —
+  // until they have merged once onto the BENCH and once onto the LINE. Two
+  // lessons, one per zone, each retired only by a merge that lands there.
+  {
+    id: 'merge',
+    core: true,
+    phases: ['shop'],
+    idleMs: mergeIdle,
+    doneOn: (e) => e.type === 'merge' && e.at.zone === 'bench',
+    plan: twinVisual('bench')
+  },
+  {
+    id: 'mergeLine',
+    core: true,
+    phases: ['shop'],
+    idleMs: mergeIdle,
+    doneOn: (e) => e.type === 'merge' && e.at.zone === 'line',
+    plan: twinVisual('line')
+  },
+  {
+    id: 'deploy',
+    core: true,
+    phases: ['shop'],
+    // While a twin is still buyable the player is mid-thought ("buy another one") —
+    // give them room before pointing at the line.
+    idleMs: (c) => (twinBuyable(c.w) ? 3000 : 900),
+    doneOn: (e) =>
+      e.type === 'place'
+      || (e.type === 'buy' && e.to.zone === 'line')
+      || (e.type === 'move' && e.from.zone === 'bench' && e.to.zone === 'line'),
+    plan: (c) => {
+      const slot = firstEmpty(c.w.line)
+      const src = bestBenchUnit(c.w)
+      if (slot < 0 || !src) return null
+      const from = locAnchor(src.loc)
+      const to = `line-${slot}`
+      const color = familyColor(src.unit.family)
+      return {
+        beckon: [
+          { anchor: from, color, mode: 'breathe' },
+          { anchor: to, color: GOLD, mode: 'slot' }
+        ],
+        arcs: [{ from, to, color, color2: '#fff4d6', echo: { kind: 'unit', tier: tierOf(src.unit) } }],
+        requires: [from, to]
+      }
+    }
+  },
+
+  // ── Earned mechanics ─────────────────────────────────────────────────────
+  // A new control (roadmap #13): explained the first shops it is there, ahead of the hints.
+  {
+    id: 'freeze',
+    phases: ['shop'],
+    idleMs: 1500,
+    maxExposures: 3,
+    showCapMs: 10500, // two loops of the 5 s demo
+    doneOn: (e) => e.type === 'freeze' && e.frozen,
+    plan: (c) => {
+      // Roadmap #13: shown the first shops the snowflake is there, whatever the
+      // gold — it used to wait for "the gold is spent", so a player with coins
+      // met an unexplained button and never saw what it does.
+      if (!c.visible('freeze')) return null
+      let best = -1
+      let bestScore = -1
+      c.w.offers.forEach((o, i) => {
+        if (o.kind !== 'unit' || o.sold || o.frozen || !o.unit || !c.has(`freeze-${i}`)) return
+        const score = (offerTwinsOwned(c.w, i) ? 100 : 0) + o.unit.rank
+        if (score > bestScore) { best = i; bestScore = score }
+      })
+      if (best < 0) return null
+      const a = `freeze-${best}`
+      const card = `shop-card-${best}`
+      // The demo turns the other cards over ("next round") while this one stays.
+      const others = c.w.offers.flatMap((o, i) => (i !== best && o.kind === 'unit' && !o.sold && !o.frozen && c.has(`shop-card-${i}`) ? [`shop-card-${i}`] : []))
+      return {
+        beckon: [{ anchor: a, color: ICE, mode: 'still' }],
+        glints: [{ anchor: a, tone: 'ice' }],
+        moment: { kind: 'freeze', button: a, card, others },
+        requires: [a, card]
+      }
+    }
+  },
+  // The trait anticipation: "a second one of these goes with this one".
+  {
+    id: 'traitHint',
+    phases: ['shop'],
+    idleMs: 1100,
+    maxExposures: 4,
+    showCapMs: 9000,
+    doneOn: (e) => e.type === 'traitActive',
+    plan: (c) => traitHintVisual(c, 1)
+  },
+  {
+    id: 'traitHint4',
+    phases: ['shop'],
+    idleMs: 1100,
+    maxExposures: 4,
+    showCapMs: 9000,
+    doneOn: (e) => e.type === 'traitActive' && e.level === 4,
+    plan: (c) => traitHintVisual(c, 3)
+  },
+  {
+    id: 'soulPact',
+    phases: ['shop'],
+    maxExposures: 4,
+    showCapMs: 9000,
+    doneOn: (e) => e.type === 'soulPact',
+    plan: (c) => {
+      const o = c.w.offers.find((x) => x.kind === 'relic' && x.relic === 'soulPact' && !x.sold)
+      if (!o || o.cost > c.w.gold || ownedCount(c.w) < 2 || !c.has('shop-relic')) return null
+      const best = bestOwned(c.w)
+      if (!best) return null
+      const to = locAnchor(best.loc)
+      if (!c.has(to)) return null
+      return {
+        beckon: [
+          { anchor: 'shop-relic', color: PACT },
+          { anchor: to, color: familyColor(best.unit.family), mode: 'still' }
+        ],
+        arcs: [{ from: 'shop-relic', to, color: PACT, color2: familyColor(best.unit.family), echo: { kind: 'art', key: RELIC_ART.soulPact } }],
+        requires: ['shop-relic', to]
+      }
+    }
+  },
+  {
+    id: 'relic',
+    phases: ['shop'],
+    maxExposures: 4,
+    showCapMs: 9000,
+    doneOn: (e) => e.type === 'relicBuy',
+    plan: (c) => {
+      if (!c.visible('relics') || c.w.relics.length >= RELIC_SLOTS) return null
+      const o = c.w.offers.find((x) => x.kind === 'relic' && !x.sold && !!x.relic && x.relic !== 'soulPact')
+      if (!o || o.cost > c.w.gold || !c.has('shop-relic')) return null
+      // The skill's ghost flies into the first EMPTY socket of the 3-slot bar,
+      // and that socket pulses as the drop target (the strip as a whole when
+      // the sockets are not on screen).
+      const slot = `relic-slot-${c.w.relics.length}`
+      const to = c.has(slot) ? slot : c.has('relic-strip') ? 'relic-strip' : null
+      const arcs: ArcSpec[] = to
+        ? [{ from: 'shop-relic', to, color: GOLD, color2: '#fff3c4', echo: { kind: 'art', key: RELIC_ART[o.relic!] } }]
+        : []
+      const beckon: BeckonSpec[] = [{ anchor: 'shop-relic', color: GOLD }]
+      if (to) beckon.push({ anchor: to, color: GOLD, mode: 'slot' })
+      return {
+        beckon,
+        glints: [{ anchor: 'shop-relic', tone: 'gold' }],
+        arcs,
+        requires: ['shop-relic']
+      }
+    }
+  },
+  {
+    // The first card that is already a step up (rank >= 2): its diamonds pulse
+    // in lockstep with an owned unit of its family (a lower rank shows the
+    // step; a twin shows the pair), and the card glints.
+    id: 'rankOffer',
+    phases: ['shop'],
+    idleMs: 1200,
+    autoMs: 4200,
+    maxExposures: 3,
+    showCapMs: 7000,
+    doneOn: (e) => e.type === 'buy' && e.unit.rank >= 2,
+    plan: (c) => {
+      const i = c.w.offers.findIndex((o, k) => o.kind === 'unit' && !o.sold && !!o.unit && o.unit.rank >= 2 && c.has(`shop-card-${k}~pips`))
+      if (i < 0) return null
+      const unit = c.w.offers[i]!.unit!
+      const color = familyColor(unit.family)
+      const card = `shop-card-${i}`
+      const kin = ownedUnits(c.w)
+        .filter((o) => o.unit.family === unit.family && o.unit.rank <= unit.rank && c.has(`${locAnchor(o.loc)}~pips`))
+        .sort((a, b) => Number(a.unit.rank === unit.rank) - Number(b.unit.rank === unit.rank) || b.unit.rank - a.unit.rank)[0]
+      const beckon: BeckonSpec[] = [
+        { anchor: `${card}~pips`, color, mode: 'twin', halo: false },
+        { anchor: card, color, mode: 'still' }
+      ]
+      if (kin) {
+        const a = locAnchor(kin.loc)
+        beckon.push({ anchor: `${a}~pips`, color, mode: 'twin', halo: false }, { anchor: a, color, mode: 'still' })
+      }
+      return { beckon, glints: [{ anchor: card, tone: 'gold' }], requires: [`${card}~pips`] }
+    }
+  },
+  {
+    id: 'sell',
+    phases: ['shop'],
+    maxExposures: 4,
+    showCapMs: 9000,
+    doneOn: (e) => e.type === 'sell',
+    plan: (c) => {
+      // A twin is the better way out of a full bench — the merge/benchFull lessons point there.
+      if (!c.visible('sell') || !benchAndLineFull(c.w) || twinPair(c.w)) return null
+      return sellVisual(c)
+    }
+  },
+  {
+    id: 'fight',
+    core: true,
+    phases: ['shop'],
+    idleMs: 900,
+    doneOn: (e) => e.type === 'fight',
+    plan: (c) => {
+      // The show-off prologue's FIGHT (first run, no shop, no gold) is the button's own:
+      // it bounces and grows by itself (FightButton `eager`), so no beckon.
+      if (c.w.runIndex === 1 && c.w.round === 1 && c.w.offers.length === 0 && c.w.gold === 0) return null
+      if (lineCount(c.w) < 1 || !c.has('fight-btn')) return null
+      // "Done shopping": out of gold, out of room, nothing left to buy — or simply
+      // standing still with a ready line for a while.
+      const done = c.w.gold < UNIT_COST || benchAndLineFull(c.w) || affordableUnitOffers(c.w).length === 0 || c.idleFor >= 5000
+      if (!done) return null
+      // A strong bounce, no light frames (owner, 2026-12-13: the halo and the
+      // ripple drew a pill and a box round the button, and cost frames).
+      return {
+        beckon: [{ anchor: 'fight-btn', color: GOLD, mode: 'bounce', halo: false }],
+        requires: ['fight-btn']
+      }
+    }
+  },
+  {
+    // The first war-chest gold: the Armory — where it is spent — beckons once.
+    id: 'armory',
+    phases: ['shop'],
+    idleMs: 1200,
+    maxExposures: 1,
+    showCapMs: 6000,
+    doneOn: (e) => e.type === 'metaOpen' && e.panel === 'armory',
+    plan: (c) => {
+      if (!c.visible('armory') || !((c.w.warChest ?? 0) > 0) || !c.has('armory-btn')) return null
+      return {
+        beckon: [{ anchor: 'armory-btn', color: WAR_CHEST }],
+        ripples: [{ anchor: 'armory-btn', color: WAR_CHEST }],
+        sparks: [{ anchor: 'armory-btn', tone: 'coin' }],
+        requires: ['armory-btn']
+      }
+    }
+  },
+  {
+    id: 'arrange',
+    phases: ['shop'],
+    idleMs: 1800,
+    maxExposures: 3,
+    showCapMs: 7000,
+    doneOn: (e) => e.type === 'move' && e.from.zone === 'line' && e.to.zone === 'line',
+    plan: (c) => {
+      const p = rangedBeforeMelee(c.w)
+      if (!p) return null
+      const a = `line-${p.ranged}`
+      const b = `line-${p.melee}`
+      const ra = c.w.line[p.ranged]!
+      const mb = c.w.line[p.melee]!
+      return {
+        beckon: [
+          { anchor: a, color: familyColor(ra.family), mode: 'still' },
+          { anchor: b, color: familyColor(mb.family), mode: 'still' }
+        ],
+        arcs: [
+          { from: a, to: b, color: familyColor(ra.family), color2: '#ffffff', soft: true, echo: { kind: 'unit', tier: tierOf(ra) } },
+          { from: b, to: a, color: familyColor(mb.family), color2: '#ffffff', soft: true, bow: -1, echo: { kind: 'unit', tier: tierOf(mb) } }
+        ],
+        requires: [a, b]
+      }
+    }
+  },
+  {
+    id: 'reroll',
+    phases: ['shop'],
+    idleMs: 1500,
+    maxExposures: 3,
+    showCapMs: 7000,
+    doneOn: (e) => e.type === 'reroll',
+    plan: (c) => {
+      if (!c.visible('reroll') || c.w.gold < REROLL_COST || !c.has('reroll-btn')) return null
+      // Useful when nothing on offer would pair with what the player owns.
+      if (affordableUnitOffers(c.w).some((i) => offerTwinsOwned(c.w, i))) return null
+      return { beckon: [{ anchor: 'reroll-btn', color: GOLD, mode: 'wiggle' }], requires: ['reroll-btn'] }
+    }
+  }
+]
+
+export const LESSON_IDS: readonly LessonId[] = LESSON_DEFS.map((d) => d.id)
+export const lessonDef = (id: LessonId): LessonDef | undefined => LESSON_DEFS.find((d) => d.id === id)

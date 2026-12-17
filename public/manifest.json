@@ -1,0 +1,12 @@
+{
+  "name": "Snap Duel Masters",
+  "short_name": "Snap Duel Masters",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "start_url": "./",
+  "scope": "./",
+  "theme_color": "#0d2a18",
+  "background_color": "#0d2a18",
+  "icons": []
+}

@@ -1,0 +1,105 @@
+// The Snap progress object in the frame's single save blob: defaults, junk
+// tolerance, persistence into `snap-duel-masters_state`, coins in the shared
+// wallet, and the re-read when a cloud hydrate swaps the blob.
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+
+beforeEach(() => {
+  localStorage.clear()
+  vi.resetModules()
+})
+
+describe('hydrateSnapProgress', () => {
+  it('fills defaults for an empty or malformed value', async () => {
+    const { hydrateSnapProgress, defaultSnapProgress } = await import('@/use/useSnapState')
+    expect(hydrateSnapProgress(null)).toEqual(defaultSnapProgress())
+    expect(hydrateSnapProgress('garbage')).toEqual(defaultSnapProgress())
+    expect(hydrateSnapProgress([1, 2])).toEqual(defaultSnapProgress())
+  })
+
+  it('keeps valid fields, drops wrong types and enforces the owned/equipped invariants', async () => {
+    const { hydrateSnapProgress } = await import('@/use/useSnapState')
+    const p = hydrateSnapProgress({
+      wins: 4, level: 5, losses: 'many', equippedPuckSkin: 'gold', ownedPuckSkins: ['neon'],
+      ads: { battlesSinceAd: 3 }, equippedSpecial: 42, bogus: true
+    })
+    expect(p.wins).toBe(4)
+    expect(p.level).toBe(5)
+    expect(p.losses).toBe(0)
+    expect(p.ownedPuckSkins).toEqual(['classic', 'neon'])
+    // `gold` is not owned: equipped falls back to the default skin.
+    expect(p.equippedPuckSkin).toBe('classic')
+    expect(p.ads).toEqual({ battlesSinceAd: 3, firstMidgameAdShown: false })
+    expect(p.equippedSpecial).toBeNull()
+    expect('bogus' in p).toBe(false)
+  })
+})
+
+describe('useSnapState', () => {
+  it('a win advances the level and lands in the save blob', async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const { getState, flushPersist, STATE_KEY } = await import('@/use/useEpicState')
+    const { SNAP_PROGRESS_KEY } = await import('@/keys')
+    const snap = useSnapState()
+    snap.recordResult('win', 3)
+    expect(snap.level.value).toBe(2)
+    expect(getState<{ level: number; wins: number; pucksKnockedOff: number }>(SNAP_PROGRESS_KEY)).toMatchObject({ level: 2, wins: 1, pucksKnockedOff: 3 })
+    flushPersist()
+    const raw = JSON.parse(localStorage.getItem(STATE_KEY) ?? '{}')
+    expect(raw[SNAP_PROGRESS_KEY].level).toBe(2)
+  })
+
+  it('a loss resets the streak but keeps the level', async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const snap = useSnapState()
+    snap.recordResult('win')
+    snap.recordResult('win')
+    snap.recordResult('lose')
+    expect(snap.state.value.winStreak).toBe(0)
+    expect(snap.state.value.bestStreak).toBe(2)
+    expect(snap.level.value).toBe(3)
+  })
+
+  it('coins are the frame wallet', async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const { default: useEpicConfig } = await import('@/use/useEpicConfig')
+    const snap = useSnapState()
+    snap.addCoins(120)
+    expect(useEpicConfig().coins.value).toBe(120)
+    expect(snap.spendCoins(200)).toBe(false)
+    expect(snap.spendCoins(100)).toBe(true)
+    expect(useEpicConfig().coins.value).toBe(20)
+  })
+
+  it('buying needs ownership before equipping', async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const snap = useSnapState()
+    snap.equipPuckSkin('gold')
+    expect(snap.equippedPuckSkin.value).toBe('classic')
+    snap.grantPuckSkin('gold')
+    snap.equipPuckSkin('gold')
+    expect(snap.equippedPuckSkin.value).toBe('gold')
+  })
+
+  it('re-reads when a cloud hydrate replaces the blob', async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const { prismState } = await import('@/use/useEpicState')
+    const { SNAP_PROGRESS_KEY } = await import('@/keys')
+    const snap = useSnapState()
+    expect(snap.level.value).toBe(1)
+    prismState.value = { ...prismState.value, [SNAP_PROGRESS_KEY]: { level: 7, wins: 6, firstWin: true } }
+    await nextTick()
+    expect(snap.level.value).toBe(7)
+    expect(snap.state.value.firstWin).toBe(true)
+  })
+})
+
+describe('snapProgressScore', () => {
+  it('scores matches played and level, 0 without Snap progress', async () => {
+    const { snapProgressScore } = await import('@/utils/save/SaveMergePolicy')
+    const { STATE_KEY } = await import('@/use/useEpicState')
+    const reader = (blob: unknown) => ({ get: (k: string) => (k === STATE_KEY ? JSON.stringify(blob) : null) })
+    expect(snapProgressScore(reader({}))).toBe(0)
+    expect(snapProgressScore(reader({ snap_progress: { wins: 2, losses: 1, draws: 0, level: 3 } }))).toBe(3 * 40 + 3 * 500)
+  })
+})

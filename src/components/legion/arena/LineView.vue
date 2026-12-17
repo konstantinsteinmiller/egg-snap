@@ -1,0 +1,611 @@
+<script setup lang="ts">
+/**
+ * The shop-phase line: the player's five slots standing on the arena ground at
+ * `PLAYER_SLOT_POS`, facing the fog. Occupied slots show the unit (idle bob,
+ * family ground ring, rank pips); empty slots glow as summoning sigils.
+ *
+ * DOM anchors (plan §3.3) on every slot: `data-drop="line-i"`,
+ * `data-drag-src="line-i"` (occupied only), `data-lesson="line-i"`,
+ * `data-reveal-key="line-i"`. This component NEVER handles pointer events —
+ * `useLegionDrag` (scene-ui) owns input and publishes what the finger is over
+ * through `useLegionDragState`, which lights the slots:
+ *
+ *   merge → gold · place / move → the dragged unit's family colour ·
+ *   swap → white arrows · pact → violet · invalid → nothing
+ *
+ * plus a soft "candidate" glow on every slot the carried unit could land on.
+ * Landing / merge juice plays off the legion event bus.
+ */
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import ArenaUnit from '@/components/legion/arena/ArenaUnit.vue'
+import { PLAYER_SLOT_POS } from '@/game/legion/layout'
+import { maxRank, portraitTier } from '@/game/legion/families'
+import { unitScale } from '@/game/legion/stats'
+import { onLegionEvent } from '@/game/legion/events'
+import type { LegionUnit } from '@/game/legion/types'
+import { dragActive, dragUnit, dragRelic, dragFrom, hoverDrop, hoverIntent } from '@/use/useLegionDragState'
+import { incomingKeys, landedKeys } from '@/use/useLegionFx'
+import { fighterLook, familyColor } from '@/components/legion/arena/arenaLook'
+import { isFrontSlot } from '@/game/legion/constants'
+import { runeKitSrc } from '@/use/useRuneKit'
+
+const props = withDefaults(defineProps<{
+  line: readonly (LegionUnit | null)[]
+  /** Drop keys that hold a twin of some owned unit (`useLegionRun().mergeTargets`). */
+  mergeTargets?: ReadonlySet<string> | null
+}>(), { mergeTargets: null })
+
+const { t } = useI18n()
+
+const slots = computed(() => PLAYER_SLOT_POS.map((pos, i) => ({ pos, i, key: `line-${i}`, unit: props.line[i] ?? null })))
+
+/** Colour the carried thing paints its targets with. */
+const dragColor = computed(() => {
+  if (dragRelic.value) return '#c084fc'
+  return dragUnit.value ? familyColor(dragUnit.value.family) : '#ffffff'
+})
+
+const canMergeWith = (u: LegionUnit | null): boolean => {
+  const d = dragUnit.value
+  return !!(d && u && d.family === u.family && d.rank === u.rank && u.rank < maxRank(u.family))
+}
+
+/** Row tags (ROWS) appear while a unit is carried: where it lands matters then. */
+const showRows = computed(() => dragActive.value && !!dragUnit.value)
+const rowFrontArt = runeKitSrc('row-front')
+const rowBackArt = runeKitSrc('row-back')
+// Roadmap #7: the painted stone pads (amber front, cyan back) under every slot.
+const padFrontArt = runeKitSrc('pad-front')
+const padBackArt = runeKitSrc('pad-back')
+const padFor = (slot: number): string | null => (isFrontSlot(slot) ? padFrontArt : padBackArt)
+// Owner 2026-12-14 (kit sheet 8): a drop-target pad lights up with a PAINTED
+// rune circle (amber front, cyan back) instead of a drawn coloured ring.
+const circleFrontArt = runeKitSrc('pad-circle-front')
+const circleBackArt = runeKitSrc('pad-circle-back')
+const circleFor = (slot: number): string | null => (isFrontSlot(slot) ? circleFrontArt : circleBackArt)
+const FRONT_TAG = { x: 30, y: 95 }
+const BACK_TAG = { x: 15, y: 85 }
+
+const slotClass = (key: string, u: LegionUnit | null): Record<string, boolean> => {
+  const dragging = dragActive.value
+  const isSrc = dragging && dragFrom.value === key
+  const hovered = dragging && hoverDrop.value === key
+  const intent = hovered ? hoverIntent.value : null
+  const pactDrag = dragging && dragRelic.value === 'soulPact'
+  const slot = Number(key.slice(5))
+  return {
+    'lv-occupied': !!u,
+    'lv-row-front': isFrontSlot(slot),
+    'lv-row-back': !isFrontSlot(slot),
+    'is-drag-src': isSrc,
+    'hl-merge': intent === 'merge',
+    'hl-place': intent === 'place' || intent === 'move',
+    'hl-swap': intent === 'swap',
+    'hl-pact': intent === 'pact',
+    'hl-cand-merge': dragging && !hovered && !isSrc && canMergeWith(u),
+    'hl-cand-place': dragging && !hovered && !isSrc && !u && !!dragUnit.value,
+    'hl-cand-pact': pactDrag && !hovered && !!u,
+    'is-twin': !dragging && !!u && !!props.mergeTargets?.has(key),
+    // Still flying in from the shop / bench (scene-ui's flight token): hide it.
+    'is-incoming': !!u && incomingKeys.value.has(key),
+    'fx-land': fx[key] === 'land',
+    'fx-merge': fx[key] === 'merge',
+    'has-rankup': fx[key] === 'merge' && !!rankUp[key]
+  }
+}
+
+const slotStyle = (pos: { x: number; y: number }): Record<string, string> => ({
+  left: `${pos.x}%`,
+  top: `${pos.y}%`,
+  zIndex: String(100 + Math.round(pos.y * 10)),
+  '--dc': dragColor.value,
+  // room from the slot to the arena's left edge, so an edge pad stays inside the frame
+  '--edge': String(pos.x)
+})
+
+const unitName = (u: LegionUnit): string => t(`battle.codex.names.t${portraitTier(u.family, u.rank)}`)
+const ariaFor = (i: number, u: LegionUnit | null): string =>
+  u ? t('legionArena.slotUnit', { n: i + 1, name: unitName(u), rank: u.rank }) : t('legionArena.emptySlot', { n: i + 1 })
+
+// ─── Landing / merge juice (legion bus) ─────────────────────────────────────
+const fx = reactive<Record<string, 'land' | 'merge' | null>>({})
+const fxTimers = new Map<string, number>()
+const playFx = (key: string, kind: 'land' | 'merge'): void => {
+  window.clearTimeout(fxTimers.get(key))
+  fx[key] = null
+  // Next frame so a re-trigger restarts the CSS animation.
+  requestAnimationFrame(() => {
+    fx[key] = kind
+    fxTimers.set(key, window.setTimeout(() => { fx[key] = null }, kind === 'merge' ? 700 : 480))
+  })
+}
+
+/** The rank-up a merge hands to the unit it made (ArenaUnit `rankUp`): the old row falls away. */
+const rankUp = reactive<Record<string, { from: number; id: number } | null>>({})
+let rankUpSeq = 0
+
+/** A landing thump — unless the unit is still flying in: then the scene's
+ *  `landedKeys` plays it the moment the token touches down. */
+const land = (key: string): void => {
+  requestAnimationFrame(() => { if (!incomingKeys.value.has(key)) playFx(key, 'land') })
+}
+watch(landedKeys, (now, before) => {
+  for (const key in now) if (key.startsWith('line-') && now[key] !== before?.[key]) playFx(key, 'land')
+})
+
+let offBus: (() => void) | null = null
+onMounted(() => {
+  offBus = onLegionEvent((e) => {
+    if ((e.type === 'place' || e.type === 'buy') && e.to.zone === 'line') land(`line-${e.to.index}`)
+    else if (e.type === 'move' && e.to.zone === 'line') {
+      land(`line-${e.to.index}`)
+      if (e.swapped && e.from.zone === 'line') land(`line-${e.from.index}`)
+    } else if (e.type === 'merge' && e.at.zone === 'line') {
+      playFx(`line-${e.at.index}`, 'merge')
+      const k = `line-${e.at.index}`
+      const id = ++rankUpSeq
+      rankUp[k] = { from: e.result.rank - 1, id }
+      // one-shot: a later remount of this slot (back from a battle) must not replay it
+      window.setTimeout(() => { if (rankUp[k]?.id === id) rankUp[k] = null }, 1200)
+    }
+    else if (e.type === 'soulPact') {
+      for (let i = 0; i < props.line.length; i++) {
+        const u = props.line[i]
+        if (u && u.family === e.copied.family && u.rank === e.copied.rank) playFx(`line-${i}`, 'merge')
+      }
+    }
+  })
+})
+onUnmounted(() => {
+  offBus?.()
+  for (const id of fxTimers.values()) window.clearTimeout(id)
+})
+</script>
+
+<template lang="pug">
+  div.lv
+    div.lv-slot(
+      v-for="s in slots" :key="s.key"
+      :class="slotClass(s.key, s.unit)"
+      :style="slotStyle(s.pos)"
+      :data-drop="s.key"
+      :data-drag-src="s.unit ? s.key : undefined"
+      :data-lesson="s.key"
+      :data-reveal-key="s.key"
+      role="img"
+      :aria-label="ariaFor(s.i, s.unit)"
+    )
+      div.lv-anchor
+        //- The painted ground pad (roadmap #7), under everything in the slot.
+        img.lv-pad(v-if="padFor(s.i)" :src="padFor(s.i)" alt="" draggable="false" :class="{ 'is-empty': !s.unit }")
+        //- Ground glow for the merge / swap / pact states.
+        div.lv-glow
+        //- The landing / merge ring on the ground: before the unit, so it rings the feet
+        //- instead of cutting across the legs (owner 2026-12-16).
+        div.lv-burst
+        //- A place target: the painted rune circle on the pad, turning slowly
+        //- (every free pad while a unit is carried; bright and big under it).
+        div.lv-circle(v-if="dragActive && !s.unit && circleFor(s.i)" aria-hidden="true")
+          img(:src="circleFor(s.i) ?? ''" alt="" draggable="false")
+        //- Empty: a summoning sigil on the ground (with a pad: its beam only).
+        div.lv-sigil(v-if="!s.unit" :class="{ 'on-pad': !!padFor(s.i) }")
+          svg(viewBox="0 0 100 30" preserveAspectRatio="none")
+            ellipse.lv-sigil-outer(cx="50" cy="15" rx="47" ry="13")
+            ellipse.lv-sigil-inner(cx="50" cy="15" rx="34" ry="9")
+            path.lv-sigil-rune(d="M50 4 L58 15 L50 26 L42 15 Z")
+          div.lv-sigil-beam
+        ArenaUnit.lv-unit(
+          v-else
+          :key="s.unit.uid"
+          :look="fighterLook(s.unit.family, s.unit.rank)"
+          :family="s.unit.family"
+          :rank="s.unit.rank"
+          :rank-up="rankUp[s.key] ?? null"
+          :scale="unitScale(s.unit)"
+          side="player"
+          :facing="1"
+        )
+        //- Swap: white arrows over the target.
+        div.lv-swap(v-if="slotClass(s.key, s.unit)['hl-swap']")
+          svg(viewBox="0 0 48 24")
+            path(d="M6 8 H36 L30 3 M6 8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round")
+            path(d="M42 16 H12 L18 21 M42 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round")
+    //- Row tags (front: +health, back: +damage, takes more) while carrying a unit.
+    Transition(name="lv-tag")
+      div.lv-tags(v-if="showRows")
+        span.lv-tag.lv-tag--front.game-text(:style="{ left: FRONT_TAG.x + '%', top: FRONT_TAG.y + '%' }")
+          img.lv-tag__icon(v-if="rowFrontArt" :src="rowFrontArt" alt="" draggable="false")
+          | {{ t('legion.rows.front') }}
+        span.lv-tag.lv-tag--back.game-text(:style="{ left: BACK_TAG.x + '%', top: BACK_TAG.y + '%' }")
+          img.lv-tag__icon(v-if="rowBackArt" :src="rowBackArt" alt="" draggable="false")
+          | {{ t('legion.rows.back') }}
+</template>
+
+<style scoped lang="sass">
+.lv
+  position: absolute
+  inset: 0
+  z-index: 1
+  pointer-events: none
+  --u: clamp(36px, min(17.5cqw, 21cqh), 120px)
+
+// The slot is the drop / drag hit box: a little larger than the unit, feet at 85%.
+.lv-slot
+  position: absolute
+  width: calc(var(--u, 56px) * 1.2)
+  height: calc(var(--u, 56px) * 1.32)
+  // Transparent hit box; the radius shapes the lesson halos around a unit.
+  border-radius: 40%
+  transform: translate(-50%, -85%)
+  pointer-events: auto
+  touch-action: none
+  -webkit-tap-highlight-color: transparent
+  user-select: none
+  -webkit-user-select: none
+.lv-anchor
+  position: absolute
+  left: 50%
+  top: 85%
+  width: 0
+  height: 0
+  pointer-events: none
+
+// ── Painted pad (roadmap #7) ──
+// 512×292: the top face's centre sits ~40 % down the image; the foot point
+// (the anchor) lands there. A filled pad dims a little so the unit leads.
+.lv-pad
+  position: absolute
+  left: 0
+  top: 0
+  // never wider than twice the room to the arena's left frame (≈ 3.5 % rim)
+  width: min(calc(var(--u, 56px) * 1.12), calc((var(--edge, 50) - 3.5) * 2cqw))
+  // the anchor is 0 px wide: the global img max-width would clamp it to 0
+  max-width: none
+  height: auto
+  transform: translate(-50%, -40%)
+  pointer-events: none
+  -webkit-user-drag: none
+  filter: brightness(0.82) saturate(0.9) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45))
+  // (no animated filter: it repaints every frame — the beam carries the pulse)
+  &.is-empty
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45))
+// On a pad the drawn ellipses step aside (the pad has its own rune circle).
+.lv-sigil.on-pad svg
+  display: none
+
+// ── Empty sigil ──
+.lv-sigil
+  position: absolute
+  left: 0
+  top: 0
+  width: calc(var(--u, 56px) * 1.05)
+  height: calc(var(--u, 56px) * 0.32)
+  transform: translate(-50%, -50%)
+  svg
+    width: 100%
+    height: 100%
+    overflow: visible
+    filter: drop-shadow(0 0 4px rgba(140, 200, 255, 0.8))
+    animation: lv-sigil 2.8s ease-in-out infinite
+.lv-sigil-outer
+  fill: rgba(120, 180, 255, 0.1)
+  stroke: rgba(170, 215, 255, 0.85)
+  stroke-width: 1.6
+  stroke-dasharray: 7 4
+  vector-effect: non-scaling-stroke
+.lv-sigil-inner
+  fill: none
+  stroke: rgba(170, 215, 255, 0.5)
+  stroke-width: 1
+  vector-effect: non-scaling-stroke
+.lv-sigil-rune
+  fill: rgba(190, 225, 255, 0.35)
+  stroke: rgba(210, 235, 255, 0.8)
+  stroke-width: 1
+  vector-effect: non-scaling-stroke
+.lv-sigil-beam
+  position: absolute
+  left: 22%
+  right: 22%
+  bottom: 50%
+  height: calc(var(--u, 56px) * 0.9)
+  background: linear-gradient(0deg, rgba(150, 205, 255, 0.28) 0%, rgba(150, 205, 255, 0.08) 55%, transparent 100%)
+  border-radius: 40% 40% 0 0
+  animation: lv-beam 2.8s ease-in-out infinite
+// Rows (ROWS): front pads glow amber, back pads cyan.
+.lv-row-front
+  .lv-sigil svg
+    filter: drop-shadow(0 0 4px rgba(255, 196, 90, 0.85))
+  .lv-sigil-outer
+    fill: rgba(255, 190, 80, 0.12)
+    stroke: rgba(255, 214, 140, 0.9)
+  .lv-sigil-inner, .lv-sigil-rune
+    stroke: rgba(255, 220, 150, 0.6)
+  .lv-sigil-rune
+    fill: rgba(255, 220, 150, 0.35)
+  .lv-sigil-beam
+    background: linear-gradient(0deg, rgba(255, 200, 110, 0.3) 0%, rgba(255, 200, 110, 0.08) 55%, transparent 100%)
+.lv-tags
+  position: absolute
+  inset: 0
+  pointer-events: none
+  z-index: 900
+.lv-tag
+  position: absolute
+  transform: translate(-50%, -50%)
+  display: inline-flex
+  align-items: center
+  gap: 0.3em
+  height: 1.9em
+  padding: 0 0.9em 0 0.6em
+  border-radius: 6px
+  white-space: nowrap
+  font-size: clamp(9px, 2.8cqmin, 13px)
+  background: var(--rk-chip-clear, rgba(14, 20, 34, 0.86))
+  box-shadow: var(--rk-chip-clear, inset 0 0 0 1.5px currentColor)
+  // The painted chip (~2.2:1): its round caps are ~25 % of its width, about
+  // half a plate-height — so the cap is drawn 0.55 × the tag's height wide.
+  border: 0 solid transparent
+  border-image: var(--rk-chip) 0 25% fill / 0 1.05em stretch
+.lv-tag__icon
+  height: 1.5em
+  width: auto
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5))
+.lv-tag--front
+  color: #ffd68a
+.lv-tag--back
+  color: #8fe6ff
+.lv-tag-enter-active, .lv-tag-leave-active
+  transition: opacity 0.2s ease
+.lv-tag-enter-from, .lv-tag-leave-to
+  opacity: 0
+@keyframes lv-sigil
+  0%, 100%
+    opacity: 0.6
+  50%
+    opacity: 1
+@keyframes lv-beam
+  0%, 100%
+    opacity: 0.45
+    transform: scaleY(0.9)
+  50%
+    opacity: 0.85
+    transform: scaleY(1.05)
+
+// ── Highlight glow (ground disc + column) ──
+.lv-glow
+  position: absolute
+  left: 0
+  top: 0
+  width: calc(var(--u, 56px) * 1.25)
+  height: calc(var(--u, 56px) * 0.42)
+  transform: translate(-50%, -50%) scale(0.6)
+  border-radius: 50%
+  opacity: 0
+  --gc: var(--dc, #fff)
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--gc) 75%, transparent) 0%, color-mix(in srgb, var(--gc) 30%, transparent) 45%, transparent 72%)
+  // (no drawn ring around it: owner 2026-12-14)
+  transition: opacity 0.15s ease, transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1)
+  &::after
+    // A light column rising from the disc.
+    content: ''
+    position: absolute
+    left: 18%
+    right: 18%
+    bottom: 50%
+    height: 280%
+    border-radius: 40% 40% 0 0
+    background: linear-gradient(0deg, color-mix(in srgb, var(--gc) 45%, transparent) 0%, transparent 100%)
+    opacity: 0
+    transition: opacity 0.15s ease
+
+.hl-cand-place .lv-glow, .hl-cand-merge .lv-glow, .hl-cand-pact .lv-glow
+  opacity: 0.55
+  transform: translate(-50%, -50%) scale(0.85)
+  animation: lv-cand 1.1s ease-in-out infinite
+.hl-cand-merge .lv-glow
+  --gc: #ffd23c
+.hl-cand-pact .lv-glow
+  --gc: #c084fc
+.hl-place .lv-glow, .hl-merge .lv-glow, .hl-swap .lv-glow, .hl-pact .lv-glow
+  opacity: 1
+  transform: translate(-50%, -50%) scale(1.08)
+  &::after
+    opacity: 1
+.hl-merge .lv-glow
+  --gc: #ffd23c
+.hl-swap .lv-glow
+  --gc: #ffffff
+.hl-pact .lv-glow
+  --gc: #c084fc
+.hl-merge .lv-unit, .hl-pact .lv-unit
+  animation: lv-lift 0.5s ease-in-out infinite alternate
+.hl-place .lv-sigil svg
+  filter: drop-shadow(0 0 6px var(--dc))
+@keyframes lv-cand
+  0%, 100%
+    opacity: 0.35
+  50%
+    opacity: 0.75
+@keyframes lv-lift
+  from
+    translate: 0 0
+    filter: brightness(1)
+  to
+    translate: 0 -5%
+    filter: brightness(1.25) drop-shadow(0 0 6px rgba(255, 210, 60, 0.9))
+
+.is-incoming .lv-unit
+  opacity: 0
+// The unit being carried away stays as a faint ghost.
+.is-drag-src .lv-unit
+  opacity: 0.3
+  filter: grayscale(0.6)
+  transition: opacity 0.12s ease
+
+// Merge-able twin: a slow gold shimmer on its ring. The glow is a STATIC
+// box-shadow on a pseudo-element whose opacity pulses (#perf-2): an animated
+// box-shadow repaints every frame on the main thread (≈ 230 ms/s at 4× CPU in
+// a shop with a twin pair), an opacity pulse runs on the compositor.
+.is-twin .lv-unit :deep(.au-ring)
+  border-color: #ffd23c
+  box-shadow: 0 0 6px rgba(255, 210, 60, 0.5)
+  &::after
+    content: ''
+    position: absolute
+    inset: -2px
+    border-radius: inherit
+    box-shadow: 0 0 14px rgba(255, 210, 60, 0.95)
+    opacity: 0
+    animation: lv-twin 1.6s ease-in-out infinite
+    will-change: opacity
+@keyframes lv-twin
+  0%, 100%
+    opacity: 0
+  50%
+    opacity: 1
+
+// Swap arrows.
+.lv-swap
+  position: absolute
+  left: 0
+  top: calc(var(--u, 56px) * -0.55)
+  width: calc(var(--u, 56px) * 0.7)
+  transform: translate(-50%, -50%)
+  animation: lv-swap 0.6s ease-in-out infinite alternate
+  svg
+    width: 100%
+    height: auto
+    filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px rgba(255, 255, 255, 0.7))
+@keyframes lv-swap
+  from
+    scale: 0.92
+  to
+    scale: 1.08
+
+// ── Juice: landing thump / merge burst ──
+.lv-burst
+  position: absolute
+  left: 0
+  top: 0
+  width: calc(var(--u, 56px) * 1.3)
+  height: calc(var(--u, 56px) * 0.42)
+  transform: translate(-50%, -50%)
+  border-radius: 50%
+  opacity: 0
+.fx-land .lv-burst
+  border: 2px solid rgba(255, 255, 255, 0.85)
+  animation: lv-dust 0.45s ease-out forwards
+.fx-land .lv-unit
+  animation: lv-land 0.45s cubic-bezier(0.3, 1.5, 0.5, 1)
+.fx-merge .lv-burst
+  border: 3px solid #ffe23a
+  box-shadow: 0 0 16px 4px rgba(255, 210, 60, 0.85)
+  animation: lv-dust 0.6s ease-out forwards
+.fx-merge .lv-unit
+  animation: lv-merge 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)
+@keyframes lv-dust
+  0%
+    opacity: 1
+    transform: translate(-50%, -50%) scale(0.3)
+  100%
+    opacity: 0
+    transform: translate(-50%, -50%) scale(1.5)
+@keyframes lv-land
+  0%
+    translate: 0 -40%
+    scale: 0.9 1.1
+  55%
+    translate: 0 0
+    scale: 1.15 0.85
+  100%
+    translate: 0 0
+    scale: 1
+// A merge that ranks a unit up: the squash only. The unit's own rank-up (ArenaUnit) is the
+// flash, and a filter here would wash its stars and diamonds yellow too (owner 2026-12-16).
+.fx-merge.has-rankup .lv-unit
+  animation: lv-rankup 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)
+@keyframes lv-rankup
+  0%
+    scale: 1
+  30%
+    scale: 0.88
+  65%
+    scale: 1.08
+  100%
+    scale: 1
+@keyframes lv-merge
+  0%
+    scale: 1
+    filter: brightness(1)
+  25%
+    scale: 0.75
+    filter: brightness(2.2)
+  60%
+    scale: 1.22
+    filter: brightness(1.5) drop-shadow(0 0 10px rgba(255, 220, 90, 1))
+  100%
+    scale: 1
+    filter: brightness(1)
+
+// ── Painted rune circle (a place target) ──
+// A square laid flat onto the pad (scaleY), the image turning inside it, so
+// only transform and opacity ever change: compositor work, no repaint.
+.lv-circle
+  position: absolute
+  left: 0
+  top: 0
+  width: calc(var(--u, 56px) * 1.18)
+  aspect-ratio: 1
+  transform: translate(-50%, -50%) scaleY(0.34) scale(0.86)
+  opacity: 0
+  pointer-events: none
+  transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1)
+  img
+    display: block
+    width: 100%
+    height: 100%
+    max-width: none
+    -webkit-user-drag: none
+    animation: lv-circle-turn 14s linear infinite
+// With a painted circle the empty pad needs no beam or flat disc of its own.
+.hl-cand-place, .hl-place
+  .lv-glow, .lv-sigil-beam
+    display: none
+.hl-cand-place .lv-circle
+  opacity: 0.7
+.hl-place .lv-circle
+  opacity: 1
+  transform: translate(-50%, -50%) scaleY(0.34) scale(1.12)
+  img
+    animation-duration: 4s
+.hl-place .lv-pad
+  filter: brightness(1.18) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45))
+@keyframes lv-circle-turn
+  to
+    rotate: 360deg
+
+// Weak devices (useQuality `fxCalm` = `lowFx`: software raster, ~6–12 fps):
+// no light pillars over the pads and no animated glow on the sigils — each one
+// is a translucent layer repainted every frame, eight of them on the line alone
+// — and the line's twins shimmer no more (their gold ring stays).
+// (the whole selector inside :global — Vue drops anything after a closing
+// `:global(…)`, and `:global(html.x) .y` compiled to `html.x`: a blank page)
+:global(html.fx-calm .lv-sigil-beam)
+  display: none
+:global(html.fx-calm .lv-sigil svg)
+  animation: none
+  filter: none
+:global(html.fx-calm .lv-circle img)
+  animation: none
+:global(html.fx-calm .is-twin .lv-unit .au-ring::after)
+  animation: none
+  opacity: 0
+
+@media (prefers-reduced-motion: reduce)
+  .lv-sigil svg, .lv-sigil-beam, .lv-swap, .lv-circle img, .hl-merge .lv-unit, .hl-pact .lv-unit, .is-twin .lv-unit :deep(.au-ring)
+    animation: none
+  .fx-land .lv-unit, .fx-merge .lv-unit
+    animation-duration: 0.01s
+</style>

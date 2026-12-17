@@ -1,0 +1,96 @@
+<script setup lang="ts">
+/**
+ * The opponent egg, in its own tiny canvas (the board canvas stays small and
+ * holds only the board). Sized at css × devicePixelRatio so it stays sharp on
+ * 3× phones. The egg looks at `lookAt` (a point in viewport px), breathes,
+ * blinks and wears the engine's emotion; a fall of one of its pucks makes it
+ * wince for a beat, a fall of the player's makes it cheer.
+ */
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { drawBlob, type BlobEmotion } from '@/game/snap/blob'
+import type { PuckPalette } from '@/game/snap/cosmetics'
+
+const props = defineProps<{
+  emotion: BlobEmotion
+  palette: PuckPalette
+  /** Viewport-px point the eyes track, or null for straight ahead. */
+  lookAt: { x: number; y: number } | null
+  /** Bumps when a puck falls: the owner decides the reaction. */
+  fall: { owner: 'player' | 'npc'; at: number } | null
+  paused?: boolean
+}>()
+
+const canvasRef = ref<HTMLCanvasElement | null>(null)
+let raf: number | null = null
+let reactUntil = 0
+let reactEmotion: BlobEmotion | null = null
+let cssW = 0
+let cssH = 0
+
+watch(() => props.fall, (f) => {
+  if (!f) return
+  reactEmotion = f.owner === 'npc' ? 'hit' : 'happy'
+  reactUntil = performance.now() + 900
+})
+
+const resize = (): void => {
+  const c = canvasRef.value
+  if (!c) return
+  const r = c.getBoundingClientRect()
+  const dpr = Math.min(window.devicePixelRatio || 1, 3)
+  cssW = r.width
+  cssH = r.height
+  const w = Math.max(1, Math.round(r.width * dpr))
+  const h = Math.max(1, Math.round(r.height * dpr))
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
+}
+
+const frame = (now: number): void => {
+  raf = requestAnimationFrame(frame)
+  const c = canvasRef.value
+  if (!c || props.paused) return
+  const ctx = c.getContext('2d')
+  if (!ctx || cssW <= 0) return
+  ctx.setTransform(c.width / cssW, 0, 0, c.height / cssH, 0, 0)
+  ctx.clearRect(0, 0, cssW, cssH)
+  const rect = c.getBoundingClientRect()
+  const look = props.lookAt ? { x: props.lookAt.x - rect.left, y: props.lookAt.y - rect.top } : null
+  const emotion = now < reactUntil && reactEmotion ? reactEmotion : props.emotion
+  const size = Math.min(cssH * 0.9, cssW * 0.9)
+  drawBlob(ctx, {
+    x: cssW / 2,
+    baseY: cssH * 0.96,
+    size,
+    palette: { light: props.palette.light, base: props.palette.base, dark: props.palette.dark },
+    emotion,
+    lookAt: look,
+    t: now / 1000
+  })
+}
+
+let ro: ResizeObserver | null = null
+onMounted(() => {
+  resize()
+  if (typeof ResizeObserver !== 'undefined' && canvasRef.value) {
+    ro = new ResizeObserver(resize)
+    ro.observe(canvasRef.value)
+  }
+  raf = requestAnimationFrame(frame)
+})
+onBeforeUnmount(() => {
+  ro?.disconnect()
+  if (raf !== null) cancelAnimationFrame(raf)
+})
+</script>
+
+<template lang="pug">
+  canvas.snap-opponent(ref="canvasRef" aria-hidden="true")
+</template>
+
+<style scoped lang="sass">
+.snap-opponent
+  display: block
+  width: 100%
+  height: 100%
+  pointer-events: none
+</style>

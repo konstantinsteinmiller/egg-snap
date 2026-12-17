@@ -1,0 +1,380 @@
+# Snap Duel Masters: Smash-hit roadmap
+
+Goal: a smash-success hit in the CrazyGames Board category, proven first on Poki with **world 1** before the other worlds are built. Full context, architecture decisions and the stage catalogue are in [old-tech-root/implementation-plan.md](old-tech-root/implementation-plan.md) (the authoritative plan); the evaluation behind it is in [old-tech-root/reports/gameplay-evaluation.html](old-tech-root/reports/gameplay-evaluation.html).
+
+Work a task with "do #base-N", "do #worlds-N" or "do #cleanup-N". Tick it only when its "Done when" holds, and update the progress table.
+
+**Migration, 17 Dec 2026.** The game now runs in the Merge Legions frame (Vue 3 + Vite, F-components, DOM UI with CSS animation). The board is a small canvas at css × devicePixelRatio; the HUD, opponent egg, banners, drag lesson, result card, shop, dailies and options are DOM. Progress is saved under `snap_progress` inside the single `snap-duel-masters_state` blob, coins in the frame wallet. The intro cutscene code was removed. The old game is kept in `old-tech-root/` for reference. Merge Legions code and assets that Snap does not use are dormant and listed under **#cleanup** (nothing is deleted without your approval).
+
+**Order:** A → B → C (world 1). **#base-30 is the go/no-go gate.** Then D and E (world 1 meta and special pucks), then F (**the Poki world-1 test**, which needs #base-106 and #base-107 first: no Merge Legions loader or logo in front of Poki players). Only after the Poki read-out: **#worlds** (worlds 2-6), G (local 2-player), H (online), I (polish), J (release). #base-108+ (art-style transfer) follows #base-71's style pick. Quick wins any time after #base-1: #base-18, #base-19, #base-20, #base-34, #base-35.
+
+## Progress
+
+| Phase | Tasks | Done |
+|---|---|---|
+| A: Foundation on the migrated frame | #base-1 to #base-10 | 1 / 10 |
+| B: First minute | #base-11 to #base-20 | 0 / 10 |
+| C: World 1 "Toy Table", stages 1-5 | #base-21 to #base-30 | 0 / 10 |
+| D: World 1 meta loop | #base-31 to #base-42 | 0 / 12 |
+| E: Special pucks | #base-43 to #base-48 | 0 / 6 |
+| F: Poki world-1 test | #base-49 to #base-56 | 0 / 8 |
+| G: Local 2-player | #base-57 to #base-60 | 0 / 4 |
+| H: Online 1v1 with CrazyGames friends | #base-61 to #base-70 | 0 / 10 |
+| I: Smash-success-hit polish | #base-71 to #base-82 | 0 / 12 |
+| J: Release | #base-83 to #base-92 | 0 / 10 |
+| (#base-93 to #base-105 are free: the old stage 6-30 tasks moved to #worlds) | | |
+| K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 0 / 20 |
+| Worlds 2-6 + Remix | #worlds-1 to #worlds-32 | 0 / 32 |
+| Cleanup of dormant donor code (**needs your approval**) | #cleanup-1 to #cleanup-12 | 0 / 12 |
+
+## Phase A: Foundation on the migrated frame
+
+- [ ] **#base-1** Baseline commit of the migrated tree. The history starts fresh on purpose: the donor repo's history tracks `.env` files with leaderboard secrets, so it was moved to `__p/_git-backups/snap-duel-masters-root-was-merge-legions.git` and never pushed here. Before committing: decide whether `old-tech-root/` (71 MB without node_modules) is committed or git-ignored; confirm the blanked donor ids (Wavedash `game_id`, Poki `gameId`, leaderboard/ghost URLs, worker D1 id, GameMonetize, Glitch); `git status` shows no `.env*`. Done when: clean tree, no secrets or donor ids tracked, pushed to `origin` (snap-duel-masters.git) only with your go-ahead.
+- [ ] **#base-2** Extract the DOM-free sim (world, fixed step, collisions, edge fall, turn rules, sim-time tasks) from `src/game/snap/engine.ts` into `src/game/snap/sim/`. Done when: runs in vitest without jsdom, gameplay unchanged, `tests/snap/engine.test.ts` green.
+- [ ] **#base-3** Renderer module with layered draw for the board canvas (board, elements, units, vfx). Aim and lessons stay DOM. Done when: visually identical, blur-probe SHARP.
+- [ ] **#base-4** Mechanic registry + hook interface (`onStep`, `onCollision`, `onFirstImpact`, `onTurnEnd`, `draw`). Done when: a dummy mechanic can be added with no engine edit.
+- [ ] **#base-5** Stage data schema + loader + validator (no overlapping spawns, nothing spawned off board) in `src/game/snap/stages/`. Done when: the current board loads as a stage file.
+- [ ] **#base-6** Simulation-based NPC with level-scaled noise and varied openings (replaces the aim-scoring NPC in `engine.ts`). Done when: it never self-kills on purpose and does not repeat the same opener twice in a row.
+- [ ] **#base-7** Balance harness `pnpm balance [stage]` with the three bots (straight-shot, random, lookahead), run through the worker budget. Done when: it reproduces the 77/60% baseline on the old board and prints pass/fail against the targets.
+- [ ] **#base-8** Extend the dev handle `window.__snap` (today: phase, result, win, lose, state, coins) with load stage, set coins, set level. Done when: present on dev and localhost only, absent from a production build served elsewhere.
+- [x] **#base-9** Sharp board: small board canvas sized at css × devicePixelRatio, layout boxes snapped to whole CSS px. → done 17 Dec 2026 in the migration: `blur-probe live` (4× CPU throttle) SHARP on desktop 1× (0.253) and phone 3× (0.226), both canvases at ratio 1.00; the old build measured BLURRY (0.107) at 3×.
+- [ ] **#base-10** Boot-path audit after the migration: the Snap first load must not fetch Merge Legions-only files (legion art preloads, rune-kit first-screen kit pieces Snap does not show, legion SFX lists, `useLegion*` imports reachable from `App.vue`/`main.ts`). Measure the first-load request list and bytes before and after. Done when: no Legion-only request before the first shot, numbers recorded.
+
+## Phase B: First minute
+
+- [ ] **#base-11** Pull room: the pull already keeps working outside the small canvas (input listens on the whole stage); now draw the pull band and power arrow in a DOM/SVG overlay above the canvas so nothing is clipped, and scale max pull to the available space. Done when: full power from any back-row puck without leaving the viewport at 1280x720, 390x844 and landscape phone, and the band is never cut off.
+- [ ] **#base-12** Port the Tree Smashers pull band + segmented power arrow (`__p/tree-smashers/src/use/useSpinnerGame.ts` ~7255-7615) into that overlay, re-tinted. Done when: band, power colour and max-power state work with mouse and touch.
+- [ ] **#base-13** Port the guide dots + stop marker, aware of pucks, walls and bumpers. Done when: the preview ends at the first thing the puck will hit.
+- [ ] **#base-14** Port the cancel state (ring + X badge). Done when: releasing on the puck never fires.
+- [ ] **#base-15** Port the painted orbiting "pull me" arrows (`pullArrowArt.ts`, `paintedPullArrow.ts`) for own units, world 1 only, re-tinted. Done when: visible on idle, gone while dragging.
+- [ ] **#base-16** Teach "pull back": the DOM drag lesson (painted hand, `SnapDragLesson.vue`) exists; add the stage-1 forward-drag correction (shows the right direction, does not fire) and a ghost puck demo with the real physics. Done when: a first-time player cannot self-kill on shot one.
+- [ ] **#base-17** The lesson's target must be a good shot: point the hand at the lookahead bot's best shot instead of the 4th puck straight ahead. Done when: following the hint on stages 1-5 hits an enemy.
+- [ ] **#base-18** Puck selection: highlight the puck that will be grabbed, resolve grabs between two pucks by drag direction. Done when: tested with touch events.
+- [ ] **#base-19** Guard the result card against the in-flight gesture (input lock until a fresh press after a short delay). Done when: a held drag cannot skip it.
+- [ ] **#base-20** Goal banner and first turn: the goal banner now shows once per new player (`goalSeen`) and the player opens every match until the first win; finish it: the player always opens campaign stages, PvP alternates. Done when: no banner on rematch, no overlap in portrait, no campaign stage starts with NPC kills.
+
+## Phase C: World 1 "Toy Table", stages 1-5
+
+Stage tasks are done when: playable as its own layout, the "New!" intro card works, `pnpm balance` passes (straight-shot bot < 25% from stage 3, lookahead bot > 60%, median match 45-120 s), checked in portrait and landscape.
+
+- [ ] **#base-21** Explosion system: radius kill/impulse, telegraph, shockwave, shake, chain reactions. Done when: unit-tested including simultaneous last-unit deaths (draw).
+- [ ] **#base-22** Wall element: static collider, bank shots, no tunnelling at max speed. Done when: property test over random shots.
+- [ ] **#base-23** Bumper element: boosted restitution, squash animation, sound hook. Done when: unit-tested, no infinite bounce loops.
+- [ ] **#base-24** Stage 1 "First Flick". New idea: 5v5, enemies near the far edge. Teaches pull back and release.
+- [ ] **#base-25** Stage 2 "Short Fuse". New idea: 1 bomb unit: explodes at its first impact point and destroys all units in a short radius.
+- [ ] **#base-26** Stage 3 "The Divider". New idea: walls: two wall segments block the straight lanes, teaches bank shots.
+- [ ] **#base-27** Stage 4 "Pinball Corner". New idea: bumpers: round posts that bounce pucks back faster.
+- [ ] **#base-28** Stage 5 "Big Yolk" (boss). New idea: heavy unit: one huge egg puck that takes several hard hits to move off.
+- [ ] **#base-29** "New!" intro card in the DOM: on a stage's first visit, show its new element in motion for ~2 s, max 5 words, skippable. Done when: works for stages 1-5 in all 21 locales.
+- [ ] **#base-30** **GO / NO-GO.** Run balance on stages 1-5, desktop + phone playtest, update the evaluation report with before/after. Done when: straight-shot bot < 25% on stages 3-5 **and** you want to play stage 4 again. Painting and the worlds start only after this.
+
+## Phase D: World 1 meta loop
+
+- [ ] **#base-31** World map in the DOM: world 1's five nodes with the boss node, locks, a preview of the next new mechanic, and a "world 2 coming" teaser node. Done when: stage select works on phone portrait, landscape and desktop.
+- [ ] **#base-32** 1-3 stars per stage (win, win with N pucks left, win in N shots), saved in `snap_progress`.
+- [ ] **#base-33** Result card: stars, "Next: <new thing>", one-tap Rematch / Next, on the frame's FReward.
+- [ ] **#base-34** Shop follow-ups (prices without "+", whole card buys and names in i18n are done in the port): remember the last tab, a "new" dot per unseen item, and the Specials tab back once #base-43 ships.
+- [ ] **#base-35** Daily rewards on the frame's `DailyRewards`: check the playtest bug (D2 showed a checkmark after claiming D1) against the frame version, and the HUD badge must not advertise coins while nothing is claimable.
+- [ ] **#base-36** Battle pass re-pointed at Snap: XP per win, per knock-off, per star (today the scene awards a flat 8/3 XP and the frame modal still lists Merge Legions sources: merges, discoveries, crowns), its copy in all locales, its button in the HUD.
+- [ ] **#base-37** Achievements for Snap (first win, knock-offs, stars, bosses) on the frame's AchievementsModal, or keep it hidden. Decide and build.
+- [ ] **#base-38** Options audit: every option in the frame's OptionsModal must apply to Snap (graphics tier, music track, language, controls); hide the ones that do not.
+- [ ] **#base-39** First-win free puck skin with an equip prompt.
+- [ ] **#base-40** Economy pass for world 1: first purchase reachable by match 3, simulated so nothing is unaffordable.
+- [ ] **#base-41** Multi-kill callouts (Double, Triple) with coin bonus, DOM + CSS animation.
+- [ ] **#base-42** HUD feedback for the duel: pucks-left pips for both sides, knock-off pop on the stage badge's bar, opponent egg reactions per event.
+
+## Phase E: Special pucks
+
+- [ ] **#base-43** In-match special selector (DOM): pick a special for the next shot, visible armed state, consumed on launch, refunded on cancel.
+- [ ] **#base-44** Implement Bomb Puck on the explosion system.
+- [ ] **#base-45** Implement Glue Puck (anchors where it stops, visible glue state).
+- [ ] **#base-46** Implement Orbit Puck (curved sweep after first impact).
+- [ ] **#base-47** Free Bomb Puck in match 2 with a one-time "try it" prompt.
+- [ ] **#base-48** Specials back in the shop with i18n names and descriptions in all locales, priced by the economy pass.
+
+## Phase F: Poki world-1 test
+
+Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
+
+- [ ] **#base-49** Poki build on the migrated frame: `pnpm build:poki`, no CSP meta, no external requests, gameplayStart on the first real drag, gameplayStop on the result card, commercialBreak only at the break after the result card, mute and pause honoured. Done when: the build audit passes and a headless boot under a portal-like hostname plays a match.
+- [ ] **#base-50** #Analytics-1 for Snap via Poki measure: stage start/clear/loss per stage (`S01`…), shots and seconds to first shot per stage, knock-offs, quit stage, minute marks, labels starting with a letter. Done when: tests pin the catalogue and a dev run shows the events.
+- [ ] **#base-51** Poki categories: pick them with the poki-categories skill for a Board/skill audience. Done when: the choice and the reason are recorded.
+- [ ] **#base-52** Poki thumbnails and a short preview clip from world 1 (after #base-106/107).
+- [ ] **#base-53** Weak-device pass before the test: reduced tier hides decorative CSS loops, the egg canvas pauses when hidden, throttled phone frame times recorded.
+- [ ] **#base-54** Upload and Inspector QA with poki-deploy-qa (**only with your go-ahead**).
+- [ ] **#base-55** Request the playtest / fit test, then read the P4D events page and the playtime histogram against the per-stage clear rate.
+- [ ] **#base-56** Read-out and fix list: what holds players in world 1, where they quit, what to change before #worlds. Done when: the report is written and you decide go / fix / rethink.
+
+## Phase G: Local 2-player
+
+- [ ] **#base-57** Mode select on start: Campaign / 2 Players / Play a Friend. Campaign stays one tap away.
+- [ ] **#base-58** Hot-seat engine: both sides human, side-aware input, turn banner.
+- [ ] **#base-59** Same-device layout: phone portrait plays face to face (top player pulls from the top, their UI rotated 180 degrees); desktop shares the mouse.
+- [ ] **#base-60** Versus arena picker (symmetric layouts from unlocked mechanics) + best-of-3 score, rematch, swap sides.
+
+## Phase H: Online 1v1 with CrazyGames friends
+
+- [ ] **#base-61** Port the PeerJS session layer from Tree Smashers `usePVP.ts` (lobby state machine, ping/pong, reconnect after backgrounding, protocol version gate, metered.ca STUN/TURN via env), stripped of spinner-specific code, lazy-loaded behind `VITE_APP_PVP_ENABLED` with a stub for other builds. CSP updated for the TURN hosts.
+- [ ] **#base-62** Snap match protocol: arena + seed handshake, launch message, settled-state snapshot, turn number checks, surrender. Done when: two sims fed through a fake transport end identical.
+- [ ] **#base-63** Lobby UI: create room, copy invite link, waiting state, opponent card, arena choice, ready/start, all errors with a way back.
+- [ ] **#base-64** CrazyGames friends: port `crazyMultiplayer.ts` (Room Data so friends can join from the friends list, invite button, invite link, join-room listener, instant multiplayer). Verify against the current SDK v3 docs first.
+- [ ] **#base-65** In-game friends entry: "Play a Friend" opens the CrazyGames friends/invite flow for signed-in players, falls back to the invite link otherwise.
+- [ ] **#base-66** Online match UX: opponent's name, live aim preview of the opponent's drag, 30 s turn timer, quick emotes (no free text).
+- [ ] **#base-67** Disconnect handling: grace period, rejoin same room, win by forfeit, no stuck screens.
+- [ ] **#base-68** Desync protection: per-turn board hash, automatic resync from the shooter's snapshot.
+- [ ] **#base-69** Rematch and return-to-lobby on the same connection.
+- [ ] **#base-70** Real-network QA: desktop-to-phone on wifi, phone on mobile data (TURN path), Chrome + Safari + Firefox. Document results and TURN quota usage.
+
+## Phase I: Smash-success-hit polish
+
+- [ ] **#base-71** Art direction report: 3 painted styles across board, pucks, elements, egg characters and the frame UI; you pick one.
+- [ ] **#base-72** Name check against CrazyGames and Poki competition (feeds the logo, #base-107).
+- [ ] **#base-73** Paint world 1: board, felt, elements and units (art-generation-pipeline, code drawing stays as fallback).
+- [ ] **#base-74** Egg opponent for world 1 + Big Yolk, with idle, aim, taunt, hurt, win and lose animations, drawn in the egg's own small canvas.
+- [ ] **#base-75** Game feel: slow-mo on the last kill, hit-stop, puck trails, fall-off-the-table beat, haptics on mobile.
+- [ ] **#base-76** Boss presentation for Big Yolk: intro, warning language for boss moves, defeat spectacle (DOM + CSS).
+- [ ] **#base-77** Sound effects via sound lab, 5 candidates per cue, you pick.
+- [ ] **#base-78** Music: gameplay + boss loop, 3 variations each, you pick (replaces the Merge Legions battle music).
+- [ ] **#base-79** Egg voice lines / comic callouts for big moments.
+- [ ] **#base-80** Startup hot path for Snap: only the current world's assets before first play, the rest after.
+- [ ] **#base-81** Keyboard layouts + menu keyboard navigation on desktop.
+- [ ] **#base-82** Playtest report: world 1 through the harness + fresh desktop/phone playtests, scores next to the 17 Dec 2026 evaluation.
+
+## Phase J: Release
+
+- [ ] **#base-83** i18n completeness sweep, all 21 locales, longest strings fit, CJK/RTL check.
+- [ ] **#base-84** Save hydration proof for `snap_progress` (stages, stars, specials, unlocks) on every cloud strategy (verify-cloud-save-hydration).
+- [ ] **#base-85** Ads pass against the playbook: break interstitial after the result card (frame cadence), rewarded "double coins" and "retry with a Bomb" only when ready, audio mute guarantee, gameplayStart/Stop, never an ad in an online match.
+- [ ] **#base-86** Funnel counters in the save for portals without events: highest stage, losses per stage, seconds to first shot, quit stage.
+- [ ] **#base-87** Leaderboard decision: deploy Snap's own worker + D1 (the donor ids were blanked) or remove the leaderboard UI.
+- [ ] **#base-88** CrazyGames Basic Launch build + QA (campaign + local 2-player; online off if Basic Launch disallows it).
+- [ ] **#base-89** Covers + preview videos built around a puck flying off the board.
+- [ ] **#base-90** Other portal builds (Playgama, GamePix, GameMonetize, itch, Wavedash) with their own ids, each booted under a portal-like hostname.
+- [ ] **#base-91** Full Launch build: enable online friends play, CrazyGames multiplayer QA.
+- [ ] **#base-92** Store text, README and description for Snap (today's README still describes Merge Legions).
+
+## Phase K: Art-style transfer away from Merge Legions (after #base-71's pick)
+
+The F-components stay; their painted slots are repainted. #base-106 and #base-107 come before the Poki test.
+
+- [ ] **#base-106** Loading screen (`FLogoProgress`): Snap backdrop instead of the legion splash painting, Snap bar theme, honest progress, no Merge Legions art or copy. Done when: a fresh load on a throttled phone shows only Snap art, blur-probe SHARP.
+- [ ] **#base-107** Logo away from the Merge Legions design: a Snap Duel Masters logo (painted via Art Desk, after the name check), replacing `public/images/logo/*`, favicon, manifest and apple-touch icons, og image.
+- [ ] **#base-108** Rune-kit repaint: FButton, FIconButton, FModal, FTabs, FSelect, FSlider, FSwitch frames in the Snap style (the kit is Merge Legions' violet-bronze fantasy).
+- [ ] **#base-109** Currency: coin icon and CoinBadge plate in the Snap style; drop the "war chest" variant from Snap screens.
+- [ ] **#base-110** HUD icons: settings, sound (FMuteButton painted), shop bag, daily, ad-reward movie, all in one Snap icon set.
+- [ ] **#base-111** StageBadge in world colours (Toy Table first) instead of the cycling Merge Legions palettes.
+- [ ] **#base-112** Result card (FReward ribbon, rays, continue hint) in the Snap style.
+- [ ] **#base-113** Treasure chest, daily rewards and battle pass art (chest, day tiles, tier track).
+- [ ] **#base-114** Table felt per world as a DOM background image (cheap, cached), with the board frame painted to match.
+- [ ] **#base-115** Drag-lesson hand (`--rk-tap-finger`): keep or repaint to match the new style.
+- [ ] **#base-116** Fonts: check the game font against the new style; CJK, Thai, Arabic and Hindi fallbacks.
+- [ ] **#base-117** Music swap: remove the Merge Legions tracks from Snap's playlist once #base-78 ships.
+- [ ] **#base-118** SFX swap: Snap cue list in `useSound` (clash, fall, win, lose, UI), legion-only cues out of Snap's preload.
+- [ ] **#base-119** Options modal, AdsBlockedModal, SaveStatusBanner and other frame modals: Snap art and copy (no legion wording, kid-safe).
+- [ ] **#base-120** i18n audit of reused frame strings that still say Merge Legions things on Snap screens (war chest, legion, merges).
+- [ ] **#base-121** Portal covers and store art for every portal (ctr-cover-generation).
+- [ ] **#base-122** `index.html` meta, manifest description, theme colour and splash background colour in Snap colours.
+- [ ] **#base-123** Sharpness and weak-device check of every repainted slot (blur-probe live desktop 1× and phone 3×, reduced tier).
+- [ ] **#base-124** A contact sheet of every Snap screen (menu, match, lesson, result, shop, dailies, options) in portrait, landscape and desktop for your sign-off.
+- [ ] **#base-125** Remove the legacy code-drawn fallback styles that no longer show anywhere (only after #base-124 is signed off).
+
+## Worlds 2-6 and Remix (after the Poki world-1 read-out, #base-56)
+
+Each world: a setup task (map nodes, felt, egg character, world mechanics taught in order), then one task per stage with the same "Done when" as Phase C, then a world gate (balance + playtest).
+
+- [ ] **#worlds-1** World 2 "Workshop" setup.
+- [ ] **#worlds-2** Stage 6 "Crates". New idea: breakable walls that crack and vanish after 2 hits.
+- [ ] **#worlds-3** Stage 7 "Loose Screws". New idea: holes in the middle of the board.
+- [ ] **#worlds-4** Stage 8 "V-Formation". New idea: staggered formations plus light, fast units.
+- [ ] **#worlds-5** Stage 9 "Conveyor". New idea: belts that carry resting pucks each turn.
+- [ ] **#worlds-6** Stage 10 "Clank" (boss). New idea: rotating wall arm that turns 45 degrees every turn. Includes the world 2 gate.
+- [ ] **#worlds-7** World 3 "Frozen Pond" setup, including the NPC using special pucks from here on, telegraphed before the shot.
+- [ ] **#worlds-8** Stage 11 "Black Ice". New idea: low-friction patches.
+- [ ] **#worlds-9** Stage 12 "Snowdrift". New idea: high-friction patches that kill momentum.
+- [ ] **#worlds-10** Stage 13 "Thin Ice". New idea: tiles break into holes after being crossed twice.
+- [ ] **#worlds-11** Stage 14 "Freezer". New idea: freeze unit: pucks it hits skip their owner's next selection.
+- [ ] **#worlds-12** Stage 15 "Frost Queen" (boss). New idea: re-raises an ice wall every 3 turns. Includes the world 3 gate.
+- [ ] **#worlds-13** World 4 "Candy Factory" setup.
+- [ ] **#worlds-14** Stage 16 "Gumdrops". New idea: sticky tiles that stop a puck dead.
+- [ ] **#worlds-15** Stage 17 "Jawbreakers". New idea: splitter unit: breaks into two small pucks on a hard hit.
+- [ ] **#worlds-16** Stage 18 "Wormholes". New idea: paired portals.
+- [ ] **#worlds-17** Stage 19 "Fizz". New idea: wind lanes that bend a shot in flight.
+- [ ] **#worlds-18** Stage 20 "King Gummy" (boss). New idea: spawns a minion puck every 3 turns until destroyed. Includes the world 4 gate.
+- [ ] **#worlds-19** World 5 "Magnet Lab" setup.
+- [ ] **#worlds-20** Stage 21 "Attract". New idea: magnet tiles that pull moving pucks in.
+- [ ] **#worlds-21** Stage 22 "Repel". New idea: repulsor posts that push them away.
+- [ ] **#worlds-22** Stage 23 "Polarity". New idea: magnet units that drag neighbours with them.
+- [ ] **#worlds-23** Stage 24 "Trapdoors". New idea: switch plates that open and close walls.
+- [ ] **#worlds-24** Stage 25 "Dr. Ohm" (boss). New idea: flips all magnets' polarity each turn. Includes the world 5 gate.
+- [ ] **#worlds-25** World 6 "The Masters' Table" setup.
+- [ ] **#worlds-26** Stage 26 "Cross Board". New idea: non-square, plus-shaped board.
+- [ ] **#worlds-27** Stage 27 "Island Hop". New idea: two islands joined by a narrow bridge.
+- [ ] **#worlds-28** Stage 28 "Shrinking Board". New idea: an outer ring of tiles falls away every 4 turns.
+- [ ] **#worlds-29** Stage 29 "Mirror Match". New idea: NPC gets your equipped special pucks, chain-reaction bombs on the board.
+- [ ] **#worlds-30** Stage 30 "Grandmaster" (boss). New idea: three phases, re-arranges the board between them using earlier mechanics. Includes the campaign ending screen and the world 6 gate.
+- [ ] **#worlds-31** Remix mode after stage 30: seeded mechanic combinations, rejected if they fail the harness.
+- [ ] **#worlds-32** Per-world painting, egg characters and music variations (the world 1 pipeline from #base-73/74/78 repeated).
+
+## Cleanup of dormant donor code and assets
+
+**Nothing here runs without your explicit approval.** These were carried over with the Merge Legions frame and are not used by Snap. They stay in the tree (unrouted, unimported by the Snap scene) until you approve each item. Ask: "approve #cleanup-N".
+
+- [ ] **#cleanup-1** Merge Legions game code: `src/game/legion/*`, `src/components/legion/*` (except what a Snap screen still imports), `src/use/useLegion*`, `src/views/LegionScene.vue`, the legion lesson definitions in `src/use/lessons/*` (keep the lesson engine), and their tests under `tests/legion/`.
+- [ ] **#cleanup-2** Merge Idle War predecessor code (dormant already in the donor): `src/views/GameScene.vue`, `BattleArena.vue`, `useEpicGame`, `useEpicArt`, `useEpicProgress`, `useEpicSkins`, `usePrism*`, `useBattle`, `useMissions`, `useCampaign*`, `useCustomStages` and their tests. Keep `useEpicState` and `useEpicConfig` (Snap's save blob and wallet).
+- [ ] **#cleanup-3** Dev-only routes and their views: `/art-sheets`, `/playground`, `/legion-arena-lab`, `/units`, `/legion-lessons-lab`.
+- [ ] **#cleanup-4** Merge Legions art: `public/images/legion/*`, `public/images/units/*`, `public/images/arena/*`, `public/enemies/*`, the intro story art (rivals, ladder, splash painting), legion art sheets and manifests under `scripts/art/`.
+- [ ] **#cleanup-5** Merge Legions audio not used by Snap: legion SFX (merges, traits, meteor, hearts…) and the battle music tracks, once #base-117/#base-118 ship.
+- [ ] **#cleanup-6** Worker: the ghost routes that re-simulate legion battles (`worker/` imports `@/game/legion/*`); keep or rebuild the plain leaderboard per #base-87.
+- [ ] **#cleanup-7** i18n: the `legion*`, `legionMeta`, `legionLessons`, Merge Idle War and stage-name keys in all 21 locales that no Snap screen reads.
+- [ ] **#cleanup-8** The duplicate `implementation-plan.md` in the project root (the authoritative plan is `old-tech-root/implementation-plan.md`).
+- [ ] **#cleanup-9** Stray root files from the donor: `tsc_full.txt`, Merge Legions docs and reports that do not apply (README is rewritten in #base-92).
+- [ ] **#cleanup-10** Donor tests that already failed in Merge Legions at 4754691 and fail the same way here: `tests/videoSeam.test.ts` (3), `tests/platforms/musicLoop.test.ts` (stinger level), `tests/platforms/playgamaYoutubeReadiness.test.ts` (`FightButton.vue` reads `document.hidden`). They go with #cleanup-1/2 or get fixed.
+- [ ] **#cleanup-11** Old Snap components that the frame replaced (`old-tech-root/src/components/organisms/Snap*`, its own CoinBadge/TreasureChest/StageBadge/ShopModal), once everything worth keeping is ported.
+- [ ] **#cleanup-12** `old-tech-root/` as a whole, after #worlds-30 (or earlier if you decide it is git-ignored and only needed locally).
+
+## Merge Legions reference prompts (carried over with the frame; not Snap tasks)
+
+These came with the donor's roadmap. They are kept as reusable prompt wording and history; they do not describe Snap work.
+
+- [ ] #hot-1 let's do another round of optimizing hot-path loading during start up, postponing non-critical assets to lazy loading after all critical assets were loaded for the current scene based on player progress and level position.  
+  That should make the game startup faster and happier players (should not create asset pop-ins)
+  → done 2026-12-13: slow phone link (gzip, 1.6 Mbit, 4× CPU) shop visible 7.3 → 6.0 s, fully dressed 11.2 → 6.2 s, portraits 15.3 → 7.5 s; the scene now appears dressed (no pop-in). PERF-LEDGER.md 2026-12-13.
+- [ ] #sound-1 Create world-class music inspired by MegaMan X music tracks, using the same instruments and composition, but with adjusted melodies based on the storm ink art style of Volt Ball. Create 1 track for the normal gameplay of ~1 minute length, perfectly loopable, no loop seams. Create another perfectly loopable ~1 minute track for the boss fight stages and wire all music in. Create 3 variations of each of the 2 music tracks and open a browser report for me to select the final music track selection. The music must be mind-blowingly fantastic, fluent and have beautifully clean instrument sounds, no crispiness and not synthesizer recognizable, it must sound as if it was created by an expert AAA game studie sound designer with industry standard music desinger tools. Download and install those free tools if needed to achieve the task.
+- [ ] #perf-1 try to make a low performance impact game for weak
+  mobile and weak desktop devices. If needed implement an improved
+  transpiler that transforms the vue app into super optimized javascript
+  (test if it increases performance), reduce weak device mode with less
+  effects and less rendering for higher fps (detected if device is having
+  <25fps) or if the device shows a known weak WebGL version/renderer ->
+  based on device determinism like for chromebooks and weak phones.
+  → done 2026-12-13: battle units on one canvas (−5…−25 % main thread/frame), Auto/Full/Reduced graphics in Options + weak-device detection + <25 fps watchdog, reduced tier pauses decorative CSS loops in battle. Transpiler/obfuscator-off measured inside the noise (−1…−3 %): not worth it. See PERF-LEDGER.md 2026-12-13.
+- [ ] #1 The game seems to have a solid gameplay loop once the player is hooked, some are staying for 30-45 minutes, which means, the core gameplay is fun once players
+  understand it and can get really addictive (check out the playtests at https://app.poki.dev/hyperg8/games/4413f109-1139-48f3-b46b-5d46a38cf7ae/playtests), so we have to fix the rest, the presentation of the game, the juice, the first minutes impression, the first minute hook.
+  currently most players only play for 15-50 seconds and drop out, but some players get past that with a 5-6 minutes playtime. Let's apply the smash-success-hit-web-game skill to this game. But first of all bring the game on the same level or UI polish like e.g. Trials of Faith or Merge Golf Army. 
+  This might be a really successful game as the core loop seems very addictive.
+- [ ] #4 Don't trust the player to find the drag on his own, show a drag and merge animation into the next tier with some shadow/ghost units to teach the player the core game mechanic fast and wordless, make it look excellent and perfectly understandable for a Poki player (age 10+, international audience with low spec devices).
+- [ ] #2 the game does not properly resize the game viewport to the available space, make it work like e.g. trials-of-faith or merge-golf-army. Currently resizing the window, just cuts-off play field and makes the game harder to play instead of auto-scaling the viewport.
+- [ ] #5 fancy decorations around the fight area showing a glance like through a portal onto a battle field, so the game is visually appealing and makes sense why there is a differentiation between the merge game field, the shop and the battle arena.
+- [ ] #6  
+- [ ] #7 
+- [ ] #8 create a new logo and paint with art-desk that fits the new "Rune Forge" art style we are using for the UI design.
+- [ ] #9 do #120 with the new "Rune Forge" art style and the new logo.
+- [ ] #10  
+- [ ] #11
+- [ ] #13 the boss reveal effect is ugly and also needs to be painted![img.png](img.png).
+- [ ] #14 The hot loading is a bit too optimistic and closes the Loading screen or FLogoProgress too early with several images not loaded yet that are needed to render the current arena bgs and most unit images and portals etc. The loader must find out which assets will be needed at the current save progress or first-time player and correctly preload all assets (music and sounds with lowest priority as always after the game has started) that are needed to flawlessly display the game without any asset pop-ins during the game, fix that and verify with different network connections and devices that all assets are loaded in time before the loading screen disappears.
+- [ ] #15 Please analyse all UI elements in Merge Legion, how do they fit in the Rune Forge art style and UI art-design, open a structured browser report in brave that shows screenshots of elements that are still drawn procedurally and a recommendation if painting them would benefit the UI consistency or not. write a ui-todo.md that contains all ui elements that could be painted to improve the overall Design cleanliness and professional look of Merge Legions. track future additions of UI elements in ui-todo.md, write yourself a project-wide memory to not overlook this next time. 
+  → done 2026-12-16: report `reports/ui-audit/index.html` (opened in Brave): 34 captured states, a paint census per state, 12 findings — 7 worth painting (inset panel, tooltip frame, rank gems, delta pills, sell zone, VS emblem, bot/live glyph), 3 wires of art that already exists (painted `bar-fill` for every progress bar, toast plates, garrison frame), 1 owner decision (intro backdrop), 1 keep, plus the effects that stay procedural. Open list + rule for new UI: `ui-todo.md`; re-run: `tools/ui-audit/`.
+- [ ] #16
+- [ ] #17 
+- [ ] #18 
+- [ ] #19
+- [ ] #20
+- [ ] #21
+- [ ] #22
+- [ ] #23
+- [ ] #24
+- [ ] #25
+- [ ] #26
+- [ ] #27
+- [ ] #28
+- [ ] #29
+
+- [ ] #keyboard-layout  build a controls key-rebinding tab on desktop like in   
+  __p/mega-droid project, also add the automatic keyboard layout detection like implemented in mega-droid and make the game UI show the adjusted     
+  keys instead e.g. in tutorial screens and whenever keyboard keys are displayed as helpers to the player, that should help players to find the right controls faster than trying out all keys. Make it as elaborate as with Mega Droid game project.
+
+- [ ] #120 The game needs better ULTRA-HIGH-CTR(20%+) cover images painted with
+  Gemini for all the platforms (800x800, 1920x1080, 1080x1920(only jpg), 800x1200(only webp), 1360x850(only with logo, only jpg), 800x450(only with logo, only webp), 400x225(only with logo, only jpg),
+  512x512(only with logo, only jpg), 628x628(only with logo, only jpg), 512x384(only with logo, only jpg), 512x340(only with logo, only jpg) in jpg, and webp, once without a logo, once with a logo somewhere that is not in the top left corner as CG banners are placed in top left corner up to the middle of the image horizontally).
+  Create 4 different new cover image scenarios (like the current non-painted ones), paint them once in Gemini and compare them with the old cover images(not painted) for the CTR value. Go with the best results that would potentially and based on web-search evidence yield the best CTR results on web game platforms and Steam.
+  put into promotion folder in the project root.
+
+- [ ] #X1 Cinematic trailer (60-90 s, MP4 H.264, 1920x1080 plus a 1080x1920 cut) with the `cinematic-trailer` skill on top of the
+  preview-video pipeline: its own script `pnpm cinematic-trailer`, output `trailer/merge-legions-cinematic-trailer.mp4`
+  (+ `-portrait.mp4`). Real game footage only, recorded through `window.__video` (no mock-ups), no HUD (no hearts, coins, wins,
+  meta buttons or tips; the arena, the bench and the shop cards may be in frame where a merge is the shot).
+  Story beats, rising: draft three cards from the shop -> two of a kind fuse, the tier-reveal spotlight climbing rank 1 -> 5 ->
+  a full line of five lights up its family traits (Glut burns, Frost freezes, Himmel crits, Leere's black hole pulls the enemy
+  line together, the Kuriosum chain lightning) -> relics turning a fight (meteor strike, war cry, revive guard) -> a close
+  fight against another player's legion won on the last hit, a heart lost on another -> the boss rounds (Slime Tower, Orc Warlord
+  ground slam, Fire Dragon breath, Cave Troll regen, Sand Worm burrow, Silver Dragon frost breath), ending on a boss going down ->
+  the tenth win and the crown. An emphatic English narrator (ElevenLabs) tells it in a few lines: build a legion, merge it
+  stronger, beat other players' armies and the bosses, take the crown. Energetic music under it, the logo and "Play free" at the
+  end only. Use #vid-3's scenarios and staging as the shot library.
+- [ ] #vid-3 Platform preview videos with `pnpm preview:video` (the preview-video skill; scenarios in tools/preview-video/scenarios,
+  real game driven through `window.__video`, virtual clock, seeded): success + fail, 10 s and 30 s, portrait and landscape, into
+  preview-videos/{lossless,high}, plus the CrazyGames set like __p/trials-of-faith/preview-videos: `pnpm preview:video:cg` ->
+  1920x1080 (full HD), 1280x720 (HD), 1080x1620 (2:3 portrait) and 1080x1920.
+  No HUD: hide the top bar (hearts, wins, coins, war chest, settings), the meta buttons, tips and lessons; keep the arena, the
+  bench and the shop cards, because buying and merging is the gameplay. Pick the scene that sells the game in the first 3 s:
+  a merge with the tier-reveal spotlight, a full line whose traits light up, and a boss going down. The action keeps climbing:
+  buy -> merge -> bigger unit to the front -> FIGHT -> traits and relics fire -> win. The 30 s clips play a different story
+  (a lost round, then the comeback merges and a boss round won). The fail clips end on a close loss that makes a player want
+  to retry. See #X1 for the cool scenes.
+  also add fail and success versions for CGs format of 1080x1620.mp4
+- [ ] #Screen-1 Five screenshots into promotion/screenshots (1920x1080, plus portrait 1080x1920 copies): 1 WITH the HUD in the
+  shop of round 1 before the first buy; 4 action shots without HUD: a merge mid tier-reveal (two rank-3 units fusing into
+  rank 4, spotlight and rays), a boss fight mid-attack (the Fire Dragon breathing over the line in the boss arena), a full
+  line of five with two family traits active in battle (Leere's black hole pulling the enemy together, Glut fire on the
+  enemies), and a late-round brawl against another player's legion with a relic firing (meteor strike). Use a different
+  arena (league backdrop or the boss arena) for every screenshot.
+- [ ] #Description also create a description.md with a short description (max 150 chars), a description (max 500 chars) and a "how to play" section and a "controls" section, make the texts sound like an excited young adult and not like an AI writer. Update Readme.md.
+  . create a Poki categories and mechanics section and for Crazygames genre submission.
+ Use an advertising friendly type of writing style that makes the game sound exciting and not a monotonous breakdown of features.
+- [ ] #ad-trigger-1 create a 20 click/tap chord on the levelBadge (within 25 seconds) triggers a rewarded ad on ad-Provider builds (no counters shown), similarly trigger an interstitial ad when 20 click/taps on the energy bar of the player during a level gameplay.
+- [ ] #perf-2 instrumentalise the code to measure cycles on        
+  mobile 4x throttles weak mobile phones. What easy     
+  way is there to bring the game from 6-7 fps to 30+.   
+  e.g. painting less collectables? generate less tiles around the players viewport? calculate all item       
+  positions underground in a webworker before the run, or even for the next run ahead in time? remove        
+  polish animations? less particles? Give me real solutions and then implement and test them. This is   
+  such a simple game, it should run butter smooth give me a report and open a structured report in      
+  brave that details code time spent and optimizations options that can cut features and therefore times spent per frame. 
+  First of all I think we can safely move the background art and parallax art onto a background canvas that renders once per level and is not overwritten, instead the foreground canvas is cleared with transparent pixels and only paints the moving characters, enemies and other dynamic parts in the game that have more than one state, that should already reduce the paint time by a lot. Then you could reduce particle density for weak/medium phones and weak desktop devices like chromebooks.
+
+- [ ] #Analytics-1 please add a full gameplay events recording for Pokis playtests e.g.    
+  Player Fit test, so we can gather large scale data on when the player quits the game, how often in total per session and  how often on each level is the player dying. how many capsules they connect in % per level. how often they die from enemies per level, how often they die from falling below the worlds edge per level, how much time they spend per level, how long they need for the first input since spawn in seconds per       
+  level, highest level reached per player session, at witch point in the game, level and position the player quits the game session (before      
+  tab or game viewport teardown hooked). all this events should fire during the Player fit test to get Big Data analysis to be able to       
+  optimize levels and gameplay behaviour. I want to use this data collection with the next and following Poki builds
+
+- [ ] #Event-Analysis I ran a Player Fit Test was an average playtime
+ of 6 minutes 57 seconds with version "0.4.6". In order for this game to be successful it 
+ needs to reach a minimum of 8 minutes' average playtime (which is the new goal). 
+ Analyze the game events page https://app.poki.dev/hyperg8/games/4413f109-1139-48f3-b46b-5d46a38cf7ae/game-events/progress-events as we had added the analytics events. 
+ Find out why the players are quitting at certain moments and how we can avoid that. 
+ Is it something in the level design that we can change to make the game more interesting to play? Is it some point in the level that is frustrating or some point in the level that is so boring that people quit? How can we raise the average playtime and keep more players engaged because I can see a lot of players are playing for 5 to 10 minutes? A big cohort is actually playing exactly 5 minutes. How can we keep early quitters from quitting? The lightning strike entrance is already a cool start but maybe it needs some kind of attention hook. Maybe something in the background flying around or maybe some other cool shit that is happening early, which surprises 
+ the player and keeps him interested in the game to try out.
+ create and open a structured report in brave
+
+
+- [ ] it seems our changes to the first few minutes are not enough as the engagement is still at 36% and average playtime did not rise, actually so far the 0.1.0 version with the old art performed better. Why can that be? 
+  Do #Event-Analysis and evaluate what the problem is still!. Also why is the Median FPS
+  only 38, this is super bad considering how simple the game actually is and how it should actually 
+  have a flawless performance, 
+  try further optimization to minimize paint work (did you already migrate to the small area canvas 
+  and rendering the rest in HTML+CSS? shouldn't that reduce the paint jobs? 
+  Try to remove all performance heavy blurs and glows, so all devices benefit from them, 
+  only leave them for devices whose fps stays above 50 most of the time)
+
+- [ ] #playtest-2 run an opus high effort subagent that reruns the        
+  playtest from file:///C:/Users/konst/Documents/__p/volt-ball/reports/  
+  pt-2026-11-28/report.html and update the report and opens in brave
+
+- [ ] #intro create an intro for the game and feature flag it behind VITE_APP_INTRO_ENABLED=true in .env . if intro is disabled, game starts directly into the gameplay/tutorial, if intro is enabled and the window already has focus, start the intro immediately, wihtout focus show a "Start" button in the UI design of the Rune Forge. The Intro shows in 8-12 seconds the lore and follows up with the tactical and strategic depth exposition and explaining the threat.
+
+- [ ] #playtest-flaws Run a different type of playtesters with 3 opus playtester subagents, 1
+  desktop, 1 mobile phone, one tablet, all play in landscape mode. They only play through levels 1-5 and report on whether the pacing of the levels is good or boring or too hard or to repetitive or have other flaws, which flaws
+  does the onboarding have? The goal is to optimize the first levels, so the average casual first-time player is guided through these levels without   getting bored and dropping off. The playtesters must play like usual gamers
+  or young audiences would, jumping a lot, bored shots here and there, not acting like a stupid bot. At the end create and open a structured browser report in brave.
+
+- [ ] #playtest-readout read out the https://app.poki.dev  
+  /game-events/progress-events game events page for 0.6.1 which was a   
+  500 player Player Fit Test with desktop players only, and derive actionable   
+  improvements from it.
+
+- [ ] #ads-1.0 **REVERT BEFORE 1.0.0.** The first interstitial of a session waits 8 minutes of active play (`BREAK_AD_FIRST_GAP_S = 480`,
+  `src/use/useBreakInterstitial.ts`) only while the pre-1.0 Poki Player Fit Tests run (owner, 3 Dec 2026). Set it back to
+  `BREAK_AD_FIRST_GAP_RELEASE_S` (240 s) no later than the version that reaches 1.0.0 — `tests/platforms/breakInterstitial.test.ts`
+  fails from 1.0.0 on until it is.

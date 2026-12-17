@@ -1,0 +1,92 @@
+// ─── Snap Duel Masters — core game types ────────────────────────────────────
+//
+// Coordinate convention: all puck physics happens in BOARD UNITS where the
+// 8×8 board spans [0,8] × [0,8] (1 unit = 1 chess cell). This is fully
+// viewport-independent — the renderer maps board units → canvas pixels each
+// frame, and pointer pixels map back the same way. A puck "falls off" exactly
+// when its CENTER crosses a board boundary (x<0 || x>8 || y<0 || y>8), i.e.
+// more than 50% of it is past the edge.
+
+export type PuckOwner = 'player' | 'npc'
+
+/**
+ * Special puck behaviours. `normal` is the standard elastic puck. The rest are
+ * unlocked via the Shop and consumed per match:
+ *   • glue   — sticks where it stops; cannot be knocked further (anchor).
+ *   • bomb   — on first impact, detonates and shoves all pucks in a small radius.
+ *   • orbit  — after first impact, curves in a small ellipse, sweeping pucks.
+ * Only `normal` is implemented in the core loop for now; the others are wired
+ * through the same launch path and flagged here so the Shop + state layer are
+ * ready ahead of their physics.
+ */
+export type SpecialPuckType = 'normal' | 'glue' | 'bomb' | 'orbit'
+
+export interface Puck {
+  id: number
+  owner: PuckOwner
+  /** Board-unit position of the puck centre (0..8 on board; outside = falling). */
+  x: number
+  y: number
+  /** Board-unit velocity (units per second). */
+  vx: number
+  vy: number
+  /** Board-unit radius (~0.4 of a cell). */
+  radius: number
+  mass: number
+  alive: boolean
+  special: SpecialPuckType
+  /** Cosmetic skin id (drives tint/decal at render). */
+  skin: string
+  // ── Fall animation ──
+  falling: boolean
+  /** 0→1 fall progress; at 1 the puck is removed. */
+  fallT: number
+  /** Direction the puck tumbles as it drops (set when it leaves the board). */
+  fallDirX: number
+  fallDirY: number
+  // ── Visual flourish ──
+  spin: number
+  spinVel: number
+  /** Frames-remaining of the post-launch glow trail. */
+  trail: number
+}
+
+export type SnapPhase =
+  | 'idle'
+  | 'tap_to_start'
+  | 'deciding_turn'
+  | 'player_turn'
+  | 'player_launched'
+  | 'npc_turn'
+  | 'npc_launched'
+  | 'game_over'
+
+export type SnapResult = 'win' | 'lose' | 'draw'
+
+/** Layout of the board inside the canvas, recomputed on every resize. */
+export interface BoardRect {
+  /** Top-left of the playable 8×8 square, in canvas px. */
+  x: number
+  y: number
+  /** Side length of the square in px. */
+  size: number
+  /** One cell in px (size / 8). */
+  cell: number
+}
+
+export interface SnapInitOptions {
+  /** Pucks per side (defaults to 8). */
+  perSide?: number
+  /** Whether the player takes the first turn (defaults to true). */
+  playerFirst?: boolean
+  /** Skin id for the player's pucks. */
+  playerSkin?: string
+  /** Skin id for the NPC's pucks. */
+  npcSkin?: string
+  /** Board theme id. */
+  boardSkin?: string
+  /** NPC difficulty tier (1 = easiest); scales aim accuracy + targeting. */
+  npcLevel?: number
+  /** Skip the tap-to-start screen and go straight into the first turn. */
+  autoStart?: boolean
+}
