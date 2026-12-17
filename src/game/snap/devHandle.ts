@@ -19,6 +19,16 @@ export interface SnapDevHandle {
   loadStage: (id: string) => void
   /** Id of the stage being played. */
   stage: () => string
+  /** The aim overlay's current picture (canvas px), or null. */
+  aim?: () => unknown
+  /** The idle lesson's planned shot, or null. */
+  hint?: () => unknown
+  /** Id of the puck whose shot is in flight, or null. */
+  shotPuck?: () => number | null
+  /** Board units → client px (for scripted pointer and touch input). */
+  toClient?: (ux: number, uy: number) => { x: number; y: number }
+  /** The player's pucks on the board (units). */
+  playerPucks?: () => { x: number; y: number; r: number }[]
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])

@@ -1,0 +1,40 @@
+// Where the board canvas and the opponent egg sit in the stage (css px),
+// shared by the scene and the tests (the pull-room check runs over real
+// viewports). Portrait: egg above the board; landscape: egg left of it.
+
+export interface SnapLayout {
+  side: number
+  left: number
+  top: number
+  egg: { left: number; top: number; w: number; h: number }
+}
+
+export const rawLayout = (w: number, h: number): SnapLayout => {
+  const landscape = w > h * 1.05
+  const hudTop = landscape ? 56 : 64
+  const bottomBar = landscape ? 12 : 84
+  if (landscape) {
+    const side = Math.max(160, Math.min(h - hudTop - bottomBar, w * 0.6))
+    const left = (w - side) / 2
+    const top = hudTop + (h - hudTop - bottomBar - side) / 2
+    const eggW = Math.max(0, Math.min(left - 24, side * 0.3))
+    return { side, left, top, egg: { left: left - eggW - 8, top: top + side * 0.06, w: eggW, h: eggW } }
+  }
+  const avail = h - hudTop - bottomBar
+  const eggH = Math.max(48, Math.min(avail * 0.2, 150))
+  const side = Math.max(160, Math.min(w - 6, avail - eggH))
+  const left = (w - side) / 2
+  const top = hudTop + eggH + (avail - eggH - side) / 2
+  return { side, left, top, egg: { left: (w - eggH) / 2, top: top - eggH + side * 0.04, w: eggH, h: eggH } }
+}
+
+/** Snapped to whole CSS px: a canvas at a fractional offset is resampled by
+ *  the compositor and reads soft (blur-probe caught it on the egg at 3×). */
+export const snapLayout = (w: number, h: number): SnapLayout => {
+  const L = rawLayout(w, h)
+  const r = Math.round
+  return {
+    side: r(L.side), left: r(L.left), top: r(L.top),
+    egg: { left: r(L.egg.left), top: r(L.egg.top), w: r(L.egg.w), h: r(L.egg.h) }
+  }
+}

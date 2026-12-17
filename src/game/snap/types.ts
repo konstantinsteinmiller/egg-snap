@@ -97,4 +97,7 @@ export interface SnapInitOptions {
   npcLevel?: number
   /** Skip the tap-to-start screen and go straight into the first turn. */
   autoStart?: boolean
+  /** First-time player guard (#base-16): a release that would lose one of the
+   *  player's own pucks does not fire; the lesson shows the right way. */
+  guardOwnLoss?: boolean
 }

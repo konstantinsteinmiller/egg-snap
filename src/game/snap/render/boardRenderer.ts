@@ -2,9 +2,10 @@
 //   board    → frame, squares, rim vignette
 //   elements → each stage mechanic's `draw` hook (walls, bumpers, …)
 //   units    → resting pucks, then falling ones on top
+//   ghost    → the idle lesson's ghost shot (#base-16)
 //   vfx      → dust, rings, sparks
-//   aim      → the old in-canvas pull indicator, until #base-11 moves aiming
-//              into a DOM/SVG overlay (lessons are DOM already)
+// Aiming (pull band, power arrow, guide dots, cancel badge) is drawn by the
+// DOM/SVG overlay above the canvas, so it is never clipped (#base-11).
 // Draws in CSS px: the caller has applied the devicePixelRatio transform.
 // Reads the sim, never changes it.
 
@@ -13,6 +14,7 @@ import { getBoardSkin, getPuckSkin } from '../cosmetics'
 import { ctxOf } from '../sim/mechanics'
 import type { World } from '../sim/world'
 import type { Vfx } from './vfx'
+import type { Playout } from '../sim/playout'
 
 export interface BoardScene {
   rect: BoardRect
@@ -27,8 +29,10 @@ export interface BoardScene {
   hint: { x: number; y: number } | null
   /** The puck being pulled, or -1. */
   selectedId: number
-  /** Pull point (board units) and power 0..1 while dragging. */
-  drag: { x: number; y: number; power: number } | null
+  /** The puck a mouse press would grab (#base-18), or -1. */
+  hoverId?: number
+  /** The lesson's ghost shot: its playout and seconds since the hand let go. */
+  ghost?: { play: Playout; t: number } | null
 }
 
 type Layer = (ctx: CanvasRenderingContext2D, s: BoardScene) => void
@@ -104,7 +108,7 @@ const drawElements: Layer = (ctx, s) => {
   }
 }
 
-const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck): void => {
+const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost = false): void => {
   const { cell } = s.rect
   const c = toPx(s, p.x, p.y)
   const skin = getPuckSkin(p.skin)
@@ -119,6 +123,8 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck): void =
     dropY = p.fallT * p.fallT * cell * 3.2
   }
   if (scale <= 0.02 || alpha <= 0) return
+  // A ghost multiplies its own see-through alpha into every part.
+  if (ghost) alpha *= ctx.globalAlpha
 
   ctx.save()
   ctx.globalAlpha = alpha
@@ -134,7 +140,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck): void =
     ctx.restore()
   }
   const hinted = s.hint && !p.falling && p.owner === 'player' && p.x === s.hint.x && p.y === s.hint.y
-  if (p.id === s.selectedId || hinted) {
+  if (!ghost && (p.id === s.selectedId || hinted || p.id === s.hoverId)) {
     const pulse = 1 + Math.sin(s.time * 6) * 0.12
     ctx.save()
     ctx.globalAlpha = alpha * 0.5
@@ -220,89 +226,38 @@ const drawVfx: Layer = (ctx, s) => {
   ctx.restore()
 }
 
-/** The old in-canvas pull indicator (replaced by the DOM/SVG overlay in #base-11..14). */
-const drawAim: Layer = (ctx, s) => {
-  if (!s.drag || !s.world) return
-  const p = s.world.pucks.find((q) => q.id === s.selectedId)
-  if (!p) return
-  const pc = toPx(s, p.x, p.y)
-  const cur = toPx(s, s.drag.x, s.drag.y)
-  const r = p.radius * s.rect.cell
-  const pullDx = cur.x - pc.x
-  const pullDy = cur.y - pc.y
-  const pullMag = Math.hypot(pullDx, pullDy)
-  const inCancel = pullMag < r
-  ctx.save()
-  ctx.strokeStyle = `rgba(255,80,80,${inCancel ? 0.7 : 0.25})`
-  ctx.lineWidth = inCancel ? 3 : 1.5
-  ctx.setLineDash([4, 4])
-  ctx.beginPath()
-  ctx.arc(pc.x, pc.y, r, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.setLineDash([])
-  if (inCancel) {
-    const k = r * 0.4
-    ctx.strokeStyle = 'rgba(255,80,80,0.85)'
-    ctx.lineWidth = 2.5
-    ctx.beginPath()
-    ctx.moveTo(pc.x - k, pc.y - k); ctx.lineTo(pc.x + k, pc.y + k)
-    ctx.moveTo(pc.x + k, pc.y - k); ctx.lineTo(pc.x - k, pc.y + k)
-    ctx.stroke()
+/** The idle lesson's ghost demo (#base-16): the planned shot replayed with
+ *  the real physics as see-through pucks, launched when the lesson's hand
+ *  lets go. The real pucks stay where they are. */
+const drawGhost: Layer = (ctx, s) => {
+  const g = s.ghost
+  const w = s.world
+  if (!g || !w || g.t < 0 || !g.play.frames.length) return
+  const frames = g.play.frames
+  const i = Math.min(frames.length - 1, Math.floor(g.t / g.play.frameDt))
+  // Fade out over the last 0.3 s of the loop.
+  const tail = Math.max(0, Math.min(1, (g.t - frames.length * g.play.frameDt) / 0.3))
+  const alpha = 0.42 * (1 - tail)
+  if (alpha <= 0.01) return
+  for (const gp of frames[i]!.pucks) {
+    const real = w.pucks.find((p) => p.id === gp.id)
+    if (!real) continue
+    ctx.save()
+    ctx.globalAlpha = alpha
+    drawPuck(ctx, s, { ...real, x: gp.x, y: gp.y, spin: gp.spin, falling: gp.falling, fallT: gp.fallT }, true)
+    ctx.restore()
   }
-  ctx.restore()
-  if (pullMag < 3) return
-  const ratio = s.drag.power
-  ctx.save()
-  ctx.strokeStyle = 'rgba(255,190,40,0.5)'
-  ctx.lineWidth = 2
-  ctx.setLineDash([6, 5])
-  ctx.beginPath()
-  ctx.moveTo(pc.x, pc.y)
-  ctx.lineTo(cur.x, cur.y)
-  ctx.stroke()
-  ctx.setLineDash([])
-  const nx = -pullDx / pullMag
-  const ny = -pullDy / pullMag
-  const rayLen = s.rect.cell * (1.2 + ratio * 5)
-  ctx.strokeStyle = `rgba(255,255,255,${0.25 + ratio * 0.3})`
-  ctx.lineWidth = 2
-  ctx.setLineDash([3, 7])
-  ctx.beginPath()
-  ctx.moveTo(pc.x + nx * r, pc.y + ny * r)
-  ctx.lineTo(pc.x + nx * rayLen, pc.y + ny * rayLen)
-  ctx.stroke()
-  ctx.setLineDash([])
-  const arrowLen = r * (1.1 + ratio * 2.2)
-  const ex = pc.x + nx * arrowLen
-  const ey = pc.y + ny * arrowLen
-  const col = `rgb(${Math.floor(255 * ratio)},${Math.floor(220 * (1 - ratio * 0.6))},40)`
-  ctx.strokeStyle = col
-  ctx.fillStyle = col
-  ctx.lineWidth = 4
-  ctx.beginPath()
-  ctx.moveTo(pc.x, pc.y)
-  ctx.lineTo(ex, ey)
-  ctx.stroke()
-  const head = r * 0.5
-  const ang = Math.atan2(ny, nx)
-  ctx.beginPath()
-  ctx.moveTo(ex + nx * head, ey + ny * head)
-  ctx.lineTo(ex + Math.cos(ang + 2.5) * head, ey + Math.sin(ang + 2.5) * head)
-  ctx.lineTo(ex + Math.cos(ang - 2.5) * head, ey + Math.sin(ang - 2.5) * head)
-  ctx.closePath()
-  ctx.fill()
-  ctx.restore()
 }
 
-export const BOARD_LAYERS = ['board', 'elements', 'units', 'vfx', 'aim'] as const
+export const BOARD_LAYERS = ['board', 'elements', 'units', 'ghost', 'vfx'] as const
 export type BoardLayerId = (typeof BOARD_LAYERS)[number]
 
 const LAYER_FNS: Record<BoardLayerId, Layer> = {
   board: drawBoard,
   elements: drawElements,
   units: drawUnits,
-  vfx: drawVfx,
-  aim: drawAim
+  ghost: drawGhost,
+  vfx: drawVfx
 }
 
 /** Draw one frame into a W×H CSS-px canvas. `skip` leaves layers out (tests, video). */

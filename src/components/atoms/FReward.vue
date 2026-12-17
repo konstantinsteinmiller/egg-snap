@@ -11,6 +11,7 @@
         paddingLeft: 'calc(1rem + env(safe-area-inset-left, 0px))',\
         paddingRight: 'calc(1rem + env(safe-area-inset-right, 0px))'\
       }"
+      @pointerdown="onOverlayPress"
       @click="handleOverlayClick"
     )
       //- Parchment-ribbon header. Bitmap background scales to fit the
@@ -66,10 +67,15 @@ const isCompact = computed(() => isMobileLandscape.value || isShortViewport.valu
 // modal — including its backdrop-blur — paints OVER the playing ad.
 import { isAdShowing } from '@/use/useGamePause'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: boolean
   showContinue: boolean
-}>()
+  /** Input guard (Snap #base-19): for this many ms after opening nothing
+   *  continues, and afterwards only a FRESH press on the card does: a tap or
+   *  drag that began before the card (or a held key's auto-repeat) can never
+   *  skip it. 0 keeps the old behaviour. */
+  armDelayMs?: number
+}>(), { armDelayMs: 0 })
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
@@ -83,8 +89,20 @@ const isMobile = computed(() => {
   return typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
 })
 
+let openedAt = 0
+let freshPress = false
+const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+const armed = (): boolean => props.armDelayMs <= 0 || now() - openedAt >= props.armDelayMs
+
+const onOverlayPress = () => { freshPress = armed() }
+
 const handleOverlayClick = () => {
-  if (props.showContinue) emit('continue')
+  if (!props.showContinue) return
+  if (props.armDelayMs > 0) {
+    if (!freshPress || !armed()) return
+    freshPress = false
+  }
+  emit('continue')
 }
 
 // Desktop shortcut: Space / Enter triggers the same "continue" action
@@ -93,6 +111,7 @@ const handleOverlayClick = () => {
 // visible so background views aren't intercepting these keys.
 const onContinueKey = (e: KeyboardEvent) => {
   if (!props.modelValue || !props.showContinue) return
+  if (props.armDelayMs > 0 && (e.repeat || !armed())) return
   if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return
   // Skip when focus is on a typing target — players might be editing
   // toolbar inputs in the background.
@@ -106,6 +125,7 @@ const onContinueKey = (e: KeyboardEvent) => {
 }
 
 watch(() => props.modelValue, (open) => {
+  if (open) { openedAt = now(); freshPress = false }
   if (open) window.addEventListener('keydown', onContinueKey)
   else window.removeEventListener('keydown', onContinueKey)
 }, { immediate: true })

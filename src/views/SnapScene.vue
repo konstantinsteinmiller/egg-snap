@@ -20,8 +20,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnFall, setOnImpact, setOnLaunch, setPausedProbe, __forceResult, BOARD_MARGIN, BOARD_UNITS
+  setOnFall, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
+import { openerFor } from '@/game/snap/stages/opener'
+import { snapLayout } from '@/game/snap/layout'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
 import type { SnapResult } from '@/game/snap/types'
 import useSnapState from '@/use/useSnapState'
@@ -50,6 +52,8 @@ import IconCoin from '@/components/icons/IconCoin.vue'
 import SnapShop from '@/components/snap/SnapShop.vue'
 import SnapOpponent from '@/components/snap/SnapOpponent.vue'
 import SnapDragLesson from '@/components/snap/SnapDragLesson.vue'
+import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
+import SnapPullArrows from '@/components/snap/SnapPullArrows.vue'
 import { installDevHandle } from '@/game/snap/devHandle'
 import { getStage, listStages } from '@/game/snap/stages'
 
@@ -57,6 +61,8 @@ let uninstallDevHandle: () => void = () => {}
 
 // Only Snap's own late UI and kit parts (#base-10), not the Merge Legions bundle.
 declareLateUi(SNAP_LATE_KIT)
+// The painted pull arrows show on the first turn: fetch them with the scene.
+if (typeof Image !== 'undefined') new Image().src = prependBaseUrl('images/snap/ui/pull-arrow_146x96.webp')
 const OptionsModal = lateComponent(loadOptionsModal)
 const DailyRewards = lateComponent(loadDailyRewards)
 
@@ -67,7 +73,7 @@ const { shakeStyle, triggerShake } = useScreenshake()
 const snap = useSnapState()
 const battlePass = useBattlePass()
 const engine = useSnapEngine()
-const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hintPuck, lastFall, npcEmotion, startCounts } = engine
+const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId } = engine
 
 /** Stage of the next match (the classic board until world 1 lands, #base-24+). */
 const currentStage = ref('classic')
@@ -80,37 +86,21 @@ const W = ref(0)
 const H = ref(0)
 const landscape = computed(() => W.value > H.value * 1.05)
 
-/** Board canvas box (stage px) and the opponent egg box beside or above it,
- *  snapped to whole CSS px: a canvas at a fractional offset is resampled by
- *  the compositor and reads soft (blur-probe caught it on the egg at 3×). */
-const layout = computed(() => {
-  const L = rawLayout()
-  const r = Math.round
-  return {
-    side: r(L.side), left: r(L.left), top: r(L.top),
-    egg: { left: r(L.egg.left), top: r(L.egg.top), w: r(L.egg.w), h: r(L.egg.h) }
-  }
-})
-const rawLayout = () => {
-  const w = W.value
-  const h = H.value
-  const hudTop = landscape.value ? 56 : 64
-  const bottomBar = landscape.value ? 12 : 84
-  if (landscape.value) {
-    const side = Math.max(160, Math.min(h - hudTop - bottomBar, w * 0.6))
-    const left = (w - side) / 2
-    const top = hudTop + (h - hudTop - bottomBar - side) / 2
-    const eggW = Math.max(0, Math.min(left - 24, side * 0.3))
-    return { side, left, top, egg: { left: left - eggW - 8, top: top + side * 0.06, w: eggW, h: eggW } }
-  }
-  const avail = h - hudTop - bottomBar
-  const eggH = Math.max(48, Math.min(avail * 0.2, 150))
-  const side = Math.max(160, Math.min(w - 6, avail - eggH))
-  const left = (w - side) / 2
-  const top = hudTop + eggH + (avail - eggH - side) / 2
-  return { side, left, top, egg: { left: (w - eggH) / 2, top: top - eggH + side * 0.04, w: eggH, h: eggH } }
-}
+/** Board canvas box (stage px) and the opponent egg box beside or above it. */
+const layout = computed(() => snapLayout(W.value, H.value))
 const cellPx = computed(() => layout.value.side / (BOARD_UNITS + BOARD_MARGIN * 2))
+/** Board units → stage px (the same fit the engine uses inside the canvas). */
+const unitToStage = (ux: number, uy: number): { x: number; y: number } => ({
+  x: layout.value.left + (BOARD_MARGIN + ux) * cellPx.value,
+  y: layout.value.top + (BOARD_MARGIN + uy) * cellPx.value
+})
+
+// The pull may use the whole stage (#base-11): the engine scales full power
+// to the room the finger has, measured to the stage edges (canvas px).
+watch([layout, W, H], () => {
+  const L = layout.value
+  engine.setStageBounds(W.value > 0 ? { left: -L.left, top: -L.top, right: W.value - L.left, bottom: H.value - L.top } : null)
+}, { immediate: true })
 
 const canvasStyle = computed(() => ({
   left: `${layout.value.left}px`,
@@ -164,7 +154,7 @@ const renderLoop = (now: number): void => {
   if (!c || !ctx) return
   const side = layout.value.side
   ctx.setTransform(c.width / side, 0, 0, c.height / side, 0, 0)
-  engine.render(ctx, side, side, now / 1000)
+  engine.render(ctx, side, side, now / 1000, { ghost: showLesson.value })
 }
 
 // ─── Match lifecycle ─────────────────────────────────────────────────────────
@@ -175,9 +165,11 @@ const buildMatch = (autoStart: boolean): void => {
   rewardGranted = false
   engine.initGame({
     stage: currentStage.value,
-    // The player always opens until the first win (the playtest's
-    // NPC-first openings were the worst first minutes).
-    playerFirst: snap.state.value.firstWin ? Math.random() < 0.5 : true,
+    // Campaign: the player always opens (#base-20). An NPC opening could
+    // knock pucks off before the player touched anything.
+    playerFirst: openerFor('campaign') === 'player',
+    // First match: a release that would lose an own puck does not fire (#base-16).
+    guardOwnLoss: !snap.tutorialDone.value,
     playerSkin: snap.equippedPuckSkin.value,
     npcSkin: 'classic',
     boardSkin: snap.equippedBoardSkin.value,
@@ -279,23 +271,40 @@ const onPointerDown = (e: PointerEvent): void => {
   if (isDragging.value) inputEl.value?.setPointerCapture?.(e.pointerId)
 }
 const onPointerMove = (e: PointerEvent): void => {
-  if (!isDragging.value) return
   const c = toBoard(e)
+  if (!isDragging.value) {
+    // Mouse hover shows which puck a press would grab (#base-18).
+    if (e.pointerType === 'mouse') engine.hoverAt(c.x, c.y)
+    return
+  }
   engine.updateDrag(c.x, c.y)
 }
+const onPointerLeave = (): void => { engine.hoverAt(-99, -99) }
 const onPointerUp = (): void => { if (isDragging.value) engine.releaseDrag() }
 const onPointerCancel = (): void => { if (isDragging.value) engine.forceRelease() }
 
 // ─── Drag lesson + opponent egg ──────────────────────────────────────────────
 
-const showLesson = computed(() => !!hintPuck.value && !isDragging.value && !showReward.value
+// The lesson waits for the goal banner, so the two never overlap (#base-20).
+const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value
   && (!snap.tutorialDone.value || snap.level.value <= 3))
 const lessonPos = computed(() => {
-  const h = hintPuck.value
-  if (!h) return { x: 0, y: 0 }
-  const p = engine.boardToPixel(h.x, h.y)
-  return { x: layout.value.left + p.x, y: layout.value.top + p.y }
+  const h = hint.value
+  if (!h) return { x: 0, y: 0, angle: -Math.PI / 2, pull: 0 }
+  return { x: layout.value.left + h.x, y: layout.value.top + h.y, angle: h.angle, pull: h.pullPx }
 })
+
+// The painted pull arrows orbit the suggested puck on an idle turn, world 1
+// only (#base-15); they make way for the drag lesson and any drag.
+const stageWorld = computed(() => { try { return getStage(stageId.value).world } catch { return 0 } })
+const showPullArrows = computed(() => phase.value === 'player_turn' && !isDragging.value && !showLesson.value
+  && !showReward.value && stageWorld.value <= 1)
+const pullArrowPucks = computed(() => {
+  const s = suggested.value
+  if (!showPullArrows.value || !s) return []
+  return [{ ...unitToStage(s.x, s.y), r: s.r * cellPx.value }]
+})
+const aimOffset = computed(() => ({ x: layout.value.left, y: layout.value.top }))
 
 const npcPalette = computed(() => getPuckSkin('classic').npc)
 const eggLook = ref<{ x: number; y: number } | null>(null)
@@ -335,6 +344,8 @@ onMounted(() => {
   }
   setPausedProbe(() => isGamePaused.value)
   setOnLaunch(() => playSound('clash-3', 0.018))
+  setOnMaxPower(() => playSound('ui-tap', 0.03, 1.5))
+  setOnRefused(() => playSound('ui-deny', 0.03))
   setOnImpact((strength) => {
     playSound(`clash-${1 + Math.floor(Math.random() * 5)}`, 0.02 + strength * 0.04)
     if (strength > 0.55) triggerShake('strong')
@@ -370,7 +381,16 @@ onMounted(() => {
       showReward.value = false
       buildMatch(true)
     },
-    stage: () => engine.stageId.value
+    stage: () => engine.stageId.value,
+    aim: () => (aim.value ? { ...aim.value } : null),
+    hint: () => (hint.value ? { ...hint.value } : null),
+    shotPuck: () => __match()?.world.shot?.puckId ?? null,
+    toClient: (ux: number, uy: number) => {
+      const p = unitToStage(ux, uy)
+      const r = stageEl.value?.getBoundingClientRect()
+      return { x: (r?.left ?? 0) + p.x, y: (r?.top ?? 0) + p.y }
+    },
+    playerPucks: () => engine.playerPuckUnits()
   }, import.meta.env.DEV, location.hostname)
 })
 
@@ -382,6 +402,8 @@ onBeforeUnmount(() => {
   engine.stopPhysics()
   setPausedProbe(null)
   setOnLaunch(null)
+  setOnMaxPower(null)
+  setOnRefused(null)
   setOnImpact(null)
   setOnFall(null)
 })
@@ -401,10 +423,13 @@ onBeforeUnmount(() => {
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerCancel"
+      @pointerleave="onPointerLeave"
     )
 
     div.snap-shake(:style="shakeStyle")
       canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true")
+      SnapPullArrows(v-if="pullArrowPucks.length" :pucks="pullArrowPucks")
+      SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")
       div.snap-egg(v-if="layout.egg.w > 30" :style="eggStyle" :class="{ 'is-aiming': isOpponentTurn }")
         SnapOpponent(
           :emotion="npcEmotion"
@@ -414,7 +439,7 @@ onBeforeUnmount(() => {
           :paused="isGamePaused"
         )
 
-    SnapDragLesson(v-if="showLesson" :x="lessonPos.x" :y="lessonPos.y" :cell="cellPx")
+    SnapDragLesson(v-if="showLesson" :x="lessonPos.x" :y="lessonPos.y" :cell="cellPx" :angle="lessonPos.angle" :pull="lessonPos.pull")
 
     //- Banners (CSS-animated)
     div.snap-banners
@@ -451,7 +476,8 @@ onBeforeUnmount(() => {
         DailyRewards(v-if="loaderGone" @coins-awarded="fireCoinExplosion")
         AdRewardButton(v-if="loaderGone" @coins-awarded="fireCoinExplosion")
 
-    FReward(v-model="showReward" :show-continue="true" @continue="onRewardContinue")
+    //- A press that began before the card, or a held key, never skips it (#base-19).
+    FReward(v-model="showReward" :show-continue="true" :arm-delay-ms="450" @continue="onRewardContinue")
       template(#ribbon)
         span.text-white.font-black.uppercase.italic.game-text(class="sm:text-2xl") {{ t('snap.rewards') }}
       div.flex.flex-col.items-center.gap-4(class="mb-20 sm:mb-24")

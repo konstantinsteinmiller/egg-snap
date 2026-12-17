@@ -3,6 +3,11 @@
 // snapshot was taken from the engine as ported on 2026-12-17, before the
 // renderer moved into its own layered module (#base-3), so a refactor that
 // changes a single pixel-relevant call fails here.
+// Updated 2026-12-18 on purpose, two scenes only: "pull" lost the in-canvas
+// aim drawing (the DOM/SVG overlay draws it now, #base-11; the frame equals
+// the old "hint" frame, a ring on the same puck), and "hint" rings the
+// planner's chosen puck instead of the 4th one (#base-17). Start, shot and
+// fall are unchanged.
 // Set RENDER_LOG_DIR to dump the full logs for a diff.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdirSync, writeFileSync } from 'node:fs'

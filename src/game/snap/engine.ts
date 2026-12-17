@@ -16,10 +16,15 @@
 //
 // Coordinates are BOARD UNITS (board = [0, units]², 1 unit = 1 cell).
 
-import { computed, ref } from 'vue'
-import type { Ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
+import type { Ref, ShallowRef } from 'vue'
 import type { BoardRect, Puck, PuckOwner, SnapInitOptions, SnapPhase, SnapResult } from '@/game/snap/types'
-import { BOARD_UNITS, MAX_PULL, MIN_PULL, launchVelocity } from '@/game/snap/physics'
+import { BOARD_UNITS, launchVelocity } from '@/game/snap/physics'
+import { backDirection, castShot, fullPullUnits } from '@/game/snap/sim/aim'
+import type { PathEnd, StageBounds } from '@/game/snap/sim/aim'
+import { playout } from '@/game/snap/sim/playout'
+import { beginHint, finishHint, hintPending, workHint } from '@/game/snap/sim/ai/hint'
+import type { HintJob, HintPlan } from '@/game/snap/sim/ai/hint'
 import { getPuckSkin } from '@/game/snap/cosmetics'
 import type { BlobEmotion } from '@/game/snap/blob'
 import { FIXED_DT, SnapMatch } from '@/game/snap/sim/match'
@@ -35,9 +40,62 @@ import { createVfx, resetVfx, spawnFallDust, spawnImpactVfx, stepVfx } from '@/g
 const MAX_FRAME_DT = 0.05
 /** Idle seconds on the player's turn before the drag lesson shows. */
 export const IDLE_HINT_SECONDS = 2
-/** Canvas margin around the board, in cells: room for the frame, a falling
- *  puck's first beat and the start of the pull band. */
+/** Canvas margin around the board, in cells: room for the frame and a falling
+ *  puck's first beat. The pull band and arrow live in the DOM overlay. */
 export const BOARD_MARGIN = 0.75
+/** Grab reach around a puck (× its radius). */
+const GRAB_REACH = 3.2
+/** Two pucks closer to the press than this apart (units) are ambiguous: the
+ *  drag's direction picks one (#base-18). */
+const GRAB_AMBIGUOUS = 0.45
+/** Finger travel (units) that settles an ambiguous grab. */
+const GRAB_RESOLVE = 0.15
+/** Shot-guard playouts during a drag at most this often (ms); always on release. */
+const GUARD_EVERY_MS = 70
+/** The drag lesson's loop and the moment its hand lets go (s). SnapDragLesson's
+ *  keyframes are built on these two numbers; the ghost puck launches then. */
+export const LESSON_CYCLE_S = 3.2
+export const LESSON_RELEASE_S = 1.4
+
+/** What the aim overlay draws, in canvas css px (#base-11..14). */
+export interface AimView {
+  /** Puck centre and radius. */
+  px: number
+  py: number
+  r: number
+  /** The finger. */
+  fx: number
+  fy: number
+  /** Power 0..1 (1 = full) and the launch direction (unit). */
+  ratio: number
+  nx: number
+  ny: number
+  /** Released here, the shot is cancelled (finger back on the puck). */
+  cancel: boolean
+  /** 0..1: how close the finger is to the cancel zone (its ring fades in). */
+  near: number
+  /** The guide path from the puck centre: where it ends and on what. */
+  pathPx: number
+  end: PathEnd
+  endOwner: PuckOwner | null
+  /** First-time guard: this release would lose an own puck and will not fire. */
+  blocked: boolean
+  /** The launch points back toward the player's own edge. */
+  backward: boolean
+  /** One board cell in px (sizes). */
+  cell: number
+}
+
+/** The idle lesson's shot (#base-17), in canvas css px. */
+export interface HintView {
+  x: number
+  y: number
+  /** Launch angle (radians, screen space). */
+  angle: number
+  /** How far the lesson's hand pulls (px): the planned power. */
+  pullPx: number
+  cell: number
+}
 
 // ─── Reactive state (read by the DOM UI) ─────────────────────────────────────
 
@@ -58,6 +116,13 @@ const lastFall: Ref<{ owner: PuckOwner; at: number } | null> = ref(null)
 /** Id of the stage being played, and how many pucks each side starts with. */
 const stageId = ref('classic')
 const startCounts = ref<Record<PuckOwner, number>>({ player: 8, npc: 8 })
+/** The aim overlay's picture while dragging, else null. */
+const aim: ShallowRef<AimView | null> = shallowRef(null)
+/** The idle lesson's planned shot, else null. */
+const hint: ShallowRef<HintView | null> = shallowRef(null)
+/** The puck the plan would shoot (units), as soon as it is planned on an idle
+ *  turn: the painted pull arrows orbit it (#base-15). */
+const suggested: ShallowRef<{ x: number; y: number; r: number } | null> = shallowRef(null)
 
 // ─── Host state ──────────────────────────────────────────────────────────────
 
@@ -71,6 +136,19 @@ let boardSkinId = 'wood'
 let renderTime = 0
 const dragCurrent = { x: 0, y: 0 }
 let selectedId = -1
+let hoverId = -1
+/** An ambiguous press: the pucks in reach and where the finger went down. */
+let pendingGrab: { ids: number[]; sx: number; sy: number } | null = null
+/** Stage box in canvas css px (pull room), or null (no limit). */
+let stageBounds: StageBounds | null = null
+let guardOwnLoss = false
+let guardAt = -Infinity
+let guardKey = ''
+let guardBlocked = false
+let hintJob: HintJob | null = null
+let hintPlan: HintPlan | null = null
+/** Render time the ghost demo's loop started, or -1 while no lesson shows. */
+let ghostStart = -1
 
 let pausedProbe: () => boolean = () => false
 export const setPausedProbe = (fn: (() => boolean) | null): void => { pausedProbe = fn ?? (() => false) }
@@ -81,7 +159,13 @@ type OwnerCb = (owner: PuckOwner) => void
 let onLaunchCb: OwnerCb | null = null
 let onImpactCb: ((strength: number) => void) | null = null
 let onFallCb: OwnerCb | null = null
+let onRefusedCb: (() => void) | null = null
+let onMaxPowerCb: (() => void) | null = null
 export const setOnLaunch = (cb: OwnerCb | null): void => { onLaunchCb = cb }
+/** A guarded release did not fire (#base-16). */
+export const setOnRefused = (cb: (() => void) | null): void => { onRefusedCb = cb }
+/** The pull just reached full power (snap tick). */
+export const setOnMaxPower = (cb: (() => void) | null): void => { onMaxPowerCb = cb }
 export const setOnImpact = (cb: ((strength: number) => void) | null): void => { onImpactCb = cb }
 export const setOnFall = (cb: OwnerCb | null): void => { onFallCb = cb }
 
@@ -115,8 +199,21 @@ const boardToPixel = (ux: number, uy: number): { x: number; y: number } => ({
 
 const clearDrag = (): void => {
   selectedId = -1
+  pendingGrab = null
   isDragging.value = false
   dragPower.value = 0
+  aim.value = null
+  guardKey = ''
+  guardBlocked = false
+}
+
+const resetHint = (): void => {
+  hintJob = null
+  hintPlan = null
+  hint.value = null
+  hintPuck.value = null
+  suggested.value = null
+  ghostStart = -1
 }
 
 const mirror = (): void => {
@@ -130,7 +227,8 @@ const mirror = (): void => {
   enemyKnockedOff.value = match.world.knockedOff.npc
   if (match.phase === 'game_over') {
     if (isDragging.value) clearDrag()
-    hintPuck.value = null
+    resetHint()
+    hoverId = -1
   }
 }
 
@@ -167,9 +265,11 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   match?.clearTasks()
   resetVfx(vfx)
   clearDrag()
-  hintPuck.value = null
+  resetHint()
+  hoverId = -1
   lastFall.value = null
   boardSkinId = opts.boardSkin ?? 'wood'
+  guardOwnLoss = !!opts.guardOwnLoss
 
   const stage = resolveStage(opts)
   stageId.value = stage.id
@@ -182,7 +282,7 @@ const initGame = (opts: SnapInitOptions = {}): void => {
     rng: opts.rng,
     skins: { player: opts.playerSkin ?? 'classic', npc: opts.npcSkin ?? 'classic' }
   })
-  match.onTurn = () => clearDrag()
+  match.onTurn = () => { clearDrag(); resetHint() }
   if (canvasW && units() !== layoutUnits) setViewport(canvasW, canvasH)
   if (opts.autoStart) match.start()
   mirror()
@@ -196,29 +296,136 @@ const startMatch = (): void => {
 
 // ─── Player drag (slingshot) ─────────────────────────────────────────────────
 
-const selectedPuck = (): Puck | null => match?.world.pucks.find((p) => p.id === selectedId) ?? null
+const puckById = (id: number): Puck | null => match?.world.pucks.find((p) => p.id === id) ?? null
+const selectedPuck = (): Puck | null => puckById(selectedId)
+
+/** Own pucks within grab reach of (ux, uy), nearest first. */
+const grabCandidates = (ux: number, uy: number): { p: Puck; d: number }[] => {
+  if (!match) return []
+  const out: { p: Puck; d: number }[] = []
+  for (const p of livingOnBoard(match.world, 'player')) {
+    const d = Math.hypot(ux - p.x, uy - p.y)
+    if (d < p.radius * GRAB_REACH) out.push({ p, d })
+  }
+  return out.sort((a, b) => a.d - b.d)
+}
+
+/** Mouse hover: highlight the puck a press here would grab (#base-18). */
+const hoverAt = (ux: number, uy: number): void => {
+  if (!match || match.phase !== 'player_turn' || isDragging.value) { hoverId = -1; return }
+  hoverId = grabCandidates(ux, uy)[0]?.p.id ?? -1
+}
+
+/** Full-power pull (units) for puck `p` pulled toward (dx, dy). */
+const fullPullFor = (p: Puck, dx: number, dy: number): number => {
+  const c = boardToPixel(p.x, p.y)
+  return fullPullUnits(c.x, c.y, dx, dy, boardRect.cell, stageBounds)
+}
+
+/** Would this launch lose one of the player's pucks? (first-time guard) */
+const wouldLoseOwn = (p: Puck, vx: number, vy: number): boolean =>
+  !!match && playout(match.world, 'player', p.id, vx, vy).ownLost > 0
+
+const refreshAim = (): void => {
+  const p = selectedPuck()
+  if (!p || !match || pendingGrab) { aim.value = null; return }
+  const dx = dragCurrent.x - p.x
+  const dy = dragCurrent.y - p.y
+  const mag = Math.hypot(dx, dy)
+  const cell = boardRect.cell
+  const c = boardToPixel(p.x, p.y)
+  const f = boardToPixel(dragCurrent.x, dragCurrent.y)
+  const cancel = mag < p.radius
+  const full = mag > 1e-6 ? fullPullFor(p, dx / mag, dy / mag) : 1
+  const ratio = cancel ? 0 : Math.min(mag / full, 1)
+  const wasMax = dragPower.value >= 0.999
+  dragPower.value = ratio
+  if (ratio >= 0.999 && !wasMax) onMaxPowerCb?.()
+  const nx = mag > 1e-6 ? -dx / mag : 0
+  const ny = mag > 1e-6 ? -dy / mag : -1
+  let pathPx = 0
+  let end: PathEnd = 'rest'
+  let endOwner: PuckOwner | null = null
+  if (!cancel && mag > 1e-6) {
+    const path = castShot(match.world, p, nx, ny, ratio)
+    pathPx = path.d * cell
+    end = path.end
+    endOwner = path.owner ?? null
+  }
+  // The guard's playout, throttled while dragging (release always re-checks).
+  if (guardOwnLoss && !cancel && mag > 1e-6) {
+    const key = `${Math.round(Math.atan2(ny, nx) * 100)}:${Math.round(ratio * 50)}`
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    if (key !== guardKey && now - guardAt >= GUARD_EVERY_MS) {
+      guardKey = key
+      guardAt = now
+      const v = launchVelocity(dx, dy, full)
+      guardBlocked = !!v && wouldLoseOwn(p, v.vx, v.vy)
+    }
+  } else guardBlocked = false
+  const back = backDirection(match.world, 'player')
+  aim.value = {
+    px: c.x, py: c.y, r: p.radius * cell,
+    fx: f.x, fy: f.y,
+    ratio, nx, ny,
+    cancel,
+    near: cancel ? 1 : Math.max(0, Math.min(1, 1 - (mag - p.radius) / (p.radius * 0.9))),
+    pathPx, end, endOwner,
+    blocked: guardBlocked,
+    backward: nx * back.x + ny * back.y > 0.35,
+    cell
+  }
+}
 
 const beginDrag = (ux: number, uy: number): void => {
   if (!match || match.phase !== 'player_turn') return
-  let closest: Puck | null = null
-  let best = Infinity
-  for (const p of livingOnBoard(match.world, 'player')) {
-    const d = Math.hypot(ux - p.x, uy - p.y)
-    if (d < p.radius * 3.2 && d < best) { closest = p; best = d }
-  }
-  if (!closest) return
-  selectedId = closest.id
+  const cands = grabCandidates(ux, uy)
+  if (!cands.length) return
+  const [first, second] = cands
+  // Two pucks about equally close and the press not squarely on one: wait
+  // for the drag's direction to say which (#base-18).
+  if (second && second.d - first!.d < GRAB_AMBIGUOUS && first!.d > first!.p.radius * 0.6) {
+    pendingGrab = { ids: cands.slice(0, 3).map((c) => c.p.id), sx: ux, sy: uy }
+  } else pendingGrab = null
+  selectedId = first!.p.id
+  hoverId = -1
   isDragging.value = true
   dragCurrent.x = ux; dragCurrent.y = uy
   dragPower.value = 0
+  hintPuck.value = null
+  hint.value = null
+  refreshAim()
+}
+
+/** The grabbed puck is the one the finger moves away from: a slingshot pulls
+ *  away from what it holds. */
+const resolveGrab = (ux: number, uy: number): void => {
+  const g = pendingGrab
+  if (!g) return
+  const mx = ux - g.sx
+  const my = uy - g.sy
+  const m = Math.hypot(mx, my)
+  if (m < GRAB_RESOLVE) return
+  let best = selectedId
+  let bestScore = -Infinity
+  for (const id of g.ids) {
+    const p = puckById(id)
+    if (!p) continue
+    const ax = ux - p.x
+    const ay = uy - p.y
+    const am = Math.hypot(ax, ay) || 1
+    const score = (ax * mx + ay * my) / (am * m) - Math.hypot(g.sx - p.x, g.sy - p.y) * 0.25
+    if (score > bestScore) { bestScore = score; best = id }
+  }
+  selectedId = best
+  pendingGrab = null
 }
 
 const updateDrag = (ux: number, uy: number): void => {
   if (!isDragging.value) return
   dragCurrent.x = ux; dragCurrent.y = uy
-  const p = selectedPuck()
-  if (!p) return
-  dragPower.value = Math.min(Math.hypot(dragCurrent.x - p.x, dragCurrent.y - p.y) / MAX_PULL, 1)
+  if (pendingGrab) resolveGrab(ux, uy)
+  refreshAim()
 }
 
 const cancelDrag = (): void => {
@@ -226,30 +433,70 @@ const cancelDrag = (): void => {
   if (match) match.idleSince = match.time
 }
 
-const fireSelected = (minPull: number): void => {
+/** Release: fires unless the finger is back on the puck (cancel), the grab
+ *  never settled, or the first-time guard refuses a self-kill. */
+const releaseDrag = (): void => {
+  if (!isDragging.value) return
   const p = selectedPuck()
-  if (!p || !match) { cancelDrag(); return }
-  const pullDx = dragCurrent.x - p.x
-  const pullDy = dragCurrent.y - p.y
-  if (Math.hypot(pullDx, pullDy) < minPull) { cancelDrag(); return }
-  const v = launchVelocity(pullDx, pullDy)
+  if (!p || !match || pendingGrab) { cancelDrag(); return }
+  const dx = dragCurrent.x - p.x
+  const dy = dragCurrent.y - p.y
+  const mag = Math.hypot(dx, dy)
+  if (mag < p.radius) { cancelDrag(); return }
+  const v = launchVelocity(dx, dy, fullPullFor(p, dx / mag, dy / mag))
   if (!v) { cancelDrag(); return }
+  if (guardOwnLoss && wouldLoseOwn(p, v.vx, v.vy)) {
+    clearDrag()
+    // Show the lesson (the right way) at once.
+    match.idleSince = match.time - IDLE_HINT_SECONDS
+    onRefusedCb?.()
+    return
+  }
   clearDrag()
-  hintPuck.value = null
+  resetHint()
   match.launch(p, v.vx, v.vy, 'player')
   drainEvents()
   mirror()
 }
+/** pointercancel (a gesture takeover): the same rules as a release. */
+const forceRelease = (): void => { releaseDrag() }
 
-/** Release: fires unless the pointer is back inside the puck (cancel). */
-const releaseDrag = (): void => {
-  if (!isDragging.value) return
-  const p = selectedPuck()
-  fireSelected(p ? p.radius : MIN_PULL)
+/** Where the stage's edges are, in canvas css px (the pull room), or null. */
+const setStageBounds = (b: StageBounds | null): void => { stageBounds = b }
+
+// ─── Idle hint (#base-16/17) ─────────────────────────────────────────────────
+
+const publishHint = (): void => {
+  const h = hintPlan
+  const p = h ? puckById(h.puckId) : null
+  if (!h || !p) { hint.value = null; hintPuck.value = null; return }
+  const c = boardToPixel(p.x, p.y)
+  const pull = h.power * fullPullFor(p, -Math.cos(h.angle), -Math.sin(h.angle))
+  hint.value = { x: c.x, y: c.y, angle: h.angle, pullPx: pull * boardRect.cell, cell: boardRect.cell }
+  if (!hintPuck.value || hintPuck.value.x !== p.x || hintPuck.value.y !== p.y) hintPuck.value = { x: p.x, y: p.y }
 }
-/** pointercancel (a gesture takeover): fire at the last aim. */
-const forceRelease = (): void => {
-  if (isDragging.value) fireSelected(MIN_PULL)
+
+const stepHint = (): void => {
+  if (!match) return
+  if (match.phase !== 'player_turn' || isDragging.value) {
+    if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
+    return
+  }
+  if (!hintPlan && !hintJob) hintJob = beginHint(match.world, 'player', 0x41a7 + match.shots.player)
+  if (hintJob) {
+    workHint(hintJob, 2)
+    if (!hintPending(hintJob)) { hintPlan = finishHint(hintJob); hintJob = null }
+  }
+  if (hintPlan && !suggested.value) {
+    const p = puckById(hintPlan.puckId)
+    if (p) suggested.value = { x: p.x, y: p.y, r: p.radius }
+  }
+  if (match.time - match.idleSince < IDLE_HINT_SECONDS) {
+    if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
+    return
+  }
+  if (hintJob) { hintPlan = finishHint(hintJob); hintJob = null }
+  if (!hint.value) publishHint()
 }
 
 // ─── Fixed step ──────────────────────────────────────────────────────────────
@@ -258,14 +505,7 @@ const step = (dt: number): void => {
   if (!match) return
   match.step(dt)
   drainEvents()
-  // Drag lesson target: the player's turn, no pull, idle long enough.
-  if (match.phase === 'player_turn' && !isDragging.value && match.time - match.idleSince >= IDLE_HINT_SECONDS) {
-    const living = livingOnBoard(match.world, 'player')
-    const p = living[Math.min(3, living.length - 1)] ?? null
-    const cur = hintPuck.value
-    if (!p) hintPuck.value = null
-    else if (!cur || cur.x !== p.x || cur.y !== p.y) hintPuck.value = { x: p.x, y: p.y }
-  } else if (hintPuck.value) hintPuck.value = null
+  stepHint()
   stepVfx(vfx, dt)
   mirror()
 }
@@ -298,10 +538,17 @@ const stopPhysics = (): void => {
 
 // ─── Render ──────────────────────────────────────────────────────────────────
 
-/** Draw one frame into a W×H CSS-px canvas (the caller applied the DPR scale). */
-const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0): void => {
+/** Draw one frame into a W×H CSS-px canvas (the caller applied the DPR scale).
+ *  `ghost`: the drag lesson is on screen, so play its ghost shot. */
+const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, opts: { ghost?: boolean } = {}): void => {
   renderTime = time
-  if (W !== canvasW || H !== canvasH || units() !== layoutUnits) setViewport(W, H)
+  if (W !== canvasW || H !== canvasH || units() !== layoutUnits) { setViewport(W, H); if (hint.value) publishHint() }
+  let ghost = null
+  if (opts.ghost && hint.value && hintPlan) {
+    if (ghostStart < 0) ghostStart = time
+    const t = ((time - ghostStart) % LESSON_CYCLE_S) - LESSON_RELEASE_S
+    ghost = { play: hintPlan.play, t }
+  } else ghostStart = -1
   renderBoard(ctx, W, H, {
     rect: boardRect,
     units: layoutUnits,
@@ -311,7 +558,8 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0): 
     time: renderTime,
     hint: hintPuck.value,
     selectedId,
-    drag: isDragging.value ? { x: dragCurrent.x, y: dragCurrent.y, power: dragPower.value } : null
+    hoverId,
+    ghost
   })
 }
 
@@ -324,6 +572,10 @@ const npcEmotion = computed<BlobEmotion>(() => {
   if (phase.value === 'npc_turn' || phase.value === 'npc_launched' || npcThinking.value) return 'aim'
   return 'idle'
 })
+
+/** The player's pucks on the board (units), for the pull arrows. */
+const playerPuckUnits = (): { x: number; y: number; r: number }[] =>
+  match ? livingOnBoard(match.world, 'player').map((p) => ({ x: p.x, y: p.y, r: p.radius })) : []
 
 /** Board rect inside the canvas, in CSS px (for DOM overlays). */
 const getBoardRect = (): BoardRect => ({ ...boardRect })
@@ -339,6 +591,9 @@ const useSnapEngine = () => ({
   npcPucksLeft: computed(() => npcPucksLeft.value),
   enemyKnockedOff,
   hintPuck,
+  hint,
+  suggested,
+  aim,
   lastFall,
   npcEmotion,
   stageId,
@@ -352,10 +607,13 @@ const useSnapEngine = () => ({
   releaseDrag,
   forceRelease,
   cancelDrag,
+  hoverAt,
+  setStageBounds,
   setViewport,
   pixelToBoard,
   boardToPixel,
   getBoardRect,
+  playerPuckUnits,
   render
 })
 

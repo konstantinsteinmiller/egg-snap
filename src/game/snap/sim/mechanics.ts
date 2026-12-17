@@ -37,6 +37,10 @@ export interface MechanicDef<S = unknown> {
   onFirstImpact?: (ctx: MechanicContext<S>, shot: Puck, other: Puck, impact: number) => void
   /** A shot has settled, before the outcome is checked and the turn passes. */
   onTurnEnd?: (ctx: MechanicContext<S>, shooter: PuckOwner) => void
+  /** Aim preview: distance along the unit ray (ox, oy) → (nx, ny) at which a
+   *  puck of `radius` first touches this element, or null if never. The guide
+   *  dots stop there (walls, bumpers). */
+  castRay?: (ctx: MechanicContext<S>, ox: number, oy: number, nx: number, ny: number, radius: number) => number | null
   /** Board canvas, "elements" layer (above the board, below the units). */
   draw?: (g: CanvasRenderingContext2D, ctx: MechanicContext<S>, view: BoardView) => void
 }

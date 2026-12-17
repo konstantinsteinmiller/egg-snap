@@ -1,39 +1,53 @@
 <script setup lang="ts">
 /**
- * The wordless pull-back lesson, in the DOM with CSS animation (no canvas
- * work): the frame's painted hand (`--rk-tap-finger`, pressing pose) presses
- * the puck, pulls straight back toward the player while a dashed band
- * stretches behind it and the launch arrow grows the other way, lets go, and
- * the arrow flicks forward. One 2.2 s loop. A visually hidden live region says
- * the same thing for screen readers.
+ * The wordless pull-back lesson, in the DOM with CSS animation: the frame's
+ * painted hand (`--rk-tap-finger`, pressing pose) presses the puck, pulls it
+ * back while a dashed band stretches behind it and the launch arrow grows the
+ * other way, lets go, and the arrow flicks forward. Meanwhile the board canvas
+ * replays the same shot as see-through ghost pucks with the real physics
+ * (#base-16), launched the moment the hand lets go.
  *
+ * The shot is the lookahead's best one (#base-17): the lesson turns to its
+ * direction (`angle`, the launch angle in screen radians) and pulls as far as
+ * its power needs (`pull`, px). The hand itself stays upright.
+ *
+ * One loop is LESSON_CYCLE_S (3.2 s) with the release at LESSON_RELEASE_S
+ * (1.4 s = 43.75 %); the keyframes below are built on those two numbers.
  * Positioned by the scene: `x`/`y` is the puck centre and `cell` one board
- * cell, all in px relative to the scene's stage box.
+ * cell, all in px relative to the stage box.
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const props = defineProps<{ x: number; y: number; cell: number }>()
+const props = withDefaults(defineProps<{ x: number; y: number; cell: number; angle?: number; pull?: number }>(), {
+  angle: -Math.PI / 2,
+  pull: 0
+})
 const { t } = useI18n()
 
 const style = computed(() => ({
   left: `${props.x}px`,
   top: `${props.y}px`,
-  '--cell': `${props.cell}px`
+  '--cell': `${props.cell}px`,
+  // Local "up" is the launch direction.
+  '--rot': `${(props.angle * 180) / Math.PI + 90}deg`,
+  '--pull': `${props.pull > 0 ? props.pull : props.cell * 2}px`
 }))
 </script>
 
 <template lang="pug">
   div.drag-lesson(:style="style" aria-hidden="false")
-    span.dl-arrow
-      span.dl-arrow__head
-    span.dl-band
-    span.dl-hand
+    div.dl-frame
+      span.dl-arrow
+        span.dl-arrow__head
+      span.dl-band
+      span.dl-hand-path
+        span.dl-hand
     span.sr-only(aria-live="polite") {{ t('snap.dragLesson') }}
 </template>
 
 <style scoped lang="sass">
-$cycle: 2.2s
+$cycle: 3.2s
 .drag-lesson
   position: absolute
   width: 0
@@ -41,19 +55,27 @@ $cycle: 2.2s
   pointer-events: none
   z-index: 20
 
-// The pull band: from the puck straight down, stretching with the pull.
+.dl-frame
+  position: absolute
+  left: 0
+  top: 0
+  width: 0
+  height: 0
+  transform: rotate(var(--rot))
+
+// The pull band: from the puck back along the pull, stretching with it.
 .dl-band
   position: absolute
   left: calc(var(--cell) * -0.05)
   top: 0
   width: calc(var(--cell) * 0.1)
-  height: calc(var(--cell) * 2.2)
+  height: var(--pull)
   transform-origin: 50% 0
   background: repeating-linear-gradient(180deg, rgba(255, 210, 80, 0.95) 0 calc(var(--cell) * 0.18), transparent calc(var(--cell) * 0.18) calc(var(--cell) * 0.32))
   border-radius: 999px
   animation: dl-band $cycle ease-in-out infinite
 
-// The launch arrow: up from the puck, the other way from the pull.
+// The launch arrow: forward from the puck, the other way from the pull.
 .dl-arrow
   position: absolute
   left: calc(var(--cell) * -0.07)
@@ -75,8 +97,17 @@ $cycle: 2.2s
   border-right: calc(var(--cell) * 0.26) solid transparent
   border-bottom: calc(var(--cell) * 0.38) solid rgba(120, 255, 160, 0.95)
 
-// The hand: the painted tap-finger sheet's pressing pose (cell 2), its
-// fingertip on the box's bottom centre (see TapFinger.vue for the offsets).
+// The fingertip's path along the pull (rotated with the frame)…
+.dl-hand-path
+  position: absolute
+  left: 0
+  top: 0
+  width: 0
+  height: 0
+  animation: dl-hand-path $cycle ease-in-out infinite
+
+// …and the hand on it, turned back upright. The painted tap-finger sheet's
+// pressing pose (cell 2), its fingertip on the box's bottom centre.
 .dl-hand
   position: absolute
   width: calc(var(--cell) * 1.1)
@@ -84,6 +115,7 @@ $cycle: 2.2s
   left: calc(var(--cell) * -0.55)
   bottom: 0
   transform-origin: 50% 100%
+  transform: rotate(calc(var(--rot) * -1))
   background-image: var(--rk-tap-finger, none)
   background-repeat: no-repeat
   background-size: 300% 100%
@@ -91,44 +123,47 @@ $cycle: 2.2s
   filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.45))
   animation: dl-hand $cycle ease-in-out infinite
 
-// 0–15 %: hover in and press · 15–60 %: pull back · 60–68 %: let go · fade.
+// 0–12 %: hover in and press · 12–41 %: pull back · 44 % (1.4 s): let go ·
+// 56 %+: gone while the ghost shot plays on the board.
+@keyframes dl-hand-path
+  0%
+    transform: translateY(calc(var(--cell) * -0.5))
+  12%
+    transform: translateY(0)
+  41%
+    transform: translateY(var(--pull))
+  47%
+    transform: translateY(calc(var(--pull) + var(--cell) * 0.15))
+  58%, 100%
+    transform: translateY(calc(var(--pull) + var(--cell) * 0.4))
 @keyframes dl-hand
   0%
     opacity: 0
-    transform: translateY(calc(var(--cell) * -0.5)) rotate(-6deg)
-  12%
+  12%, 44%
     opacity: 1
-    transform: translateY(0) rotate(0deg)
-  60%
-    opacity: 1
-    transform: translateY(calc(var(--cell) * 2)) rotate(0deg)
-  70%
-    opacity: 1
-    transform: translateY(calc(var(--cell) * 2.15)) rotate(-8deg)
-  90%, 100%
+  58%, 100%
     opacity: 0
-    transform: translateY(calc(var(--cell) * 2.4)) rotate(-12deg)
 @keyframes dl-band
-  0%, 14%
+  0%, 11%
     opacity: 0
     transform: scaleY(0)
-  60%
+  41%
     opacity: 1
-    transform: scaleY(0.9)
-  64%, 100%
+    transform: scaleY(0.92)
+  44%, 100%
     opacity: 0
     transform: scaleY(0)
 @keyframes dl-arrow
-  0%, 14%
+  0%, 11%
     opacity: 0
     transform: scaleY(0.15)
-  60%
+  41%
     opacity: 0.85
     transform: scaleY(1)
-  68%
+  46%
     opacity: 1
     transform: translateY(calc(var(--cell) * -0.6)) scaleY(1.15)
-  82%, 100%
+  55%, 100%
     opacity: 0
     transform: translateY(calc(var(--cell) * -1.2)) scaleY(0.6)
 
@@ -139,8 +174,4 @@ $cycle: 2.2s
   overflow: hidden
   clip: rect(0 0 0 0)
   white-space: nowrap
-
-@media (prefers-reduced-motion: reduce)
-  .dl-hand, .dl-band, .dl-arrow
-    animation-duration: 4.4s
 </style>
