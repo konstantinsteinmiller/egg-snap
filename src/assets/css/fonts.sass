@@ -3,4 +3,7 @@
   font-style: normal
   font-weight: 700
   font-display: swap
-  src: url(./font/angrybirds-regular.ttf) format('truetype')
+  // #base-80: WOFF2 (25 kB) instead of the TTF (49 kB), which arrived last on
+  // the first screen. Every browser the game targets reads WOFF2; the TTF
+  // stays in the repo, unreferenced, until #cleanup approves removing it.
+  src: url(./font/angrybirds-regular.woff2) format('woff2')

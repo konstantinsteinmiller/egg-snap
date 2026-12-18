@@ -136,6 +136,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
 .fade-enter-active, .fade-leave-active
   transition: opacity 0.4s ease
 
@@ -157,18 +158,18 @@ onUnmounted(() => {
       width: 70vw
       max-width: 360px
 
-// Parchment ribbon bitmap (553×188 source). The aspect ratio is built
-// into the wrap's `aspect-ratio` so the image scales without distorting
-// the curled tails. We use `background-image` rather than an `<img>`
-// so the slot content can layer cleanly on top without z-index gymnastics.
+// The header plaque: the same painted title plaque as every window (FModal's
+// `fm-plaque`), drawn as a slate plate when the art is missing. It used to be
+// a parchment-ribbon bitmap the frame never shipped: a 404 in every portal's
+// QA console whenever a reward showed (#base-80).
 .ribbon-banner
   position: relative
-  aspect-ratio: 553 / 188
   width: 100%
-  background-image: url('/images/bg/parchment-ribbon_553x188.webp')
-  background-repeat: no-repeat
-  background-position: center
-  background-size: contain
+  min-height: clamp(2.7rem, 7.5vmin, 3.6rem)
+  +rk-art(title-plaque, 26% 13%, 0.8em 1.7em)
+  border-radius: var(--rk-r-md)
+  background: var(--rk-title-plaque-clear, var(--rk-grad-panel))
+  box-shadow: var(--rk-title-plaque-clear, var(--rk-rim), var(--rk-depth-2))
   display: flex
   align-items: center
   justify-content: center
@@ -176,17 +177,11 @@ onUnmounted(() => {
 
 .ribbon-content
   position: relative
-  // The ribbon art's flat parchment panel sits ABOVE the bottom curl,
-  // so the content lifts ~14% of the banner height to land visually
-  // centred on that panel.
-  margin-top: -14%
   display: flex
   align-items: center
   justify-content: center
   text-align: center
-  // Leave generous horizontal room on each side so wider labels don't
-  // crash into the tail folds.
-  padding: 0 18%
+  padding: 0 0.6em
 
 @media (orientation: landscape) and (max-height: 500px)
   .ribbon-wrap

@@ -58,16 +58,10 @@ import SnapDragLesson from '@/components/snap/SnapDragLesson.vue'
 import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
 import SnapPullArrows from '@/components/snap/SnapPullArrows.vue'
 import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
-import SnapStageMap from '@/components/snap/SnapStageMap.vue'
-import SnapResultCard from '@/components/snap/SnapResultCard.vue'
-import SnapGiftPrompt from '@/components/snap/SnapGiftPrompt.vue'
 import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
 import SnapMultiKill from '@/components/snap/SnapMultiKill.vue'
 import SnapPips from '@/components/snap/SnapPips.vue'
-import SnapModePicker from '@/components/snap/SnapModePicker.vue'
-import SnapVersusResult from '@/components/snap/SnapVersusResult.vue'
 import { unlockedArenas, versusArena } from '@/game/snap/stages/versus'
-import SnapOnlineLobby from '@/components/snap/SnapOnlineLobby.vue'
 import useSnapPvp, { pendingInvite, setPvpHandlers, setPvpProfile, startCrazyFriends } from '@/use/useSnapPvp'
 import { EMOTES } from '@/game/snap/net/protocol'
 import type { EmoteId, SnapNetMessage } from '@/game/snap/net/protocol'
@@ -91,6 +85,14 @@ declareLateUi(SNAP_LATE_KIT)
 // The painted pull arrows show on the first turn: fetch them with the scene.
 if (typeof Image !== 'undefined') new Image().src = prependBaseUrl('images/snap/ui/pull-arrow_146x96.webp')
 const OptionsModal = lateComponent(loadOptionsModal)
+// #base-80: dialogs that are never on the first screen are late chunks too,
+// prefetched with the rest of the late UI the moment the loader is gone.
+const SnapStageMap = lateComponent(() => import('@/components/snap/SnapStageMap.vue'))
+const SnapResultCard = lateComponent(() => import('@/components/snap/SnapResultCard.vue'))
+const SnapGiftPrompt = lateComponent(() => import('@/components/snap/SnapGiftPrompt.vue'))
+const SnapModePicker = lateComponent(() => import('@/components/snap/SnapModePicker.vue'))
+const SnapVersusResult = lateComponent(() => import('@/components/snap/SnapVersusResult.vue'))
+const SnapOnlineLobby = lateComponent(() => import('@/components/snap/SnapOnlineLobby.vue'))
 const DailyRewards = lateComponent(loadDailyRewards)
 const BattlePass = lateComponent(loadBattlePass)
 
