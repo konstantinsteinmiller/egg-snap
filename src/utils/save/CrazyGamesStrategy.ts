@@ -61,6 +61,13 @@ const HYDRATE_RETRY_LOOP_MS = 900_000
 // cloud save invisible until a background retry (5s+) reads it.
 const INLINE_MANIFEST_RETRIES = 2
 const INLINE_RETRY_DELAY_MS = 250
+// A "no save" verdict at boot is UNCONFIRMED for this long: pushes wait and
+// the manifest is read again before each one. A cloud that answers late
+// (1.5 s in the #base-84 reload proof) otherwise read as a new player, and
+// the first push wrote fresh defaults over the real save: stage 1, 0 coins,
+// cloud copy gone. A genuine new player only waits this long for the
+// first cloud write (the game runs on its in-memory copy meanwhile).
+export const EMPTY_CONFIRM_MS = 8_000
 const sleepMs = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
 
 interface SdkDataModule {
@@ -85,6 +92,8 @@ export class CrazyGamesStrategy implements SaveStrategy {
   /** Wall-clock ms of the last push that actually reached `sdk.data`.
    *  `0` means "never pushed", so the first flush is never delayed. */
   private lastRemotePushAt = 0
+  /** Wall-clock ms of an unconfirmed "remote has no save" verdict; 0 = none. */
+  private emptySince = 0
   private retryAttempt = 0
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private noticeListeners = new Set<HydrateNoticeListener>()
@@ -96,7 +105,9 @@ export class CrazyGamesStrategy implements SaveStrategy {
   // means "we removed this key"; `string` means "last set value".
   private lastSentByKey = new Map<string, string | undefined>()
 
-  constructor(private readonly getData: CrazySdkDataGetter) {
+  /** `emptyConfirmMs`: how long a boot-time "no save" stays unconfirmed
+   *  (tests of the flush mechanics pass 0). */
+  constructor(private readonly getData: CrazySdkDataGetter, private readonly opts: { emptyConfirmMs?: number } = {}) {
   }
 
   get hydrateState(): HydrateState {
@@ -213,6 +224,7 @@ export class CrazyGamesStrategy implements SaveStrategy {
     // Genuine "fresh remote": SDK responded successfully but had no manifest.
     if (manifestRaw === null && remoteKeys.length === 0) {
       this.setState('success-empty', 'remote has no save')
+      this.emptySince = Date.now()
       // Seed cloud with whatever local already has — gameplay state from
       // the current/prior session AND user settings (`spinner_user_*`)
       // present from useUser.ts's module-init writes. `lastSentByKey` is
@@ -421,6 +433,31 @@ export class CrazyGamesStrategy implements SaveStrategy {
     const data = this.getData()
     if (!data) return
     if (this.dirty.size === 0) return
+
+    if (this.emptySince > 0) {
+      let late: string | null = null
+      try { late = (await data.getItem(KEYS_MANIFEST)) ?? null } catch { late = null }
+      if (late !== null && parseManifest(late).length > 0 && this.local) {
+        // The cloud had a save after all: hydrate (merge) instead of pushing.
+        // What is queued is the fresh-default session; the merge re-queues
+        // whatever of it should win.
+        this.emptySince = 0
+        this.dirty.clear()
+        await this.runHydrateAttempt(this.local, 'retry')
+        if (this._hydrateState === 'failed-retrying') this.scheduleRetry()
+        return
+      }
+      const wait = (this.opts.emptyConfirmMs ?? EMPTY_CONFIRM_MS) - (Date.now() - this.emptySince)
+      if (wait > 0) {
+        if (this.flushTimer) clearTimeout(this.flushTimer)
+        this.flushTimer = setTimeout(() => {
+          this.flushTimer = null
+          void this.doFlush()
+        }, Math.min(wait, 1_000))
+        return
+      }
+      this.emptySince = 0
+    }
 
     // Stamp before the awaits: the interval is measured from when a push
     // starts, so a slow SDK round-trip can't let a second push queue up

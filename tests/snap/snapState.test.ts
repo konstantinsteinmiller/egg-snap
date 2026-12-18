@@ -145,4 +145,26 @@ describe('funnel counters in the save (#base-86)', () => {
     expect(snap.state.value.funnel.quitsByStage).toEqual({})
     expect(snap.state.value.funnel.lossesByStage).toEqual({})
   })
+
+  it('a cloud save that lands after the session was booked keeps that session (#base-84)', async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const { prismState } = await import('@/use/useEpicState')
+    const { saveDataVersion } = await import('@/use/useSaveStatus')
+    const { SNAP_PROGRESS_KEY } = await import('@/keys')
+    const snap = useSnapState()
+    snap.funnelSession()
+    expect(snap.state.value.funnel.sessions).toBe(1)
+    // The late cloud save: 4 earlier sessions, a match left open on w1-2.
+    prismState.value = { ...prismState.value, [SNAP_PROGRESS_KEY]: { level: 3, funnel: { sessions: 4, openMatch: 'w1-2' } } }
+    await nextTick()
+    ;(saveDataVersion as { value: number }).value++
+    await nextTick()
+    expect(snap.level.value).toBe(3)
+    expect(snap.state.value.funnel.sessions).toBe(5)
+    expect(snap.state.value.funnel.quitsByStage).toEqual({ 'w1-2': 1 })
+    // A second notice with nothing new books nothing more.
+    ;(saveDataVersion as { value: number }).value++
+    await nextTick()
+    expect(snap.state.value.funnel.sessions).toBe(5)
+  })
 })

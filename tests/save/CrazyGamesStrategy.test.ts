@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CrazyGamesStrategy } from '@/utils/save/CrazyGamesStrategy'
+import { CrazyGamesStrategy, EMPTY_CONFIRM_MS } from '@/utils/save/CrazyGamesStrategy'
 import { SaveManager } from '@/utils/save/SaveManager'
 import { SAVE_KEYS, META_KEY } from '@/utils/save/SaveMergePolicy'
 
@@ -124,6 +124,8 @@ describe('CrazyGamesStrategy (per-key)', () => {
     const data = makeFakeData()
     const manager = new SaveManager(new CrazyGamesStrategy(() => data))
     await initWithFakeTimers(manager)
+    // A new player: the empty cloud is confirmed after the window (#base-84).
+    await vi.advanceTimersByTimeAsync(EMPTY_CONFIRM_MS)
 
     window.localStorage.setItem(SAVE_KEYS.COINS, '1')
     expect(data.setItem).not.toHaveBeenCalled()
@@ -168,10 +170,43 @@ describe('CrazyGamesStrategy (per-key)', () => {
   /** Drive one push so the rate-limit clock starts, then reset the spy. */
   const primeFirstPush = async (data: ReturnType<typeof makeFakeData>) => {
     window.localStorage.setItem(SAVE_KEYS.COINS, '1')
-    await vi.advanceTimersByTimeAsync(250)
+    // A new player's first push waits out the empty-verdict window (#base-84).
+    await vi.advanceTimersByTimeAsync(EMPTY_CONFIRM_MS + 250)
     expect(data.store.get(SAVE_KEYS.COINS)).toBe('1')
     data.setItem.mockClear()
   }
+
+  // ─── A cloud that answers late (#base-84 reload proof) ───────────────────
+  it('a save that appears after the "no save" verdict is merged, never overwritten', async () => {
+    const data = makeFakeData()
+    const manager = new SaveManager(new CrazyGamesStrategy(() => data))
+    await initWithFakeTimers(manager)
+    // The fresh-default session writes something…
+    window.localStorage.setItem(SAVE_KEYS.STAGE, '1')
+    window.localStorage.setItem(SAVE_KEYS.COINS, '0')
+    await vi.advanceTimersByTimeAsync(1_000)
+    // …then the cloud's real save arrives (late sync of the SDK's data module).
+    data.store.set(MANIFEST_KEY, JSON.stringify([SAVE_KEYS.STAGE, SAVE_KEYS.COINS]))
+    data.store.set(SAVE_KEYS.STAGE, '7')
+    data.store.set(SAVE_KEYS.COINS, '900')
+    await vi.advanceTimersByTimeAsync(EMPTY_CONFIRM_MS + 6_000)
+    // The cloud keeps the real save, and the game now holds it.
+    expect(data.store.get(SAVE_KEYS.STAGE)).toBe('7')
+    expect(data.store.get(SAVE_KEYS.COINS)).toBe('900')
+    expect(window.localStorage.getItem(SAVE_KEYS.COINS)).toBe('900')
+    expect(manager.hydrateState).toBe('success-with-data')
+  })
+
+  it('a genuine new player is pushed once the window has passed', async () => {
+    const data = makeFakeData()
+    const manager = new SaveManager(new CrazyGamesStrategy(() => data))
+    await initWithFakeTimers(manager)
+    window.localStorage.setItem(SAVE_KEYS.COINS, '3')
+    await vi.advanceTimersByTimeAsync(EMPTY_CONFIRM_MS - 1_500)
+    expect(data.store.get(SAVE_KEYS.COINS)).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(2_500)
+    expect(data.store.get(SAVE_KEYS.COINS)).toBe('3')
+  })
 
   it('pushes at most once per 5s during a merge/spawn burst', async () => {
     const data = makeFakeData()

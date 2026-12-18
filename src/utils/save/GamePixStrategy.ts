@@ -33,7 +33,7 @@
 //      flags. The latter should stay local-only by design — they
 //      shouldn't roam across devices.
 
-import type { HydrateState, LocalStorageAccessor, SaveStrategy } from './types'
+import type { HydrateNoticeListener, HydrateState, LocalStorageAccessor, SaveStrategy } from './types'
 import { isInternalKey } from './types'
 import { STATE_KEY } from '@/use/useEpicState'
 import { META_KEY } from './SaveMergePolicy'
@@ -134,9 +134,32 @@ const shouldMirror = (key: string): boolean =>
 
 const FLUSH_POLL_MS = 250
 
+/** A boot-time "no save" with no local copy stays UNCONFIRMED this long:
+ *  portal writes are held and the portal is read again every poll. Data that
+ *  lands after `HYDRATE_DATA_TIMEOUT_MS` (a slow phone) otherwise read as a
+ *  new player, and the first write put fresh defaults over the real save
+ *  (#base-84, same race as the CrazyGames strategy). A genuine new player
+ *  only waits this long for the first portal write. */
+export const EMPTY_CONFIRM_MS = 8_000
+
 export class GamePixStrategy implements SaveStrategy {
   readonly name = 'gamepix'
   hydrateState: HydrateState = 'pending'
+
+  constructor(private readonly opts: { emptyConfirmMs?: number } = {}) {
+  }
+
+  private local: LocalStorageAccessor | null = null
+  /** Wall-clock ms of an unconfirmed "no save" verdict; 0 = none. */
+  private emptySince = 0
+  private confirmTimer: ReturnType<typeof setInterval> | null = null
+  private confirming = false
+  private noticeListeners = new Set<HydrateNoticeListener>()
+
+  onHydrateNotice(listener: HydrateNoticeListener): () => void {
+    this.noticeListeners.add(listener)
+    return () => this.noticeListeners.delete(listener)
+  }
 
   /** Pending writes waiting for sdk.localStorage to become reachable.
    *  Latest value wins per key — a burst of slider drags collapses to
@@ -160,6 +183,7 @@ export class GamePixStrategy implements SaveStrategy {
     // that keeps native storage) the blob seed already holds the save, so we
     // only do a quick portal check and never block boot — which is why the
     // reset reproduces in-portal but not on localhost.
+    this.local = local
     const localHasState = (local.get(STATE_KEY)?.length ?? 0) > 0
     const timeout = localHasState ? PORTAL_QUICK_MS : HYDRATE_DATA_TIMEOUT_MS
     const storage = await waitForGamePixStorageData(timeout)
@@ -183,6 +207,8 @@ export class GamePixStrategy implements SaveStrategy {
         }
       }
       this.hydrateState = mirrored > 0 ? 'success-with-data' : 'success-empty'
+      // Nothing local to fall back on and nothing from the portal yet: hold.
+      if (mirrored === 0 && !localHasState) this.emptySince = Date.now()
       dlog(`[gamepix-save] hydrate complete (${this.hydrateState}, ${mirrored} key(s))`)
     } catch (e) {
       console.warn('[gamepix-save] hydrate threw', e)
@@ -192,6 +218,11 @@ export class GamePixStrategy implements SaveStrategy {
 
   onLocalSet(key: string, value: string): void {
     if (!shouldMirror(key)) return
+    if (this.holding()) {
+      this.dirty.set(key, value)
+      this.ensureConfirmPoll()
+      return
+    }
     const storage = getGamePixStorage()
     if (!storage) {
       this.dirty.set(key, value)
@@ -231,6 +262,11 @@ export class GamePixStrategy implements SaveStrategy {
 
   onLocalRemove(key: string): void {
     if (!shouldMirror(key)) return
+    if (this.holding()) {
+      this.dirty.set(key, null)
+      this.ensureConfirmPoll()
+      return
+    }
     const storage = getGamePixStorage()
     if (!storage) {
       this.dirty.set(key, null)
@@ -250,10 +286,77 @@ export class GamePixStrategy implements SaveStrategy {
   async flush(): Promise<void> {
     const storage = getGamePixStorage()
     if (!storage) return
+    // Inside the window a flush only looks again. It never releases the held
+    // writes on its own: the plugin flushes the moment the SDK comes up, which
+    // is exactly when the portal may still read empty. A new player closing
+    // the tab within the window loses those seconds, never a real save.
+    if (this.holding() && !(await this.confirmOnce(storage))) return
     this.drainDirty(storage)
   }
 
+  private holding(): boolean {
+    return this.emptySince > 0
+  }
+
+  private ensureConfirmPoll(): void {
+    if (this.confirmTimer !== null) return
+    this.confirmTimer = setInterval(() => {
+      const storage = getGamePixStorage()
+      if (storage) void this.confirmOnce(storage)
+    }, FLUSH_POLL_MS)
+  }
+
+  /** Read the portal once while holding. Late data → hydrate it and drop the
+   *  held fresh-default writes; the window over with still
+   *  nothing → a genuine new player, release the writes. Returns true when
+   *  the held writes may go out. */
+  private async confirmOnce(storage: GamePixStorage): Promise<boolean> {
+    if (!this.holding() || this.confirming) return !this.holding()
+    this.confirming = true
+    try {
+      const v = await portalGetItem(storage, STATE_KEY)
+      if (!this.holding()) return true
+      if (v !== null && v.length > 0) {
+        await this.lateHydrate(storage, v)
+        return false
+      }
+      const windowMs = this.opts.emptyConfirmMs ?? EMPTY_CONFIRM_MS
+      if (Date.now() - this.emptySince >= windowMs) {
+        this.endHold()
+        this.drainDirty(storage)
+        return true
+      }
+      return false
+    } finally {
+      this.confirming = false
+    }
+  }
+
+  private async lateHydrate(storage: GamePixStorage, state: string): Promise<void> {
+    this.endHold()
+    // The held writes are the fresh-default session: the real save wins.
+    for (const key of PORTAL_KEYS) this.dirty.delete(key)
+    this.local?.set(STATE_KEY, state)
+    const meta = await portalGetItem(storage, META_KEY)
+    if (meta !== null && meta.length > 0) this.local?.set(META_KEY, meta)
+    this.hydrateState = 'success-with-data'
+    dlog('[gamepix-save] portal data arrived late: hydrated, held defaults dropped')
+    for (const l of this.noticeListeners) {
+      try { l({ state: 'success-with-data', reason: 'late portal data' }) } catch (e) { console.warn('[gamepix-save] notice listener threw', e) }
+    }
+    if (this.dirty.size > 0) this.drainDirty(storage)
+  }
+
+  private endHold(): void {
+    this.emptySince = 0
+    if (this.confirmTimer !== null) {
+      clearInterval(this.confirmTimer)
+      this.confirmTimer = null
+    }
+  }
+
   dispose(): void {
+    this.endHold()
     if (this.flushTimer !== null) {
       clearInterval(this.flushTimer)
       this.flushTimer = null

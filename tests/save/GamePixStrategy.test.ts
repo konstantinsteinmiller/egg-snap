@@ -1,5 +1,5 @@
 // Regression coverage for the GamePix "state resets on every reload" bug.
-//
+import { EMPTY_CONFIRM_MS, GamePixStrategy } from '@/utils/save/GamePixStrategy'
 // Root cause: the GamePix v3 SDK exposes `window.GamePix.localStorage` whose
 // OBJECT appears as soon as `sdk.init()` resolves, but whose player DATA loads
 // asynchronously a beat later. The old `hydrate` read STATE_KEY once right
@@ -173,6 +173,69 @@ describe('GamePixStrategy.hydrate — async portal-data load (reload-reset bug)'
     await p
 
     expect(strat.hydrateState).toBe('success-with-data')
+    expect(local.get(STATE_KEY)).toBe(cloud)
+  })
+})
+
+describe('GamePixStrategy — data later than the hydrate wait (#base-84)', () => {
+  it('holds the fresh-default writes, then hydrates the late save and drops them', async () => {
+    const cloud = JSON.stringify({ spinner_coins: 900, spinner_campaign_stage: 7 })
+    const store = installFakePortal({ seed: { [STATE_KEY]: cloud }, readyAfterMs: 3000, asyncGet: true })
+    const local = makeLocal()
+    const strat = new GamePixStrategy()
+    const notices: string[] = []
+    strat.onHydrateNotice((n) => notices.push(n.state))
+
+    const p = strat.hydrate(local)
+    await vi.advanceTimersByTimeAsync(1600)
+    await p
+    expect(strat.hydrateState).toBe('success-empty')
+
+    // The fresh-default session writes before the portal answers…
+    const defaults = JSON.stringify({ spinner_coins: 0, spinner_campaign_stage: 1 })
+    local.set(STATE_KEY, defaults)
+    strat.onLocalSet(STATE_KEY, defaults)
+    expect(store.get(STATE_KEY)).toBe(cloud)
+
+    // …and the portal answers at 3 s: the real save wins, nothing overwrote it.
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(store.get(STATE_KEY)).toBe(cloud)
+    expect(local.get(STATE_KEY)).toBe(cloud)
+    expect(strat.hydrateState).toBe('success-with-data')
+    expect(notices).toEqual(['success-with-data'])
+
+    // Writes after that go straight through again.
+    strat.onLocalSet(STATE_KEY, 'next')
+    expect(store.get(STATE_KEY)).toBe('next')
+  })
+
+  it('a genuine new player is written once the window has passed', async () => {
+    const store = installFakePortal({})
+    const local = makeLocal()
+    const strat = new GamePixStrategy()
+    const p = strat.hydrate(local)
+    await vi.advanceTimersByTimeAsync(1600)
+    await p
+    strat.onLocalSet(STATE_KEY, 'fresh')
+    await vi.advanceTimersByTimeAsync(EMPTY_CONFIRM_MS - 2000)
+    expect(store.has(STATE_KEY)).toBe(false)
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(store.get(STATE_KEY)).toBe('fresh')
+  })
+
+  it('a flush inside the window (the plugin flushes when the SDK comes up) never releases the held defaults', async () => {
+    const cloud = JSON.stringify({ spinner_coins: 55 })
+    const store = installFakePortal({ seed: { [STATE_KEY]: cloud }, readyAfterMs: 4000, asyncGet: true })
+    const local = makeLocal()
+    const strat = new GamePixStrategy()
+    const p = strat.hydrate(local)
+    await vi.advanceTimersByTimeAsync(1600)
+    await p
+    strat.onLocalSet(STATE_KEY, 'defaults')
+    await strat.flush()
+    expect(store.get(STATE_KEY)).toBe(cloud)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(store.get(STATE_KEY)).toBe(cloud)
     expect(local.get(STATE_KEY)).toBe(cloud)
   })
 })

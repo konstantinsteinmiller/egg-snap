@@ -455,6 +455,21 @@ watch(inMatch, (on, was) => {
   campaignStats()?.matchStart(orderNow.value)
   if (!versus.value) snap.funnelMatchStart(matchCtx.stageId, orderNow.value)
 })
+// A cloud save that lands after the board was built (#base-84: a portal can
+// answer seconds late) moves the frontier: rebuild the board on it while the
+// player has not touched it yet. A first-timer's match starts by itself, so
+// "untouched" also covers the opening turn before the first shot or drag.
+watch(currentStage, () => {
+  if (versus.value || gameResult.value || showReward.value) return
+  const waiting = phase.value === 'tap_to_start'
+  const untouched = (phase.value === 'deciding_turn' || phase.value === 'player_turn')
+    && engine.playerShots() === 0 && !engine.isDragging.value
+    && engine.npcPucksLeft.value === startCounts.value.npc
+  if (!waiting && !untouched) return
+  buildMatch(untouched)
+  // The open match in the funnel is now this stage.
+  if (untouched) snap.funnelMatchStart(matchCtx.stageId, orderNow.value)
+})
 /** A campaign match left for another (map pick, a mode): no result, no penalty. */
 const abandonCampaignMatch = (): void => {
   if (!inMatch.value) return

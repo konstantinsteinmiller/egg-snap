@@ -101,6 +101,10 @@ export const installSaveStatus = (m: SaveManager): void => {
   // saveDataVersion watcher sees the patched accessor and reads
   // hydrated cloud state.
   m.onBootComplete(() => {
+    // Strategies that resolve without a notice (GamePix, Poki, local) would
+    // otherwise leave this at its install-time 'pending' for the whole
+    // session (#base-84): read the settled state from the strategy itself.
+    hydrateState.value = m.hydrateState
     bumpSaveDataVersion()
   })
 }

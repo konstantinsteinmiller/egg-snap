@@ -202,16 +202,41 @@ const persist = (): void => {
   setState(SNAP_PROGRESS_KEY, JSON.parse(JSON.stringify(state.value)))
 }
 
-const reload = (): void => {
+const reload = (): boolean => {
   const stored = getState<unknown>(SNAP_PROGRESS_KEY, null)
   // Our own write echoes back through `prismState`: skip identical content.
-  if (JSON.stringify(stored) === JSON.stringify(state.value)) return
+  if (JSON.stringify(stored) === JSON.stringify(state.value)) return false
   reloading = true
   state.value = hydrateSnapProgress(stored)
   reloading = false
+  if (sessionBookedAt >= 0) replacedSinceBooking = true
+  return true
 }
-watch(saveDataVersion, reload)
-watch(prismState, reload, { deep: false })
+/** The `saveDataVersion` this page booked its funnel session at; -1 = not yet. */
+let sessionBookedAt = -1
+/** A foreign blob (a hydrate) replaced the state after the booking. */
+let replacedSinceBooking = false
+const bookSession = (s: SnapProgress): void => {
+  const f = { ...s.funnel, sessions: s.funnel.sessions + 1 }
+  if (f.openMatch) {
+    f.quitsByStage = { ...f.quitsByStage, [f.openMatch]: (f.quitsByStage[f.openMatch] ?? 0) + 1 }
+    f.lastQuitStage = f.openMatch
+    f.openMatch = ''
+  }
+  s.funnel = f
+}
+// A cloud save that lands after this page booked its session replaced the
+// state that held it (#base-84: CrazyGames can answer seconds late): book it
+// again on the state that arrived, once per hydrate. The swap can reach us
+// through either watcher first, so both ask.
+const rebookAfterHydrate = (): void => {
+  if (!replacedSinceBooking || saveDataVersion.value <= sessionBookedAt) return
+  replacedSinceBooking = false
+  sessionBookedAt = saveDataVersion.value
+  commit(bookSession)
+}
+watch(saveDataVersion, () => { reload(); rebookAfterHydrate() })
+watch(prismState, () => { reload(); rebookAfterHydrate() }, { deep: false })
 
 const wallet = useEpicConfig()
 
@@ -314,15 +339,11 @@ const useSnapState = () => ({
   setMisc: (key: string, value: number) => commit((s) => { s.misc = { ...s.misc, [key]: value } }),
   // ── Funnel counters (#base-86), campaign only ──
   /** A session reached the scene: a match left open last time counts as a quit there. */
-  funnelSession: () => commit((s) => {
-    const f = { ...s.funnel, sessions: s.funnel.sessions + 1 }
-    if (f.openMatch) {
-      f.quitsByStage = { ...f.quitsByStage, [f.openMatch]: (f.quitsByStage[f.openMatch] ?? 0) + 1 }
-      f.lastQuitStage = f.openMatch
-      f.openMatch = ''
-    }
-    s.funnel = f
-  }),
+  funnelSession: () => {
+    sessionBookedAt = saveDataVersion.value
+    replacedSinceBooking = false
+    commit(bookSession)
+  },
   funnelMatchStart: (stageId: string, order: number) => commit((s) => {
     s.funnel = { ...s.funnel, openMatch: stageId, highestStage: Math.max(s.funnel.highestStage, order) }
   }),

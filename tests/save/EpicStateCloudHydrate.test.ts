@@ -67,7 +67,8 @@ const bootCloudOnly = async (data: ReturnType<typeof makeFakeData>) => {
   const { CrazyGamesStrategy } = await import('@/utils/save/CrazyGamesStrategy')
   const { installSaveStatus } = await import('@/use/useSaveStatus')
   const manager = new SaveManager(
-    new CrazyGamesStrategy(() => data),
+    // Flush mechanics, not new-player detection: no empty-verdict window (#base-84).
+    new CrazyGamesStrategy(() => data, { emptyConfirmMs: 0 }),
     window.localStorage,
     { blob: { persistToRaw: false } }
   )

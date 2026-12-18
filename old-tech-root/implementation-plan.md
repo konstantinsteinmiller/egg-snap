@@ -204,7 +204,7 @@ Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
 ### Phase J: Release
 
 - **#base-83** i18n completeness sweep, all 21 locales, longest strings fit, CJK/RTL check.
-- **#base-84** Save hydration proof for `snap_progress` (stages, stars, specials, unlocks) on every cloud strategy (verify-cloud-save-hydration).
+- (done) **#base-84** Save hydration proof for `snap_progress` (stages, stars, specials, unlocks) on every cloud strategy (verify-cloud-save-hydration). Done 18 Dec: `docs/save-hydration-proof.md`, `scripts/save-proof/`. Fixed a CrazyGames and a GamePix save loss on a late store answer.
 - **#base-85** Ads pass against the playbook: break interstitial after the result card (frame cadence), rewarded "double coins" and "retry with a Bomb" only when ready, audio mute guarantee, gameplayStart/Stop, never an ad in an online match.
 - (done) **#base-86** Funnel counters in the save for portals without events: highest stage, losses per stage, seconds to first shot, quit stage. → done 18 Dec 2026: `snap_progress.funnel` holds sessions, the highest campaign stage started, losses per stage, seconds from the first page load to the first shot (first session only), and quits per stage: a match started and not finished is booked as a quit when the next session starts; leaving a match for the map or a mode is not a quit. Campaign only. Hydration cleans junk. 3 tests; checked in Chrome across a reload (1 → 2 sessions, the quit booked on stage 1, 4.8 s to the first shot). Poki keeps its live events (#base-50) as before.
 - **#base-87** Leaderboard decision: deploy Snap's own worker + D1 (the donor ids were blanked) or remove the leaderboard UI.
