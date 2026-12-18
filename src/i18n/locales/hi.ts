@@ -398,7 +398,7 @@ export default {
     }
   },
   'options': {
-    'title': 'विकल्प', 'general': 'सामान्य', 'audio': 'ऑडियो', 'language': 'भाषा', 'difficulty': 'कठिनाई', 'soundEffects': 'ध्वनि प्रभाव', 'mute': 'आवाज़ बंद करें', 'unmute': 'आवाज़ चालू करें', 'music': 'संगीत', 'musicTrack': 'संगीत ट्रैक', 'graphics': 'ग्राफ़िक्स', 'graphicsModes': { 'auto': 'ऑटो', 'full': 'पूरा', 'reduced': 'कम' }, 'graphicsHints': { 'auto': 'धीमे डिवाइस पर अपने आप कम इफ़ेक्ट पर चला जाता है।', 'full': 'हर इफ़ेक्ट, हमेशा।', 'reduced': 'धीमे डिवाइस पर सहज खेल के लिए कम चलते इफ़ेक्ट।' }, 'musicTracks': { 'legions': 'लीजन थीम', 'cozy': 'आरामदायक धुन', 'battle': 'युद्ध थीम' }, 'close': 'सहेजें और बंद करें',
+    'title': 'विकल्प', 'general': 'सामान्य', 'audio': 'ऑडियो', 'language': 'भाषा', 'difficulty': 'कठिनाई', 'soundEffects': 'ध्वनि प्रभाव', 'mute': 'आवाज़ बंद करें', 'unmute': 'आवाज़ चालू करें', 'music': 'संगीत', 'musicTrack': 'संगीत ट्रैक', 'graphics': 'ग्राफ़िक्स', 'graphicsModes': { 'auto': 'ऑटो', 'full': 'पूरा', 'reduced': 'कम' }, 'graphicsHints': { 'auto': 'धीमे डिवाइस पर अपने आप कम इफ़ेक्ट पर चला जाता है।', 'full': 'हर इफ़ेक्ट, हमेशा।', 'reduced': 'धीमे डिवाइस पर सहज खेल के लिए कम चलते इफ़ेक्ट।' }, 'musicTracks': { 'legions': 'मुख्य थीम', 'cozy': 'आरामदायक धुन', 'battle': 'युद्ध थीम' }, 'close': 'सहेजें और बंद करें',
     'difficulties': { 'easy': 'आसान', 'medium': 'मध्यम', 'hard': 'कठिन' },
     'difficultyHints': { 'easy': 'धीमी गति — प्रतिक्रिया करने के लिए अधिक समय।', 'medium': 'मानक, संतुलित गति।', 'hard': 'तेज़ गति — सटीक और बारीक समय।' }
   },

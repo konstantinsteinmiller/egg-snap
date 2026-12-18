@@ -485,7 +485,7 @@ export default {
       'reduced': 'Yavaş cihazlarda daha akıcı oyun için daha az hareketli efekt.'
     },
     'musicTracks': {
-      'legions': 'Lejyon Teması',
+      'legions': 'Ana Tema',
       'cozy': 'Huzurlu Uyum',
       'battle': 'Savaş Teması'
     },

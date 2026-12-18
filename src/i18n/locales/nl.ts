@@ -485,7 +485,7 @@ export default {
       'reduced': 'Minder bewegende effecten voor soepeler spelen op trage apparaten.'
     },
     'musicTracks': {
-      'legions': 'Thema van de Legioenen',
+      'legions': 'Hoofdthema',
       'cozy': 'Gezellige Harmonie',
       'battle': 'Gevechtsthema'
     },

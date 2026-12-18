@@ -501,7 +501,7 @@ export default {
       'reduced': 'Fewer moving effects for smoother play on slow devices.'
     },
     'musicTracks': {
-      'legions': 'Legions Theme',
+      'legions': 'Main Theme',
       'cozy': 'Cozy Harmony',
       'battle': 'Battle Theme'
     },

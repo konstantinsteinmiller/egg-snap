@@ -485,7 +485,7 @@ export default {
       'reduced': 'Moins d’effets animés pour un jeu plus fluide sur les appareils lents.'
     },
     'musicTracks': {
-      'legions': 'Thème des Légions',
+      'legions': 'Thème principal',
       'cozy': 'Harmonie Cosy',
       'battle': 'Thème de Bataille'
     },

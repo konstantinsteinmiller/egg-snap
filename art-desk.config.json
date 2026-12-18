@@ -4,6 +4,7 @@
     "gapSeconds": 90,
     "jitterSeconds": 60,
     "retries": 1,
-    "maxConsecutiveFailures": 3
+    "maxConsecutiveFailures": 3,
+    "profileDir": "~/.art-desk/gemini-chrome"
   }
 }

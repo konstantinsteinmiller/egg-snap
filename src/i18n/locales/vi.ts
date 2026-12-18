@@ -483,7 +483,7 @@ export default {
       'reduced': 'Ít hiệu ứng chuyển động hơn để chơi mượt hơn trên thiết bị chậm.'
     },
     'musicTracks': {
-      'legions': 'Nhạc Quân Đoàn',
+      'legions': 'Nhạc Chủ Đề',
       'cozy': 'Giai Điệu Ấm Cúng',
       'battle': 'Nhạc Chiến Đấu'
     },

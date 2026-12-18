@@ -483,7 +483,7 @@ export default {
       'reduced': 'Sekin qurilmalarda silliqroq oʻyin uchun kamroq harakatli effektlar.'
     },
     'musicTracks': {
-      'legions': 'Legionlar ohangi',
+      'legions': 'Asosiy ohang',
       'cozy': 'Qulay ohang',
       'battle': 'Jang ohangi'
     },

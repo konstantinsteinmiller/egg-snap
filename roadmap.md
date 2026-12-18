@@ -23,7 +23,7 @@ Work a task with "do #base-N", "do #worlds-N" or "do #cleanup-N". Tick it only w
 | I: Smash-success-hit polish | #base-71 to #base-82 | 7 / 12 |
 | J: Release | #base-83 to #base-92 | 6 / 10 |
 | (#base-93 to #base-105 are free: the old stage 6-30 tasks moved to #worlds) | | |
-| K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 2 / 20 |
+| K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 3 / 20 |
 | Worlds 2-6 + Remix | #worlds-1 to #worlds-32 | 0 / 32 |
 | Cleanup of dormant donor code (**needs your approval**) | #cleanup-1 to #cleanup-14 | 0 / 14 |
 
@@ -170,8 +170,8 @@ The F-components stay; their painted slots are repainted. #base-106 and #base-10
 - [ ] **#base-116** Fonts: check the game font against the new style; CJK, Thai, Arabic and Hindi fallbacks.
 - [ ] **#base-117** Music swap: remove the Merge Legions tracks from Snap's playlist once #base-78 ships.
 - [ ] **#base-118** SFX swap: Snap cue list in `useSound` (clash, fall, win, lose, UI), legion-only cues out of Snap's preload.
-- [ ] **#base-119** Options modal, AdsBlockedModal, SaveStatusBanner and other frame modals: Snap art and copy (no legion wording, kid-safe).
-- [ ] **#base-120** i18n audit of reused frame strings that still say Merge Legions things on Snap screens (war chest, legion, merges).
+- [ ] **#base-119** Options modal, AdsBlockedModal, SaveStatusBanner and other frame modals: Snap art and copy (no legion wording, kid-safe). → copy checked 18 Dec 2026 with #base-120: no legion wording, nothing unsuitable for kids. **Open: their art**, after the #base-71 style pick.
+- [x] **#base-120** i18n audit of reused frame strings that still say Merge Legions things on Snap screens (war chest, legion, merges). → done 18 Dec 2026: walked every file the Snap app imports (205, Legion modules excluded) and read each i18n key they use. Snap's battle pass already reads its own XP lines; the "War chest" coin label only shows in the war-chest variant Snap never turns on. The one Merge Legions word a Snap player could see, the music picker's "Legions Theme", is now "Main Theme" in all 21 locales (track id unchanged, so saved picks keep working). The unused `gameName: 'Merge Legions'` and the `legion*` namespaces stay for #cleanup-7.
 - [ ] **#base-121** Portal covers and store art for every portal (ctr-cover-generation).
 - [x] **#base-122** `index.html` meta, manifest description, theme colour and splash background colour in Snap colours. → done 18 Dec 2026: theme and background colour the Classic Wood felt (#1c130c) in `index.html` and the manifest, a meta and manifest description, og title/description/image, the manifest's icons.
 - [ ] **#base-123** Sharpness and weak-device check of every repainted slot (blur-probe live desktop 1× and phone 3×, reduced tier).

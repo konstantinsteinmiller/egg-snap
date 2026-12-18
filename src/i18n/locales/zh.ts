@@ -485,7 +485,7 @@ export default {
       'reduced': '减少动态特效，让较慢的设备运行更流畅。'
     },
     'musicTracks': {
-      'legions': '军团主题',
+      'legions': '主题曲',
       'cozy': '温馨旋律',
       'battle': '战斗主题'
     },

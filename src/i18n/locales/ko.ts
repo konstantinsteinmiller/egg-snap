@@ -485,7 +485,7 @@ export default {
       'reduced': '움직이는 효과를 줄여 느린 기기에서도 부드럽게 플레이합니다.'
     },
     'musicTracks': {
-      'legions': '군단 테마',
+      'legions': '메인 테마',
       'cozy': '아늑한 하모니',
       'battle': '전투 테마'
     },

@@ -398,7 +398,7 @@ export default {
     }
   },
   'options': {
-    'title': 'Opsi', 'general': 'Umum', 'audio': 'Audio', 'language': 'Bahasa', 'difficulty': 'Kesulitan', 'soundEffects': 'Efek Suara', 'mute': 'Matikan suara', 'unmute': 'Nyalakan suara', 'music': 'Musik', 'musicTrack': 'Trek Musik', 'graphics': 'Grafis', 'graphicsModes': { 'auto': 'Otomatis', 'full': 'Penuh', 'reduced': 'Dikurangi' }, 'graphicsHints': { 'auto': 'Beralih sendiri ke efek lebih sedikit di perangkat lambat.', 'full': 'Semua efek, selalu.', 'reduced': 'Lebih sedikit efek bergerak agar main lebih lancar di perangkat lambat.' }, 'musicTracks': { 'legions': 'Tema Legiun', 'cozy': 'Harmoni Nyaman', 'battle': 'Tema Pertempuran' }, 'close': 'Simpan & Tutup',
+    'title': 'Opsi', 'general': 'Umum', 'audio': 'Audio', 'language': 'Bahasa', 'difficulty': 'Kesulitan', 'soundEffects': 'Efek Suara', 'mute': 'Matikan suara', 'unmute': 'Nyalakan suara', 'music': 'Musik', 'musicTrack': 'Trek Musik', 'graphics': 'Grafis', 'graphicsModes': { 'auto': 'Otomatis', 'full': 'Penuh', 'reduced': 'Dikurangi' }, 'graphicsHints': { 'auto': 'Beralih sendiri ke efek lebih sedikit di perangkat lambat.', 'full': 'Semua efek, selalu.', 'reduced': 'Lebih sedikit efek bergerak agar main lebih lancar di perangkat lambat.' }, 'musicTracks': { 'legions': 'Tema Utama', 'cozy': 'Harmoni Nyaman', 'battle': 'Tema Pertempuran' }, 'close': 'Simpan & Tutup',
     'difficulties': { 'easy': 'Mudah', 'medium': 'Sedang', 'hard': 'Sulit' },
     'difficultyHints': { 'easy': 'Kecepatan gerak lebih lambat — lebih banyak waktu untuk bereaksi.', 'medium': 'Kecepatan standar yang seimbang.', 'hard': 'Kecepatan gerak lebih cepat — waktu yang lebih ketat dan presisi.' }
   },
