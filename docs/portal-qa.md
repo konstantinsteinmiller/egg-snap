@@ -69,3 +69,47 @@ call. The stop/start pairs around every menu come with the full release
   #base-89; the description is #base-92.
 - **The name.** "Duel Masters" is a Wizards of the Coast trademark; see the
   open question on renaming before a public listing.
+
+## The other portal builds (#base-90), 18 Dec 2026
+
+Each built with `vite build --mode <portal>` and booted under its portal's
+hostname: desktop, 1080×607, phone portrait and phone landscape.
+
+| Build | Files | Size | Fetched when the board shows | Outside requests | Errors | Real shot, card, Next, 2-player |
+|---|---|---|---|---|---|---|
+| Playgama (incl. YouTube Playables) | 593 | 9.8 MB | 1.0 MB | `www.youtube.com`, `api.playgama.com` (see below) | none | ✅ |
+| GamePix (stand-in SDK) | 514 | 9.5 MB | 2.0 MB | none | none | ✅ |
+| GameMonetize | 591 | 9.5 MB | 0.7 MB | none | none | ✅ |
+| itch | 591 | 9.5 MB | 0.7 MB | none | none | ✅ |
+| Wavedash | 591 | 9.5 MB | 0.7 MB | none | none | ✅ |
+
+All 35 screenshots measure SHARP. Online play is off in every one of these
+builds (the flag must be `'true'` to turn it on, and none sets it).
+
+Notes:
+
+- **Playgama:**
+  - `www.youtube.com` is the YouTube Playables SDK tag. The Playables
+    submission rides this archive, and it must stay.
+  - `api.playgama.com` is called by Playgama's own Bridge v2 (the npm
+    build, bundled locally) once it sees the Playgama host. Nothing in our
+    code calls it.
+- **GameMonetize:** its SDK, and with it the first-load ad that portal's
+  review asks for, stays off until `VITE_GAME_ID` is set in
+  `.env.gamemonetize.local`. Until then it logs one warning that says so.
+- **Zips:**
+  - The `build:*` scripts zip with `scripts/zip-dist.mjs`. On this machine,
+    the `tar -a -cf x.zip` they used before wrote a **TAR** named `.zip`,
+    because Git's GNU tar comes first on the PATH. Portals refuse those.
+  - The new zip was checked with Python's CRC test and with Windows'
+    `Expand-Archive` (591 of 591 files).
+
+### Left for the owner
+
+- **Each portal's own game id and account:**
+  - GameMonetize `VITE_GAME_ID`;
+  - GamePix, Playgama and Wavedash dashboard entries;
+  - the itch page.
+
+  The donor's ids were blanked in the migration.
+- **Uploads, and each portal's own QA.**
