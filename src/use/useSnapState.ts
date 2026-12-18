@@ -21,7 +21,8 @@ import { SNAP_PROGRESS_KEY } from '@/keys'
 import { getState, setState, prismState } from '@/use/useEpicState'
 import { saveDataVersion } from '@/use/useSaveStatus'
 import useEpicConfig from '@/use/useEpicConfig'
-import type { SnapResult } from '@/game/snap/types'
+import type { PuckOwner, SnapResult } from '@/game/snap/types'
+import { campaignOpener, otherSide } from '@/game/snap/stages/opener'
 
 export const DEFAULT_PUCK_SKIN = 'classic'
 export const DEFAULT_BOARD_SKIN = 'wood'
@@ -85,6 +86,9 @@ export interface SnapProgress {
   giftPending: string | null
   /** The free Bomb Puck of match 2 (#base-47) has been given. */
   bombTrialGiven: boolean
+  /** The side that opens the next campaign match: it switches after every
+   *  campaign match with a result (stages/opener.ts). */
+  campaignOpener: PuckOwner
   ownedPuckSkins: string[]
   equippedPuckSkin: string
   ownedBoardSkins: string[]
@@ -119,6 +123,7 @@ export const defaultSnapProgress = (): SnapProgress => ({
   giftGiven: false,
   giftPending: null,
   bombTrialGiven: false,
+  campaignOpener: 'player',
   ownedPuckSkins: [DEFAULT_PUCK_SKIN],
   equippedPuckSkin: DEFAULT_PUCK_SKIN,
   ownedBoardSkins: [DEFAULT_BOARD_SKIN],
@@ -157,6 +162,7 @@ export const hydrateSnapProgress = (stored: unknown): SnapProgress => {
   if (!out.ownedPuckSkins.includes(out.equippedPuckSkin)) out.equippedPuckSkin = DEFAULT_PUCK_SKIN
   if (!out.ownedBoardSkins.includes(out.equippedBoardSkin)) out.equippedBoardSkin = DEFAULT_BOARD_SKIN
   out.level = Math.max(1, Math.floor(out.level))
+  if (out.campaignOpener !== 'player' && out.campaignOpener !== 'npc') out.campaignOpener = 'player'
   const stars: Record<string, number> = {}
   for (const [k, v] of Object.entries(out.stars)) {
     if (typeof v === 'number' && Number.isFinite(v) && v >= 1) stars[k] = Math.min(3, Math.floor(v))
@@ -249,6 +255,8 @@ export interface RecordOptions {
    *  Replaying a cleared stage from the map does not. */
   advance?: boolean
   boss?: boolean
+  /** The side that opened this campaign match: the next one is opened by the other. */
+  opener?: PuckOwner
 }
 
 /** What a result changed: stars gained over the stage's best. */
@@ -258,6 +266,7 @@ const recordResult = (result: SnapResult, enemyPucksKnockedOff = 0, o: RecordOpt
   const s = state.value
   const out: RecordOutcome = { newStars: 0, best: o.stageId ? s.stars[o.stageId] ?? 0 : 0, firstClear: false }
   if (enemyPucksKnockedOff > 0) s.pucksKnockedOff += Math.round(enemyPucksKnockedOff)
+  if (o.opener) s.campaignOpener = otherSide(o.opener)
   if (result === 'win') {
     s.wins += 1
     s.winStreak += 1
@@ -296,6 +305,8 @@ const useSnapState = () => ({
   wins: computed(() => state.value.wins),
   winStreak: computed(() => state.value.winStreak),
   tutorialDone: computed(() => state.value.tutorialDone),
+  /** Who opens the next campaign match (a new player's first one: the player). */
+  nextCampaignOpener: computed(() => campaignOpener(state.value.campaignOpener, state.value.wins + state.value.losses + state.value.draws)),
   goalSeen: computed(() => state.value.goalSeen),
   seenIdeas: computed(() => state.value.seenIdeas),
   stars: computed(() => state.value.stars),

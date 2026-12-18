@@ -22,7 +22,6 @@ import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
   setOnBlast, setOnBump, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
-import { openerFor } from '@/game/snap/stages/opener'
 import { snapLayout } from '@/game/snap/layout'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
 import type { SnapResult } from '@/game/snap/types'
@@ -134,8 +133,8 @@ const campaign = computed(() => campaignStageFor(snap.level.value))
 const currentStage = computed(() => stageOverride.value ?? pickedStage.value ?? campaign.value.stage.id)
 
 /** The match being played: what its result means for progress. */
-interface MatchCtx { stageId: string; frontier: boolean; lap: number; index: number; boss: boolean }
-let matchCtx: MatchCtx = { stageId: '', frontier: false, lap: 0, index: 0, boss: false }
+interface MatchCtx { stageId: string; frontier: boolean; lap: number; index: number; boss: boolean; opener: PuckOwner }
+let matchCtx: MatchCtx = { stageId: '', frontier: false, lap: 0, index: 0, boss: false, opener: 'player' }
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
@@ -281,6 +280,9 @@ const reactEgg = (emotion: BlobEmotion, ms: number): void => { eggReact.value = 
 let pucksBeforeShot = 0
 watch(phase, (now, before) => {
   campaignStats()?.playerTurn(now === 'player_turn')
+  // The first-shot clock starts when the player's first turn is announced
+  // (after the egg's opening shot when the egg opens).
+  if ((now === 'deciding_turn' && announceOwner.value === 'player') || now === 'player_turn') campaignStats()?.playerUp()
   if (now === 'player_launched') campaignStats()?.launch()
   if (now === 'player_launched' && !versus.value) snap.funnelFirstShot(performance.now() / 1000)
   if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
@@ -301,13 +303,14 @@ const buildMatch = (autoStart: boolean): void => {
     frontier: !stageOverride.value && play.frontier,
     lap: !stageOverride.value && play.frontier ? lapOf(snap.level.value) : 0,
     index,
-    boss: isBossStage({ index })
+    boss: isBossStage({ index }),
+    opener: snap.nextCampaignOpener.value
   }
   engine.initGame({
     stage: currentStage.value,
-    // Campaign: the player always opens (#base-20). An NPC opening could
-    // knock pucks off before the player touched anything.
-    playerFirst: openerFor('campaign') === 'player',
+    // Campaign: the opener switches every match (#base-20, stages/opener.ts);
+    // a new player's first match is opened by the player.
+    playerFirst: matchCtx.opener === 'player',
     // First match: a release that would lose an own puck does not fire (#base-16).
     guardOwnLoss: !snap.tutorialDone.value,
     playerSkin: snap.equippedPuckSkin.value,
@@ -406,7 +409,8 @@ watch(gameResult, (result) => {
     stageId: matchCtx.index > 0 ? matchCtx.stageId : undefined,
     stars: stars.stars,
     advance: matchCtx.frontier,
-    boss: matchCtx.boss
+    boss: matchCtx.boss,
+    opener: matchCtx.opener
   })
   const coins = matchCoins({ result, knockedOff: knocked, stageIndex: matchCtx.index, lap: matchCtx.lap, newStars: outcome.newStars, multiBonus: matchBonus })
   tryBomb.value = false
@@ -514,6 +518,7 @@ watch(currentStage, () => {
   const untouched = (phase.value === 'deciding_turn' || phase.value === 'player_turn')
     && engine.playerShots() === 0 && !engine.isDragging.value
     && engine.npcPucksLeft.value === startCounts.value.npc
+    && engine.playerPucksLeft.value === startCounts.value.player
   if (!waiting && !untouched) return
   buildMatch(untouched)
   // The open match in the funnel is now this stage.
@@ -591,7 +596,7 @@ const buildVersusMatch = (): void => {
   shotBonus = 0
   multiCall.value = null
   tryBomb.value = false
-  matchCtx = { stageId: '', frontier: false, lap: 0, index: 0, boss: false }
+  matchCtx = { stageId: '', frontier: false, lap: 0, index: 0, boss: false, opener: 'player' }
   // A campaign first-visit card or goal banner never carries into a versus round.
   showIdea.value = null
   showGoal.value = false

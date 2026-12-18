@@ -12,9 +12,9 @@
  *     wins < 25 %
  *   • the lookahead bot wins > 60 % (every stage is winnable)
  *   • median match 45-120 s (sim time + 2.5 s aiming per player shot)
- * Openers: a campaign stage is always opened by the player (#base-20), so it
- * is measured that way; the classic board and test boards play both openers
- * (`--openers both` forces both on any stage).
+ * Openers: the campaign switches the opener every match (#base-20), so every
+ * stage plays both openers by default and the table shows each one apart
+ * (`--openers player` measures the player opening only).
  * Also printed: the spread of pucks left and shots in each bot's wins, and
  * how often its wins earn the 2nd and 3rd star of the stage (#base-32).
  * Deterministic: the same arguments give the same table.
@@ -69,7 +69,8 @@ if (!isMainThread) {
   const WORKERS = Math.max(1, Number(process.env.WORKER_BUDGET_WORKERS) || 4)
 
   const jobs = []
-  const openers = flag('openers', stage.index > 0 ? 'player' : 'both') === 'both' ? [true, false] : [true]
+  const openersFlag = flag('openers', 'both')
+  const openers = openersFlag === 'both' ? [true, false] : openersFlag === 'npc' ? [false] : [true]
   for (const bot of bots) {
     for (const playerFirst of openers) {
       const n = nFor(bot)

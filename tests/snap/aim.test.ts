@@ -141,8 +141,8 @@ describe('the idle hint (#base-17)', () => {
 })
 
 describe('opener (#base-20)', () => {
-  it('the player opens every campaign match; versus alternates', () => {
-    for (let i = 0; i < 6; i++) expect(openerFor('campaign', i)).toBe('player')
+  it('campaign and versus both alternate the opener, the player first', () => {
+    expect([0, 1, 2, 3].map((i) => openerFor('campaign', i))).toEqual(['player', 'npc', 'player', 'npc'])
     expect([0, 1, 2, 3].map((i) => openerFor('versus', i))).toEqual(['player', 'npc', 'player', 'npc'])
   })
 })

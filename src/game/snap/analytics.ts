@@ -12,7 +12,8 @@
  *   reach       / S03 / first                  first time this session (the highest = how far it got)
  *   at          / S03 / match|result|map       every change of position (the quit point)
  *   played      / s15|s30|s45|m1|m2|m3|m5|m8|m10|m15 / S03    ACTIVE session play passed that mark
- *   first_shot  / S03 / i0|i1|i2|i4|i8|i16|never   active seconds from the match start to the player's first launch
+ *   first_shot  / S03 / i0|i1|i2|i4|i8|i16|never   active seconds from the player's first turn (its announce; the
+ *                                                 match start when the player opens) to the player's first launch
  *   result      / S03 / win|lose|draw
  *   stars       / S03 / st1|st2|st3          stars of a won match
  *   time        / S03 / s0|s15|s30|s60|s120|s240|s480    active seconds in the match
@@ -48,7 +49,7 @@ export const MARKS = [
 ]
 export const IDLE_S = 10
 
-interface Attempt { order: number; t: number; shot: boolean; shots: number; selfKo: boolean; idle: boolean }
+interface Attempt { order: number; t: number; shot: boolean; shots: number; selfKo: boolean; idle: boolean; upAt: number }
 
 export interface MatchEnd {
   result: Result
@@ -102,7 +103,7 @@ export class SnapAnalytics {
   /** A match started (the board is live). An attempt still open is closed as a fail first. */
   matchStart (order: number): void {
     if (this.att) this.end('fail')
-    this.att = { order, t: 0, shot: false, shots: 0, selfKo: false, idle: false }
+    this.att = { order, t: 0, shot: false, shots: 0, selfKo: false, idle: false, upAt: -1 }
     this.matches++
     this.maxOrder = Math.max(this.maxOrder, order)
     this.send('level', sl(order), 'start')
@@ -114,6 +115,13 @@ export class SnapAnalytics {
   playerTurn (on: boolean): void {
     if (on && !this.turn) this.sinceInput = 0
     this.turn = on
+  }
+
+  /** The player's turn is announced (or begins): the first one starts the
+   *  first-shot clock, so an opening shot by the egg is not counted. */
+  playerUp (): void {
+    const a = this.att
+    if (a && a.upAt < 0) a.upAt = a.t
   }
 
   /** `dt` seconds of play passed (not paused, not hidden, not under an ad). */
@@ -139,7 +147,7 @@ export class SnapAnalytics {
     a.shots++
     if (a.shot) return
     a.shot = true
-    this.send('first_shot', sl(a.order), shotBucket(a.t))
+    this.send('first_shot', sl(a.order), shotBucket(a.t - Math.max(0, a.upAt)))
   }
 
   /** The player launched a special puck. */

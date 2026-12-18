@@ -36,7 +36,8 @@ export interface StageDef {
      *  aim-scoring NPC, kept to reproduce the 17 Dec 2026 balance baseline. */
     profile?: NpcProfile
   }
-  /** Who opens. Campaign stages: the player (#base-20). */
+  /** Who opens when the host does not say. The campaign scene passes its own
+   *  opener, which switches every match (#base-20, stages/opener.ts). */
   opener?: 'player' | 'npc'
   /** i18n key of the one new idea, shown by the "New!" card (#base-29). */
   newIdea?: string
