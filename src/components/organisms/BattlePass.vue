@@ -26,6 +26,7 @@ import useBattlePass, {
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { formatBig } from '@/utils/bigNumber'
 import useSounds from '@/use/useSound.ts'
+import { SNAP_XP } from '@/game/snap/economy'
 
 const props = withDefaults(defineProps<{
   /** Modal open state when driven from outside (`v-model:open`). */
@@ -36,7 +37,9 @@ const props = withDefaults(defineProps<{
    *  gems flying into it, the chest on every reward (never the round-gold
    *  coin; art-style §4). The dormant MIW screens keep the coin. */
   warChest?: boolean
-}>(), { open: undefined, buttonless: false, warChest: false })
+  /** Snap Duel Masters (#base-36): its XP sources (`SNAP_XP`) and copy. */
+  snap?: boolean
+}>(), { open: undefined, buttonless: false, warChest: false, snap: false })
 
 const emit = defineEmits<{
   (e: 'coins-awarded', sourceEl: HTMLElement): void
@@ -89,7 +92,12 @@ const stageCards = computed(() =>
   })
 )
 
-const xpSources = computed(() => [
+const passTitle = computed(() => t(props.snap ? 'snap.pass.title' : 'battlePass.title'))
+const xpSources = computed(() => props.snap ? [
+  { xp: SNAP_XP.win, label: t('snap.pass.perWin') },
+  { xp: SNAP_XP.knockOff, label: t('snap.pass.perKnockOff') },
+  { xp: SNAP_XP.star, label: t('snap.pass.perStar') }
+] : [
   { xp: LEGION_XP_SOURCES.win, label: t('legionMeta.battlePass.perWin') },
   { xp: LEGION_XP_SOURCES.merge, label: t('legionMeta.battlePass.perMerge') },
   { xp: LEGION_XP_SOURCES.discover, label: t('legionMeta.battlePass.perDiscover') },
@@ -114,7 +122,7 @@ const checkStyle = checkArt ? { '--bp-check': cssUrl(checkArt) } : undefined
     v-if="!buttonless"
     class="cursor-pointer pointer-events-auto active:scale-95 transition-transform"
     :class="{ 'pulse-claim': hasUnclaimedReward }"
-    :aria-label="t('battlePass.title')"
+    :aria-label="passTitle"
     @click="isModalOpen = true"
   )
     div.relative
@@ -134,14 +142,14 @@ const checkStyle = checkArt ? { '--bp-check': cssUrl(checkArt) } : undefined
 
   FModal(
     v-model="isModalOpen"
-    :title="t('battlePass.title')"
+    :title="passTitle"
   )
     div.flex.flex-col.gap-3.p-3
       div.flex.items-center.justify-between.gap-2
         div.text-left.text-white.game-text(v-if="!isMaxed" class="text-xs sm:text-sm")
           span {{ t('battlePass.progress', { current: unlockedStages, total: BP_TOTAL_STAGES }) }}
           span.opacity-70(v-if="daysUntilReset !== null") {{ ' · ' + t('battlePass.daysLeft', { n: daysUntilReset }) }}
-        div.text-left.text-yellow-300.game-text.font-black(v-else class="text-sm sm:text-base") {{ t('battlePass.maxed') }}
+        div.text-left.text-yellow-300.game-text.font-black(v-else class="text-sm sm:text-base") {{ t(snap ? 'snap.pass.maxed' : 'battlePass.maxed') }}
         CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
 
       //- Progress bar with the inline xp count.

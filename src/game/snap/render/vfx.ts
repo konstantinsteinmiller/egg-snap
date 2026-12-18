@@ -16,9 +16,13 @@ export interface Vfx {
   dust: Dust[]
   flashes: Flash[]
   shocks: Shock[]
+  /** Reduced graphics tier (Options or the weak-device watchdog, #base-38):
+   *  about a third of the sparks, no smoke. */
+  lite: boolean
 }
 
-export const createVfx = (): Vfx => ({ sparks: [], rings: [], dust: [], flashes: [], shocks: [] })
+export const createVfx = (): Vfx => ({ sparks: [], rings: [], dust: [], flashes: [], shocks: [], lite: false })
+const count = (v: Vfx, n: number): number => (v.lite ? Math.max(1, Math.round(n * 0.35)) : n)
 
 export const resetVfx = (v: Vfx): void => { v.sparks = []; v.rings = []; v.dust = []; v.flashes = []; v.shocks = [] }
 
@@ -28,19 +32,19 @@ export const spawnBlastVfx = (v: Vfx, x: number, y: number, r: number): void => 
   v.flashes.push({ x, y, r: r * 0.85, life: 0.22, max: 0.22 })
   v.shocks.push({ x, y, r: r * 0.2, max: r * 1.15, life: 0.45, total: 0.45 })
   const colors = ['#fff3b0', '#ffd23f', '#ff8a1f', '#f2306b']
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0, n = count(v, 26); i < n; i++) {
     const a = Math.random() * Math.PI * 2
     const sp = (2 + Math.random() * 4.5) * r
     v.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.3 + Math.random() * 0.3, max: 0.6, size: 0.05 + Math.random() * 0.08, color: colors[i % colors.length]! })
   }
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0, n = v.lite ? 0 : 12; i < n; i++) {
     const a = Math.random() * Math.PI * 2
     v.dust.push({ x: x + Math.cos(a) * r * 0.3, y: y + Math.sin(a) * r * 0.3, vx: Math.cos(a) * 1.1, vy: Math.sin(a) * 1.1, life: 0.8, max: 0.8, r: 0.14 + Math.random() * 0.14 })
   }
 }
 
 export const spawnImpactVfx = (v: Vfx, x: number, y: number, strength: number, color: string): void => {
-  const n = Math.min(14, 4 + Math.round(strength * 1.4))
+  const n = count(v, Math.min(14, 4 + Math.round(strength * 1.4)))
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2
     const sp = (0.6 + Math.random() * 1.8) * Math.min(1.6, 0.4 + strength * 0.08)
@@ -50,7 +54,7 @@ export const spawnImpactVfx = (v: Vfx, x: number, y: number, strength: number, c
 }
 
 export const spawnFallDust = (v: Vfx, x: number, y: number): void => {
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0, n = count(v, 8); i < n; i++) {
     const a = Math.random() * Math.PI * 2
     v.dust.push({ x, y, vx: Math.cos(a) * 0.6, vy: Math.sin(a) * 0.6, life: 0.5, max: 0.5, r: 0.08 + Math.random() * 0.08 })
   }

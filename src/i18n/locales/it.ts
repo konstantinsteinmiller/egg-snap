@@ -15,6 +15,66 @@ export default {
       'w1_4': 'I respingenti rimbalzano più veloci!',
       'w1_5': 'Colpisci l\'uovo gigante di lato!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Vinci',
+      'keep': 'Tieni {n} pedine',
+      'quick': '{n} tiri o meno'
+    },
+    'result': {
+      'next': 'Prossimo:',
+      'nextButton': 'Avanti',
+      'rematch': 'Rivincita',
+      'stages': 'Livelli',
+      'newBest': 'Nuovo record!',
+      'worldSoon': 'Il mondo 2 arriva presto!'
+    },
+    'map': {
+      'title': 'Livelli',
+      'world': 'Mondo {n}',
+      'world1': 'Tavolo dei giocattoli',
+      'round': 'Giro {n}',
+      'play': 'Gioca',
+      'soon': 'In arrivo',
+      'stage': 'Livello {n}',
+      'boss': 'Boss'
+    },
+    'stageName': {
+      'w1_1': 'Primo colpo',
+      'w1_2': 'Miccia corta',
+      'w1_3': 'Il divisorio',
+      'w1_4': 'Angolo flipper',
+      'w1_5': 'Grande Tuorlo'
+    },
+    'pass': {
+      'title': 'Pass duello',
+      'perWin': 'per vittoria',
+      'perKnockOff': 'per pedina buttata giù',
+      'perStar': 'per stella',
+      'maxed': 'PASS COMPLETATO'
+    },
+    'achSubtitle': 'Raggiungi traguardi per guadagnare monete.',
+    'ach': {
+      'firstWin': { 'name': 'Prima vittoria', 'desc': 'Vinci la tua prima partita.' },
+      'wins10': { 'name': 'In serie', 'desc': 'Vinci 10 partite.' },
+      'wins50': { 'name': 'Campione del tavolo', 'desc': 'Vinci 50 partite.' },
+      'wins200': { 'name': 'Maestro del duello', 'desc': 'Vinci 200 partite.' },
+      'knock25': { 'name': 'Colpitore', 'desc': 'Butta giù 25 pedine nemiche.' },
+      'knock200': { 'name': 'Spazzino', 'desc': 'Butta giù 200 pedine nemiche.' },
+      'knock1000': { 'name': 'Svuotatavoli', 'desc': 'Butta giù 1.000 pedine nemiche.' },
+      'stars5': { 'name': 'Stella nascente', 'desc': 'Raccogli 5 stelle.' },
+      'stars15': { 'name': 'Collezionista di stelle', 'desc': 'Raccogli tutte le 15 stelle del mondo 1.' },
+      'threeStar': { 'name': 'Colpo perfetto', 'desc': 'Ottieni 3 stelle in un livello.' },
+      'boss1': { 'name': 'Spaccatuorli', 'desc': 'Sconfiggi il Grande Tuorlo.' },
+      'streak3': { 'name': 'Tripletta', 'desc': 'Vinci 3 partite di fila.' },
+      'streak5': { 'name': 'Inarrestabile', 'desc': 'Vinci 5 partite di fila.' },
+      'world1': { 'name': 'Eroe del tavolo', 'desc': 'Completa tutti i 5 livelli del mondo 1.' }
+    },
+    'gift': {
+      'title': 'Regalo per la prima vittoria!',
+      'body': 'Questo aspetto della pedina è tuo. Usarlo ora?',
+      'later': 'Più tardi'
+    },
     'youWin': 'Hai vinto!',
     'youLose': 'Hai perso',
     'draw': 'Pareggio!',

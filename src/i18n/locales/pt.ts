@@ -15,6 +15,66 @@ export default {
       'w1_4': 'Bumpers devolvem mais rápido!',
       'w1_5': 'Acerte o ovão de lado!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Vença',
+      'keep': 'Mantenha {n} peças',
+      'quick': '{n} tacadas ou menos'
+    },
+    'result': {
+      'next': 'Próximo:',
+      'nextButton': 'Próximo',
+      'rematch': 'Revanche',
+      'stages': 'Fases',
+      'newBest': 'Novo recorde!',
+      'worldSoon': 'O mundo 2 chega em breve!'
+    },
+    'map': {
+      'title': 'Fases',
+      'world': 'Mundo {n}',
+      'world1': 'Mesa de brinquedos',
+      'round': 'Rodada {n}',
+      'play': 'Jogar',
+      'soon': 'Em breve',
+      'stage': 'Fase {n}',
+      'boss': 'Chefe'
+    },
+    'stageName': {
+      'w1_1': 'Primeiro peteleco',
+      'w1_2': 'Pavio curto',
+      'w1_3': 'A divisória',
+      'w1_4': 'Canto do pinball',
+      'w1_5': 'Grande Gema'
+    },
+    'pass': {
+      'title': 'Passe de duelo',
+      'perWin': 'por vitória',
+      'perKnockOff': 'por peça derrubada',
+      'perStar': 'por estrela',
+      'maxed': 'PASSE COMPLETO'
+    },
+    'achSubtitle': 'Alcance marcos para ganhar moedas.',
+    'ach': {
+      'firstWin': { 'name': 'Primeira vitória', 'desc': 'Vença sua primeira partida.' },
+      'wins10': { 'name': 'Embalado', 'desc': 'Vença 10 partidas.' },
+      'wins50': { 'name': 'Campeão da mesa', 'desc': 'Vença 50 partidas.' },
+      'wins200': { 'name': 'Mestre do duelo', 'desc': 'Vença 200 partidas.' },
+      'knock25': { 'name': 'Petelequeiro', 'desc': 'Derrube 25 peças inimigas.' },
+      'knock200': { 'name': 'Varredor', 'desc': 'Derrube 200 peças inimigas.' },
+      'knock1000': { 'name': 'Limpa-tabuleiro', 'desc': 'Derrube 1.000 peças inimigas.' },
+      'stars5': { 'name': 'Estrela em ascensão', 'desc': 'Ganhe 5 estrelas.' },
+      'stars15': { 'name': 'Colecionador de estrelas', 'desc': 'Ganhe todas as 15 estrelas do mundo 1.' },
+      'threeStar': { 'name': 'Peteleco perfeito', 'desc': 'Ganhe 3 estrelas em uma fase.' },
+      'boss1': { 'name': 'Quebra-gemas', 'desc': 'Derrote a Grande Gema.' },
+      'streak3': { 'name': 'Três seguidas', 'desc': 'Vença 3 partidas seguidas.' },
+      'streak5': { 'name': 'Imparável', 'desc': 'Vença 5 partidas seguidas.' },
+      'world1': { 'name': 'Herói da mesa', 'desc': 'Conclua as 5 fases do mundo 1.' }
+    },
+    'gift': {
+      'title': 'Presente da primeira vitória!',
+      'body': 'Este visual de peça é seu. Usar agora?',
+      'later': 'Depois'
+    },
     'youWin': 'Você venceu!',
     'youLose': 'Você perdeu',
     'draw': 'Empate!',

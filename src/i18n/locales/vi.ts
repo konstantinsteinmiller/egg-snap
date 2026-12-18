@@ -15,6 +15,66 @@ export default {
       'w1_4': 'Nấm bật nảy lại nhanh hơn!',
       'w1_5': 'Đánh trứng khổng lồ từ bên hông!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Thắng',
+      'keep': 'Giữ {n} quân',
+      'quick': 'Tối đa {n} cú bắn'
+    },
+    'result': {
+      'next': 'Tiếp theo:',
+      'nextButton': 'Tiếp',
+      'rematch': 'Đấu lại',
+      'stages': 'Màn chơi',
+      'newBest': 'Kỷ lục mới!',
+      'worldSoon': 'Thế giới 2 sắp ra mắt!'
+    },
+    'map': {
+      'title': 'Màn chơi',
+      'world': 'Thế giới {n}',
+      'world1': 'Bàn đồ chơi',
+      'round': 'Vòng {n}',
+      'play': 'Chơi',
+      'soon': 'Sắp ra mắt',
+      'stage': 'Màn {n}',
+      'boss': 'Trùm'
+    },
+    'stageName': {
+      'w1_1': 'Cú búng đầu',
+      'w1_2': 'Ngòi ngắn',
+      'w1_3': 'Vách ngăn',
+      'w1_4': 'Góc pinball',
+      'w1_5': 'Lòng Đỏ Khổng Lồ'
+    },
+    'pass': {
+      'title': 'Vé đấu',
+      'perWin': 'mỗi trận thắng',
+      'perKnockOff': 'mỗi quân bị hất',
+      'perStar': 'mỗi sao',
+      'maxed': 'HOÀN THÀNH VÉ'
+    },
+    'achSubtitle': 'Đạt mốc để nhận xu.',
+    'ach': {
+      'firstWin': { 'name': 'Chiến thắng đầu tiên', 'desc': 'Thắng trận đầu tiên.' },
+      'wins10': { 'name': 'Đang thăng hoa', 'desc': 'Thắng 10 trận.' },
+      'wins50': { 'name': 'Vô địch bàn', 'desc': 'Thắng 50 trận.' },
+      'wins200': { 'name': 'Bậc thầy đấu', 'desc': 'Thắng 200 trận.' },
+      'knock25': { 'name': 'Tay búng', 'desc': 'Hất 25 quân địch khỏi bàn.' },
+      'knock200': { 'name': 'Người dọn bàn', 'desc': 'Hất 200 quân địch khỏi bàn.' },
+      'knock1000': { 'name': 'Quét sạch bàn', 'desc': 'Hất 1.000 quân địch khỏi bàn.' },
+      'stars5': { 'name': 'Ngôi sao mới', 'desc': 'Thu 5 sao.' },
+      'stars15': { 'name': 'Nhà sưu tầm sao', 'desc': 'Thu đủ 15 sao của thế giới 1.' },
+      'threeStar': { 'name': 'Cú búng hoàn hảo', 'desc': 'Đạt 3 sao ở một màn.' },
+      'boss1': { 'name': 'Kẻ phá lòng đỏ', 'desc': 'Đánh bại Lòng Đỏ Khổng Lồ.' },
+      'streak3': { 'name': 'Hat-trick', 'desc': 'Thắng 3 trận liên tiếp.' },
+      'streak5': { 'name': 'Không thể cản', 'desc': 'Thắng 5 trận liên tiếp.' },
+      'world1': { 'name': 'Anh hùng bàn đồ chơi', 'desc': 'Vượt cả 5 màn của thế giới 1.' }
+    },
+    'gift': {
+      'title': 'Quà chiến thắng đầu tiên!',
+      'body': 'Giao diện quân này là của bạn. Dùng ngay chứ?',
+      'later': 'Để sau'
+    },
     'youWin': 'Bạn thắng!',
     'youLose': 'Bạn thua',
     'draw': 'Hòa!',

@@ -19,6 +19,66 @@ export default {
       'w1_4': 'Bumpers bounce back faster!',
       'w1_5': 'Hit the big egg sideways!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Win',
+      'keep': 'Keep {n} pucks',
+      'quick': '{n} shots or fewer'
+    },
+    'result': {
+      'next': 'Next:',
+      'nextButton': 'Next',
+      'rematch': 'Rematch',
+      'stages': 'Stages',
+      'newBest': 'New best!',
+      'worldSoon': 'World 2 is coming soon!'
+    },
+    'map': {
+      'title': 'Stages',
+      'world': 'World {n}',
+      'world1': 'Toy Table',
+      'round': 'Round {n}',
+      'play': 'Play',
+      'soon': 'Coming soon',
+      'stage': 'Stage {n}',
+      'boss': 'Boss'
+    },
+    'stageName': {
+      'w1_1': 'First Flick',
+      'w1_2': 'Short Fuse',
+      'w1_3': 'The Divider',
+      'w1_4': 'Pinball Corner',
+      'w1_5': 'Big Yolk'
+    },
+    'pass': {
+      'title': 'Duel Pass',
+      'perWin': 'per win',
+      'perKnockOff': 'per knock-off',
+      'perStar': 'per star',
+      'maxed': 'PASS COMPLETE'
+    },
+    'achSubtitle': 'Reach milestones to earn coins.',
+    'ach': {
+      'firstWin': { 'name': 'First Victory', 'desc': 'Win your first match.' },
+      'wins10': { 'name': 'On a Roll', 'desc': 'Win 10 matches.' },
+      'wins50': { 'name': 'Table Champion', 'desc': 'Win 50 matches.' },
+      'wins200': { 'name': 'Duel Master', 'desc': 'Win 200 matches.' },
+      'knock25': { 'name': 'Flicker', 'desc': 'Knock 25 enemy pucks off.' },
+      'knock200': { 'name': 'Sweeper', 'desc': 'Knock 200 enemy pucks off.' },
+      'knock1000': { 'name': 'Board Clearer', 'desc': 'Knock 1,000 enemy pucks off.' },
+      'stars5': { 'name': 'Rising Star', 'desc': 'Collect 5 stars.' },
+      'stars15': { 'name': 'Star Collector', 'desc': 'Collect all 15 stars of world 1.' },
+      'threeStar': { 'name': 'Perfect Flick', 'desc': 'Earn 3 stars on a stage.' },
+      'boss1': { 'name': 'Yolk Breaker', 'desc': 'Beat Big Yolk.' },
+      'streak3': { 'name': 'Hat Trick', 'desc': 'Win 3 matches in a row.' },
+      'streak5': { 'name': 'Unstoppable', 'desc': 'Win 5 matches in a row.' },
+      'world1': { 'name': 'Toy Table Hero', 'desc': 'Clear all 5 stages of world 1.' }
+    },
+    'gift': {
+      'title': 'First win gift!',
+      'body': 'This puck skin is yours. Wear it now?',
+      'later': 'Later'
+    },
     'youWin': 'You win!',
     'youLose': 'You lose',
     'draw': 'Draw!',

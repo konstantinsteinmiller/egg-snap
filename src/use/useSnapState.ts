@@ -51,6 +51,19 @@ export interface SnapProgress {
   goalSeen: boolean
   /** Stage ideas whose "New!" card has been shown (#base-29). */
   seenIdeas: string[]
+  /** Best stars per stage id, 1..3 (#base-32). A stage with stars is cleared. */
+  stars: Record<string, number>
+  /** Wins on boss stages (achievements, #base-37). */
+  bossWins: number
+  /** Claimed achievement ids (#base-37). */
+  claimedAchievements: string[]
+  /** Shop items the player has seen, as 'puck-<id>' / 'board-<id>' (#base-34). */
+  seenShopItems: string[]
+  /** The shop tab open last (#base-34). */
+  shopTab: string
+  /** First-win gift (#base-39): granted once; its equip prompt waits here. */
+  giftGiven: boolean
+  giftPending: string | null
   ownedPuckSkins: string[]
   equippedPuckSkin: string
   ownedBoardSkins: string[]
@@ -76,6 +89,13 @@ export const defaultSnapProgress = (): SnapProgress => ({
   tutorialDone: false,
   goalSeen: false,
   seenIdeas: [],
+  stars: {},
+  bossWins: 0,
+  claimedAchievements: [],
+  seenShopItems: [],
+  shopTab: 'pucks',
+  giftGiven: false,
+  giftPending: null,
   ownedPuckSkins: [DEFAULT_PUCK_SKIN],
   equippedPuckSkin: DEFAULT_PUCK_SKIN,
   ownedBoardSkins: [DEFAULT_BOARD_SKIN],
@@ -113,6 +133,11 @@ export const hydrateSnapProgress = (stored: unknown): SnapProgress => {
   if (!out.ownedPuckSkins.includes(out.equippedPuckSkin)) out.equippedPuckSkin = DEFAULT_PUCK_SKIN
   if (!out.ownedBoardSkins.includes(out.equippedBoardSkin)) out.equippedBoardSkin = DEFAULT_BOARD_SKIN
   out.level = Math.max(1, Math.floor(out.level))
+  const stars: Record<string, number> = {}
+  for (const [k, v] of Object.entries(out.stars)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 1) stars[k] = Math.min(3, Math.floor(v))
+  }
+  out.stars = stars
   out.version = SNAP_SCHEMA_VERSION
   return out
 }
@@ -142,15 +167,38 @@ watch(prismState, reload, { deep: false })
 
 const wallet = useEpicConfig()
 
-const recordResult = (result: SnapResult, enemyPucksKnockedOff = 0): void => {
+export interface RecordOptions {
+  /** The stage played (stars are kept per stage). */
+  stageId?: string
+  /** Stars earned this match (0 on a loss). */
+  stars?: number
+  /** It was the campaign frontier: a win moves progress on (#base-31).
+   *  Replaying a cleared stage from the map does not. */
+  advance?: boolean
+  boss?: boolean
+}
+
+/** What a result changed: stars gained over the stage's best. */
+export interface RecordOutcome { newStars: number; best: number; firstClear: boolean }
+
+const recordResult = (result: SnapResult, enemyPucksKnockedOff = 0, o: RecordOptions = {}): RecordOutcome => {
   const s = state.value
+  const out: RecordOutcome = { newStars: 0, best: o.stageId ? s.stars[o.stageId] ?? 0 : 0, firstClear: false }
   if (enemyPucksKnockedOff > 0) s.pucksKnockedOff += Math.round(enemyPucksKnockedOff)
   if (result === 'win') {
     s.wins += 1
     s.winStreak += 1
     s.bestStreak = Math.max(s.bestStreak, s.winStreak)
     s.firstWin = true
-    s.level += 1
+    if (o.advance ?? true) s.level += 1
+    if (o.boss) s.bossWins += 1
+    if (o.stageId) {
+      const before = s.stars[o.stageId] ?? 0
+      const now = Math.max(1, Math.min(3, Math.floor(o.stars ?? 1)))
+      out.firstClear = before === 0
+      if (now > before) { s.stars = { ...s.stars, [o.stageId]: now }; out.newStars = now - before }
+      out.best = Math.max(before, now)
+    }
   } else if (result === 'lose') {
     s.losses += 1
     s.winStreak = 0
@@ -158,6 +206,7 @@ const recordResult = (result: SnapResult, enemyPucksKnockedOff = 0): void => {
     s.draws += 1
   }
   persist()
+  return out
 }
 
 const commit = (fn: (s: SnapProgress) => void): void => {
@@ -176,6 +225,9 @@ const useSnapState = () => ({
   tutorialDone: computed(() => state.value.tutorialDone),
   goalSeen: computed(() => state.value.goalSeen),
   seenIdeas: computed(() => state.value.seenIdeas),
+  stars: computed(() => state.value.stars),
+  totalStars: computed(() => Object.values(state.value.stars).reduce((a, b) => a + b, 0)),
+  starsOf: (stageId: string): number => state.value.stars[stageId] ?? 0,
   equippedPuckSkin: computed(() => state.value.equippedPuckSkin),
   equippedBoardSkin: computed(() => state.value.equippedBoardSkin),
   equippedSpecial: computed(() => state.value.equippedSpecial),
@@ -212,6 +264,30 @@ const useSnapState = () => ({
     return typeof v === 'number' && Number.isFinite(v) ? v : fallback
   },
   setMisc: (key: string, value: number) => commit((s) => { s.misc = { ...s.misc, [key]: value } }),
+  markShopSeen: (keys: string[]) => {
+    const add = keys.filter((k) => !state.value.seenShopItems.includes(k))
+    if (add.length) commit((s) => { s.seenShopItems = [...s.seenShopItems, ...add] })
+  },
+  setShopTab: (tab: string) => { if (state.value.shopTab !== tab) commit((s) => { s.shopTab = tab }) },
+  /** First-win gift (#base-39): owns the skin from the moment of the win; the
+   *  equip prompt waits in `giftPending` until it has been answered. */
+  giveFirstWinGift: (skinId: string): boolean => {
+    if (state.value.giftGiven) return false
+    commit((s) => {
+      s.giftGiven = true
+      if (!s.ownedPuckSkins.includes(skinId)) s.ownedPuckSkins = [...s.ownedPuckSkins, skinId]
+      s.giftPending = skinId
+    })
+    return true
+  },
+  answerGift: (equip: boolean) => commit((s) => {
+    if (equip && s.giftPending && s.ownedPuckSkins.includes(s.giftPending)) s.equippedPuckSkin = s.giftPending
+    s.giftPending = null
+  }),
+  giftPending: computed(() => state.value.giftPending),
+  claimAchievement: (id: string) => {
+    if (!state.value.claimedAchievements.includes(id)) commit((s) => { s.claimedAchievements = [...s.claimedAchievements, id] })
+  },
   commit
 })
 

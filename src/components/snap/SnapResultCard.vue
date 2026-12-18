@@ -1,0 +1,216 @@
+<script setup lang="ts">
+/**
+ * The result card's content (#base-33), shown on the frame's FReward: the
+ * verdict, the stars with each star's goal under it (so a loss still teaches
+ * what the stars ask for), the coins, "Next: <new thing>" after a win, and
+ * one-tap Rematch / Next.
+ *
+ * Input guard (#base-19): the buttons and keys answer only after
+ * `armDelayMs`, and a button only to a press that BEGAN on it after that
+ * (a drag that started on the board and ends here never counts). Enter /
+ * Space press the primary button, never on key repeat.
+ */
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import FButton from '@/components/atoms/FButton.vue'
+import IconCoin from '@/components/icons/IconCoin.vue'
+import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
+import type { SnapResult } from '@/game/snap/types'
+import type { StarBreakdown } from '@/game/snap/stages/stars'
+
+const props = withDefaults(defineProps<{
+  result: SnapResult
+  coins: number
+  stars: StarBreakdown
+  thresholds: { pucksLeft: number; shots: number } | null
+  /** Stars above the stage's previous best (shown as "New best!"). */
+  newBest?: boolean
+  /** The stage after a win: its idea and whether it is new to the player.
+   *  null after a world's boss (the next world is coming). */
+  next?: { idea: string; isNew: boolean } | null
+  armDelayMs?: number
+}>(), { newBest: false, next: null, armDelayMs: 450 })
+
+const emit = defineEmits<{
+  (e: 'next'): void
+  (e: 'rematch'): void
+  (e: 'map'): void
+}>()
+
+const { t } = useI18n()
+const won = computed(() => props.result === 'win')
+
+const title = computed(() => won.value ? t('snap.youWin') : props.result === 'lose' ? t('snap.youLose') : t('snap.draw'))
+const goals = computed(() => [
+  { on: props.stars.win, label: t('snap.stars.win') },
+  { on: props.stars.keep, label: props.thresholds ? t('snap.stars.keep', { n: props.thresholds.pucksLeft }) : '' },
+  { on: props.stars.quick, label: props.thresholds ? t('snap.stars.quick', { n: props.thresholds.shots }) : '' }
+])
+
+// ─── Input guard ─────────────────────────────────────────────────────────────
+const openedAt = performance.now()
+const armed = (): boolean => performance.now() - openedAt >= props.armDelayMs
+const freshOn = ref<string | null>(null)
+const onPress = (which: string): void => { freshOn.value = armed() ? which : null }
+const fire = (which: 'next' | 'rematch' | 'map'): void => {
+  if (freshOn.value !== which || !armed()) return
+  freshOn.value = null
+  if (which === 'next') emit('next')
+  else if (which === 'rematch') emit('rematch')
+  else emit('map')
+}
+const primary = computed<'next' | 'rematch'>(() => (won.value ? 'next' : 'rematch'))
+const onKey = (e: KeyboardEvent): void => {
+  if (e.repeat || !armed()) return
+  if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'Space') return
+  e.preventDefault()
+  if (primary.value === 'next') emit('next')
+  else emit('rematch')
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+const coinEl = ref<HTMLElement | null>(null)
+defineExpose({ coinEl })
+</script>
+
+<template lang="pug">
+  div.result(:class="'is-' + result")
+    div.result__title.game-text {{ title }}
+    div.result__stars
+      div.result-star(v-for="(g, i) in goals" :key="i" :class="{ 'is-on': g.on }" :style="{ '--d': (0.25 + i * 0.28) + 's' }")
+        span.result-star__glyph ★
+        span.result-star__goal.game-text {{ g.label }}
+    div.result__best.game-text(v-if="newBest") {{ t('snap.result.newBest') }}
+    div.result__coins(ref="coinEl")
+      IconCoin(class="w-7 h-7 sm:w-8 sm:h-8 text-yellow-300")
+      span.game-text +{{ coins }}
+    div.result__next.game-text(v-if="won")
+      template(v-if="next")
+        span {{ t('snap.result.next') }}
+        SnapIdeaIcon.result__icon(:idea="next.idea")
+        span.result__name {{ t('snap.stageName.' + next.idea) }}
+        span.result__new(v-if="next.isNew") {{ t('snap.idea.new') }}
+      span(v-else) {{ t('snap.result.worldSoon') }}
+    div.result__buttons
+      div(@pointerdown.capture="onPress(won ? 'rematch' : 'map')")
+        FButton(type="secondary" size="md" @click="fire(won ? 'rematch' : 'map')") {{ won ? t('snap.result.rematch') : t('snap.result.stages') }}
+      div(@pointerdown.capture="onPress(primary)")
+        FButton(size="lg" :attention="true" @click="fire(primary)") {{ won ? t('snap.result.nextButton') : t('snap.result.rematch') }}
+</template>
+
+<style scoped lang="sass">
+.result
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.7rem
+  padding: 0 0.5rem
+  cursor: default
+.result__title
+  font-size: clamp(1.8rem, 6vw, 2.8rem)
+  font-weight: 900
+  color: #fff
+  text-shadow: 0 0.2rem 0 rgba(0, 0, 0, 0.45)
+  .is-win &
+    color: #ffe37a
+  .is-lose &
+    color: #ff9a9a
+
+.result__stars
+  display: flex
+  gap: 0.6rem
+  align-items: flex-end
+.result-star
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.15rem
+  width: 5.6rem
+  &:nth-child(2) .result-star__glyph
+    font-size: 3.4rem
+.result-star__glyph
+  font-size: 2.7rem
+  line-height: 1
+  color: rgba(255, 255, 255, 0.18)
+  -webkit-text-stroke: 2px rgba(0, 0, 0, 0.35)
+  .is-on &
+    color: #ffd23f
+    text-shadow: 0 0 0.8rem rgba(255, 190, 40, 0.75)
+    animation: star-pop 0.45s cubic-bezier(.2, 1.6, .4, 1) both
+    animation-delay: var(--d)
+.result-star__goal
+  font-size: 0.7rem
+  font-weight: 800
+  line-height: 1.1
+  text-align: center
+  color: rgba(255, 255, 255, 0.6)
+  .is-on &
+    color: #fff
+.result__best
+  padding: 0.1rem 0.7rem
+  border-radius: 1rem
+  font-size: 0.8rem
+  font-weight: 900
+  color: #3a2200
+  background: linear-gradient(180deg, #ffe680, #ffb31f)
+  animation: star-pop 0.45s 1.1s cubic-bezier(.2, 1.6, .4, 1) both
+.result__coins
+  display: flex
+  align-items: center
+  gap: 0.4rem
+  font-size: clamp(1.5rem, 5vw, 2.2rem)
+  font-weight: 900
+  color: #ffd23f
+.result__next
+  display: flex
+  align-items: center
+  gap: 0.35rem
+  flex-wrap: wrap
+  justify-content: center
+  font-size: 0.95rem
+  font-weight: 800
+  color: #fff
+.result__icon
+  font-size: 1.6rem
+.result__name
+  color: #ffd76a
+.result__new
+  padding: 0 0.35rem
+  border-radius: 0.4rem
+  font-size: 0.65rem
+  font-weight: 900
+  background: #e8336d
+  transform: rotate(6deg)
+.result__buttons
+  display: flex
+  gap: 0.8rem
+  align-items: center
+  justify-content: center
+  margin-top: 0.3rem
+
+@keyframes star-pop
+  from
+    transform: scale(0.2) rotate(-25deg)
+    opacity: 0
+  to
+    transform: scale(1) rotate(0)
+    opacity: 1
+
+// A short landscape phone: tighter.
+@media (orientation: landscape) and (max-height: 500px)
+  .result
+    gap: 0.25rem
+  .result__title
+    font-size: 1.7rem
+  .result-star
+    width: 5rem
+  .result-star__glyph
+    font-size: 1.8rem
+  .result-star:nth-child(2) .result-star__glyph
+    font-size: 2.2rem
+  .result__coins
+    font-size: 1.4rem
+  .result__buttons
+    margin-top: 0.1rem
+</style>

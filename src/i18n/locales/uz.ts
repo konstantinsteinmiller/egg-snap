@@ -15,6 +15,66 @@ export default {
       'w1_4': 'Bamperlar tezroq qaytaradi!',
       'w1_5': 'Ulkan tuxumni yon tomondan ur!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'G‘alaba',
+      'keep': '{n} ta toshni saqla',
+      'quick': 'Ko‘pi bilan {n} zarba'
+    },
+    'result': {
+      'next': 'Keyingi:',
+      'nextButton': 'Keyingi',
+      'rematch': 'Qayta o‘ynash',
+      'stages': 'Bosqichlar',
+      'newBest': 'Yangi rekord!',
+      'worldSoon': '2-dunyo tez orada!'
+    },
+    'map': {
+      'title': 'Bosqichlar',
+      'world': '{n}-dunyo',
+      'world1': 'O‘yinchoq stoli',
+      'round': '{n}-davra',
+      'play': 'O‘ynash',
+      'soon': 'Tez orada',
+      'stage': '{n}-bosqich',
+      'boss': 'Boss'
+    },
+    'stageName': {
+      'w1_1': 'Birinchi chertish',
+      'w1_2': 'Qisqa pilik',
+      'w1_3': 'To‘siq',
+      'w1_4': 'Pinbol burchagi',
+      'w1_5': 'Katta Sarig‘'
+    },
+    'pass': {
+      'title': 'Duel chiptasi',
+      'perWin': 'har g‘alaba uchun',
+      'perKnockOff': 'har tushirilgan tosh uchun',
+      'perStar': 'har yulduz uchun',
+      'maxed': 'CHIPTA TUGADI'
+    },
+    'achSubtitle': 'Maqsadlarga erish va tanga ol.',
+    'ach': {
+      'firstWin': { 'name': 'Birinchi g‘alaba', 'desc': 'Birinchi o‘yiningni yut.' },
+      'wins10': { 'name': 'Omad qatori', 'desc': '10 ta o‘yin yut.' },
+      'wins50': { 'name': 'Stol chempioni', 'desc': '50 ta o‘yin yut.' },
+      'wins200': { 'name': 'Duel ustasi', 'desc': '200 ta o‘yin yut.' },
+      'knock25': { 'name': 'Chertuvchi', 'desc': 'Raqibning 25 ta toshini tushir.' },
+      'knock200': { 'name': 'Supuruvchi', 'desc': 'Raqibning 200 ta toshini tushir.' },
+      'knock1000': { 'name': 'Taxta tozalovchi', 'desc': 'Raqibning 1000 ta toshini tushir.' },
+      'stars5': { 'name': 'Yangi yulduz', 'desc': '5 ta yulduz to‘pla.' },
+      'stars15': { 'name': 'Yulduz yig‘uvchi', 'desc': '1-dunyoning barcha 15 yulduzini to‘pla.' },
+      'threeStar': { 'name': 'Mukammal chertish', 'desc': 'Bir bosqichda 3 yulduz ol.' },
+      'boss1': { 'name': 'Sarig‘ sindiruvchi', 'desc': 'Katta Sarig‘ni yeng.' },
+      'streak3': { 'name': 'Xet-trik', 'desc': 'Ketma-ket 3 ta o‘yin yut.' },
+      'streak5': { 'name': 'To‘xtatib bo‘lmas', 'desc': 'Ketma-ket 5 ta o‘yin yut.' },
+      'world1': { 'name': 'Stol qahramoni', 'desc': '1-dunyoning 5 bosqichini o‘t.' }
+    },
+    'gift': {
+      'title': 'Birinchi g‘alaba sovg‘asi!',
+      'body': 'Bu tosh ko‘rinishi seniki. Hozir taqasanmi?',
+      'later': 'Keyinroq'
+    },
     'youWin': 'G‘alaba!',
     'youLose': 'Mag‘lubiyat',
     'draw': 'Durang!',

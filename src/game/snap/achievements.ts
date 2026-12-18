@@ -1,0 +1,46 @@
+// Snap achievements (#base-37): lifetime milestones read from the Snap save,
+// shown in the frame's AchievementsModal. Pure over the progress object.
+import type { SnapProgress } from '@/use/useSnapState'
+import { CAMPAIGN } from './stages/campaign'
+
+export type SnapAchievementMetric = 'wins' | 'knockOffs' | 'stars' | 'threeStars' | 'bossWins' | 'bestStreak' | 'cleared'
+
+export interface SnapAchievementDef {
+  id: string
+  metric: SnapAchievementMetric
+  target: number
+  reward: number
+}
+
+// Easy → hard inside each family. Rewards sit against the match pay
+// (~70 coins a win, economy.ts): a first win is worth a third of a win, the
+// long ones about a shop item.
+export const SNAP_ACHIEVEMENTS: readonly SnapAchievementDef[] = [
+  { id: 'firstWin', metric: 'wins', target: 1, reward: 25 },
+  { id: 'wins10', metric: 'wins', target: 10, reward: 60 },
+  { id: 'wins50', metric: 'wins', target: 50, reward: 200 },
+  { id: 'wins200', metric: 'wins', target: 200, reward: 600 },
+  { id: 'knock25', metric: 'knockOffs', target: 25, reward: 30 },
+  { id: 'knock200', metric: 'knockOffs', target: 200, reward: 120 },
+  { id: 'knock1000', metric: 'knockOffs', target: 1000, reward: 400 },
+  { id: 'stars5', metric: 'stars', target: 5, reward: 40 },
+  { id: 'stars15', metric: 'stars', target: 15, reward: 250 },
+  { id: 'threeStar', metric: 'threeStars', target: 1, reward: 50 },
+  { id: 'boss1', metric: 'bossWins', target: 1, reward: 100 },
+  { id: 'streak3', metric: 'bestStreak', target: 3, reward: 40 },
+  { id: 'streak5', metric: 'bestStreak', target: 5, reward: 100 },
+  { id: 'world1', metric: 'cleared', target: 5, reward: 150 }
+]
+
+export const snapMetric = (p: SnapProgress, m: SnapAchievementMetric): number => {
+  const starList = CAMPAIGN.map((s) => p.stars[s.id] ?? 0)
+  switch (m) {
+    case 'wins': return p.wins
+    case 'knockOffs': return p.pucksKnockedOff
+    case 'stars': return starList.reduce((a, b) => a + b, 0)
+    case 'threeStars': return starList.filter((s) => s >= 3).length
+    case 'bossWins': return p.bossWins
+    case 'bestStreak': return p.bestStreak
+    case 'cleared': return starList.filter((s) => s > 0).length
+  }
+}

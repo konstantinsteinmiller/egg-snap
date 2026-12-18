@@ -31,6 +31,8 @@ export interface SnapDevHandle {
   playerPucks?: () => { x: number; y: number; r: number }[]
   /** Mark the first-match lesson done (the first-match shot guard is off from the next match). */
   finishTutorial?: () => void
+  /** Opens the world map (#base-31). */
+  openMap?: () => void
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])

@@ -67,6 +67,8 @@ export interface PlayoutOptions {
 export interface PlayoutResult {
   result: SnapResult | 'timeout'
   shots: { player: number; npc: number }
+  /** Pucks each side still had at the end (stars, #base-32). */
+  left: { player: number; npc: number }
   /** Sim time (banners, NPC thinking, shots settling) + PLAYER_AIM_S per player shot. */
   estSeconds: number
   /** Did the first shot of the match knock an enemy off? */
@@ -104,6 +106,7 @@ export const playMatch = (o: PlayoutOptions): PlayoutResult => {
   return {
     result,
     shots: { ...match.shots },
+    left: { ...match.left },
     estSeconds: match.world.time + match.shots.player * PLAYER_AIM_S,
     firstShotKill: firstShotKill === true
   }

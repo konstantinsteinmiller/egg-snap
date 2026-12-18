@@ -15,6 +15,66 @@ export default {
       'w1_4': 'バンパーはもっと速く跳ね返す！',
       'w1_5': '巨大タマゴは横から打て！'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': '勝利',
+      'keep': 'コマを{n}個残す',
+      'quick': '{n}ショット以内'
+    },
+    'result': {
+      'next': '次:',
+      'nextButton': '次へ',
+      'rematch': '再戦',
+      'stages': 'ステージ',
+      'newBest': '自己ベスト!',
+      'worldSoon': 'ワールド2はもうすぐ!'
+    },
+    'map': {
+      'title': 'ステージ',
+      'world': 'ワールド{n}',
+      'world1': 'おもちゃのテーブル',
+      'round': '{n}周目',
+      'play': 'プレイ',
+      'soon': '近日公開',
+      'stage': 'ステージ{n}',
+      'boss': 'ボス'
+    },
+    'stageName': {
+      'w1_1': 'はじめの一弾き',
+      'w1_2': '短い導火線',
+      'w1_3': '仕切り壁',
+      'w1_4': 'ピンボールコーナー',
+      'w1_5': 'ビッグ・ヨーク'
+    },
+    'pass': {
+      'title': 'デュエルパス',
+      'perWin': '勝利ごと',
+      'perKnockOff': '落とすごと',
+      'perStar': '星ごと',
+      'maxed': 'パス完了'
+    },
+    'achSubtitle': '目標を達成してコインを獲得しよう。',
+    'ach': {
+      'firstWin': { 'name': '初勝利', 'desc': '初めての試合に勝つ。' },
+      'wins10': { 'name': '連勝街道', 'desc': '10試合に勝つ。' },
+      'wins50': { 'name': 'テーブル王者', 'desc': '50試合に勝つ。' },
+      'wins200': { 'name': 'デュエルマスター', 'desc': '200試合に勝つ。' },
+      'knock25': { 'name': 'はじき手', 'desc': '敵のコマを25個落とす。' },
+      'knock200': { 'name': '掃除屋', 'desc': '敵のコマを200個落とす。' },
+      'knock1000': { 'name': '盤面一掃', 'desc': '敵のコマを1,000個落とす。' },
+      'stars5': { 'name': '期待の星', 'desc': '星を5個集める。' },
+      'stars15': { 'name': '星コレクター', 'desc': 'ワールド1の星15個をすべて集める。' },
+      'threeStar': { 'name': '完璧な一弾き', 'desc': '1つのステージで星3つを取る。' },
+      'boss1': { 'name': 'ヨーク割り', 'desc': 'ビッグ・ヨークを倒す。' },
+      'streak3': { 'name': 'ハットトリック', 'desc': '3連勝する。' },
+      'streak5': { 'name': '止められない', 'desc': '5連勝する。' },
+      'world1': { 'name': 'テーブルの英雄', 'desc': 'ワールド1の5ステージをすべてクリア。' }
+    },
+    'gift': {
+      'title': '初勝利のプレゼント!',
+      'body': 'このコマのスキンはあなたのもの。今すぐ着ける?',
+      'later': 'あとで'
+    },
     'youWin': '勝利！',
     'youLose': '敗北',
     'draw': '引き分け！',

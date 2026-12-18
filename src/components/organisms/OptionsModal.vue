@@ -10,9 +10,12 @@ import FSelect from '@/components/atoms/FSelect.vue'
 import { GRAPHICS_MODES, graphicsMode, setGraphicsMode, type GraphicsMode } from '@/use/useQuality'
 import { LANGUAGES, LANGUAGE_AUTONYMS, DIFFICULTY } from '@/utils/enums'
 
-defineProps<{
+const props = withDefaults(defineProps<{
   isOpen: boolean
-}>()
+  /** Options a game does not use (#base-38): Snap's difficulty is the stage. */
+  hide?: ('difficulty' | 'graphics' | 'musicTrack')[]
+}>(), { hide: () => [] })
+const shown = (k: 'difficulty' | 'graphics' | 'musicTrack'): boolean => !props.hide.includes(k)
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -110,7 +113,7 @@ const musicTrackList = computed(() => [
             :model-value="locale"
             @update:model-value="setSettingValue('language', $event)"
           )
-        div(class="z-[10] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
+        div(v-if="shown('difficulty')" class="z-[10] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
           FSelect(
             class="!text-[10px] md:text-[12px]"
             :label="t('options.difficulty')"
@@ -122,7 +125,7 @@ const musicTrackList = computed(() => [
         hr.opt-rule(v-if="!isMobileLandscape")
         FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
         FSlider.px-4(class="!py-1 !pb-2 !max-w-[300px]" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
-        div(class="z-[5] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
+        div(v-if="shown('musicTrack')" class="z-[5] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
           FSelect(
             class="!text-[10px] md:text-[12px]"
             :label="t('options.musicTrack')"
@@ -130,7 +133,7 @@ const musicTrackList = computed(() => [
             :model-value="userMusicTrack"
             @update:model-value="setSettingValue('musicTrack', $event)"
           )
-        div(class="z-[4] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
+        div(v-if="shown('graphics')" class="z-[4] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
           FSelect(
             class="!text-[10px] md:text-[12px]"
             :label="t('options.graphics')"

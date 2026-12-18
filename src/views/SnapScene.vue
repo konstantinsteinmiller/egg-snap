@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnBlast, setOnBump, setOnWall, setOnFall, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnWall, setOnFall, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { openerFor } from '@/game/snap/stages/opener'
 import { snapLayout } from '@/game/snap/layout'
@@ -34,10 +34,11 @@ import { isGamePaused } from '@/use/useGamePause'
 import { markSceneReady, releaseDeferredLoading } from '@/use/useAssets'
 import { loaderGone, whenLoaderGone } from '@/use/useLoaderGone'
 import { startPlayClock } from '@/use/usePlayClock'
-import { declareLateUi, lateComponent, loadOptionsModal, loadDailyRewards } from '@/use/useLateUi'
+import { declareLateUi, lateComponent, loadOptionsModal, loadDailyRewards, loadBattlePass } from '@/use/useLateUi'
+import { lowFx, noteBattleFrame } from '@/use/useQuality'
 import { SNAP_LATE_KIT, SNAP_SFX } from '@/game/snap/assets'
 import { isBreakAdDue, playCountdownInterstitial, tickBreakInterstitial } from '@/use/useBreakInterstitial'
-import { androidNavBarPx, isCrazyWeb } from '@/use/useUser'
+import { androidNavBarPx, isCrazyWeb, isMobileLandscape, isShortViewport } from '@/use/useUser'
 import useBattlePass from '@/use/useBattlePass'
 import { triggerHappytime } from '@/use/useCrazyGames'
 import { prependBaseUrl } from '@/utils/function'
@@ -48,14 +49,19 @@ import AdRewardButton from '@/components/organisms/AdRewardButton.vue'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import FIconButton from '@/components/atoms/FIconButton.vue'
 import FReward from '@/components/atoms/FReward.vue'
-import IconCoin from '@/components/icons/IconCoin.vue'
 import SnapShop from '@/components/snap/SnapShop.vue'
 import SnapOpponent from '@/components/snap/SnapOpponent.vue'
 import SnapDragLesson from '@/components/snap/SnapDragLesson.vue'
 import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
 import SnapPullArrows from '@/components/snap/SnapPullArrows.vue'
 import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
-import { campaignStageFor } from '@/game/snap/stages/campaign'
+import SnapStageMap from '@/components/snap/SnapStageMap.vue'
+import SnapResultCard from '@/components/snap/SnapResultCard.vue'
+import SnapGiftPrompt from '@/components/snap/SnapGiftPrompt.vue'
+import SnapAchievementsButton from '@/components/snap/SnapAchievementsButton.vue'
+import { campaignStageFor, isBossStage, lapOf, playFor, stageAfter } from '@/game/snap/stages/campaign'
+import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
+import { FIRST_WIN_GIFT, matchCoins, matchXp } from '@/game/snap/economy'
 import { installDevHandle } from '@/game/snap/devHandle'
 import { getStage, listStages } from '@/game/snap/stages'
 
@@ -67,6 +73,7 @@ declareLateUi(SNAP_LATE_KIT)
 if (typeof Image !== 'undefined') new Image().src = prependBaseUrl('images/snap/ui/pull-arrow_146x96.webp')
 const OptionsModal = lateComponent(loadOptionsModal)
 const DailyRewards = lateComponent(loadDailyRewards)
+const BattlePass = lateComponent(loadBattlePass)
 
 const { t } = useI18n()
 const { playSound } = useSounds()
@@ -77,11 +84,17 @@ const battlePass = useBattlePass()
 const engine = useSnapEngine()
 const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId } = engine
 
-/** Stage of the next match (the classic board until world 1 lands, #base-24+). */
-/** The dev handle's loaded stage; otherwise the campaign picks by level. */
+/** The dev handle's loaded stage (any stage, its own NPC level). */
 const stageOverride = ref<string | null>(null)
+/** A stage picked on the map, or by Next / Rematch (#base-31); null plays the
+ *  campaign frontier. */
+const pickedStage = ref<string | null>(null)
 const campaign = computed(() => campaignStageFor(snap.level.value))
-const currentStage = computed(() => stageOverride.value ?? campaign.value.stage.id)
+const currentStage = computed(() => stageOverride.value ?? pickedStage.value ?? campaign.value.stage.id)
+
+/** The match being played: what its result means for progress. */
+interface MatchCtx { stageId: string; frontier: boolean; lap: number; index: number; boss: boolean }
+let matchCtx: MatchCtx = { stageId: '', frontier: false, lap: 0, index: 0, boss: false }
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
@@ -153,7 +166,11 @@ const renderLoop = (now: number): void => {
   renderRaf = requestAnimationFrame(renderLoop)
   const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0
   lastFrame = now
-  if (!isGamePaused.value && inMatch.value) tickBreakInterstitial(dt)
+  if (!isGamePaused.value && inMatch.value) {
+    tickBreakInterstitial(dt)
+    // The weak-device watchdog and the rich-effects verdict (#base-38).
+    noteBattleFrame(dt)
+  }
   const c = canvasRef.value
   const ctx = c?.getContext('2d')
   if (!c || !ctx) return
@@ -168,6 +185,16 @@ const inMatch = computed(() => ['deciding_turn', 'player_turn', 'player_launched
 
 const buildMatch = (autoStart: boolean): void => {
   rewardGranted = false
+  const play = playFor(currentStage.value, snap.level.value)
+  let index = 0
+  try { index = getStage(currentStage.value).index } catch { index = 0 }
+  matchCtx = {
+    stageId: currentStage.value,
+    frontier: !stageOverride.value && play.frontier,
+    lap: !stageOverride.value && play.frontier ? lapOf(snap.level.value) : 0,
+    index,
+    boss: isBossStage({ index })
+  }
   engine.initGame({
     stage: currentStage.value,
     // Campaign: the player always opens (#base-20). An NPC opening could
@@ -178,7 +205,7 @@ const buildMatch = (autoStart: boolean): void => {
     playerSkin: snap.equippedPuckSkin.value,
     npcSkin: 'classic',
     boardSkin: snap.equippedBoardSkin.value,
-    npcLevel: stageOverride.value ? undefined : campaign.value.npcLevel,
+    npcLevel: stageOverride.value ? undefined : play.npcLevel,
     autoStart: false
   })
   if (autoStart) beginMatch()
@@ -228,50 +255,101 @@ const turnBanner = computed(() => {
 const showReward = ref(false)
 const lastResult = ref<SnapResult | null>(null)
 const lastCoins = ref(0)
+const lastStars = ref<StarBreakdown>({ stars: 0, win: false, keep: false, quick: false })
+const lastThresholds = ref<{ pucksLeft: number; shots: number } | null>(null)
+const lastNewBest = ref(false)
+/** "Next: <new thing>" after a win (#base-33); null after the world's boss. */
+const lastNext = ref<{ idea: string; isNew: boolean } | null>(null)
 let rewardGranted = false
 const coinBadgeRef = ref<{ rootEl: HTMLElement | null } | null>(null)
 const coinBadgeEl = computed(() => coinBadgeRef.value?.rootEl ?? null)
-const rewardCoinRef = ref<HTMLElement | null>(null)
+const resultCardRef = ref<{ coinEl: HTMLElement | null } | null>(null)
 
 const fireCoinExplosion = (sourceEl: HTMLElement | null): void => {
   if (sourceEl && coinBadgeEl.value) spawnCoinExplosion({ sourceEl, targetEl: coinBadgeEl.value })
 }
-
-const computeReward = (result: SnapResult): number => {
-  if (result === 'win') return 50 + snap.level.value * 3 + enemyKnockedOff.value * 4
-  if (result === 'draw') return 25
-  return 8 + enemyKnockedOff.value * 2
-}
-
-const resultText = computed(() => lastResult.value === 'win' ? t('snap.youWin')
-  : lastResult.value === 'lose' ? t('snap.youLose')
-    : lastResult.value === 'draw' ? t('snap.draw') : '')
 
 watch(gameResult, (result) => {
   if (!result || rewardGranted) return
   rewardGranted = true
   playSound(result === 'win' ? 'win' : result === 'draw' ? 'happy' : 'lose', result === 'lose' ? 0.025 : 0.06)
   if (result === 'win') triggerHappytime()
-  const reward = computeReward(result)
-  snap.addCoins(reward)
-  snap.recordResult(result, enemyKnockedOff.value)
-  battlePass.awardXp(result === 'win' ? 8 : 3)
+  let stage = null
+  try { stage = getStage(matchCtx.stageId) } catch { stage = null }
+  const stars = starsFor(stage ?? {}, { won: result === 'win', pucksLeft: engine.playerPucksLeft.value, shots: engine.playerShots() })
+  const knocked = enemyKnockedOff.value
+  const outcome = snap.recordResult(result, knocked, {
+    stageId: matchCtx.index > 0 ? matchCtx.stageId : undefined,
+    stars: stars.stars,
+    advance: matchCtx.frontier,
+    boss: matchCtx.boss
+  })
+  const coins = matchCoins({ result, knockedOff: knocked, stageIndex: matchCtx.index, lap: matchCtx.lap, newStars: outcome.newStars })
+  snap.addCoins(coins)
+  battlePass.awardXp(matchXp({ result, knockedOff: knocked, stars: stars.stars }))
+  if (result === 'win') snap.giveFirstWinGift(FIRST_WIN_GIFT)
   snap.markTutorialDone()
   lastResult.value = result
-  lastCoins.value = reward
+  lastCoins.value = coins
+  lastStars.value = stars
+  lastThresholds.value = stage?.stars ?? null
+  lastNewBest.value = outcome.newStars > 0 && !outcome.firstClear
+  const next = stageAfter(matchCtx.stageId)
+  lastNext.value = next ? { idea: next.newIdea ?? '', isNew: !!next.newIdea && !snap.seenIdeas.value.includes(next.newIdea) } : null
   // A short beat so the last fall reads before the card covers the board.
   window.setTimeout(() => {
     showReward.value = true
-    void nextTick(() => fireCoinExplosion(rewardCoinRef.value))
+    void nextTick(() => fireCoinExplosion(resultCardRef.value?.coinEl ?? null))
   }, 650)
 })
 
-const onRewardContinue = (): void => {
-  showReward.value = false
-  // The paced break: after the result card was read, before the next match.
-  if (isBreakAdDue()) playCountdownInterstitial()
+// ─── Next / Rematch / map (#base-31, #base-33) ────────────────────────────────
+
+const showMap = ref(false)
+/** The first-win gift's equip prompt (#base-39) waits for the result card. */
+const showGift = ref(false)
+let afterGift: (() => void) | null = null
+
+/** Plays a stage: the frontier as itself, anything else as a pick. */
+const playStage = (id: string): void => {
+  stageOverride.value = null
+  pickedStage.value = id === campaign.value.stage.id ? null : id
   buildMatch(true)
 }
+
+/** Leaves the result card: the paced break first (after the card was read,
+ *  before what comes next), then the gift prompt if one waits, then the action. */
+const leaveResult = (action: () => void): void => {
+  showReward.value = false
+  if (isBreakAdDue()) playCountdownInterstitial()
+  if (snap.giftPending.value) { afterGift = action; showGift.value = true; return }
+  action()
+}
+const onGiftAnswer = (equip: boolean): void => {
+  snap.answerGift(equip)
+  showGift.value = false
+  const go = afterGift
+  afterGift = null
+  go?.()
+}
+const onResultNext = (): void => leaveResult(() => {
+  const next = stageAfter(matchCtx.stageId)
+  if (next) playStage(next.id)
+  else { pickedStage.value = null; buildMatch(false); showMap.value = true }
+})
+const onResultRematch = (): void => leaveResult(() => {
+  if (stageOverride.value) buildMatch(true)
+  else playStage(matchCtx.stageId)
+})
+const onResultMap = (): void => leaveResult(() => { buildMatch(false); showMap.value = true })
+/** A map pick abandons the match on the board (no result, no penalty). */
+const onMapPlay = (id: string): void => {
+  showMap.value = false
+  playStage(id)
+}
+const openMap = (): void => { if (!showReward.value && !showIdea.value) showMap.value = true }
+/** The badge shows the stage's number in its world. */
+const stageNumber = computed(() => { try { return Math.max(1, getStage(stageId.value).index) } catch { return 1 } })
 
 // Re-skin a not-yet-started match when the shop changes cosmetics.
 watch([snap.equippedPuckSkin, snap.equippedBoardSkin], () => {
@@ -293,7 +371,7 @@ const onPointerDown = (e: PointerEvent): void => {
   if (!musicStarted) { musicStarted = true; startBattleMusic() }
   if (isGamePaused.value) return
   if (showIdea.value) return
-  if (phase.value === 'tap_to_start') { beginMatch(); return }
+  if (phase.value === 'tap_to_start') { if (!showMap.value) beginMatch(); return }
   if (phase.value !== 'player_turn') return
   const c = toBoard(e)
   engine.beginDrag(c.x, c.y)
@@ -365,6 +443,8 @@ const releaseWhenPainted = async (): Promise<void> => {
   if (ric) ric(go, { timeout: 2500 }); else go()
 }
 
+watch(lowFx, (v) => setVfxLite(v), { immediate: true })
+
 onMounted(() => {
   measure()
   if (typeof ResizeObserver !== 'undefined' && stageEl.value) {
@@ -408,11 +488,13 @@ onMounted(() => {
     state: () => JSON.parse(JSON.stringify(snap.state.value)),
     coins: () => snap.coins.value,
     setCoins: (n: number) => snap.addCoins(Math.max(0, Math.floor(n)) - snap.coins.value),
-    setLevel: (n: number) => { stageOverride.value = null; snap.commit((st) => { st.level = Math.max(1, Math.floor(n)) }) },
+    setLevel: (n: number) => { stageOverride.value = null; pickedStage.value = null; snap.commit((st) => { st.level = Math.max(1, Math.floor(n)) }) },
+    openMap: () => openMap(),
     stages: () => listStages().map((x) => x.id),
     loadStage: (id: string) => {
       getStage(id)
       stageOverride.value = id
+      pickedStage.value = null
       showReward.value = false
       buildMatch(true)
     },
@@ -495,13 +577,20 @@ onBeforeUnmount(() => {
 
     //- HUD
     div.snap-hud(:style="{ paddingTop: 'calc(6px + env(safe-area-inset-top, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))' }")
-      StageBadge(:stage-id="snap.level.value" :cleared="enemyKnockedOff" :target="startCounts.npc")
+      button.stage-btn(type="button" :aria-label="t('snap.map.title')" @click="openMap")
+        StageBadge(:stage-id="stageNumber" :cleared="enemyKnockedOff" :target="startCounts.npc")
       div.hud-right
         CoinBadge(ref="coinBadgeRef")
         TreasureChest(:target-el="coinBadgeEl")
 
     div.snap-corner.is-left(:style="{ bottom: `calc(8px + ${bottomInset})`, left: 'calc(8px + env(safe-area-inset-left, 0px))' }")
       FMuteButton(v-if="!isCrazyWeb")
+      button.map-btn(type="button" :aria-label="t('snap.map.title')" @click="openMap")
+        span.map-btn__base
+        span.map-btn__face
+          svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true")
+            path(d="M3 6 l6 -2 l6 2 l6 -2 v14 l-6 2 l-6 -2 l-6 2 Z" fill="rgba(255,255,255,0.18)")
+            path(d="M9 4 v14 M15 6 v14")
       FIconButton(type="secondary" size="md" :img-src="settingsIcon" :aria-label="t('options.title')" @click="showOptions = true")
 
     div.snap-corner.is-right(
@@ -510,20 +599,35 @@ onBeforeUnmount(() => {
     )
       SnapShop
       div.meta-row
+        SnapAchievementsButton(@coins-awarded="fireCoinExplosion")
+        BattlePass(v-if="loaderGone" :snap="true" @coins-awarded="fireCoinExplosion")
         DailyRewards(v-if="loaderGone" @coins-awarded="fireCoinExplosion")
         AdRewardButton(v-if="loaderGone" @coins-awarded="fireCoinExplosion")
 
-    //- A press that began before the card, or a held key, never skips it (#base-19).
-    FReward(v-model="showReward" :show-continue="true" :arm-delay-ms="450" @continue="onRewardContinue")
-      template(#ribbon)
+    //- Result card (#base-33). A press that began before the card, or a held
+    //- key, never presses its buttons (#base-19): SnapResultCard guards them.
+    FReward(v-model="showReward" :show-continue="false")
+      //- The ribbon only repeats the verdict: a short landscape screen needs the room.
+      template(v-if="!isMobileLandscape && !isShortViewport" #ribbon)
         span.text-white.font-black.uppercase.italic.game-text(class="sm:text-2xl") {{ t('snap.rewards') }}
-      div.flex.flex-col.items-center.gap-4(class="mb-20 sm:mb-24")
-        div.result-title.game-text(:class="'is-' + lastResult") {{ resultText }}
-        div.flex.items-center.gap-3(ref="rewardCoinRef")
-          IconCoin(class="w-8 h-8 text-yellow-300")
-          span.text-yellow-400.font-black.game-text(class="text-2xl sm:text-4xl") {{ lastCoins }}
+      SnapResultCard(
+        v-if="showReward && lastResult"
+        ref="resultCardRef"
+        :result="lastResult"
+        :coins="lastCoins"
+        :stars="lastStars"
+        :thresholds="lastThresholds"
+        :new-best="lastNewBest"
+        :next="lastNext"
+        @next="onResultNext"
+        @rematch="onResultRematch"
+        @map="onResultMap"
+      )
 
-    OptionsModal(v-if="loaderGone" :is-open="showOptions" @close="showOptions = false")
+    SnapStageMap(v-if="showMap" v-model="showMap" :level="snap.level.value" :stars="snap.stars.value" @play="onMapPlay")
+    SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" @answer="onGiftAnswer")
+
+    OptionsModal(v-if="loaderGone" :is-open="showOptions" :hide="['difficulty']" @close="showOptions = false")
 </template>
 
 <style scoped lang="sass">
@@ -591,6 +695,46 @@ onBeforeUnmount(() => {
     align-items: flex-start
   &.is-right
     align-items: flex-end
+.stage-btn
+  padding: 0
+  border: 0
+  background: none
+  cursor: pointer
+  text-align: start
+.map-btn
+  position: relative
+  display: block
+  width: 2.6rem
+  height: 2.6rem
+  padding: 0
+  border: 0
+  background: none
+  cursor: pointer
+  transition: transform 0.12s ease
+  &:active
+    transform: scale(0.92)
+.map-btn__base
+  position: absolute
+  inset: 0
+  transform: translateY(3px)
+  border-radius: 0.55rem
+  background: #0f4a2c
+.map-btn__face
+  position: absolute
+  inset: 0
+  display: flex
+  align-items: center
+  justify-content: center
+  border-radius: 0.55rem
+  border: 2px solid #0f1a30
+  background: linear-gradient(180deg, #4ade80, #16a34a)
+  svg
+    width: 62%
+    height: 62%
+@media (min-width: 640px)
+  .map-btn
+    width: 3rem
+    height: 3rem
 .meta-row
   display: flex
   align-items: flex-end

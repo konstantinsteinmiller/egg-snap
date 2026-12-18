@@ -15,6 +15,66 @@ export default {
       'w1_4': 'Bumper memantul lebih cepat!',
       'w1_5': 'Pukul telur raksasa dari samping!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Menang',
+      'keep': 'Sisakan {n} keping',
+      'quick': 'Maks. {n} tembakan'
+    },
+    'result': {
+      'next': 'Berikutnya:',
+      'nextButton': 'Lanjut',
+      'rematch': 'Tanding ulang',
+      'stages': 'Tahap',
+      'newBest': 'Rekor baru!',
+      'worldSoon': 'Dunia 2 segera hadir!'
+    },
+    'map': {
+      'title': 'Tahap',
+      'world': 'Dunia {n}',
+      'world1': 'Meja Mainan',
+      'round': 'Putaran {n}',
+      'play': 'Main',
+      'soon': 'Segera hadir',
+      'stage': 'Tahap {n}',
+      'boss': 'Bos'
+    },
+    'stageName': {
+      'w1_1': 'Sentilan Pertama',
+      'w1_2': 'Sumbu Pendek',
+      'w1_3': 'Sekat',
+      'w1_4': 'Pojok Pinball',
+      'w1_5': 'Kuning Telur Raksasa'
+    },
+    'pass': {
+      'title': 'Pass Duel',
+      'perWin': 'per kemenangan',
+      'perKnockOff': 'per keping jatuh',
+      'perStar': 'per bintang',
+      'maxed': 'PASS SELESAI'
+    },
+    'achSubtitle': 'Capai target untuk dapat koin.',
+    'ach': {
+      'firstWin': { 'name': 'Kemenangan Pertama', 'desc': 'Menangkan pertandingan pertamamu.' },
+      'wins10': { 'name': 'Sedang Panas', 'desc': 'Menangkan 10 pertandingan.' },
+      'wins50': { 'name': 'Juara Meja', 'desc': 'Menangkan 50 pertandingan.' },
+      'wins200': { 'name': 'Master Duel', 'desc': 'Menangkan 200 pertandingan.' },
+      'knock25': { 'name': 'Penyentil', 'desc': 'Jatuhkan 25 keping lawan.' },
+      'knock200': { 'name': 'Penyapu', 'desc': 'Jatuhkan 200 keping lawan.' },
+      'knock1000': { 'name': 'Pembersih Papan', 'desc': 'Jatuhkan 1.000 keping lawan.' },
+      'stars5': { 'name': 'Bintang Baru', 'desc': 'Kumpulkan 5 bintang.' },
+      'stars15': { 'name': 'Kolektor Bintang', 'desc': 'Kumpulkan semua 15 bintang dunia 1.' },
+      'threeStar': { 'name': 'Sentilan Sempurna', 'desc': 'Dapatkan 3 bintang di satu tahap.' },
+      'boss1': { 'name': 'Pemecah Kuning Telur', 'desc': 'Kalahkan Kuning Telur Raksasa.' },
+      'streak3': { 'name': 'Hattrick', 'desc': 'Menang 3 kali berturut-turut.' },
+      'streak5': { 'name': 'Tak Terbendung', 'desc': 'Menang 5 kali berturut-turut.' },
+      'world1': { 'name': 'Pahlawan Meja Mainan', 'desc': 'Selesaikan 5 tahap dunia 1.' }
+    },
+    'gift': {
+      'title': 'Hadiah kemenangan pertama!',
+      'body': 'Skin keping ini milikmu. Pakai sekarang?',
+      'later': 'Nanti'
+    },
     'youWin': 'Kamu menang!',
     'youLose': 'Kamu kalah',
     'draw': 'Seri!',

@@ -15,6 +15,8 @@
  * Openers: a campaign stage is always opened by the player (#base-20), so it
  * is measured that way; the classic board and test boards play both openers
  * (`--openers both` forces both on any stage).
+ * Also printed: the spread of pucks left and shots in each bot's wins, and
+ * how often its wins earn the 2nd and 3rd star of the stage (#base-32).
  * Deterministic: the same arguments give the same table.
  *
  * `--npc legacy` swaps in the old aim-scoring NPC, which reproduces the
@@ -30,13 +32,14 @@ const CHUNK = 25
 
 const runChunk = ({ stageId, bot, playerFirst, npcProfile, npcLevel, seeds }) => {
   const stage = getStage(stageId)
-  const out = { win: 0, lose: 0, draw: 0, timeout: 0, firstKill: 0, seconds: [], shots: 0 }
+  const out = { win: 0, lose: 0, draw: 0, timeout: 0, firstKill: 0, seconds: [], shots: 0, wins: [] }
   for (const seed of seeds) {
     const r = playMatch({ stage, bot: BOTS[bot], seed, playerFirst, npcProfile, npcLevel })
     out[r.result] += 1
     out.firstKill += r.firstShotKill ? 1 : 0
     out.seconds.push(r.estSeconds)
     out.shots += r.shots.player + r.shots.npc
+    if (r.result === 'win') out.wins.push([r.left.player, r.shots.player])
   }
   return out
 }
@@ -97,10 +100,11 @@ if (!isMainThread) {
   const agg = {}
   jobs.forEach((j, i) => {
     const key = `${j.bot}|${j.playerFirst ? 'player' : 'npc'}`
-    const a = (agg[key] ??= { win: 0, lose: 0, draw: 0, timeout: 0, firstKill: 0, seconds: [], shots: 0, n: 0 })
+    const a = (agg[key] ??= { win: 0, lose: 0, draw: 0, timeout: 0, firstKill: 0, seconds: [], shots: 0, n: 0, wins: [] })
     const r = results[i]
     for (const k of ['win', 'lose', 'draw', 'timeout', 'firstKill', 'shots']) a[k] += r[k]
     a.seconds.push(...r.seconds)
+    a.wins.push(...r.wins)
     a.n += j.seeds.length
   })
   const pct = (x) => `${(100 * x).toFixed(1).padStart(5)}%`
@@ -121,6 +125,24 @@ if (!isMainThread) {
       console.log(`${bot.padEnd(10)} ${opener.padEnd(7)} ${String(a.n).padStart(8)} ${pct(a.win / a.n)} ${pct(a.draw / a.n)} ${pct(a.lose / a.n)} ${pct(a.timeout / a.n)}   ${pct(a.firstKill / a.n)}     ${(a.shots / a.n).toFixed(1).padStart(5)}   ${median(a.seconds).toFixed(0).padStart(6)}`)
     }
     botWin[bot] = n ? wins / n : NaN
+  }
+
+  // Stars (#base-32): how often each bot's wins earn the 2nd and 3rd star,
+  // and the spread of pucks left / player shots in its wins.
+  const q = (xs, f) => { const s = xs.slice().sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * f))] : NaN }
+  console.log('')
+  for (const bot of bots) {
+    const ws = ['player', 'npc'].flatMap((o) => agg[`${bot}|${o}`]?.wins ?? [])
+    if (!ws.length) continue
+    const left = ws.map((w) => w[0]), shots = ws.map((w) => w[1])
+    let line = `${bot.padEnd(10)} wins: pucks left p25/50/75 ${q(left, 0.25)}/${q(left, 0.5)}/${q(left, 0.75)} · shots p25/50/75 ${q(shots, 0.25)}/${q(shots, 0.5)}/${q(shots, 0.75)}`
+    if (stage.stars) {
+      const s2 = ws.filter((w) => w[0] >= stage.stars.pucksLeft).length / ws.length
+      const s3 = ws.filter((w) => w[1] <= stage.stars.shots).length / ws.length
+      const all = ws.filter((w) => w[0] >= stage.stars.pucksLeft && w[1] <= stage.stars.shots).length / ws.length
+      line += ` · of wins: keep ${stage.stars.pucksLeft}+ ${pct(s2)}, ${stage.stars.shots} shots or fewer ${pct(s3)}, both ${pct(all)}`
+    }
+    console.log(line)
   }
 
   const verdicts = []

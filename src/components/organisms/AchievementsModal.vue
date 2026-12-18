@@ -7,7 +7,7 @@ import { runeIconSrc } from '@/use/useRuneKit'
  * (`useAchievements`). Claimable rows float to the top; a claim flies its
  * war-chest gold into the wallet badge at the top of the modal.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
@@ -24,7 +24,17 @@ const props = withDefaults(defineProps<{
    *  gems flying into it, the chest on every reward (never the round-gold
    *  coin; art-style §4). The dormant MIW screens keep the coin. */
   warChest?: boolean
-}>(), { warChest: false })
+  /** Another game's achievements in the same modal (Snap, #base-37): its
+   *  rows, claim and pending count, and the i18n bases for row names/descs
+   *  (`<keyBase>.<id>.name`) and the subtitle. Left out: Merge Legions. */
+  source?: {
+    list: Ref<AchievementView[]>
+    claim: (id: string) => number
+    pendingCount: Ref<number>
+    keyBase: string
+    subtitleKey: string
+  }
+}>(), { warChest: false, source: undefined })
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void
   (e: 'coins-awarded', sourceEl: HTMLElement): void
@@ -32,7 +42,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { playSound } = useSounds()
-const { list, claim, pendingCount } = useAchievements()
+const { list, claim, pendingCount } = props.source ?? useAchievements()
+const keyBase = props.source?.keyBase ?? 'legionMeta.achievements'
+const subtitleKey = props.source?.subtitleKey ?? 'legionMeta.achievementsSubtitle'
 const walletRef = ref<InstanceType<typeof CoinBadge> | null>(null)
 
 // ─── Claimable first ─────────────────────────────────────────────────────────
@@ -90,7 +102,7 @@ const checkArt = runeIconSrc('check')
   FModal(v-model="isOpen" :title="t('achievements.title')")
     div.ach
       div.ach__head
-        p.ach__lead {{ t('legionMeta.achievementsSubtitle') }}
+        p.ach__lead {{ t(subtitleKey) }}
         CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
       //- Collect all: from two claimable rows up (one row has its own button).
       Transition(name="ach-all")
@@ -115,8 +127,8 @@ const checkArt = runeIconSrc('check')
               path(d="M12 12 v4")
               path(d="M9 20 h6 l-1 -4 h-4 Z")
           div.ach-row__text
-            div.ach-row__name {{ t('legionMeta.achievements.' + a.id + '.name') }}
-            div.ach-row__desc {{ t('legionMeta.achievements.' + a.id + '.desc') }}
+            div.ach-row__name {{ t(keyBase + '.' + a.id + '.name') }}
+            div.ach-row__desc {{ t(keyBase + '.' + a.id + '.desc') }}
             div.ach-row__bar
               div.ach-row__fill(:style="{ width: Math.min(100, (a.current / a.target) * 100) + '%' }")
             div.ach-row__count {{ progressLabel(a) }}

@@ -15,6 +15,66 @@ export default {
       'w1_4': 'Les bumpers renvoient plus vite !',
       'w1_5': 'Frappe l\'œuf géant de côté !'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Victoire',
+      'keep': 'Garde {n} palets',
+      'quick': '{n} tirs ou moins'
+    },
+    'result': {
+      'next': 'Suivant :',
+      'nextButton': 'Suivant',
+      'rematch': 'Revanche',
+      'stages': 'Niveaux',
+      'newBest': 'Nouveau record !',
+      'worldSoon': 'Le monde 2 arrive bientôt !'
+    },
+    'map': {
+      'title': 'Niveaux',
+      'world': 'Monde {n}',
+      'world1': 'Table à jouets',
+      'round': 'Manche {n}',
+      'play': 'Jouer',
+      'soon': 'Bientôt',
+      'stage': 'Niveau {n}',
+      'boss': 'Boss'
+    },
+    'stageName': {
+      'w1_1': 'Première pichenette',
+      'w1_2': 'Mèche courte',
+      'w1_3': 'La cloison',
+      'w1_4': 'Coin flipper',
+      'w1_5': 'Gros Jaune'
+    },
+    'pass': {
+      'title': 'Pass de duel',
+      'perWin': 'par victoire',
+      'perKnockOff': 'par palet éjecté',
+      'perStar': 'par étoile',
+      'maxed': 'PASS TERMINÉ'
+    },
+    'achSubtitle': 'Atteins des paliers pour gagner des pièces.',
+    'ach': {
+      'firstWin': { 'name': 'Première victoire', 'desc': 'Gagne ton premier match.' },
+      'wins10': { 'name': 'Sur la lancée', 'desc': 'Gagne 10 matchs.' },
+      'wins50': { 'name': 'Champion de la table', 'desc': 'Gagne 50 matchs.' },
+      'wins200': { 'name': 'Maître du duel', 'desc': 'Gagne 200 matchs.' },
+      'knock25': { 'name': 'Pichenette', 'desc': 'Éjecte 25 palets ennemis.' },
+      'knock200': { 'name': 'Balayeur', 'desc': 'Éjecte 200 palets ennemis.' },
+      'knock1000': { 'name': 'Nettoyeur de plateau', 'desc': 'Éjecte 1 000 palets ennemis.' },
+      'stars5': { 'name': 'Étoile montante', 'desc': 'Gagne 5 étoiles.' },
+      'stars15': { 'name': 'Collectionneur d’étoiles', 'desc': 'Gagne les 15 étoiles du monde 1.' },
+      'threeStar': { 'name': 'Tir parfait', 'desc': 'Gagne 3 étoiles sur un niveau.' },
+      'boss1': { 'name': 'Briseur de jaune', 'desc': 'Bats Gros Jaune.' },
+      'streak3': { 'name': 'Coup du chapeau', 'desc': 'Gagne 3 matchs d’affilée.' },
+      'streak5': { 'name': 'Inarrêtable', 'desc': 'Gagne 5 matchs d’affilée.' },
+      'world1': { 'name': 'Héros de la table', 'desc': 'Termine les 5 niveaux du monde 1.' }
+    },
+    'gift': {
+      'title': 'Cadeau de première victoire !',
+      'body': 'Ce style de palet est à toi. Le porter maintenant ?',
+      'later': 'Plus tard'
+    },
     'youWin': 'Gagné !',
     'youLose': 'Perdu',
     'draw': 'Égalité !',

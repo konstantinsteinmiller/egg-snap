@@ -14,6 +14,11 @@ export const validateStage = (s: StageDef): string[] => {
   if (!s.formation.player.length) errors.push('player formation is empty')
   if (!s.formation.npc.length) errors.push('npc formation is empty')
   if (!(s.ai.level >= 1)) errors.push(`ai level ${s.ai.level} < 1`)
+  if (s.index > 0 && !s.stars) errors.push('campaign stage without star thresholds')
+  if (s.stars) {
+    if (!(s.stars.pucksLeft >= 1 && s.stars.pucksLeft <= s.formation.player.length)) errors.push(`star pucksLeft ${s.stars.pucksLeft} out of 1..${s.formation.player.length}`)
+    if (!(s.stars.shots >= 1)) errors.push(`star shots ${s.stars.shots} < 1`)
+  }
 
   const all: { side: string; i: number; u: UnitSpawn; r: number }[] = []
   for (const side of ['player', 'npc'] as const) {

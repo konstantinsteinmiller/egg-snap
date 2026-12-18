@@ -1,0 +1,272 @@
+<script setup lang="ts">
+/**
+ * World map (#base-31): world 1's five stages on a path, the boss at its end,
+ * then a "world 2 coming" teaser. A node shows its stage number, its idea as
+ * a glyph, its best stars and its name; the frontier node pulses. The first
+ * locked node previews its new idea (glyph + "New!"); the ones after it show a
+ * lock. Tapping an unlocked node plays it; a locked one shakes.
+ */
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import FModal from '@/components/molecules/FModal.vue'
+import FButton from '@/components/atoms/FButton.vue'
+import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
+import { lapOf, mapNodes } from '@/game/snap/stages/campaign'
+import useSounds from '@/use/useSound'
+
+const props = defineProps<{
+  modelValue: boolean
+  level: number
+  stars: Readonly<Record<string, number>>
+}>()
+const emit = defineEmits<{
+  (e: 'update:modelValue', v: boolean): void
+  (e: 'play', stageId: string): void
+}>()
+
+const { t } = useI18n()
+const { playSound } = useSounds()
+
+const open = computed({ get: () => props.modelValue, set: (v) => emit('update:modelValue', v) })
+const nodes = computed(() => mapNodes(props.level, props.stars))
+const lap = computed(() => lapOf(props.level))
+/** The first locked node previews its idea; later ones only show a lock. */
+const previewId = computed(() => nodes.value.find((n) => !n.unlocked)?.stage.id ?? null)
+const frontier = computed(() => nodes.value.find((n) => n.frontier) ?? nodes.value[0]!)
+
+const shake = ref<string | null>(null)
+const pick = (id: string, unlocked: boolean): void => {
+  if (!unlocked) {
+    shake.value = id
+    playSound('ui-deny', 0.03)
+    window.setTimeout(() => { if (shake.value === id) shake.value = null }, 400)
+    return
+  }
+  emit('play', id)
+}
+</script>
+
+<template lang="pug">
+  FModal(v-model="open" :title="t('snap.map.title')")
+    div.map
+      div.map__head.game-text
+        span.map__world {{ t('snap.map.world', { n: 1 }) }}
+        span.map__name {{ t('snap.map.world1') }}
+        span.map__round(v-if="lap > 0") {{ t('snap.map.round', { n: lap + 1 }) }}
+      ol.map__path
+        li.map-node(
+          v-for="(n, i) in nodes"
+          :key="n.stage.id"
+          :class="{ 'is-locked': !n.unlocked, 'is-preview': n.stage.id === previewId, 'is-cleared': n.cleared, 'is-frontier': n.frontier, 'is-boss': n.boss, 'is-denied': shake === n.stage.id }"
+        )
+          button.map-node__btn(
+            type="button"
+            :aria-label="t('snap.map.stage', { n: i + 1 }) + ' · ' + t('snap.stageName.' + n.stage.newIdea)"
+            @click="pick(n.stage.id, n.unlocked)"
+          )
+            span.map-node__disc
+              SnapIdeaIcon.map-node__icon(v-if="n.unlocked || n.stage.id === previewId" :idea="n.stage.newIdea ?? ''")
+              span.map-node__lock(v-else)
+              span.map-node__num.game-text {{ i + 1 }}
+            span.map-node__new.game-text(v-if="n.stage.id === previewId") {{ t('snap.idea.new') }}
+            span.map-node__stars(v-if="n.unlocked")
+              span.map-star(v-for="k in 3" :key="k" :class="{ 'is-on': n.stars >= k }") ★
+            span.map-node__name.game-text {{ n.boss ? t('snap.map.boss') : t('snap.stageName.' + n.stage.newIdea) }}
+        li.map-node.is-teaser
+          div.map-node__btn
+            span.map-node__disc
+              span.map-node__q.game-text 2
+            span.map-node__name.game-text {{ t('snap.map.soon') }}
+    template(#footer)
+      div.flex.justify-center
+        FButton(size="lg" @click="emit('play', frontier.stage.id)") {{ t('snap.map.play') }}
+</template>
+
+<style scoped lang="sass">
+.map
+  display: flex
+  flex-direction: column
+  gap: 0.6rem
+  padding: 0.4rem 0.2rem 0.6rem
+.map__head
+  display: flex
+  align-items: baseline
+  justify-content: center
+  flex-wrap: wrap
+  gap: 0.5rem
+  color: #fff
+.map__world
+  font-size: 0.8rem
+  opacity: 0.75
+  text-transform: uppercase
+.map__name
+  font-size: 1.15rem
+  font-weight: 900
+  color: #ffd76a
+.map__round
+  font-size: 0.75rem
+  font-weight: 900
+  padding: 0.05rem 0.5rem
+  border-radius: 1rem
+  background: #b3164a
+  color: #fff
+
+// Six stops: one row where there is width, 3 + 3 on a narrow portrait screen.
+.map__path
+  list-style: none
+  margin: 0
+  padding: 0.6rem 0 0
+  display: grid
+  grid-template-columns: repeat(6, minmax(0, 1fr))
+  gap: 0.9rem 0.3rem
+  position: relative
+  @media (max-width: 520px)
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+
+.map-node
+  position: relative
+  display: flex
+  justify-content: center
+  // The dotted path to the next stop.
+  &:not(:last-child)::after
+    content: ''
+    position: absolute
+    top: 1.55rem
+    left: calc(50% + 1.7rem)
+    right: calc(-50% + 1.7rem)
+    border-top: 0.2rem dotted rgba(255, 215, 120, 0.55)
+  @media (max-width: 520px)
+    &:nth-child(3)::after
+      display: none
+  &.is-denied .map-node__disc
+    animation: map-deny 0.4s ease
+
+.map-node__btn
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.2rem
+  background: none
+  border: 0
+  padding: 0
+  cursor: pointer
+  color: inherit
+  min-width: 0
+  .is-teaser &
+    cursor: default
+.map-node__disc
+  position: relative
+  width: 3.1rem
+  height: 3.1rem
+  border-radius: 50%
+  display: flex
+  align-items: center
+  justify-content: center
+  background: radial-gradient(circle at 40% 32%, #f3d7a6, #b97a3e 62%, #6e3f17)
+  box-shadow: 0 0.25rem 0 #3b2208, inset 0 0 0 0.18rem #ffe3a8
+  transition: transform 0.12s ease
+  .map-node__btn:active &
+    transform: scale(0.92)
+  .is-boss &
+    width: 3.6rem
+    height: 3.6rem
+    margin-top: -0.25rem
+    background: radial-gradient(circle at 40% 32%, #ffd1dc, #d2386a 62%, #6e0f2c)
+    box-shadow: 0 0.25rem 0 #3b0716, inset 0 0 0 0.2rem #ffc2d4
+  .is-locked &
+    filter: grayscale(0.9) brightness(0.65)
+  // The next idea is a teaser: dimmed, but its glyph still in colour.
+  .is-preview &
+    filter: saturate(0.75) brightness(0.85)
+  .is-frontier &
+    animation: map-pulse 1.4s ease-in-out infinite
+  .is-teaser &
+    background: repeating-linear-gradient(45deg, #34405a 0 0.35rem, #2a3348 0.35rem 0.7rem)
+    box-shadow: 0 0.25rem 0 #10151f, inset 0 0 0 0.18rem #6b7a99
+.map-node__icon
+  font-size: 1.9rem
+  .is-boss &
+    font-size: 2.3rem
+.map-node__num
+  position: absolute
+  left: -0.3rem
+  top: -0.3rem
+  min-width: 1.15rem
+  height: 1.15rem
+  border-radius: 1rem
+  padding: 0 0.2rem
+  font-size: 0.7rem
+  font-weight: 900
+  color: #fff
+  background: #1f2a44
+  border: 2px solid #fff
+  display: flex
+  align-items: center
+  justify-content: center
+.map-node__lock
+  width: 1.1rem
+  height: 0.85rem
+  margin-top: 0.4rem
+  border-radius: 0.15rem
+  background: #d8dde8
+  position: relative
+  &::before
+    content: ''
+    position: absolute
+    left: 50%
+    bottom: 100%
+    width: 0.7rem
+    height: 0.6rem
+    transform: translateX(-50%)
+    border: 0.16rem solid #d8dde8
+    border-bottom: 0
+    border-radius: 0.5rem 0.5rem 0 0
+.map-node__q
+  font-size: 1.4rem
+  font-weight: 900
+  color: #c9d3ea
+.map-node__new
+  position: absolute
+  top: -0.55rem
+  right: 0
+  padding: 0 0.3rem
+  border-radius: 0.4rem
+  font-size: 0.6rem
+  font-weight: 900
+  color: #fff
+  background: #e8336d
+  transform: rotate(8deg)
+.map-node__stars
+  display: flex
+  gap: 0.05rem
+  font-size: 0.8rem
+  line-height: 1
+.map-star
+  color: rgba(255, 255, 255, 0.25)
+  &.is-on
+    color: #ffd23f
+    text-shadow: 0 0 0.3rem rgba(255, 190, 40, 0.7)
+.map-node__name
+  max-width: 5.6rem
+  font-size: 0.68rem
+  font-weight: 800
+  line-height: 1.1
+  text-align: center
+  color: #fff
+  overflow-wrap: anywhere
+  .is-locked &
+    opacity: 0.6
+
+@keyframes map-pulse
+  0%, 100%
+    box-shadow: 0 0.25rem 0 #3b2208, inset 0 0 0 0.18rem #ffe3a8, 0 0 0 0 rgba(255, 215, 90, 0.7)
+  50%
+    box-shadow: 0 0.25rem 0 #3b2208, inset 0 0 0 0.18rem #ffe3a8, 0 0 0 0.45rem rgba(255, 215, 90, 0)
+@keyframes map-deny
+  0%, 100%
+    transform: translateX(0)
+  25%, 75%
+    transform: translateX(-4px)
+  50%
+    transform: translateX(4px)
+</style>

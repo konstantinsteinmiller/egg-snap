@@ -15,6 +15,66 @@ export default {
       'w1_4': '범퍼는 더 빠르게 튕겨요!',
       'w1_5': '거대 알은 옆에서 쳐요!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': '승리',
+      'keep': '말 {n}개 남기기',
+      'quick': '{n}번 이하로 쏘기'
+    },
+    'result': {
+      'next': '다음:',
+      'nextButton': '다음',
+      'rematch': '재대결',
+      'stages': '스테이지',
+      'newBest': '최고 기록!',
+      'worldSoon': '월드 2가 곧 나옵니다!'
+    },
+    'map': {
+      'title': '스테이지',
+      'world': '월드 {n}',
+      'world1': '장난감 테이블',
+      'round': '{n}회차',
+      'play': '플레이',
+      'soon': '곧 공개',
+      'stage': '스테이지 {n}',
+      'boss': '보스'
+    },
+    'stageName': {
+      'w1_1': '첫 튕기기',
+      'w1_2': '짧은 도화선',
+      'w1_3': '칸막이',
+      'w1_4': '핀볼 코너',
+      'w1_5': '빅 요크'
+    },
+    'pass': {
+      'title': '듀얼 패스',
+      'perWin': '승리마다',
+      'perKnockOff': '떨어뜨릴 때마다',
+      'perStar': '별마다',
+      'maxed': '패스 완료'
+    },
+    'achSubtitle': '목표를 달성해 코인을 받으세요.',
+    'ach': {
+      'firstWin': { 'name': '첫 승리', 'desc': '첫 경기에서 승리하세요.' },
+      'wins10': { 'name': '연승 행진', 'desc': '10경기 승리하세요.' },
+      'wins50': { 'name': '테이블 챔피언', 'desc': '50경기 승리하세요.' },
+      'wins200': { 'name': '듀얼 마스터', 'desc': '200경기 승리하세요.' },
+      'knock25': { 'name': '튕기기 장인', 'desc': '적 말 25개를 떨어뜨리세요.' },
+      'knock200': { 'name': '청소부', 'desc': '적 말 200개를 떨어뜨리세요.' },
+      'knock1000': { 'name': '판 정리왕', 'desc': '적 말 1,000개를 떨어뜨리세요.' },
+      'stars5': { 'name': '떠오르는 별', 'desc': '별 5개를 모으세요.' },
+      'stars15': { 'name': '별 수집가', 'desc': '월드 1의 별 15개를 모두 모으세요.' },
+      'threeStar': { 'name': '완벽한 튕기기', 'desc': '한 스테이지에서 별 3개를 받으세요.' },
+      'boss1': { 'name': '노른자 파괴자', 'desc': '빅 요크를 물리치세요.' },
+      'streak3': { 'name': '해트트릭', 'desc': '3연승하세요.' },
+      'streak5': { 'name': '막을 수 없는', 'desc': '5연승하세요.' },
+      'world1': { 'name': '장난감 테이블 영웅', 'desc': '월드 1의 5개 스테이지를 모두 깨세요.' }
+    },
+    'gift': {
+      'title': '첫 승리 선물!',
+      'body': '이 말 스킨은 이제 당신 것입니다. 지금 착용할까요?',
+      'later': '나중에'
+    },
     'youWin': '승리!',
     'youLose': '패배',
     'draw': '무승부!',

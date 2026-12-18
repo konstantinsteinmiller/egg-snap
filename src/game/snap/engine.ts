@@ -181,6 +181,8 @@ export const setOnRefused = (cb: (() => void) | null): void => { onRefusedCb = c
 export const setOnMaxPower = (cb: (() => void) | null): void => { onMaxPowerCb = cb }
 export const setOnImpact = (cb: ((strength: number) => void) | null): void => { onImpactCb = cb }
 export const setOnFall = (cb: OwnerCb | null): void => { onFallCb = cb }
+/** Reduced graphics tier: fewer particles on the board (#base-38). */
+export const setVfxLite = (lite: boolean): void => { vfx.lite = lite }
 
 // ─── Geometry ────────────────────────────────────────────────────────────────
 
@@ -624,6 +626,8 @@ const useSnapEngine = () => ({
   dragPower,
   playerPucksLeft: computed(() => playerPucksLeft.value),
   npcPucksLeft: computed(() => npcPucksLeft.value),
+  /** Own shots taken this match (stars, #base-32). */
+  playerShots: (): number => match?.shots.player ?? 0,
   enemyKnockedOff,
   hintPuck,
   hint,

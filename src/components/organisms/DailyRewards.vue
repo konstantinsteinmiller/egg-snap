@@ -57,6 +57,13 @@ const isModalOpen = computed({
 })
 const isCollectableToday = isDailyCollectable
 
+// The button's day number (#base-35): today's day while it can be collected,
+// otherwise the day already collected. Showing the NEXT day ("D2") the moment
+// day 1 was claimed read as "day 2 is waiting".
+const buttonDay = computed(() => isCollectableToday.value
+  ? state.value.currentDay + 1
+  : (state.value.currentDay + DAILY_REWARDS.length - 1) % DAILY_REWARDS.length + 1)
+
 const onOpen = () => {
   isModalOpen.value = true
 }
@@ -114,7 +121,7 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
           circle(cx="16" cy="13" r="1.2")
           circle(cx="8" cy="17" r="1.2")
           circle(cx="12" cy="17" r="1.2")
-        span.absolute.font-black.game-text.text-white(class="text-[9px] bottom-0.5") {{ t('dailyRewards.dayShort', { n: state.currentDay + 1 }) }}
+        span.absolute.font-black.game-text.text-white(class="text-[9px] bottom-0.5") {{ t('dailyRewards.dayShort', { n: buttonDay }) }}
       //- Notification dot
       div.absolute.top-0.right-0.w-3.h-3.rounded-full.border-2(
         v-if="isCollectableToday"

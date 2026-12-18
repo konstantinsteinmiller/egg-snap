@@ -15,6 +15,66 @@ export default {
       'w1_4': 'Bumper schleudern schneller zurück!',
       'w1_5': 'Triff das Riesenei seitlich!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Sieg',
+      'keep': '{n} Steine behalten',
+      'quick': 'Höchstens {n} Schüsse'
+    },
+    'result': {
+      'next': 'Weiter:',
+      'nextButton': 'Weiter',
+      'rematch': 'Revanche',
+      'stages': 'Etappen',
+      'newBest': 'Neuer Rekord!',
+      'worldSoon': 'Welt 2 kommt bald!'
+    },
+    'map': {
+      'title': 'Etappen',
+      'world': 'Welt {n}',
+      'world1': 'Spielzeugtisch',
+      'round': 'Runde {n}',
+      'play': 'Spielen',
+      'soon': 'Bald verfügbar',
+      'stage': 'Etappe {n}',
+      'boss': 'Boss'
+    },
+    'stageName': {
+      'w1_1': 'Erster Schnipser',
+      'w1_2': 'Kurze Lunte',
+      'w1_3': 'Die Trennwand',
+      'w1_4': 'Flipper-Ecke',
+      'w1_5': 'Großer Dotter'
+    },
+    'pass': {
+      'title': 'Duell-Pass',
+      'perWin': 'pro Sieg',
+      'perKnockOff': 'pro Abwurf',
+      'perStar': 'pro Stern',
+      'maxed': 'PASS ABGESCHLOSSEN'
+    },
+    'achSubtitle': 'Erreiche Meilensteine und verdiene Münzen.',
+    'ach': {
+      'firstWin': { 'name': 'Erster Sieg', 'desc': 'Gewinne dein erstes Match.' },
+      'wins10': { 'name': 'Lauf', 'desc': 'Gewinne 10 Matches.' },
+      'wins50': { 'name': 'Tischmeister', 'desc': 'Gewinne 50 Matches.' },
+      'wins200': { 'name': 'Duellmeister', 'desc': 'Gewinne 200 Matches.' },
+      'knock25': { 'name': 'Schnipser', 'desc': 'Wirf 25 gegnerische Steine vom Brett.' },
+      'knock200': { 'name': 'Abräumer', 'desc': 'Wirf 200 gegnerische Steine vom Brett.' },
+      'knock1000': { 'name': 'Brettfeger', 'desc': 'Wirf 1.000 gegnerische Steine vom Brett.' },
+      'stars5': { 'name': 'Aufsteiger', 'desc': 'Sammle 5 Sterne.' },
+      'stars15': { 'name': 'Sternensammler', 'desc': 'Sammle alle 15 Sterne von Welt 1.' },
+      'threeStar': { 'name': 'Perfekter Schuss', 'desc': 'Hol 3 Sterne in einer Etappe.' },
+      'boss1': { 'name': 'Dotterbrecher', 'desc': 'Besiege den Großen Dotter.' },
+      'streak3': { 'name': 'Hattrick', 'desc': 'Gewinne 3 Matches in Folge.' },
+      'streak5': { 'name': 'Unaufhaltsam', 'desc': 'Gewinne 5 Matches in Folge.' },
+      'world1': { 'name': 'Held des Spielzeugtischs', 'desc': 'Schaffe alle 5 Etappen von Welt 1.' }
+    },
+    'gift': {
+      'title': 'Geschenk für den ersten Sieg!',
+      'body': 'Dieser Stein-Skin gehört dir. Jetzt tragen?',
+      'later': 'Später'
+    },
     'youWin': 'Gewonnen!',
     'youLose': 'Verloren',
     'draw': 'Unentschieden!',

@@ -40,4 +40,9 @@ export interface StageDef {
   opener?: 'player' | 'npc'
   /** i18n key of the one new idea, shown by the "New!" card (#base-29). */
   newIdea?: string
+  /** Star thresholds (#base-32): the 2nd star for winning with at least
+   *  `pucksLeft` own pucks on the board, the 3rd for winning in at most
+   *  `shots` of your own shots. Measured from the lookahead bot's wins
+   *  (`pnpm balance <stage>` prints the spread). Campaign stages need them. */
+  stars?: { pucksLeft: number; shots: number }
 }

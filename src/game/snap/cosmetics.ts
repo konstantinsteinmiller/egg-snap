@@ -80,7 +80,7 @@ export const PUCK_SKINS: PuckSkin[] = [
   {
     id: 'neon',
     name: 'Neon Pulse',
-    price: 350,
+    price: 200,
     player: { light: '#d6fff6', base: '#3ef0d0', dark: '#12a892', ring: '#0b6b5d', glow: '#5cffe6' },
     npc: { light: '#ffd6f5', base: '#ff4fcb', dark: '#b00f86', ring: '#6e0a55', glow: '#ff7ada' }
   },
@@ -138,7 +138,7 @@ export const BOARD_SKINS: BoardSkin[] = [
   {
     id: 'marble',
     name: 'Marble',
-    price: 400,
+    price: 300,
     light: '#f3f1ec',
     dark: '#9aa0ad',
     frame: '#3d4350',

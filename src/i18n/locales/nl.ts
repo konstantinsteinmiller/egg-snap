@@ -15,6 +15,66 @@ export default {
       'w1_4': 'Bumpers kaatsen sneller terug!',
       'w1_5': 'Raak het reuzenei zijwaarts!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Winst',
+      'keep': 'Houd {n} schijven',
+      'quick': '{n} schoten of minder'
+    },
+    'result': {
+      'next': 'Volgende:',
+      'nextButton': 'Volgende',
+      'rematch': 'Revanche',
+      'stages': 'Levels',
+      'newBest': 'Nieuw record!',
+      'worldSoon': 'Wereld 2 komt eraan!'
+    },
+    'map': {
+      'title': 'Levels',
+      'world': 'Wereld {n}',
+      'world1': 'Speelgoedtafel',
+      'round': 'Ronde {n}',
+      'play': 'Spelen',
+      'soon': 'Binnenkort',
+      'stage': 'Level {n}',
+      'boss': 'Baas'
+    },
+    'stageName': {
+      'w1_1': 'Eerste tik',
+      'w1_2': 'Korte lont',
+      'w1_3': 'De scheidingswand',
+      'w1_4': 'Flipperhoek',
+      'w1_5': 'Grote Dooier'
+    },
+    'pass': {
+      'title': 'Duelpas',
+      'perWin': 'per winst',
+      'perKnockOff': 'per afgeschoten schijf',
+      'perStar': 'per ster',
+      'maxed': 'PAS VOLTOOID'
+    },
+    'achSubtitle': 'Haal mijlpalen en verdien munten.',
+    'ach': {
+      'firstWin': { 'name': 'Eerste overwinning', 'desc': 'Win je eerste potje.' },
+      'wins10': { 'name': 'Op dreef', 'desc': 'Win 10 potjes.' },
+      'wins50': { 'name': 'Tafelkampioen', 'desc': 'Win 50 potjes.' },
+      'wins200': { 'name': 'Duelmeester', 'desc': 'Win 200 potjes.' },
+      'knock25': { 'name': 'Tikker', 'desc': 'Schiet 25 vijandelijke schijven van het bord.' },
+      'knock200': { 'name': 'Veger', 'desc': 'Schiet 200 vijandelijke schijven van het bord.' },
+      'knock1000': { 'name': 'Bordruimer', 'desc': 'Schiet 1.000 vijandelijke schijven van het bord.' },
+      'stars5': { 'name': 'Rijzende ster', 'desc': 'Verzamel 5 sterren.' },
+      'stars15': { 'name': 'Sterrenverzamelaar', 'desc': 'Verzamel alle 15 sterren van wereld 1.' },
+      'threeStar': { 'name': 'Perfecte tik', 'desc': 'Haal 3 sterren in een level.' },
+      'boss1': { 'name': 'Dooierbreker', 'desc': 'Versla de Grote Dooier.' },
+      'streak3': { 'name': 'Hattrick', 'desc': 'Win 3 potjes op rij.' },
+      'streak5': { 'name': 'Onstuitbaar', 'desc': 'Win 5 potjes op rij.' },
+      'world1': { 'name': 'Held van de tafel', 'desc': 'Haal alle 5 levels van wereld 1.' }
+    },
+    'gift': {
+      'title': 'Cadeau voor je eerste winst!',
+      'body': 'Dit schijfuiterlijk is van jou. Nu dragen?',
+      'later': 'Later'
+    },
     'youWin': 'Gewonnen!',
     'youLose': 'Verloren',
     'draw': 'Gelijkspel!',

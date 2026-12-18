@@ -15,6 +15,66 @@ export default {
       'w1_4': '弹板会更快地弹回！',
       'w1_5': '从侧面撞大蛋！'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': '获胜',
+      'keep': '保留{n}枚棋子',
+      'quick': '{n}次射击以内'
+    },
+    'result': {
+      'next': '下一关:',
+      'nextButton': '下一关',
+      'rematch': '再战',
+      'stages': '关卡',
+      'newBest': '新纪录!',
+      'worldSoon': '世界2即将推出!'
+    },
+    'map': {
+      'title': '关卡',
+      'world': '世界{n}',
+      'world1': '玩具桌',
+      'round': '第{n}轮',
+      'play': '开始',
+      'soon': '敬请期待',
+      'stage': '第{n}关',
+      'boss': '首领'
+    },
+    'stageName': {
+      'w1_1': '初次弹射',
+      'w1_2': '短引信',
+      'w1_3': '隔板',
+      'w1_4': '弹球角',
+      'w1_5': '大蛋黄'
+    },
+    'pass': {
+      'title': '对决通行证',
+      'perWin': '每场胜利',
+      'perKnockOff': '每击落一枚',
+      'perStar': '每颗星',
+      'maxed': '通行证已完成'
+    },
+    'achSubtitle': '达成目标即可获得金币。',
+    'ach': {
+      'firstWin': { 'name': '首胜', 'desc': '赢得第一场比赛。' },
+      'wins10': { 'name': '连战连捷', 'desc': '赢得10场比赛。' },
+      'wins50': { 'name': '桌面冠军', 'desc': '赢得50场比赛。' },
+      'wins200': { 'name': '对决大师', 'desc': '赢得200场比赛。' },
+      'knock25': { 'name': '弹射手', 'desc': '击落25枚敌方棋子。' },
+      'knock200': { 'name': '清扫者', 'desc': '击落200枚敌方棋子。' },
+      'knock1000': { 'name': '清台王', 'desc': '击落1000枚敌方棋子。' },
+      'stars5': { 'name': '新星', 'desc': '收集5颗星。' },
+      'stars15': { 'name': '集星者', 'desc': '收集世界1的全部15颗星。' },
+      'threeStar': { 'name': '完美弹射', 'desc': '在一个关卡获得3颗星。' },
+      'boss1': { 'name': '蛋黄粉碎者', 'desc': '击败大蛋黄。' },
+      'streak3': { 'name': '帽子戏法', 'desc': '连赢3场。' },
+      'streak5': { 'name': '势不可挡', 'desc': '连赢5场。' },
+      'world1': { 'name': '玩具桌英雄', 'desc': '通过世界1的全部5关。' }
+    },
+    'gift': {
+      'title': '首胜礼物!',
+      'body': '这款棋子外观归你了。现在装备吗?',
+      'later': '稍后'
+    },
     'youWin': '你赢了！',
     'youLose': '你输了',
     'draw': '平局！',

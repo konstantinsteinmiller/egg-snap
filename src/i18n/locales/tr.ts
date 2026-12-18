@@ -15,6 +15,66 @@ export default {
       'w1_4': 'Tamponlar daha hızlı sektirir!',
       'w1_5': 'Dev yumurtaya yandan vur!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Kazan',
+      'keep': '{n} taşı koru',
+      'quick': 'En fazla {n} atış'
+    },
+    'result': {
+      'next': 'Sıradaki:',
+      'nextButton': 'İleri',
+      'rematch': 'Rövanş',
+      'stages': 'Bölümler',
+      'newBest': 'Yeni rekor!',
+      'worldSoon': 'Dünya 2 yakında geliyor!'
+    },
+    'map': {
+      'title': 'Bölümler',
+      'world': 'Dünya {n}',
+      'world1': 'Oyuncak Masası',
+      'round': 'Tur {n}',
+      'play': 'Oyna',
+      'soon': 'Yakında',
+      'stage': 'Bölüm {n}',
+      'boss': 'Patron'
+    },
+    'stageName': {
+      'w1_1': 'İlk Fiske',
+      'w1_2': 'Kısa Fitil',
+      'w1_3': 'Bölme',
+      'w1_4': 'Langırt Köşesi',
+      'w1_5': 'Koca Sarı'
+    },
+    'pass': {
+      'title': 'Düello Bileti',
+      'perWin': 'galibiyet başına',
+      'perKnockOff': 'düşürülen taş başına',
+      'perStar': 'yıldız başına',
+      'maxed': 'BİLET TAMAMLANDI'
+    },
+    'achSubtitle': 'Hedeflere ulaş, jeton kazan.',
+    'ach': {
+      'firstWin': { 'name': 'İlk Zafer', 'desc': 'İlk maçını kazan.' },
+      'wins10': { 'name': 'Seri Başladı', 'desc': '10 maç kazan.' },
+      'wins50': { 'name': 'Masa Şampiyonu', 'desc': '50 maç kazan.' },
+      'wins200': { 'name': 'Düello Ustası', 'desc': '200 maç kazan.' },
+      'knock25': { 'name': 'Fiskeci', 'desc': '25 rakip taşı tahtadan düşür.' },
+      'knock200': { 'name': 'Süpürücü', 'desc': '200 rakip taşı tahtadan düşür.' },
+      'knock1000': { 'name': 'Tahta Temizleyici', 'desc': '1.000 rakip taşı tahtadan düşür.' },
+      'stars5': { 'name': 'Yükselen Yıldız', 'desc': '5 yıldız topla.' },
+      'stars15': { 'name': 'Yıldız Koleksiyoncusu', 'desc': 'Dünya 1’in 15 yıldızının hepsini topla.' },
+      'threeStar': { 'name': 'Kusursuz Fiske', 'desc': 'Bir bölümde 3 yıldız al.' },
+      'boss1': { 'name': 'Sarı Kırıcı', 'desc': 'Koca Sarı’yı yen.' },
+      'streak3': { 'name': 'Üçleme', 'desc': 'Üst üste 3 maç kazan.' },
+      'streak5': { 'name': 'Durdurulamaz', 'desc': 'Üst üste 5 maç kazan.' },
+      'world1': { 'name': 'Masa Kahramanı', 'desc': 'Dünya 1’in 5 bölümünün hepsini geç.' }
+    },
+    'gift': {
+      'title': 'İlk galibiyet hediyesi!',
+      'body': 'Bu taş görünümü artık senin. Şimdi kullan?',
+      'later': 'Sonra'
+    },
     'youWin': 'Kazandın!',
     'youLose': 'Kaybettin',
     'draw': 'Berabere!',

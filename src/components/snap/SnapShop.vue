@@ -8,8 +8,10 @@
  *   • names come from i18n (`snap.skin.*`, `snap.boardSkin.*`)
  *   • the Specials tab is hidden: those pucks were sold but never applied in
  *     a match. #base-57 brings it back with working specials.
+ * Follow-ups (#base-34): it opens on the tab used last, and every item the
+ * player has not seen yet wears a dot for the visit it is first seen in.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
@@ -25,7 +27,20 @@ const { coins } = snap
 
 const open = ref(false)
 type Tab = 'pucks' | 'boards'
-const activeTab = ref<Tab>('pucks')
+const activeTab = ref<Tab>(snap.state.value.shopTab === 'boards' ? 'boards' : 'pucks')
+const keysOf = (tab: Tab): string[] => tab === 'pucks' ? PUCK_SKINS.map((p) => 'puck-' + p.id) : BOARD_SKINS.map((b) => 'board-' + b.id)
+/** Items unseen when this visit began: their dots stay until the shop closes. */
+const unseenThisVisit = ref<Set<string>>(new Set())
+const anyUnseen = computed(() => [...keysOf('pucks'), ...keysOf('boards')].some((k) => !snap.state.value.seenShopItems.includes(k)))
+watch(open, (o) => {
+  if (!o) return
+  unseenThisVisit.value = new Set([...keysOf('pucks'), ...keysOf('boards')].filter((k) => !snap.state.value.seenShopItems.includes(k)))
+  snap.markShopSeen(keysOf(activeTab.value))
+})
+watch(activeTab, (tab) => {
+  snap.setShopTab(tab)
+  if (open.value) snap.markShopSeen(keysOf(tab))
+})
 const tabs = computed(() => [
   { label: t('snap.shop.pucks'), value: 'pucks' },
   { label: t('snap.shop.boards'), value: 'boards' }
@@ -62,15 +77,15 @@ const buyBoard = (s: BoardSkin): void => {
   else denyShake('board-' + s.id)
 }
 
-type Card = { key: string; id: string; name: string; price: number; rare: boolean; owned: boolean; equipped: boolean; buy: () => void }
+type Card = { key: string; id: string; name: string; price: number; rare: boolean; owned: boolean; equipped: boolean; isNew: boolean; buy: () => void }
 const cards = computed<Card[]>(() => activeTab.value === 'pucks'
   ? PUCK_SKINS.map((s) => ({
     key: 'puck-' + s.id, id: s.id, name: t(`snap.skin.${s.id}`), price: s.price, rare: !!s.rare,
-    owned: snap.ownsPuckSkin(s.id), equipped: snap.equippedPuckSkin.value === s.id, buy: () => buyPuck(s)
+    owned: snap.ownsPuckSkin(s.id), equipped: snap.equippedPuckSkin.value === s.id, isNew: unseenThisVisit.value.has('puck-' + s.id), buy: () => buyPuck(s)
   }))
   : BOARD_SKINS.map((s) => ({
     key: 'board-' + s.id, id: s.id, name: t(`snap.boardSkin.${s.id}`), price: s.price, rare: !!s.rare,
-    owned: snap.ownsBoardSkin(s.id), equipped: snap.equippedBoardSkin.value === s.id, buy: () => buyBoard(s)
+    owned: snap.ownsBoardSkin(s.id), equipped: snap.equippedBoardSkin.value === s.id, isNew: unseenThisVisit.value.has('board-' + s.id), buy: () => buyBoard(s)
   })))
 const boardOf = (id: string): BoardSkin => BOARD_SKINS.find((b) => b.id === id)!
 const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
@@ -87,7 +102,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
       span.shop-btn__base
       span.shop-btn__face
         img.shop-btn__bag(:src="bagUrl" alt="" draggable="false")
-      span.shop-btn__dot(v-if="hasAffordable")
+      span.shop-btn__dot(v-if="hasAffordable || anyUnseen")
 
     FModal(
       v-model="open"
@@ -114,6 +129,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
               span(:style="{ background: boardOf(c.id).dark }")
               span(:style="{ background: boardOf(c.id).dark }")
               span(:style="{ background: boardOf(c.id).light }")
+            span.shop-card__new(v-if="c.isNew && !c.owned" aria-hidden="true")
             span.shop-card__name.game-text {{ c.name }}
             span.shop-card__rare(v-if="c.rare") ★ {{ t('snap.shop.rare') }}
             span.shop-card__action.game-text(
@@ -173,6 +189,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
     transform: translateY(0) scale(1.04, 0.96)
 
 .shop-card
+  position: relative
   display: flex
   flex-direction: column
   align-items: center
@@ -190,6 +207,15 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
     background: rgba(20, 83, 45, 0.3)
   &.is-denied
     animation: deny 0.4s ease
+.shop-card__new
+  position: absolute
+  top: 0.3rem
+  right: 0.3rem
+  width: 0.6rem
+  height: 0.6rem
+  border-radius: 50%
+  background: #ef4444
+  border: 1px solid #fff
 .shop-card__swatch
   width: 3rem
   height: 3rem

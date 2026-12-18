@@ -15,6 +15,66 @@ export default {
       'w1_4': 'Odbijacze odbijają szybciej!',
       'w1_5': 'Uderz wielkie jajo z boku!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Wygrana',
+      'keep': 'Zachowaj {n} pionki',
+      'quick': 'Najwyżej {n} strzały'
+    },
+    'result': {
+      'next': 'Dalej:',
+      'nextButton': 'Dalej',
+      'rematch': 'Rewanż',
+      'stages': 'Etapy',
+      'newBest': 'Nowy rekord!',
+      'worldSoon': 'Świat 2 już wkrótce!'
+    },
+    'map': {
+      'title': 'Etapy',
+      'world': 'Świat {n}',
+      'world1': 'Stół z zabawkami',
+      'round': 'Runda {n}',
+      'play': 'Graj',
+      'soon': 'Wkrótce',
+      'stage': 'Etap {n}',
+      'boss': 'Boss'
+    },
+    'stageName': {
+      'w1_1': 'Pierwszy pstryk',
+      'w1_2': 'Krótki lont',
+      'w1_3': 'Przegroda',
+      'w1_4': 'Kąt pinballa',
+      'w1_5': 'Wielkie Żółtko'
+    },
+    'pass': {
+      'title': 'Przepustka pojedynków',
+      'perWin': 'za wygraną',
+      'perKnockOff': 'za strącenie',
+      'perStar': 'za gwiazdkę',
+      'maxed': 'PRZEPUSTKA UKOŃCZONA'
+    },
+    'achSubtitle': 'Osiągaj cele i zdobywaj monety.',
+    'ach': {
+      'firstWin': { 'name': 'Pierwsze zwycięstwo', 'desc': 'Wygraj pierwszy mecz.' },
+      'wins10': { 'name': 'Dobra passa', 'desc': 'Wygraj 10 meczów.' },
+      'wins50': { 'name': 'Mistrz stołu', 'desc': 'Wygraj 50 meczów.' },
+      'wins200': { 'name': 'Mistrz pojedynków', 'desc': 'Wygraj 200 meczów.' },
+      'knock25': { 'name': 'Pstrykacz', 'desc': 'Strąć 25 pionków wroga.' },
+      'knock200': { 'name': 'Zamiatacz', 'desc': 'Strąć 200 pionków wroga.' },
+      'knock1000': { 'name': 'Czyściciel planszy', 'desc': 'Strąć 1000 pionków wroga.' },
+      'stars5': { 'name': 'Wschodząca gwiazda', 'desc': 'Zdobądź 5 gwiazdek.' },
+      'stars15': { 'name': 'Kolekcjoner gwiazdek', 'desc': 'Zdobądź wszystkie 15 gwiazdek świata 1.' },
+      'threeStar': { 'name': 'Idealny pstryk', 'desc': 'Zdobądź 3 gwiazdki w etapie.' },
+      'boss1': { 'name': 'Łamacz żółtek', 'desc': 'Pokonaj Wielkie Żółtko.' },
+      'streak3': { 'name': 'Hat trick', 'desc': 'Wygraj 3 mecze z rzędu.' },
+      'streak5': { 'name': 'Nie do zatrzymania', 'desc': 'Wygraj 5 meczów z rzędu.' },
+      'world1': { 'name': 'Bohater stołu', 'desc': 'Ukończ wszystkie 5 etapów świata 1.' }
+    },
+    'gift': {
+      'title': 'Prezent za pierwszą wygraną!',
+      'body': 'Ten wygląd pionka jest twój. Założyć teraz?',
+      'later': 'Później'
+    },
     'youWin': 'Wygrana!',
     'youLose': 'Przegrana',
     'draw': 'Remis!',

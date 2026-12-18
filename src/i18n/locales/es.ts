@@ -15,6 +15,66 @@ export default {
       'w1_4': '¡Los rebotadores devuelven más rápido!',
       'w1_5': '¡Golpea al huevote de lado!'
     },
+    // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
+    'stars': {
+      'win': 'Gana',
+      'keep': 'Conserva {n} fichas',
+      'quick': '{n} tiros o menos'
+    },
+    'result': {
+      'next': 'Siguiente:',
+      'nextButton': 'Siguiente',
+      'rematch': 'Revancha',
+      'stages': 'Niveles',
+      'newBest': '¡Nuevo récord!',
+      'worldSoon': '¡El mundo 2 llega pronto!'
+    },
+    'map': {
+      'title': 'Niveles',
+      'world': 'Mundo {n}',
+      'world1': 'Mesa de juguetes',
+      'round': 'Ronda {n}',
+      'play': 'Jugar',
+      'soon': 'Próximamente',
+      'stage': 'Nivel {n}',
+      'boss': 'Jefe'
+    },
+    'stageName': {
+      'w1_1': 'Primer toque',
+      'w1_2': 'Mecha corta',
+      'w1_3': 'La división',
+      'w1_4': 'Rincón pinball',
+      'w1_5': 'Gran Yema'
+    },
+    'pass': {
+      'title': 'Pase de duelo',
+      'perWin': 'por victoria',
+      'perKnockOff': 'por ficha tirada',
+      'perStar': 'por estrella',
+      'maxed': 'PASE COMPLETO'
+    },
+    'achSubtitle': 'Alcanza metas para ganar monedas.',
+    'ach': {
+      'firstWin': { 'name': 'Primera victoria', 'desc': 'Gana tu primera partida.' },
+      'wins10': { 'name': 'En racha', 'desc': 'Gana 10 partidas.' },
+      'wins50': { 'name': 'Campeón de la mesa', 'desc': 'Gana 50 partidas.' },
+      'wins200': { 'name': 'Maestro del duelo', 'desc': 'Gana 200 partidas.' },
+      'knock25': { 'name': 'Tirador', 'desc': 'Tira 25 fichas enemigas del tablero.' },
+      'knock200': { 'name': 'Barredor', 'desc': 'Tira 200 fichas enemigas del tablero.' },
+      'knock1000': { 'name': 'Limpiatableros', 'desc': 'Tira 1.000 fichas enemigas del tablero.' },
+      'stars5': { 'name': 'Estrella naciente', 'desc': 'Consigue 5 estrellas.' },
+      'stars15': { 'name': 'Coleccionista de estrellas', 'desc': 'Consigue las 15 estrellas del mundo 1.' },
+      'threeStar': { 'name': 'Toque perfecto', 'desc': 'Consigue 3 estrellas en un nivel.' },
+      'boss1': { 'name': 'Rompeyemas', 'desc': 'Vence a Gran Yema.' },
+      'streak3': { 'name': 'Triplete', 'desc': 'Gana 3 partidas seguidas.' },
+      'streak5': { 'name': 'Imparable', 'desc': 'Gana 5 partidas seguidas.' },
+      'world1': { 'name': 'Héroe de la mesa', 'desc': 'Supera los 5 niveles del mundo 1.' }
+    },
+    'gift': {
+      'title': '¡Regalo por tu primera victoria!',
+      'body': 'Esta apariencia de ficha es tuya. ¿Usarla ya?',
+      'later': 'Más tarde'
+    },
     'youWin': '¡Ganaste!',
     'youLose': 'Perdiste',
     'draw': '¡Empate!',

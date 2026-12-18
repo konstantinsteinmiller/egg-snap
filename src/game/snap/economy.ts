@@ -1,0 +1,50 @@
+// Snap economy (#base-40): match coins, pass XP and the first-win gift, in one
+// pure place so the scene, the tests and the economy simulation agree.
+//
+// Targets (simulated in tests/snap/economy.test.ts, report: `pnpm economy`):
+//   • the first shop purchase is reachable by match 3 (two wins and a loss)
+//   • nothing in the shop is out of reach: a median player owns the whole
+//     catalogue within world 1's replay rounds
+import type { SnapResult } from './types'
+
+export const COINS = {
+  winBase: 45,
+  /** Later stages pay a little more. */
+  perStage: 5,
+  /** Each replay round of world 1 (a tougher NPC) pays more. */
+  perLap: 10,
+  perKnockOff: 4,
+  /** Only stars above the stage's best pay, so replays cannot farm them. */
+  perNewStar: 20,
+  draw: 20,
+  loseBase: 8,
+  losePerKnockOff: 2
+} as const
+
+export interface MatchSummary {
+  result: SnapResult
+  knockedOff: number
+  /** Campaign stage number, 1-based (0 outside the campaign). */
+  stageIndex: number
+  lap: number
+  /** Stars gained over the stage's previous best. */
+  newStars: number
+}
+
+export const matchCoins = (m: MatchSummary): number => {
+  if (m.result === 'win') {
+    return COINS.winBase + COINS.perStage * Math.max(0, m.stageIndex) + COINS.perLap * Math.max(0, m.lap)
+      + COINS.perKnockOff * m.knockedOff + COINS.perNewStar * Math.max(0, m.newStars)
+  }
+  if (m.result === 'draw') return COINS.draw
+  return COINS.loseBase + COINS.losePerKnockOff * m.knockedOff
+}
+
+/** Pass XP (#base-36): per win, per enemy knocked off, per star of the match. */
+export const SNAP_XP = { win: 10, knockOff: 1, star: 5 } as const
+
+export const matchXp = (m: { result: SnapResult; knockedOff: number; stars: number }): number =>
+  (m.result === 'win' ? SNAP_XP.win + SNAP_XP.star * Math.max(0, m.stars) : 0) + SNAP_XP.knockOff * Math.max(0, m.knockedOff)
+
+/** The puck skin the first win gives away (#base-39). */
+export const FIRST_WIN_GIFT = 'emerald'

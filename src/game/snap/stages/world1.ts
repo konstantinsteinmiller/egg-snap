@@ -18,7 +18,8 @@ export const firstFlick: StageDef = {
   },
   ai: { level: 1, profile: 'planner' },
   opener: 'player',
-  newIdea: 'w1_1'
+  newIdea: 'w1_1',
+  stars: { pucksLeft: 3, shots: 2 }
 }
 
 /** Stage 2 "Short Fuse": the player's bomb; the enemy stands in tight groups. */
@@ -36,7 +37,8 @@ export const shortFuse: StageDef = {
   },
   ai: { level: 1, profile: 'planner' },
   opener: 'player',
-  newIdea: 'w1_2'
+  newIdea: 'w1_2',
+  stars: { pucksLeft: 3, shots: 2 }
 }
 
 /** Stage 3 "The Divider": two walls block the straight lanes; bank around them. */
@@ -52,7 +54,8 @@ export const theDivider: StageDef = {
   mechanics: [{ id: 'walls', params: { segments: [[1.2, 4, 3.1, 4], [4.9, 4, 6.8, 4]] } }],
   ai: { level: 2, profile: 'planner' },
   opener: 'player',
-  newIdea: 'w1_3'
+  newIdea: 'w1_3',
+  stars: { pucksLeft: 5, shots: 3 }
 }
 
 /** Stage 4 "Pinball Corner": rubber bumpers throw pucks back faster. */
@@ -69,7 +72,8 @@ export const pinballCorner: StageDef = {
   mechanics: [{ id: 'bumpers', params: { posts: [[2.9, 4], [5.1, 4], [1.2, 3.4], [6.8, 3.4], [4, 2.9]] } }],
   ai: { level: 2, profile: 'planner' },
   opener: 'player',
-  newIdea: 'w1_4'
+  newIdea: 'w1_4',
+  stars: { pucksLeft: 5, shots: 3 }
 }
 
 /** Stage 5 "Big Yolk" (boss): one huge, heavy egg that takes several hits. */
@@ -87,7 +91,8 @@ export const bigYolk: StageDef = {
   },
   ai: { level: 1, profile: 'planner' },
   opener: 'player',
-  newIdea: 'w1_5'
+  newIdea: 'w1_5',
+  stars: { pucksLeft: 4, shots: 5 }
 }
 
 export const WORLD1_STAGES: StageDef[] = [firstFlick, shortFuse, theDivider, pinballCorner, bigYolk]
