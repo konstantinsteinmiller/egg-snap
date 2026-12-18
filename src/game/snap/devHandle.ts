@@ -35,6 +35,8 @@ export interface SnapDevHandle {
   versus?: () => unknown
   /** The side whose person may drag now, or null. */
   activeSide?: () => string | null
+  /** Online (#base-61..69): session status, this device's side, board repairs so far. */
+  online?: () => { status: string; role: string | null; localSide: string | null; resyncs: number; room: string } | null
   /** Mark the first-match lesson done (the first-match shot guard is off from the next match). */
   finishTutorial?: () => void
   /** Opens the world map (#base-31). */

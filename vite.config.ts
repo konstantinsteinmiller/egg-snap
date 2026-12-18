@@ -1243,6 +1243,12 @@ export default defineConfig(({ mode, command }) => {
           // survives DCE. Same failure — and same fix — as gamepixPlugin above.
           '@/utils/pokiPlugin': fileURLToPath(new URL('./src/utils/pokiPlugin.stub.ts', import.meta.url))
         }),
+        ...(env.VITE_APP_PVP_ENABLED === 'true' ? {} : {
+          // Online play (#base-61): without the flag the session layer is an
+          // inert stub, so PeerJS and the signalling host never ship (Poki
+          // allows no external requests; Basic Launch builds stay offline).
+          '@/use/useSnapPvp': fileURLToPath(new URL('./src/use/useSnapPvp.stub.ts', import.meta.url))
+        }),
         '@': fileURLToPath(new URL('./src', import.meta.url)),
         '@/': fileURLToPath(new URL('./src/', import.meta.url)),
         '#': fileURLToPath(new URL('./src/assets', import.meta.url))

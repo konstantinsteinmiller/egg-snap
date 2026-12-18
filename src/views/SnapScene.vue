@@ -65,7 +65,12 @@ import SnapMultiKill from '@/components/snap/SnapMultiKill.vue'
 import SnapPips from '@/components/snap/SnapPips.vue'
 import SnapModePicker from '@/components/snap/SnapModePicker.vue'
 import SnapVersusResult from '@/components/snap/SnapVersusResult.vue'
-import { versusArena } from '@/game/snap/stages/versus'
+import { unlockedArenas, versusArena } from '@/game/snap/stages/versus'
+import SnapOnlineLobby from '@/components/snap/SnapOnlineLobby.vue'
+import useSnapPvp, { pendingInvite, setPvpHandlers, setPvpProfile, startCrazyFriends } from '@/use/useSnapPvp'
+import { EMOTES } from '@/game/snap/net/protocol'
+import type { EmoteId, SnapNetMessage } from '@/game/snap/net/protocol'
+import type { PuckOwner } from '@/game/snap/types'
 import { newSeries, openerSide, personAt, recordMatch, seriesWinner, swapSides } from '@/game/snap/versusSeries'
 import type { VersusSeries } from '@/game/snap/versusSeries'
 import type { BlobEmotion } from '@/game/snap/blob'
@@ -95,8 +100,13 @@ const { shakeStyle, triggerShake } = useScreenshake()
 const snap = useSnapState()
 /** Poki gameplay events (#base-50); a silent tracker on every other build. */
 let analytics: SnapAnalyticsHandle | null = null
-/** Local 2-player series (#base-57..60), or null in the campaign. */
+/** Local 2-player series (#base-57..60), or null in the campaign. Online
+ *  rounds (#base-61..69) use it too: P1 is the room's host, P2 its guest. */
 const versus = ref<VersusSeries | null>(null)
+/** The online round's setup, or null offline. */
+interface OnlineRound { localSide: PuckOwner; arenaId: string; seed: number; firstTurn: PuckOwner; hostSkin: string; guestSkin: string }
+const online = ref<OnlineRound | null>(null)
+const pvp = useSnapPvp()
 /** Analytics follow the campaign only: a versus round is no stage attempt. */
 const campaignStats = (): SnapAnalyticsHandle['stats'] | null => (versus.value ? null : analytics?.stats ?? null)
 const battlePass = useBattlePass()
@@ -188,6 +198,7 @@ const renderLoop = (now: number): void => {
   const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0
   lastFrame = now
   if (!isGamePaused.value && inMatch.value) {
+    tickTurnClock(dt)
     tickBreakInterstitial(dt)
     // The weak-device watchdog and the rich-effects verdict (#base-38).
     noteBattleFrame(dt)
@@ -333,12 +344,13 @@ const maybeShowGoal = (): void => {
 
 const turnBanner = computed(() => {
   if (phase.value !== 'deciding_turn' || !announceOwner.value || showGoal.value) return ''
+  if (online.value) return announceOwner.value === online.value.localSide ? t('snap.yourTurn') : t('snap.online.turnOf', { name: theirOnlineName.value })
   if (versus.value) return t('snap.versus.turn', { n: personAt(versus.value, announceOwner.value) === 'p1' ? 1 : 2 })
   return announceOwner.value === 'player' ? t('snap.yourTurn') : t('snap.opponentTurn')
 })
 /** Face to face (#base-59): on a portrait screen the top seat reads its UI
  *  upside down from the bottom's view, so its banner and chip turn 180°. */
-const faceToFace = computed(() => !!versus.value && !landscape.value)
+const faceToFace = computed(() => !!versus.value && !online.value && !landscape.value)
 
 // ─── Result + rewards ────────────────────────────────────────────────────────
 
@@ -423,7 +435,7 @@ const firstDragDone = ref(false)
 watch(isDragging, (on) => { if (on) firstDragDone.value = true })
 const sceneGameplayLive = computed(() =>
   firstDragDone.value && inMatch.value && !showReward.value && !showMap.value && !showGift.value && !showIdea.value
-  && !showModes.value && !showVersusResult.value)
+  && !showModes.value && !showVersusResult.value && !showLobby.value)
 watch(sceneGameplayLive, (live) => setSceneGameplayLive(live), { immediate: true, flush: 'sync' })
 
 const orderNow = computed(() => stageOrder(currentStage.value))
@@ -471,6 +483,7 @@ const onResultMap = (): void => leaveResult(() => { buildMatch(false); showMap.v
 const onMapPlay = (id: string): void => {
   if (inMatch.value) campaignStats()?.abandon()
   showMap.value = false
+  leaveOnline()
   versus.value = null
   playStage(id)
 }
@@ -479,7 +492,7 @@ const openMap = (): void => { if (!showReward.value && !showIdea.value && !showV
 // ─── Local 2-player (#base-57..60) ───────────────────────────────────────────
 
 const openModes = (arenas = false): void => {
-  if (showReward.value || showIdea.value || showVersusResult.value) return
+  if (showReward.value || showIdea.value || showVersusResult.value || showLobby.value) return
   modesOnArenas.value = arenas
   showModes.value = true
 }
@@ -493,6 +506,28 @@ const buildVersusMatch = (): void => {
   multiCall.value = null
   tryBomb.value = false
   matchCtx = { stageId: '', frontier: false, lap: 0, index: 0, boss: false }
+  // A campaign first-visit card or goal banner never carries into a versus round.
+  showIdea.value = null
+  showGoal.value = false
+  const o = online.value
+  if (o) {
+    engine.initGame({
+      stage: versusArena(o.arenaId).stage,
+      playerFirst: o.firstTurn === 'player',
+      playerSkin: o.hostSkin,
+      npcSkin: o.guestSkin,
+      boardSkin: snap.equippedBoardSkin.value,
+      autoStart: true,
+      online: {
+        localSide: o.localSide,
+        seed: o.seed,
+        send: (msg: SnapNetMessage) => pvp.sendMatch(msg),
+        hooks: { onRemoteLaunch: () => { turnClock.value = 0 } }
+      }
+    })
+    turnClock.value = 0
+    return
+  }
   engine.initGame({
     stage: versusArena(v.arenaId).stage,
     hotSeat: true,
@@ -503,9 +538,17 @@ const buildVersusMatch = (): void => {
     autoStart: true
   })
 }
+/** Leave online play entirely (the connection closes). */
+const leaveOnline = (): void => {
+  if (!online.value && pvp.status.value === 'idle') return
+  online.value = null
+  pvp.leave()
+  showLobby.value = false
+}
 const onPickCampaign = (): void => {
   showModes.value = false
   if (!versus.value) return
+  leaveOnline()
   versus.value = null
   pickedStage.value = null
   buildMatch(true)
@@ -513,6 +556,7 @@ const onPickCampaign = (): void => {
 const onPickVersus = (arenaId: string): void => {
   showModes.value = false
   if (inMatch.value) campaignStats()?.abandon()
+  leaveOnline()
   const keepSeats = versus.value?.p1Bottom ?? true
   versus.value = newSeries(arenaId, keepSeats)
   buildVersusMatch()
@@ -521,7 +565,9 @@ const onVersusResult = (result: SnapResult): void => {
   const v = versus.value
   if (!v) return
   versus.value = recordMatch(v, result)
-  playSound(result === 'draw' ? 'happy' : 'win', 0.05)
+  const o = online.value
+  const lost = !!o && result !== 'draw' && (result === 'win') !== (o.localSide === 'player')
+  playSound(result === 'draw' ? 'happy' : lost ? 'lose' : 'win', lost ? 0.025 : 0.05)
   if (seriesWinner(versus.value)) triggerHappytime()
   window.setTimeout(() => { if (versus.value) showVersusResult.value = true }, 650)
 }
@@ -529,10 +575,16 @@ const onVersusResult = (result: SnapResult): void => {
  *  first (after the card was read), then the next thing. */
 const leaveVersusResult = (action: () => void): void => {
   showVersusResult.value = false
-  if (isBreakAdDue()) playCountdownInterstitial()
+  // Never an ad between online rounds: the friend would wait behind it.
+  if (!online.value && isBreakAdDue()) playCountdownInterstitial()
   action()
 }
-const onVersusNext = (): void => leaveVersusResult(() => {
+const onVersusNext = (): void => {
+  // Online: ask for the next round; it starts when both asked (the card stays).
+  if (online.value) { pvp.requestRematch(true); return }
+  leaveVersusNext()
+}
+const leaveVersusNext = (): void => leaveVersusResult(() => {
   const v = versus.value
   if (v && seriesWinner(v)) versus.value = newSeries(v.arenaId, v.p1Bottom)
   buildVersusMatch()
@@ -543,24 +595,153 @@ const onVersusSwap = (): void => leaveVersusResult(() => {
   versus.value = swapSides(seriesWinner(v) ? newSeries(v.arenaId, v.p1Bottom) : v)
   buildVersusMatch()
 })
-const onVersusArenas = (): void => leaveVersusResult(() => openModes(true))
+const onVersusArenas = (): void => leaveVersusResult(() => {
+  if (online.value) { pvp.backToLobby(); showLobby.value = true; return }
+  openModes(true)
+})
 const onVersusCampaign = (): void => leaveVersusResult(() => {
+  leaveOnline()
   versus.value = null
   pickedStage.value = null
   buildMatch(true)
 })
-const seatColors = computed<[string, string]>(() => [playerPipColor.value, npcPalette.value.base])
-/** The chip of the person on a seat (#base-59): name, series wins, turn glow. */
-const seatChip = (side: 'player' | 'npc'): { n: number; wins: number; color: string; active: boolean } | null => {
+/** Seat colours [bottom side 'player', top side 'npc'] of the canonical board. */
+const seatColors = computed<[string, string]>(() => online.value
+  ? [getPuckSkin(online.value.hostSkin).player.base, getPuckSkin(online.value.guestSkin).npc.base]
+  : [playerPipColor.value, npcPalette.value.base])
+const myOnlineName = computed(() => pvp.localName.value ?? t('snap.online.you'))
+const theirOnlineName = computed(() => pvp.opponent.value?.name ?? t('snap.online.friend'))
+/** The chip of the person on a seat (#base-59): name, series wins, turn glow,
+ *  and online the turn clock. */
+const seatChip = (side: PuckOwner): { label: string; wins: number; color: string; active: boolean; clock: number | null } | null => {
   const v = versus.value
   if (!v) return null
   const who = personAt(v, side)
   const active = (side === 'player' ? ['player_turn', 'player_launched'] : ['npc_turn', 'npc_launched']).includes(phase.value)
     || (phase.value === 'deciding_turn' && announceOwner.value === side)
-  return { n: who === 'p1' ? 1 : 2, wins: v.wins[who], color: seatColors.value[side === 'player' ? 0 : 1], active }
+  const o = online.value
+  const label = o ? (side === o.localSide ? myOnlineName.value : theirOnlineName.value) : t('snap.versus.player', { n: who === 'p1' ? 1 : 2 })
+  const onTurn = phase.value === (side === 'player' ? 'player_turn' : 'npc_turn')
+  const clock = o && onTurn ? Math.max(0, Math.ceil(TURN_SECONDS - turnClock.value)) : null
+  return { label, wins: v.wins[who], color: seatColors.value[side === 'player' ? 0 : 1], active, clock }
 }
-const topChip = computed(() => seatChip('npc'))
-const bottomChip = computed(() => seatChip('player'))
+/** Online, this device's own side sits at the bottom of its screen. */
+const bottomSide = computed<PuckOwner>(() => online.value?.localSide ?? 'player')
+const topChip = computed(() => seatChip(bottomSide.value === 'player' ? 'npc' : 'player'))
+const bottomChip = computed(() => seatChip(bottomSide.value))
+
+// ─── Online 1v1 (#base-61..69) ───────────────────────────────────────────────
+
+const showLobby = ref(false)
+/** Seconds the side on turn has used (#base-66): 30 s, then the turn passes. */
+const TURN_SECONDS = 30
+const turnClock = ref(0)
+watch(phase, () => { turnClock.value = 0 })
+const myTurnOnline = computed(() => !!online.value && phase.value === (online.value.localSide === 'player' ? 'player_turn' : 'npc_turn'))
+const tickTurnClock = (dt: number): void => {
+  if (!online.value || pvp.status.value !== 'playing') return
+  if (phase.value !== 'player_turn' && phase.value !== 'npc_turn') return
+  turnClock.value += dt
+  // Only the side on turn decides its timeout; the other side shows the clock.
+  if (myTurnOnline.value && turnClock.value >= TURN_SECONDS && !isDragging.value) {
+    if (engine.netPass()) playSound('ui-deny', 0.04)
+    turnClock.value = 0
+  }
+}
+/** Emote bubbles over the seat chips (#base-66), and the tray. */
+const emoteBubble = ref<{ side: 'top' | 'bottom'; id: EmoteId; key: number } | null>(null)
+let emoteTimer: number | null = null
+const showEmote = (side: 'top' | 'bottom', id: EmoteId): void => {
+  emoteBubble.value = { side, id, key: performance.now() }
+  if (emoteTimer !== null) clearTimeout(emoteTimer)
+  emoteTimer = window.setTimeout(() => { emoteBubble.value = null }, 2200)
+}
+const emoteTray = ref(false)
+const giveUpAsk = ref(false)
+const sendEmote = (id: EmoteId): void => {
+  if (pvp.sendEmote(id)) { showEmote('bottom', id); playSound('ui-tap', 0.03) } else playSound('ui-deny', 0.03)
+  emoteTray.value = false
+}
+const giveUp = (): void => {
+  if (!giveUpAsk.value) { giveUpAsk.value = true; return }
+  giveUpAsk.value = false
+  emoteTray.value = false
+  const o = online.value
+  if (!o || !inMatch.value) return
+  pvp.surrender()
+  engine.endRound(o.localSide === 'player' ? 'lose' : 'win')
+}
+const remoteAim = engine.remoteAim
+const onlineForfeit = ref(false)
+/** What the round card needs online: names, who this device is, the rematch wait. */
+const onlineResult = computed(() => {
+  const o = online.value
+  if (!o) return null
+  const hostIsMe = o.localSide === 'player'
+  return {
+    me: hostIsMe ? 'p1' as const : 'p2' as const,
+    names: { p1: hostIsMe ? myOnlineName.value : theirOnlineName.value, p2: hostIsMe ? theirOnlineName.value : myOnlineName.value },
+    waiting: pvp.localRematch.value ? theirOnlineName.value : null,
+    connected: pvp.status.value === 'playing' || pvp.status.value === 'lobby',
+    forfeit: onlineForfeit.value
+  }
+})
+
+const profileForPvp = (): void => {
+  setPvpProfile({ skin: snap.equippedPuckSkin.value, arenas: unlockedArenas(snap.seenIdeas.value).map((a) => a.id) })
+}
+const openLobby = (): void => {
+  showModes.value = false
+  profileForPvp()
+  showLobby.value = true
+}
+// An invite link or a CrazyGames friend invite: straight into that room.
+watch(pendingInvite, (inv) => {
+  if (!inv) return
+  pendingInvite.value = null
+  if (showReward.value || showVersusResult.value) { showReward.value = false; showVersusResult.value = false }
+  showMap.value = false
+  showModes.value = false
+  online.value = null
+  profileForPvp()
+  showLobby.value = true
+  void pvp.joinRoom(inv.code, { host: inv.host })
+}, { immediate: true })
+
+setPvpHandlers({
+  onStart: (msg, localSide) => {
+    const prev = versus.value
+    const fresh = !online.value || !prev || prev.arenaId !== msg.arenaId || !!seriesWinner(prev) || msg.round === 0
+    online.value = { localSide, arenaId: msg.arenaId, seed: msg.seed, firstTurn: msg.firstTurn, hostSkin: msg.hostSkin, guestSkin: msg.guestSkin }
+    versus.value = fresh ? newSeries(msg.arenaId, true) : prev
+    onlineForfeit.value = false
+    showLobby.value = false
+    showVersusResult.value = false
+    showReward.value = false
+    showMap.value = false
+    showModes.value = false
+    buildVersusMatch()
+  },
+  onMatch: (msg) => engine.netReceive(msg),
+  onEmote: (id) => showEmote('top', id),
+  onSurrender: () => {
+    const o = online.value
+    if (o && inMatch.value) engine.endRound(o.localSide === 'player' ? 'win' : 'lose')
+  },
+  onLobby: () => {
+    showVersusResult.value = false
+    showLobby.value = true
+  },
+  onForfeit: () => {
+    const o = online.value
+    if (!o) return
+    if (inMatch.value) { onlineForfeit.value = true; engine.endRound(o.localSide === 'player' ? 'win' : 'lose') }
+  },
+  onResume: () => {
+    // The host's board is kept: the guest takes it.
+    if (pvp.role.value === 'guest') engine.netRequestSync()
+  }
+})
 // Landscape: both chips beside the board (top and bottom corner of its side);
 // portrait: above and below the board, at each player's own edge.
 const bottomChipStyle = computed(() => landscape.value
@@ -593,8 +774,11 @@ const onPointerDown = (e: PointerEvent): void => {
   if (!musicStarted) { musicStarted = true; startBattleMusic() }
   if (isGamePaused.value) return
   if (showIdea.value) return
+  if (showLobby.value || showModes.value) return
   if (phase.value === 'tap_to_start') { if (!showMap.value) beginMatch(); return }
   if (!engine.activeSide.value) return
+  if (online.value && pvp.status.value !== 'playing') return
+  emoteTray.value = false
   const c = toBoard(e)
   engine.beginDrag(c.x, c.y)
   if (isDragging.value) inputEl.value?.setPointerCapture?.(e.pointerId)
@@ -626,7 +810,7 @@ const lessonPos = computed(() => {
 // The painted pull arrows orbit the suggested puck on an idle turn, world 1
 // only (#base-15); they make way for the drag lesson and any drag.
 const stageWorld = computed(() => { try { return getStage(stageId.value).world } catch { return 0 } })
-const showPullArrows = computed(() => phase.value === 'player_turn' && !isDragging.value && !showLesson.value
+const showPullArrows = computed(() => phase.value === 'player_turn' && !versus.value && !isDragging.value && !showLesson.value
   && !showReward.value && stageWorld.value <= 1)
 const pullArrowPucks = computed(() => {
   const s = suggested.value
@@ -735,7 +919,9 @@ onMounted(() => {
     hint: () => (hint.value ? { ...hint.value } : null),
     shotPuck: () => __match()?.world.shot?.puckId ?? null,
     toClient: (ux: number, uy: number) => {
-      const p = unitToStage(ux, uy)
+      // Online the guest's board is turned: map through the engine's view.
+      const c = engine.boardToPixel(ux, uy)
+      const p = { x: layout.value.left + c.x, y: layout.value.top + c.y }
       const r = stageEl.value?.getBoundingClientRect()
       return { x: (r?.left ?? 0) + p.x, y: (r?.top ?? 0) + p.y }
     },
@@ -743,11 +929,27 @@ onMounted(() => {
     topPucks: () => engine.sidePuckUnits('npc'),
     versus: () => versus.value ? { ...versus.value, wins: { ...versus.value.wins } } : null,
     activeSide: () => engine.activeSide.value,
+    online: () => pvp.status.value === 'idle' && !online.value ? null : {
+      status: pvp.status.value,
+      role: pvp.role.value,
+      localSide: online.value?.localSide ?? null,
+      resyncs: engine.netResyncs(),
+      room: pvp.roomCode.value
+    },
     finishTutorial: () => snap.markTutorialDone()
   }, import.meta.env.DEV, location.hostname)
 })
 
+// CrazyGames full release: friend invites and instant multiplayer (#base-64/65).
+const stopCrazyFriends = startCrazyFriends(() => {
+  openLobby()
+  void pvp.createRoom('table')
+})
+
 onBeforeUnmount(() => {
+  stopCrazyFriends()
+  setPvpHandlers({})
+  if (pvp.status.value !== 'idle') pvp.leave()
   analytics?.dispose()
   analytics = null
   setSceneGameplayLive(false)
@@ -787,6 +989,8 @@ onBeforeUnmount(() => {
       canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true")
       SnapPullArrows(v-if="pullArrowPucks.length" :pucks="pullArrowPucks")
       SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")
+      //- The opponent's live aim, online (#base-66).
+      SnapAimOverlay.is-remote(v-if="remoteAim && !aim" :aim="remoteAim" :offset="aimOffset" :width="W" :height="H")
       div.snap-egg(v-if="layout.egg.w > 30 && !versus" :style="eggStyle" :class="{ 'is-aiming': isOpponentTurn }")
         SnapOpponent(
           :emotion="npcEmotion"
@@ -806,12 +1010,18 @@ onBeforeUnmount(() => {
     template(v-if="versus && topChip && bottomChip")
       div.vs-seat.is-top(:class="{ 'is-flipped': faceToFace, 'is-active': topChip.active }" :style="topChipStyle")
         span.vs-seat__puck(:style="{ background: topChip.color }")
-        span.vs-seat__name.game-text {{ t('snap.versus.player', { n: topChip.n }) }}
+        span.vs-seat__name.game-text {{ topChip.label }}
         span.vs-seat__wins.game-text {{ topChip.wins }}
+        span.vs-seat__clock.game-text(v-if="topChip.clock !== null" :class="{ 'is-low': topChip.clock <= 5 }") {{ topChip.clock }}
+        span.vs-emote.game-text(v-if="emoteBubble && emoteBubble.side === 'top'" :key="emoteBubble.key") {{ t('snap.online.emote.' + emoteBubble.id) }}
       div.vs-seat.is-bottom(:class="{ 'is-active': bottomChip.active }" :style="bottomChipStyle")
         span.vs-seat__puck(:style="{ background: bottomChip.color }")
-        span.vs-seat__name.game-text {{ t('snap.versus.player', { n: bottomChip.n }) }}
+        span.vs-seat__name.game-text {{ bottomChip.label }}
         span.vs-seat__wins.game-text {{ bottomChip.wins }}
+        span.vs-seat__clock.game-text(v-if="bottomChip.clock !== null" :class="{ 'is-low': bottomChip.clock <= 5 }") {{ bottomChip.clock }}
+        span.vs-emote.is-below.game-text(v-if="emoteBubble && emoteBubble.side === 'bottom'" :key="emoteBubble.key") {{ t('snap.online.emote.' + emoteBubble.id) }}
+    //- Online: the connection dropped mid-round (#base-67).
+    div.vs-reconnect.game-text(v-if="online && pvp.status.value === 'reconnecting'" role="status") {{ t('snap.online.reconnecting', { s: pvp.graceSeconds.value }) }}
 
     //- Banners (CSS-animated)
     div.snap-banners(:class="{ 'is-flipped': faceToFace && announceOwner === 'npc' }")
@@ -839,10 +1049,11 @@ onBeforeUnmount(() => {
           :player-total="startCounts.player"
           :npc="engine.livePucks.value.npc"
           :npc-total="startCounts.npc"
-          :player-color="playerPipColor"
-          :npc-color="npcPalette.base"
+          :player-color="seatColors[0]"
+          :npc-color="seatColors[1]"
         )
-      div.hud-right
+      //- Versus pays no coins: no coin badge or chest to tap mid-round.
+      div.hud-right(v-if="!versus")
         CoinBadge(ref="coinBadgeRef")
         TreasureChest(:target-el="coinBadgeEl")
 
@@ -867,6 +1078,19 @@ onBeforeUnmount(() => {
       :style="{ bottom: `calc(8px + ${bottomInset})`, right: 'calc(8px + env(safe-area-inset-right, 0px))' }"
     )
       SnapShop(v-if="!versus && (!inMatch || phase === 'player_turn')")
+      //- Online: quick emotes (no free text; off when CrazyGames chat is off) and give up.
+      div.online-tray(v-if="online && inMatch")
+        div.online-tray__list(v-if="emoteTray")
+          template(v-if="!pvp.chatDisabled.value")
+            button.emote-chip.game-text(v-for="id in EMOTES" :key="id" type="button" @click="sendEmote(id)") {{ t('snap.online.emote.' + id) }}
+          button.emote-chip.is-giveup.game-text(type="button" @click="giveUp") {{ giveUpAsk ? t('snap.online.surrenderAsk') : t('snap.online.surrender') }}
+        button.map-btn.emote-btn(type="button" :aria-label="t('snap.online.emotes')" :aria-expanded="emoteTray" @click="emoteTray = !emoteTray; giveUpAsk = false")
+          span.map-btn__base
+          span.map-btn__face
+            svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" aria-hidden="true")
+              path(d="M4 5 h16 v10 h-9 l-4 4 v-4 h-3 Z" fill="rgba(255,255,255,0.18)")
+              circle(cx="9" cy="10" r="1" fill="white")
+              circle(cx="15" cy="10" r="1" fill="white")
       //- In a match: the specials (#base-43); between matches: the meta row.
       SnapSpecialBar(
         v-if="inMatch && !versus"
@@ -907,6 +1131,7 @@ onBeforeUnmount(() => {
       v-if="showVersusResult && versus"
       :series="versus"
       :colors="seatColors"
+      :online="onlineResult"
       @next="onVersusNext"
       @swap="onVersusSwap"
       @arenas="onVersusArenas"
@@ -917,9 +1142,12 @@ onBeforeUnmount(() => {
       v-model="showModes"
       :seen-ideas="snap.seenIdeas.value"
       :start-on-arenas="modesOnArenas"
+      :friend-ready="pvp.isPvpEnabled"
       @campaign="onPickCampaign"
       @versus="onPickVersus"
+      @friend="openLobby"
     )
+    SnapOnlineLobby(v-if="showLobby" v-model="showLobby")
     SnapStageMap(v-if="showMap" v-model="showMap" :level="snap.level.value" :stars="snap.stars.value" @play="onMapPlay")
     SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" @answer="onGiftAnswer")
 
@@ -1062,8 +1290,81 @@ onBeforeUnmount(() => {
   border-radius: 50%
   box-shadow: inset 0 -0.15rem 0 rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.6)
 .vs-seat__name
+  max-width: 8rem
+  overflow: hidden
   font-size: 0.85rem
   font-weight: 800
+  text-overflow: ellipsis
+  white-space: nowrap
+.vs-seat__clock
+  min-width: 1.6rem
+  padding: 0 0.3rem
+  border-radius: 999px
+  background: rgba(0, 0, 0, 0.35)
+  font-size: 0.85rem
+  font-weight: 900
+  text-align: center
+  &.is-low
+    background: #e5484d
+.vs-emote
+  position: absolute
+  left: 50%
+  bottom: calc(100% + 6px)
+  padding: 0.3rem 0.7rem
+  border-radius: 0.8rem
+  border: 2px solid #0f1a30
+  background: #fff
+  color: #0f1a30
+  font-size: 0.9rem
+  font-weight: 900
+  white-space: nowrap
+  transform: translateX(-50%)
+  animation: emote-pop 0.3s cubic-bezier(0.2, 1.4, 0.4, 1)
+  &.is-below
+    top: calc(100% + 6px)
+    bottom: auto
+.vs-reconnect
+  position: absolute
+  top: calc(64px + env(safe-area-inset-top, 0px))
+  left: 50%
+  z-index: 40
+  padding: 0.45rem 1rem
+  border-radius: 999px
+  background: rgba(229, 72, 77, 0.92)
+  color: #fff
+  font-weight: 800
+  transform: translateX(-50%)
+  pointer-events: none
+.online-tray
+  display: flex
+  flex-direction: column
+  align-items: flex-end
+  gap: 0.4rem
+.online-tray__list
+  display: flex
+  flex-direction: column
+  align-items: flex-end
+  gap: 0.3rem
+.emote-chip
+  padding: 0.35rem 0.8rem
+  border: 2px solid #0f1a30
+  border-radius: 999px
+  background: #fff
+  color: #0f1a30
+  font-size: 0.9rem
+  font-weight: 900
+  cursor: pointer
+  &.is-giveup
+    background: #e5484d
+    color: #fff
+.emote-btn .map-btn__base
+  background: #6b3a00
+.emote-btn .map-btn__face
+  background: linear-gradient(180deg, #ffb347, #f08c00)
+@keyframes emote-pop
+  from
+    transform: translateX(-50%) scale(0.5)
+    opacity: 0
 .vs-seat__wins
   min-width: 1.2rem
   font-size: 1.1rem
@@ -1190,6 +1491,11 @@ onBeforeUnmount(() => {
 </style>
 
 <style lang="sass">
+// The opponent's live aim (online): the same picture, dimmed.
+.is-remote
+  opacity: 0.5
+  filter: saturate(0.6)
+
 // Reduced tier (#base-53): `html.fx-calm` (weak GPU / software rasteriser, or
 // matches under 25 fps) stops the purely decorative loops. Teaching motion
 // stays: the aim pulse, the drag lesson's hand and the pull-me arrows.

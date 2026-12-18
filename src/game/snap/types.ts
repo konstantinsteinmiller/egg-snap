@@ -110,4 +110,12 @@ export interface SnapInitOptions {
   /** Local 2-player (#base-58): a person plays the top side too. No hint,
    *  no guard; both sides drag their own pucks on their own turn. */
   hotSeat?: boolean
+  /** Online 1v1 (#base-62): this device plays `localSide`, the other side's
+   *  shots arrive through the duel; `seed` is the shared match seed. */
+  online?: {
+    localSide: PuckOwner
+    seed: number
+    send: (msg: import('@/game/snap/net/protocol').SnapNetMessage) => void
+    hooks?: import('@/game/snap/net/protocol').DuelHooks
+  }
 }

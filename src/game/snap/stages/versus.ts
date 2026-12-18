@@ -3,6 +3,8 @@
 // from a world-1 idea: an arena unlocks once the campaign has shown that idea
 // (its "New!" card was seen), so a pair of players only meets mechanics one of
 // them has learned. The first arena is always open.
+// The arenas use world-1 mechanics: make sure they are registered.
+import '../mechanics/index'
 import type { StageDef, StageMechanic, UnitSpawn } from './types'
 
 const U = 8

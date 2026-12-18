@@ -34,6 +34,9 @@ import { brainFor } from '@/game/snap/sim/ai/index'
 import { classicStage, getStage } from '@/game/snap/stages'
 import type { StageDef } from '@/game/snap/stages'
 import { renderBoard } from '@/game/snap/render/boardRenderer'
+import { NetDuel } from '@/game/snap/net/protocol'
+import type { SnapNetMessage } from '@/game/snap/net/protocol'
+import { createRng } from '@/game/snap/sim/rng'
 import { createVfx, resetVfx, spawnBlastVfx, spawnFallDust, spawnImpactVfx, stepVfx } from '@/game/snap/render/vfx'
 
 // ─── Tunables ────────────────────────────────────────────────────────────────
@@ -126,6 +129,17 @@ let shotBy: PuckOwner | null = null
 const shooter = ref<PuckOwner | null>(null)
 /** Local 2-player: both sides are people (#base-58). */
 const hotSeat = ref(false)
+/** Online (#base-61..69): the side this device plays, else null. */
+const localSide = ref<PuckOwner | null>(null)
+/** The guest views the canonical board turned 180°: its own side at the bottom. */
+let viewFlip = false
+let duel: NetDuel | null = null
+/** The opponent's live aim (online), drawn dimmed. */
+const remoteAim: ShallowRef<AimView | null> = shallowRef(null)
+let remoteAimRaw: { id: number; nx: number; ny: number; power: number } | null = null
+const AIM_SEND_MS = 90
+let aimSentAt = -Infinity
+let aimSentKey = ''
 /** Pucks still on the table right now, per side (the HUD pips, #base-42):
  *  a puck going over the edge or blasted counts as gone at once. */
 const livePucks = ref<Record<PuckOwner, number>>({ player: 0, npc: 0 })
@@ -218,14 +232,18 @@ const setViewport = (W: number, H: number): void => {
 
 /** Canvas CSS px → board units. Works outside the canvas too (a pull may
  *  leave it), which is why the scene listens on the whole stage. */
-const pixelToBoard = (px: number, py: number): { x: number; y: number } => ({
-  x: (px - boardRect.x) / boardRect.cell,
-  y: (py - boardRect.y) / boardRect.cell
-})
-const boardToPixel = (ux: number, uy: number): { x: number; y: number } => ({
-  x: boardRect.x + ux * boardRect.cell,
-  y: boardRect.y + uy * boardRect.cell
-})
+const pixelToBoard = (px: number, py: number): { x: number; y: number } => {
+  const x = (px - boardRect.x) / boardRect.cell
+  const y = (py - boardRect.y) / boardRect.cell
+  return viewFlip ? { x: layoutUnits - x, y: layoutUnits - y } : { x, y }
+}
+const boardToPixel = (ux: number, uy: number): { x: number; y: number } => {
+  const x = viewFlip ? layoutUnits - ux : ux
+  const y = viewFlip ? layoutUnits - uy : uy
+  return { x: boardRect.x + x * boardRect.cell, y: boardRect.y + y * boardRect.cell }
+}
+/** A board-unit direction as the screen shows it. */
+const screenDir = (dx: number, dy: number): { x: number; y: number } => (viewFlip ? { x: -dx, y: -dy } : { x: dx, y: dy })
 
 // ─── Sim → reactive state ────────────────────────────────────────────────────
 
@@ -337,7 +355,12 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   shotBy = null
   liveDirty = true
   boardSkinId = opts.boardSkin ?? 'wood'
-  hotSeat.value = !!opts.hotSeat
+  const online = opts.online ?? null
+  hotSeat.value = !!opts.hotSeat || !!online
+  localSide.value = online?.localSide ?? null
+  viewFlip = online?.localSide === 'npc'
+  remoteAim.value = null
+  remoteAimRaw = null
   guardOwnLoss = !!opts.guardOwnLoss && !hotSeat.value
   shooter.value = null
 
@@ -350,10 +373,15 @@ const initGame = (opts: SnapInitOptions = {}): void => {
     npcLevel: opts.npcLevel ?? stage.ai.level,
     brain: brainFor(stage.ai.profile),
     humanNpc: hotSeat.value,
-    rng: opts.rng,
+    remoteSide: online ? (online.localSide === 'player' ? 'npc' : 'player') : undefined,
+    rng: online ? createRng(online.seed) : opts.rng,
     skins: { player: opts.playerSkin ?? 'classic', npc: opts.npcSkin ?? 'classic' }
   })
-  match.onTurn = () => { clearDrag(); resetHint() }
+  match.onTurn = () => { clearDrag(); resetHint(); remoteAim.value = null; remoteAimRaw = null }
+  duel = online ? new NetDuel(match, online.localSide, online.send, {
+    ...online.hooks,
+    onRemoteAim: (a) => { remoteAimRaw = a; publishRemoteAim(); online.hooks?.onRemoteAim?.(a) }
+  }) : null
   if (canvasW && units() !== layoutUnits) setViewport(canvasW, canvasH)
   if (opts.autoStart) match.start()
   mirror()
@@ -374,9 +402,12 @@ const selectedPuck = (): Puck | null => puckById(selectedId)
  *  top side on its turn in hot-seat versus, else nobody. */
 const activeSide = (): PuckOwner | null => {
   if (!match) return null
-  if (match.phase === 'player_turn') return 'player'
-  if (match.phase === 'npc_turn' && hotSeat.value) return 'npc'
-  return null
+  let side: PuckOwner | null = null
+  if (match.phase === 'player_turn') side = 'player'
+  else if (match.phase === 'npc_turn' && hotSeat.value) side = 'npc'
+  // Online: only this device's own side.
+  if (side && localSide.value && side !== localSide.value) return null
+  return side
 }
 
 /** Own pucks within grab reach of (ux, uy), nearest first. */
@@ -400,7 +431,8 @@ const hoverAt = (ux: number, uy: number): void => {
 /** Full-power pull (units) for puck `p` pulled toward (dx, dy). */
 const fullPullFor = (p: Puck, dx: number, dy: number): number => {
   const c = boardToPixel(p.x, p.y)
-  return fullPullUnits(c.x, c.y, dx, dy, boardRect.cell, stageBounds)
+  const d = screenDir(dx, dy)
+  return fullPullUnits(c.x, c.y, d.x, d.y, boardRect.cell, stageBounds)
 }
 
 /** Would this launch lose one of the player's pucks? (first-time guard) */
@@ -456,10 +488,12 @@ const refreshAim = (): void => {
     }
   } else guardBlocked = false
   const back = backDirection(match.world, p.owner)
+  const sd = screenDir(nx, ny)
+  if (duel) sendAim(p.id, nx, ny, cancel ? 0 : ratio)
   aim.value = {
     px: c.x, py: c.y, r: p.radius * cell,
     fx: f.x, fy: f.y,
-    ratio, nx, ny,
+    ratio, nx: sd.x, ny: sd.y,
     cancel,
     near: cancel ? 1 : Math.max(0, Math.min(1, 1 - (mag - p.radius) / (p.radius * 0.9))),
     pathPx, end, endOwner,
@@ -522,8 +556,46 @@ const updateDrag = (ux: number, uy: number): void => {
 }
 
 const cancelDrag = (): void => {
+  const was = isDragging.value
   clearDrag()
   if (match) match.idleSince = match.time
+  if (duel && was) { duel.endAim(); aimSentKey = '' }
+}
+
+/** Online: the drag's aim to the opponent, at most every AIM_SEND_MS. */
+const sendAim = (id: number, nx: number, ny: number, power: number): void => {
+  if (!duel) return
+  const key = `${id}:${Math.round(Math.atan2(ny, nx) * 50)}:${Math.round(power * 20)}`
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
+  if (key === aimSentKey || now - aimSentAt < AIM_SEND_MS) return
+  aimSentKey = key
+  aimSentAt = now
+  duel.sendAim(id, +nx.toFixed(3), +ny.toFixed(3), +power.toFixed(2))
+}
+
+/** The opponent's aim as an overlay picture (dimmed by the scene). */
+const publishRemoteAim = (): void => {
+  const a = remoteAimRaw
+  const p = a && match ? match.world.pucks.find((q) => q.id === a.id && q.alive && !q.falling) : null
+  if (!a || !p || !match || a.power <= 0) { remoteAim.value = null; return }
+  const mag = Math.hypot(a.nx, a.ny) || 1
+  const nx = a.nx / mag
+  const ny = a.ny / mag
+  const cell = boardRect.cell
+  const full = fullPullFor(p, -nx, -ny)
+  const pull = full * a.power
+  const c = boardToPixel(p.x, p.y)
+  const f = boardToPixel(p.x - nx * pull, p.y - ny * pull)
+  const path = castShot(match.world, p, nx, ny, a.power)
+  const sd = screenDir(nx, ny)
+  remoteAim.value = {
+    px: c.x, py: c.y, r: p.radius * cell,
+    fx: f.x, fy: f.y,
+    ratio: a.power, nx: sd.x, ny: sd.y,
+    cancel: false, near: 0,
+    pathPx: path.d * cell, end: path.end, endOwner: path.owner ?? null,
+    blocked: false, backward: false, cell, blast: null
+  }
 }
 
 /** Release: fires unless the finger is back on the puck (cancel), the grab
@@ -549,6 +621,14 @@ const releaseDrag = (): void => {
   resetHint()
   // The armed special rides on this launch and is used up; a cancelled pull
   // above returned before this, so it stays armed.
+  if (duel) {
+    // Online: no specials; the shot goes to the other device as it is played here.
+    aimSentKey = ''
+    if (!duel.localLaunch(p.id, v.vx, v.vy)) { cancelDrag(); return }
+    drainEvents()
+    mirror()
+    return
+  }
   const special = p.owner === 'player' ? armedSpecial.value : null
   if (special) armedSpecial.value = null
   match.launch(p, v.vx, v.vy, p.owner, special ?? undefined)
@@ -602,6 +682,7 @@ const stepHint = (): void => {
 const step = (dt: number): void => {
   if (!match) return
   match.step(dt)
+  duel?.tick()
   drainEvents()
   stepHint()
   stepVfx(vfx, dt)
@@ -647,6 +728,7 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
     const t = ((time - ghostStart) % LESSON_CYCLE_S) - LESSON_RELEASE_S
     ghost = { play: hintPlan.play, t }
   } else ghostStart = -1
+  if (viewFlip) { ctx.save(); ctx.translate(W, H); ctx.scale(-1, -1) }
   renderBoard(ctx, W, H, {
     rect: boardRect,
     units: layoutUnits,
@@ -660,6 +742,7 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
     ghost,
     armed: armedSpecial.value
   })
+  if (viewFlip) ctx.restore()
 }
 
 // ─── Public API ──────────────────────────────────────────────────────────────
@@ -701,6 +784,19 @@ const useSnapEngine = () => ({
   /** Who fired the last shot (hot-seat versus reads it for the callouts). */
   shooter: computed(() => shooter.value),
   hotSeat: computed(() => hotSeat.value),
+  /** Online: the side this device plays (null offline), the opponent's aim,
+   *  and the duel's inputs from the session layer. */
+  localSide: computed(() => localSide.value),
+  remoteAim,
+  netReceive: (msg: SnapNetMessage): void => { duel?.receive(msg); mirror() },
+  /** This device's turn timer ran out: pass the turn (#base-66). */
+  netPass: (): boolean => { const ok = !!duel?.localPass(); if (ok) { clearDrag(); mirror() } return ok },
+  /** End the round now with this result (online give-up / forfeit, #base-67). */
+  endRound: (result: SnapResult): void => { if (match && match.phase !== 'game_over') { match.forceResult(result); mirror() } },
+  /** After a rejoin: take the other device's board (#base-67). */
+  netRequestSync: (): void => { duel?.requestSync() },
+  /** Board drift repairs so far (#base-68). */
+  netResyncs: (): number => duel?.resyncs ?? 0,
   /** The side whose person may drag right now, or null. */
   activeSide: computed(() => { void phase.value; return activeSide() }),
   livePucks: computed(() => livePucks.value),

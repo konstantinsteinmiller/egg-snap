@@ -17,7 +17,9 @@ const props = withDefaults(defineProps<{
   /** Seat colours: [bottom, top]. */
   colors: [string, string]
   armDelayMs?: number
-}>(), { armDelayMs: 450 })
+  /** Online (#base-66..69): names, which person this device is, the rematch wait. */
+  online?: { me: Person; names: Record<Person, string>; waiting: string | null; connected: boolean; forfeit: boolean } | null
+}>(), { armDelayMs: 450, online: null })
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -29,7 +31,17 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const over = computed(() => seriesWinner(props.series))
 const num = (p: Person): number => (p === 'p1' ? 1 : 2)
+const nameOf = (p: Person): string => props.online ? props.online.names[p] : t('snap.versus.player', { n: num(p) })
 const title = computed(() => {
+  const o = props.online
+  if (o) {
+    if (o.forfeit) return t('snap.online.forfeitWin')
+    const w = over.value ?? props.series.lastWinner
+    if (!w) return t('snap.draw')
+    const mine = w === o.me
+    if (over.value) return mine ? t('snap.online.youMatch') : t('snap.online.theyMatch', { name: o.names[w] })
+    return mine ? t('snap.online.youWin') : t('snap.online.theyWin', { name: o.names[w] })
+  }
   if (over.value) return t('snap.versus.seriesWin', { n: num(over.value) })
   const w = props.series.lastWinner
   return w ? t('snap.versus.wins', { n: num(w) }) : t('snap.draw')
@@ -50,6 +62,7 @@ const onKey = (e: KeyboardEvent): void => {
   if (e.repeat || !armed()) return
   if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'Space') return
   e.preventDefault()
+  if (props.online && (props.online.waiting || !props.online.connected)) return
   emit('next')
 }
 onMounted(() => window.addEventListener('keydown', onKey))
@@ -63,10 +76,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       div.vs-card__score
         div.vs-side(v-for="p in (['p1', 'p2'] as const)" :key="p" :class="{ 'is-lead': series.wins[p] > series.wins[p === 'p1' ? 'p2' : 'p1'] }")
           span.vs-side__puck(:style="{ background: colorOf(p) }")
-          span.vs-side__name.game-text {{ t('snap.versus.player', { n: num(p) }) }}
+          span.vs-side__name.game-text {{ nameOf(p) }}
           span.vs-side__wins.game-text {{ series.wins[p] }}
       div.vs-card__best.game-text {{ t('snap.versus.bestOf') }}
-      div.vs-card__buttons
+      div.vs-card__buttons(v-if="online")
+        div(v-if="online.connected" @pointerdown.capture="onPress('next')")
+          FButton(size="lg" :attention="!online.waiting" :is-disabled="!!online.waiting" @click="fire('next')") {{ online.waiting ? t('snap.online.rematchWaiting', { name: online.waiting }) : over ? t('snap.versus.again') : t('snap.versus.next') }}
+        div.vs-card__row
+          div(v-if="online.connected" @pointerdown.capture="onPress('arenas')")
+            FButton(type="secondary" size="md" @click="fire('arenas')") {{ t('snap.online.lobby') }}
+          div(@pointerdown.capture="onPress('campaign')")
+            FButton(type="secondary" size="md" @click="fire('campaign')") {{ t('snap.online.leave') }}
+      div.vs-card__buttons(v-else)
         div(@pointerdown.capture="onPress('next')")
           FButton(size="lg" :attention="true" @click="fire('next')") {{ over ? t('snap.versus.again') : t('snap.versus.next') }}
         div.vs-card__row
@@ -126,6 +147,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   border-radius: 50%
   box-shadow: inset 0 -0.2rem 0 rgba(0, 0, 0, 0.3), 0 0 0 0.15rem rgba(255, 255, 255, 0.5)
 .vs-side__name
+  max-width: 8rem
+  overflow: hidden
+  text-overflow: ellipsis
+  white-space: nowrap
   color: #fff
   font-size: 0.9rem
   font-weight: 800

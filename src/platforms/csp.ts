@@ -259,6 +259,9 @@ export const buildCsp = (env: Record<string, string>): string => {
       // third-party storage endpoints, and the two switches fail independently.
       // (Poki / Playgama / GamePix emit no meta tag at all.)
       ...(isYandex ? [] : workerOrigins(env)),
+      // Online 1v1 (#base-61): the public PeerJS signalling server. WebRTC
+      // itself (STUN/TURN, the data channel) is not governed by connect-src.
+      ...(env.VITE_APP_PVP_ENABLED === 'true' ? ['https://0.peerjs.com', 'wss://0.peerjs.com'] : []),
       // GD / Playgama partner analytics / ad telemetry beacons.
       ...(adWaterfallBuild ? ['https:', 'wss:'] : [])
     ],

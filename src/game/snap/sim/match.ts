@@ -13,6 +13,8 @@ import { ctxOf } from './mechanics'
 import type { Brain } from './ai/types'
 import { anyMoving, createWorld, launchPuck, livingOnBoard, stepWorld, sweepDead } from './world'
 import type { World, WorldOptions } from './world'
+import { applySnapshot, hashSnapshot, takeSnapshot } from '../net/snapshot'
+import type { BoardSnapshot } from '../net/snapshot'
 
 export const FIXED_DT = 1 / 120
 /** Everything must stay at rest this long (s) before a shot resolves. */
@@ -30,6 +32,10 @@ export interface MatchOptions extends WorldOptions {
   /** Hot-seat versus (#base-58): a second person plays the top ('npc') side.
    *  Its turn waits for a launch instead of asking the brain. */
   humanNpc?: boolean
+  /** Online (#base-62): the side played on the OTHER device. Its shots resolve
+   *  only with that device's settled board (`applySettle`); the local side's
+   *  settled boards go out through `onSettled`. */
+  remoteSide?: PuckOwner
 }
 
 interface Task { at: number; fn: () => void }
@@ -49,11 +55,23 @@ export class SnapMatch {
   shots: Record<PuckOwner, number> = { player: 0, npc: 0 }
   /** Called when a turn is handed over (the host clears its input state). */
   onTurn: ((owner: PuckOwner) => void) | null = null
+  /** Online: a local shot came to rest; send this board to the other device. */
+  onSettled: ((shooter: PuckOwner, turn: number, snap: BoardSnapshot) => void) | null = null
+  /** Online: the remote shot is at rest here and waits for its shooter's board. */
+  awaitingSettle = false
+  /** Online: remote shots whose board here differed from the shooter's (#base-68). */
+  drifted = 0
+  onDrift: (() => void) | null = null
+  /** Shots fired by both sides so far: the turn number the protocol checks. */
+  get turn(): number { return this.shots.player + this.shots.npc }
 
   readonly playerFirst: boolean
   readonly npcLevel: number
   readonly brain: Brain
   readonly humanNpc: boolean
+  readonly remoteSide: PuckOwner | null
+  /** A remote shooter's board that arrived before the shot came to rest here. */
+  private earlySettle: { turn: number; snap: BoardSnapshot } | null = null
 
   private tasks: Task[] = []
   private resolving = false
@@ -64,7 +82,8 @@ export class SnapMatch {
     this.playerFirst = opts.playerFirst
     this.npcLevel = Math.max(1, opts.npcLevel)
     this.brain = opts.brain
-    this.humanNpc = !!opts.humanNpc
+    this.humanNpc = !!opts.humanNpc || !!opts.remoteSide
+    this.remoteSide = opts.remoteSide ?? null
     this.tally()
   }
 
@@ -161,11 +180,64 @@ export class SnapMatch {
     this.launch(p, shot.vx, shot.vy, 'npc')
   }
 
+  /** Online: the remote shooter's settled board (turn = shots fired, its shot
+   *  included). Adopted at once if the shot is at rest here, else kept until it is. */
+  applySettle(turn: number, snap: BoardSnapshot): boolean {
+    if (turn !== this.turn) return false
+    if (!this.awaitingSettle) { this.earlySettle = { turn, snap }; return true }
+    this.awaitingSettle = false
+    this.finishShot(this.remoteSide!, snap)
+    return true
+  }
+
+  /** Online full resync (#base-68): the other device's board, shot counts and
+   *  whose turn it is. Any shot in flight here is dropped. */
+  resync(shots: Record<PuckOwner, number>, snap: BoardSnapshot, onTurn: PuckOwner): void {
+    if (this.phase === 'game_over') return
+    this.tasks = []
+    this.resolving = false
+    this.awaitingSettle = false
+    this.earlySettle = null
+    this.world.shot = null
+    this.world.blasts.length = 0
+    applySnapshot(this.world, snap)
+    sweepDead(this.world)
+    this.shots = { player: Math.max(0, shots.player | 0), npc: Math.max(0, shots.npc | 0) }
+    this.tally()
+    this.beginTurn(onTurn, false)
+  }
+
+  /** The side on turn hands over without a shot (online turn timer, #base-66). */
+  passTurn(side: PuckOwner): boolean {
+    const mine = side === 'player' ? 'player_turn' : 'npc_turn'
+    if (this.phase !== mine) return false
+    this.npcThinking = false
+    this.beginTurn(side === 'player' ? 'npc' : 'player', true)
+    return true
+  }
+
   private onShotResolved(shooter: PuckOwner): void {
     this.resolving = false
+    if (shooter === this.remoteSide) {
+      // The shooter's own board decides (#base-68): wait for it.
+      const early = this.earlySettle
+      this.earlySettle = null
+      if (early && early.turn === this.turn) { this.finishShot(shooter, early.snap); return }
+      this.awaitingSettle = true
+      return
+    }
+    this.finishShot(shooter, null)
+  }
+
+  private finishShot(shooter: PuckOwner, remote: BoardSnapshot | null): void {
     for (const m of this.world.mechanics) m.def.onTurnEnd?.(ctxOf(this.world, m), shooter)
     this.world.shot = null
+    if (remote) {
+      if (hashSnapshot(takeSnapshot(this.world)) !== hashSnapshot(remote)) { this.drifted++; this.onDrift?.() }
+      applySnapshot(this.world, remote)
+    }
     sweepDead(this.world)
+    if (!remote && this.onSettled) this.onSettled(shooter, this.turn, takeSnapshot(this.world))
     this.tally()
     const result = outcomeFor(this.left.player, this.left.npc)
     if (result !== null) { this.endMatch(result); return }
