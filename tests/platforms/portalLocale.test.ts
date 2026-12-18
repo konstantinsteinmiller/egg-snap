@@ -149,6 +149,17 @@ describe('Ticket B — fonts name real Arabic/CJK faces, not just a generic', ()
     expect(arabicAt).toBeLessThan(genericAt)
   })
 
+  it('each CJK language gets its OWN faces first (#base-83: Han unification)', () => {
+    const first = (code: string) => fontStackFor(code).split(',')[1]!.trim()
+    expect(first('zh')).toBe("'PingFang SC'")
+    expect(first('ja')).toBe("'Hiragino Sans'")
+    expect(first('ko')).toBe("'Apple SD Gothic Neo'")
+    // No Japanese face ahead of Chinese ones in zh, and the other way round.
+    expect(fontStackFor('zh')).not.toMatch(/Yu Gothic|Meiryo|Hiragino/)
+    expect(fontStackFor('ja')).not.toMatch(/YaHei|PingFang|Malgun/)
+    expect(fontStackFor('ko')).not.toMatch(/YaHei|Meiryo|Yu Gothic/)
+  })
+
   it('CJK gets real system CJK faces before the generic fallback', () => {
     const stack = fontStackFor('ja')
     expect(stack).toMatch(/Hiragino Sans|Yu Gothic UI|Meiryo|Noto Sans JP/)

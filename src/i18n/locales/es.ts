@@ -71,7 +71,7 @@ export default {
       'world1': { 'name': 'Héroe de la mesa', 'desc': 'Supera los 5 niveles del mundo 1.' }
     },
     'gift': {
-      'title': '¡Regalo por tu primera victoria!',
+      'title': '¡Regalo de victoria!',
       'body': 'Esta apariencia de ficha es tuya. ¿Usarla ya?',
       'later': 'Más tarde'
     },

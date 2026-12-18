@@ -6,6 +6,7 @@
  */
 import { nextTick } from 'vue'
 import useSounds from '@/use/useSound'
+import { vFitText } from '@/directives/fitText'
 
 export interface TabOption {
   label: string
@@ -57,7 +58,7 @@ const onKey = (e: KeyboardEvent, i: number): void => {
       @keydown="onKey($event, i)"
     )
       img.f-tab__icon(v-if="tab.icon" :src="tab.icon" alt="" draggable="false")
-      span.f-tab__label(v-else) {{ tab.label }}
+      span.f-tab__label(v-else v-fit-text="0.62") {{ tab.label }}
 </template>
 
 <style lang="sass" scoped>
@@ -118,5 +119,20 @@ const onKey = (e: KeyboardEvent, i: number): void => {
 @media (orientation: landscape) and (max-height: 500px)
   .f-tab
     font-size: 0.72rem
+
+// Narrow phones (#base-83): three tabs plus a dialog's close button do not fit
+// at full size ("Specials" ran under the close in 11 locales at 320 px). A tab
+// may then shrink below its usual minimum and its label fits itself.
+@media (max-width: 420px)
+  .f-tab
+    // Equal shares of the row, not sized by the label: a tab sized by its text
+    // shrinks with its font, and the label never catches up.
+    flex: 1 1 0
+    min-width: 0
+    padding-inline: 0.5em
+  .f-tab__label
+    display: block
+    max-width: 100%
+    overflow: hidden
     min-height: 2.2rem
 </style>

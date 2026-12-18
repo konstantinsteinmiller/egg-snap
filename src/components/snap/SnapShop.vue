@@ -15,6 +15,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
+import { vFitText } from '@/directives/fitText'
 import useSnapState from '@/use/useSnapState'
 import useSounds from '@/use/useSound'
 import { PUCK_SKINS, BOARD_SKINS, SPECIAL_PUCKS, type PuckSkin, type BoardSkin, type SpecialPuck } from '@/game/snap/cosmetics'
@@ -167,7 +168,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
               span(:style="{ background: boardOf(c.id).dark }")
               span(:style="{ background: boardOf(c.id).light }")
             span.shop-card__new(v-if="c.isNew && !c.owned" aria-hidden="true")
-            span.shop-card__name.game-text {{ c.name }}
+            span.shop-card__name.game-text(v-fit-text) {{ c.name }}
             span.shop-card__rare(v-if="c.rare") ★ {{ t('snap.shop.rare') }}
             span.shop-card__action.game-text(
               :class="c.equipped ? 'is-on' : c.owned ? 'is-equip' : coins >= c.price ? 'is-afford' : 'is-short'"
@@ -268,6 +269,9 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   overflow: hidden
   margin-bottom: 0.15rem
 .shop-card__name
+  // The card's width, not the longest word's: lets v-fit-text see the overflow
+  // ("Классическое" in a 320 px card, #base-83).
+  max-width: 100%
   color: #fff
   font-weight: 700
   font-size: 0.7rem

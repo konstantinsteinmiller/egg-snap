@@ -71,7 +71,7 @@ export default {
       'world1': { 'name': 'Pahlawan Meja Mainan', 'desc': 'Selesaikan 5 tahap dunia 1.' }
     },
     'gift': {
-      'title': 'Hadiah kemenangan pertama!',
+      'title': 'Hadiah kemenangan!',
       'body': 'Skin keping ini milikmu. Pakai sekarang?',
       'later': 'Nanti'
     },

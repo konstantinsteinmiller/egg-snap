@@ -188,6 +188,15 @@ const plattformText = computed(() => getPlattformText())
 button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible
   outline: 0.18em solid #5fe6ff !important
   outline-offset: 0.18em
+// Korean breaks lines between words, not between syllables (#base-83: "네온 그/
+// 리드" in a shop card). A word too long for its box may still break.
+:lang(ko)
+  word-break: keep-all
+  overflow-wrap: anywhere
+// Japanese: no line may start with a small kana or a closing mark ("く/っつく"
+// in a special's description, #base-83).
+:lang(ja)
+  line-break: strict
 *
   // Script-aware stack. `--app-font-stack` is set on <html> by
   // `applyLocaleDirection()` on every locale switch; the literal fallback

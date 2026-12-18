@@ -71,7 +71,7 @@ export default {
       'world1': { 'name': 'Anh hùng bàn đồ chơi', 'desc': 'Vượt cả 5 màn của thế giới 1.' }
     },
     'gift': {
-      'title': 'Quà chiến thắng đầu tiên!',
+      'title': 'Quà chiến thắng!',
       'body': 'Giao diện quân này là của bạn. Dùng ngay chứ?',
       'later': 'Để sau'
     },

@@ -71,7 +71,7 @@ export default {
       'world1': { 'name': 'Herói da mesa', 'desc': 'Conclua as 5 fases do mundo 1.' }
     },
     'gift': {
-      'title': 'Presente da primeira vitória!',
+      'title': 'Presente de vitória!',
       'body': 'Este visual de peça é seu. Usar agora?',
       'later': 'Depois'
     },

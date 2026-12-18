@@ -71,7 +71,7 @@ export default {
       'world1': { 'name': 'Eroe del tavolo', 'desc': 'Completa tutti i 5 livelli del mondo 1.' }
     },
     'gift': {
-      'title': 'Regalo per la prima vittoria!',
+      'title': 'Regalo di vittoria!',
       'body': 'Questo aspetto della pedina è tuo. Usarlo ora?',
       'later': 'Più tardi'
     },

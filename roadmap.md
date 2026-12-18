@@ -21,11 +21,11 @@ Work a task with "do #base-N", "do #worlds-N" or "do #cleanup-N". Tick it only w
 | G: Local 2-player | #base-57 to #base-60 | 4 / 4 |
 | H: Online 1v1 with CrazyGames friends | #base-61 to #base-70 | 9 / 10 |
 | I: Smash-success-hit polish | #base-71 to #base-82 | 7 / 12 |
-| J: Release | #base-83 to #base-92 | 2 / 10 |
+| J: Release | #base-83 to #base-92 | 3 / 10 |
 | (#base-93 to #base-105 are free: the old stage 6-30 tasks moved to #worlds) | | |
 | K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 0 / 20 |
 | Worlds 2-6 + Remix | #worlds-1 to #worlds-32 | 0 / 32 |
-| Cleanup of dormant donor code (**needs your approval**) | #cleanup-1 to #cleanup-12 | 0 / 12 |
+| Cleanup of dormant donor code (**needs your approval**) | #cleanup-1 to #cleanup-14 | 0 / 14 |
 
 ## Phase A: Foundation on the migrated frame
 
@@ -142,7 +142,7 @@ Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
 
 ## Phase J: Release
 
-- [ ] **#base-83** i18n completeness sweep, all 21 locales, longest strings fit, CJK/RTL check.
+- [x] **#base-83** i18n completeness sweep, all 21 locales, longest strings fit, CJK/RTL check. Done 18 Dec: `docs/i18n-sweep.md`, `scripts/i18n-sweep/`. Every locale on desktop, 320 px portrait and landscape phone, 0 issues after the fixes (titles, tabs and card names fit themselves; 12 gift titles shortened; per-language CJK fonts; Korean and Japanese line breaking). Native review of the wording still open.
 - [x] **#base-84** Save hydration proof for `snap_progress` (stages, stars, specials, unlocks) on every cloud strategy (verify-cloud-save-hydration). Done 18 Dec: `docs/save-hydration-proof.md`, `scripts/save-proof/`. Fixed a CrazyGames and a GamePix save loss on a late store answer.
 - [ ] **#base-85** Ads pass against the playbook: break interstitial after the result card (frame cadence), rewarded "double coins" and "retry with a Bomb" only when ready, audio mute guarantee, gameplayStart/Stop, never an ad in an online match.
 - [x] **#base-86** Funnel counters in the save for portals without events: highest stage, losses per stage, seconds to first shot, quit stage. → done 18 Dec 2026: `snap_progress.funnel` holds sessions, the highest campaign stage started, losses per stage, seconds from the first page load to the first shot (first session only), and quits per stage: a match started and not finished is booked as a quit when the next session starts; leaving a match for the map or a mode is not a quit. Campaign only. Hydration cleans junk. 3 tests; checked in Chrome across a reload (1 → 2 sessions, the quit booked on stage 1, 4.8 s to the first shot). Poki keeps its live events (#base-50) as before.
@@ -232,6 +232,7 @@ Each world: a setup task (map nodes, felt, egg character, world mechanics taught
 - [ ] **#cleanup-11** Old Snap components that the frame replaced (`old-tech-root/src/components/organisms/Snap*`, its own CoinBadge/TreasureChest/StageBadge/ShopModal), once everything worth keeping is ported.
 - [ ] **#cleanup-12** `old-tech-root/` as a whole, after #worlds-30 (or earlier if you decide it is git-ignored and only needed locally).
 - [ ] **#cleanup-13** `src/assets/css/font/angrybirds-regular.ttf`: no longer referenced since #base-80 switched the font face to its WOFF2. Also decide the font itself: it is named "AngryBirds" and carries no copyright or licence fields; replace it before release unless its licence is known.
+- [ ] **#cleanup-14** `src/components/molecules/FSpeechBubble.vue`: rendered nowhere (only named in a comment), and it asks for `spinner.tapToStart`, a key no locale has. Found by the #base-83 sweep.
 
 ## Merge Legions reference prompts (carried over with the frame; not Snap tasks)
 

@@ -71,7 +71,7 @@ export default {
       'world1': { 'name': 'Held van de tafel', 'desc': 'Haal alle 5 levels van wereld 1.' }
     },
     'gift': {
-      'title': 'Cadeau voor je eerste winst!',
+      'title': 'Winstcadeau!',
       'body': 'Dit schijfuiterlijk is van jou. Nu dragen?',
       'later': 'Later'
     },
@@ -195,7 +195,7 @@ export default {
     'watch': 'Bekijk', 'revive': 'Herleven', 'secondChance': 'Tweede kans', 'doubleCoins': '2× munten', 'plusCoins': '+{n} munten'
   },
   'achievements': {
-    'title': 'Prestaties', 'subtitle': 'Behaal mijlpalen om munten te verdienen.', 'claim': 'Claim', 'claimAll': 'Alles claimen', 'claimed': 'Geclaimd', 'progress': '{c} / {t}',
+    'title': 'Prestaties', 'subtitle': 'Behaal mijlpalen om munten te verdienen.', 'claim': 'Claimen', 'claimAll': 'Alles claimen', 'claimed': 'Geclaimd', 'progress': '{c} / {t}',
     'unlocked': 'Prestatie voltooid!',
     'items': {
       'kills100': { 'name': 'Eerste Honderd', 'desc': 'Versla 100 vijanden.' },
@@ -425,7 +425,7 @@ export default {
     'subtitle': 'Geef munten uit om nieuwe looks te ontgrendelen en uit te rusten.',
     'equip': 'Uitrusten',
     'equipped': 'Uitgerust',
-   'locked': 'Stage {n}', 'new': 'Nieuw!', 'rarity': { 'common': 'Gewoon', 'rare': 'Zeldzaam', 'epic': 'Episch' }, },
+   'locked': 'Level {n}', 'new': 'Nieuw!', 'rarity': { 'common': 'Gewoon', 'rare': 'Zeldzaam', 'epic': 'Episch' }, },
   'missions': {
     'title': 'Dagelijkse Missies',
     'subtitle': 'Voltooi elke dag doelen voor munten.',

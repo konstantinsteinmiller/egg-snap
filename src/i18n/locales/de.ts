@@ -71,7 +71,7 @@ export default {
       'world1': { 'name': 'Held des Spielzeugtischs', 'desc': 'Schaffe alle 5 Etappen von Welt 1.' }
     },
     'gift': {
-      'title': 'Geschenk für den ersten Sieg!',
+      'title': 'Geschenk zum ersten Sieg!',
       'body': 'Dieser Stein-Skin gehört dir. Jetzt tragen?',
       'later': 'Später'
     },
@@ -425,7 +425,7 @@ export default {
     'subtitle': 'Gib Münzen aus, um neue Looks freizuschalten und auszurüsten.',
     'equip': 'Ausrüsten',
     'equipped': 'Ausgerüstet',
-   'locked': 'Stage {n}', 'new': 'Neu!', 'rarity': { 'common': 'Gewöhnlich', 'rare': 'Selten', 'epic': 'Episch' }, },
+   'locked': 'Etappe {n}', 'new': 'Neu!', 'rarity': { 'common': 'Gewöhnlich', 'rare': 'Selten', 'epic': 'Episch' }, },
   'missions': {
     'title': 'Tägliche Missionen',
     'subtitle': 'Erfülle täglich Ziele für Münzen.',

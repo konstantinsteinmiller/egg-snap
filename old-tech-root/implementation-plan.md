@@ -203,7 +203,7 @@ Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
 
 ### Phase J: Release
 
-- **#base-83** i18n completeness sweep, all 21 locales, longest strings fit, CJK/RTL check.
+- (done) **#base-83** i18n completeness sweep, all 21 locales, longest strings fit, CJK/RTL check. Done 18 Dec: `docs/i18n-sweep.md`, `scripts/i18n-sweep/`. Every locale on desktop, 320 px portrait and landscape phone, 0 issues after the fixes (titles, tabs and card names fit themselves; 12 gift titles shortened; per-language CJK fonts; Korean and Japanese line breaking). Native review of the wording still open.
 - (done) **#base-84** Save hydration proof for `snap_progress` (stages, stars, specials, unlocks) on every cloud strategy (verify-cloud-save-hydration). Done 18 Dec: `docs/save-hydration-proof.md`, `scripts/save-proof/`. Fixed a CrazyGames and a GamePix save loss on a late store answer.
 - **#base-85** Ads pass against the playbook: break interstitial after the result card (frame cadence), rewarded "double coins" and "retry with a Bomb" only when ready, audio mute guarantee, gameplayStart/Stop, never an ad in an online match.
 - (done) **#base-86** Funnel counters in the save for portals without events: highest stage, losses per stage, seconds to first shot, quit stage. → done 18 Dec 2026: `snap_progress.funnel` holds sessions, the highest campaign stage started, losses per stage, seconds from the first page load to the first shot (first session only), and quits per stage: a match started and not finished is booked as a quit when the next session starts; leaving a match for the map or a mode is not a quit. Campaign only. Hydration cleans junk. 3 tests; checked in Chrome across a reload (1 → 2 sessions, the quit booked on stage 1, 4.8 s to the first shot). Poki keeps its live events (#base-50) as before.
@@ -293,6 +293,7 @@ Each world: a setup task (map nodes, felt, egg character, world mechanics taught
 - **#cleanup-11** Old Snap components that the frame replaced (`old-tech-root/src/components/organisms/Snap*`, its own CoinBadge/TreasureChest/StageBadge/ShopModal), once everything worth keeping is ported.
 - **#cleanup-12** `old-tech-root/` as a whole, after #worlds-30 (or earlier if you decide it is git-ignored and only needed locally).
 - **#cleanup-13** `src/assets/css/font/angrybirds-regular.ttf`: no longer referenced since #base-80 switched the font face to its WOFF2. Also decide the font itself: it is named "AngryBirds" and carries no copyright or licence fields; replace it before release unless its licence is known.
+- **#cleanup-14** `src/components/molecules/FSpeechBubble.vue`: rendered nowhere (only named in a comment), and it asks for `spinner.tapToStart`, a key no locale has. Found by the #base-83 sweep.
 
 ## Order
 

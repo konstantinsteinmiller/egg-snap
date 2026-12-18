@@ -66,14 +66,19 @@ const ARABIC_STACK =
   `'Angry', 'Segoe UI', Tahoma, 'Geeza Pro', 'Noto Naskh Arabic', `
   + `'Noto Sans Arabic', 'Arabic Typesetting', system-ui, sans-serif`
 
-const CJK_STACK =
-  `'Angry', 'PingFang SC', 'Hiragino Sans', 'Yu Gothic UI', Meiryo, `
-  + `'Microsoft YaHei', 'Malgun Gothic', 'Apple SD Gothic Neo', `
-  + `'Noto Sans CJK SC', 'Noto Sans JP', 'Noto Sans KR', system-ui, sans-serif`
+// One stack PER LANGUAGE (#base-83): the three share thousands of code points
+// (Han unification) but draw many of them differently. A shared stack put the
+// Chinese face first on macOS and the Japanese faces first on Windows, so one
+// of the two always read in the other's letterforms.
+const CJK_STACKS: Readonly<Record<string, string>> = {
+  zh: `'Angry', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', system-ui, sans-serif`,
+  ja: `'Angry', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, 'Noto Sans CJK JP', 'Noto Sans JP', system-ui, sans-serif`,
+  ko: `'Angry', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', system-ui, sans-serif`
+}
 
 export const fontStackFor = (code: string): string => {
   if (ARABIC_LOCALES.has(code)) return ARABIC_STACK
-  if (CJK_LOCALES.has(code)) return CJK_STACK
+  if (CJK_LOCALES.has(code)) return CJK_STACKS[code]!
   return LATIN_STACK
 }
 

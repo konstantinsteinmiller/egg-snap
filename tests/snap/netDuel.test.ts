@@ -78,7 +78,9 @@ describe('online duel through a fake transport (#base-62)', () => {
         expect(takeSnapshot(r.guest.world)).toEqual(takeSnapshot(r.host.world))
         expect(r.guest.shots).toEqual(r.host.shots)
       }
-    })
+    // The boss egg plays three full matches up to 30 sim-minutes each: ~10 s on
+    // an idle machine, past the 15 s default on a loaded one.
+    }, 60_000)
   }
 
   it('adopts the shooter\'s board when the two drift apart (#base-68)', () => {

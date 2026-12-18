@@ -20,6 +20,8 @@ if (typeof window !== 'undefined') {
 import { nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
 import { focusablesIn, keyCapture, menuKey, menuStep } from '@/use/useMenuKeys'
 import FTabs, { type TabOption } from '@/components/atoms/FTabs.vue'
+// A long title shrinks to fit before the ellipsis may cut it (#base-83).
+import { vFitText } from '@/directives/fitText'
 import { useI18n } from 'vue-i18n'
 import { isMobileLandscape } from '@/use/useUser'
 import { runeKitSrc } from '@/use/useRuneKit'
@@ -225,14 +227,14 @@ const handleTabChange = (val: string | number) => {
               @update:model-value="handleTabChange"
               @click.stop
               :options="tabs"
-              class="mx-auto w-max !px-0"
+              class="mx-auto w-max !px-0 fm-tabs"
             )
             div(
               v-else-if="title"
               class="ribbon-header fm-plaque"
               @click.stop
             )
-              span(class="fm-plaque__text") {{ title }}
+              span(v-fit-text class="fm-plaque__text") {{ title }}
 
           //- The Main Frame — fills the remaining vertical space inside the
           //- container. `min-h-0` lets the inner overflow-y-auto actually
@@ -331,6 +333,14 @@ const handleTabChange = (val: string | number) => {
 // ─── Close: the round gem, centred on the frame's top-right corner ────────
 // Positioned from the padding box (inside the rim): the centre goes a third of
 // the rim in from the outer corner, so the gem covers the painted corner.
+// The tab row leaves the close button its room: centred, half a button free on
+// each side (#base-83; FTabs lets its tabs shrink on narrow phones). There the
+// row takes that whole width: sized by its labels it would shrink with them.
+.fm-tabs
+  max-width: calc(100% - clamp(2.6rem, 7vmin, 3.3rem))
+  @media (max-width: 420px)
+    width: calc(100% - clamp(2.6rem, 7vmin, 3.3rem)) !important
+
 .fm-close
   --close-s: clamp(2.6rem, 7vmin, 3.3rem)
   position: absolute

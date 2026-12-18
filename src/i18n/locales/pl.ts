@@ -71,7 +71,7 @@ export default {
       'world1': { 'name': 'Bohater stołu', 'desc': 'Ukończ wszystkie 5 etapów świata 1.' }
     },
     'gift': {
-      'title': 'Prezent za pierwszą wygraną!',
+      'title': 'Prezent za wygraną!',
       'body': 'Ten wygląd pionka jest twój. Założyć teraz?',
       'later': 'Później'
     },

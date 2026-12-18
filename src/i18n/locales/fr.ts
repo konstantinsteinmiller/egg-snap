@@ -71,7 +71,7 @@ export default {
       'world1': { 'name': 'Héros de la table', 'desc': 'Termine les 5 niveaux du monde 1.' }
     },
     'gift': {
-      'title': 'Cadeau de première victoire !',
+      'title': 'Cadeau de victoire !',
       'body': 'Ce style de palet est à toi. Le porter maintenant ?',
       'later': 'Plus tard'
     },
