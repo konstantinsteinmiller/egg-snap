@@ -67,6 +67,13 @@ export const spawnImpactVfx = (v: Vfx, x: number, y: number, strength: number, c
   v.rings.push({ x, y, r: PUCK_RADIUS * 0.6, max: PUCK_RADIUS * (2.4 + strength * 0.12), life: 0.4, color })
 }
 
+/** A refused shot (#base-82 playtest: a muted player heard nothing): two red
+ *  rings pulse out of the puck, so the refusal shows on the puck itself. */
+export const spawnRefusedVfx = (v: Vfx, x: number, y: number): void => {
+  v.rings.push({ x, y, r: PUCK_RADIUS * 0.9, max: PUCK_RADIUS * 2.2, life: 0.45, color: '#f2306b' })
+  v.rings.push({ x, y, r: PUCK_RADIUS * 0.7, max: PUCK_RADIUS * 1.6, life: 0.32, color: '#ff8fb0' })
+}
+
 export const spawnFallDust = (v: Vfx, x: number, y: number): void => {
   for (let i = 0, n = count(v, 8); i < n; i++) {
     const a = Math.random() * Math.PI * 2

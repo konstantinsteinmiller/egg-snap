@@ -912,7 +912,7 @@ onMounted(() => {
   setPausedProbe(() => isGamePaused.value)
   setOnLaunch(() => playSound('clash-3', 0.018))
   setOnMaxPower(() => playSound('ui-tap', 0.03, 1.5))
-  setOnRefused(() => playSound('ui-deny', 0.03))
+  setOnRefused(() => { playSound('ui-deny', 0.03); haptic('tick') })
   setOnImpact((strength) => {
     playSound(`clash-${1 + Math.floor(Math.random() * 5)}`, 0.02 + strength * 0.04)
     if (strength > 0.55) { triggerShake('strong'); haptic('tick') }

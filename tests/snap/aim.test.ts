@@ -230,6 +230,28 @@ describe('engine input', () => {
     expect(engine.phase.value).toBe('player_launched')
   })
 
+  it('the guard never locks the game: after two refusals in a row the next shot fires (#base-82)', async () => {
+    const { mod, engine } = await start({ guardOwnLoss: true })
+    const refused = vi.fn()
+    mod.setOnRefused(refused)
+    const me = mod.__pucks().filter((p) => p.owner === 'player')[3]!
+    vi.spyOn(performance, 'now').mockReturnValue(1e9)
+    for (let i = 0; i < 2; i++) {
+      engine.beginDrag(me.x, me.y)
+      engine.updateDrag(me.x, me.y - 2)
+      engine.releaseDrag()
+      expect(engine.phase.value).toBe('player_turn')
+    }
+    expect(refused).toHaveBeenCalledTimes(2)
+    // The third try is the player's call: it fires, even if it costs a puck.
+    engine.beginDrag(me.x, me.y)
+    engine.updateDrag(me.x, me.y - 2)
+    expect(engine.aim.value?.blocked).toBe(false)
+    engine.releaseDrag()
+    expect(refused).toHaveBeenCalledTimes(2)
+    expect(engine.phase.value).toBe('player_launched')
+  })
+
   it('without the guard the same forward drag fires (the guard is first-match only)', async () => {
     const { mod, engine } = await start()
     const me = mod.__pucks().filter((p) => p.owner === 'player')[3]!

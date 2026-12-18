@@ -38,7 +38,7 @@ import { renderBoard } from '@/game/snap/render/boardRenderer'
 import { NetDuel } from '@/game/snap/net/protocol'
 import type { SnapNetMessage } from '@/game/snap/net/protocol'
 import { createRng } from '@/game/snap/sim/rng'
-import { createVfx, spawnBossBurst, resetVfx, spawnBlastVfx, spawnFallDust, spawnImpactVfx, stepVfx } from '@/game/snap/render/vfx'
+import { createVfx, spawnBossBurst, resetVfx, spawnBlastVfx, spawnFallDust, spawnImpactVfx, spawnRefusedVfx, stepVfx } from '@/game/snap/render/vfx'
 
 // ─── Tunables ────────────────────────────────────────────────────────────────
 
@@ -174,6 +174,16 @@ let pendingGrab: { ids: number[]; sx: number; sy: number } | null = null
 /** Stage box in canvas css px (pull room), or null (no limit). */
 let stageBounds: StageBounds | null = null
 let guardOwnLoss = false
+/** The first-match guard protects the opening shots only (#base-15), and
+ *  never refuses forever: the #base-82 phone playtest soft-locked on it (the
+ *  last two pucks side by side at an edge, where every shot loses one, so
+ *  every drag was refused for 1.5 minutes). */
+export const GUARD_SHOTS = 2
+export const GUARD_MAX_REFUSALS = 2
+let guardRefusals = 0
+/** The guard is on for this release: the opening shots, and not refused twice in a row. */
+const guardActive = (): boolean =>
+  guardOwnLoss && (match?.shots.player ?? 0) < GUARD_SHOTS && guardRefusals < GUARD_MAX_REFUSALS
 let guardAt = -Infinity
 let guardKey = ''
 let guardBlocked = false
@@ -425,6 +435,7 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   remoteAim.value = null
   remoteAimRaw = null
   guardOwnLoss = !!opts.guardOwnLoss && !hotSeat.value
+  guardRefusals = 0
   shooter.value = null
 
   const stage = resolveStage(opts)
@@ -540,7 +551,7 @@ const refreshAim = (): void => {
     }
   }
   // The guard's playout, throttled while dragging (release always re-checks).
-  if (guardOwnLoss && !cancel && mag > 1e-6) {
+  if (guardActive() && !cancel && mag > 1e-6) {
     const key = `${Math.round(Math.atan2(ny, nx) * 100)}:${Math.round(ratio * 50)}`
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
     if (key !== guardKey && now - guardAt >= GUARD_EVERY_MS) {
@@ -673,13 +684,16 @@ const releaseDrag = (): void => {
   if (mag < p.radius) { cancelDrag(); return }
   const v = launchVelocity(dx, dy, fullPullFor(p, dx / mag, dy / mag))
   if (!v) { cancelDrag(); return }
-  if (guardOwnLoss && wouldLoseOwn(p, v.vx, v.vy)) {
+  if (guardActive() && wouldLoseOwn(p, v.vx, v.vy)) {
+    guardRefusals += 1
     clearDrag()
     // Show the lesson (the right way) at once.
     match.idleSince = match.time - IDLE_HINT_SECONDS
+    spawnRefusedVfx(vfx, p.x, p.y)
     onRefusedCb?.()
     return
   }
+  guardRefusals = 0
   clearDrag()
   resetHint()
   // The armed special rides on this launch and is used up; a cancelled pull
