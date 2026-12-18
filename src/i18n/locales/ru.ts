@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Особые фишки', 'tryIt': 'Попробуй!', 'have': 'У тебя: {n}' },
     'multi': { 'double': 'Двойной!', 'triple': 'Тройной!', 'mega': 'Мега!' },
     'pips': { 'you': 'Твои фишки: {n}', 'them': 'Фишки соперника: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Босс',
+      'warn': 'Босс целится!',
+      'down': '{name} повержен!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Играть с другом',

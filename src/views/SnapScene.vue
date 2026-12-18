@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnBlast, setOnBump, setOnSpecial, setOnWall, setOnFall, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { openerFor } from '@/game/snap/stages/opener'
 import { snapLayout } from '@/game/snap/layout'
@@ -29,6 +29,7 @@ import type { SnapResult } from '@/game/snap/types'
 import useSnapState from '@/use/useSnapState'
 import useSounds, { useMusic } from '@/use/useSound'
 import { useScreenshake } from '@/use/useScreenshake'
+import { haptic } from '@/use/useHaptics'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { isAdShowing, isGamePaused, isPlatformPaused, isVisibilityHidden } from '@/use/useGamePause'
 import { markSceneReady, releaseDeferredLoading } from '@/use/useAssets'
@@ -97,6 +98,12 @@ const { t } = useI18n()
 const { playSound } = useSounds()
 const { startBattleMusic } = useMusic()
 const { shakeStyle, triggerShake } = useScreenshake()
+/** The fall-off-the-table beat (#base-75): a quick camera punch toward the
+ *  board (drawn by the engine), restarted per fall. Off in the calm-effects setting. */
+const cameraPunch = (): void => {
+  if (document.documentElement.classList.contains('fx-calm')) return
+  punchCamera()
+}
 const snap = useSnapState()
 /** Poki gameplay events (#base-50); a silent tracker on every other build. */
 let analytics: SnapAnalyticsHandle | null = null
@@ -271,7 +278,7 @@ watch(phase, (now, before) => {
   campaignStats()?.playerTurn(now === 'player_turn')
   if (now === 'player_launched') campaignStats()?.launch()
   if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
-  if (before === 'player_launched' && now !== 'game_over' && shotKills.value === 0) reactEgg('happy', 1100)
+  if (before === 'player_launched' && now !== 'game_over' && shotKills.value === 0) reactEgg('taunt', 1300)
   if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value === pucksBeforeShot) reactEgg('sad', 900)
 })
 
@@ -820,11 +827,41 @@ const pullArrowPucks = computed(() => {
 const aimOffset = computed(() => ({ x: layout.value.left, y: layout.value.top }))
 
 const npcPalette = computed(() => getPuckSkin('classic').npc)
+/** The world's boss stage is on (Big Yolk, #base-74/76). */
+const isBossMatch = computed(() => { void stageId.value; return !versus.value && matchCtx.boss })
 const playerPipColor = computed(() => getPuckSkin(snap.equippedPuckSkin.value).player.base)
 const eggLook = ref<{ x: number; y: number } | null>(null)
 const onStageMove = (e: PointerEvent): void => { eggLook.value = { x: e.clientX, y: e.clientY } }
 
 const isOpponentTurn = computed(() => phase.value === 'npc_turn' || phase.value === 'npc_launched')
+
+// ─── Boss presentation (#base-76) ────────────────────────────────────────────
+// An intro banner as the boss match opens, the one warning sign (a blinking
+// red triangle with a skull) over the egg whenever the boss aims, and the
+// defeat: a gold burst on the board (engine), the crown flying off and a
+// callout. All DOM + CSS, pointer-events none.
+const bossName = computed(() => t('snap.stageName.w1_5'))
+const bossIntro = ref(0)
+let bossIntroTimer: number | null = null
+watch(phase, (now, before) => {
+  if (!isBossMatch.value || before !== 'tap_to_start' || now === 'tap_to_start') return
+  bossIntro.value = performance.now()
+  if (bossIntroTimer !== null) clearTimeout(bossIntroTimer)
+  bossIntroTimer = window.setTimeout(() => { bossIntro.value = 0 }, 2000)
+})
+const bossWarn = computed(() => isBossMatch.value && phase.value === 'npc_turn')
+const bossDown = ref<{ x: number; y: number; at: number } | null>(null)
+let bossDownTimer: number | null = null
+const onBossDown = (x: number, y: number): void => {
+  // The egg leaves over an edge: keep the callout on the board.
+  const L = layout.value
+  const m = Math.min(110, L.side / 3)
+  const cx = Math.min(L.left + L.side - m, Math.max(L.left + m, L.left + x))
+  const cy = Math.min(L.top + L.side - 30, Math.max(L.top + 80, L.top + y))
+  bossDown.value = { x: cx, y: cy, at: performance.now() }
+  if (bossDownTimer !== null) clearTimeout(bossDownTimer)
+  bossDownTimer = window.setTimeout(() => { bossDown.value = null }, 2400)
+}
 
 // ─── Settings / options ──────────────────────────────────────────────────────
 
@@ -864,12 +901,13 @@ onMounted(() => {
   setOnRefused(() => playSound('ui-deny', 0.03))
   setOnImpact((strength) => {
     playSound(`clash-${1 + Math.floor(Math.random() * 5)}`, 0.02 + strength * 0.04)
-    if (strength > 0.55) triggerShake('strong')
+    if (strength > 0.55) { triggerShake('strong'); haptic('tick') }
     else if (strength > 0.3) triggerShake('small')
   })
   setOnBlast(() => {
     playSound('meteor-impact', 0.06)
     triggerShake('strong')
+    haptic('heavy')
     reactEgg('hit', 700)
   })
   setOnSpecial((what, special) => {
@@ -883,6 +921,19 @@ onMounted(() => {
     if (owner === 'player' && phase.value === 'player_launched') campaignStats()?.selfKo()
     playSound('explosion-1', 0.035)
     triggerShake(owner === 'npc' ? 'strong' : 'small')
+    cameraPunch()
+    haptic('place')
+  })
+  setOnBossDown((x, y) => {
+    onBossDown(x, y)
+    playSound('meteor-impact', 0.07, 0.8)
+    triggerShake('strong')
+    haptic('heavy')
+  })
+  // The deciding kill plays in slow motion (engine) with a whoosh and a buzz.
+  setOnFinalKill(() => {
+    playSound('merge-pop', 0.05, 0.5)
+    haptic('merge')
   })
   const st = snap.state.value
   analytics = installSnapAnalytics({ first: st.wins + st.losses + st.draws === 0 })
@@ -936,6 +987,17 @@ onMounted(() => {
       resyncs: engine.netResyncs(),
       room: pvp.roomCode.value
     },
+    flingOff: (what: 'heavy' | 'npc' | number) => {
+      const w = __match()?.world
+      const p = w?.pucks.find((q) => q.alive && !q.falling && (what === 'heavy' ? q.unit === 'heavy' : what === 'npc' ? q.owner === 'npc' : q.id === what))
+      if (!w || !p) return false
+      // From the nearest edge, straight out (the heavy egg rolls only ~2 cells).
+      const dx = p.x < w.units / 2 ? -1 : 1
+      p.x = dx < 0 ? p.radius * 0.6 : w.units - p.radius * 0.6
+      p.vx = dx * 8
+      p.vy = 0
+      return true
+    },
     finishTutorial: () => snap.markTutorialDone()
   }, import.meta.env.DEV, location.hostname)
 })
@@ -985,23 +1047,44 @@ onBeforeUnmount(() => {
       @pointerleave="onPointerLeave"
     )
 
-    div.snap-shake(:style="shakeStyle")
+    div.snap-shake(:style="shakeStyle" :class="{ 'is-slowmo': slowMotion }")
       canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true")
       SnapPullArrows(v-if="pullArrowPucks.length" :pucks="pullArrowPucks")
       SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")
       //- The opponent's live aim, online (#base-66).
       SnapAimOverlay.is-remote(v-if="remoteAim && !aim" :aim="remoteAim" :offset="aimOffset" :width="W" :height="H")
       div.snap-egg(v-if="layout.egg.w > 30 && !versus" :style="eggStyle" :class="{ 'is-aiming': isOpponentTurn }")
+        span.boss-warn(v-if="bossWarn" role="img" :aria-label="t('snap.bossShow.warn')")
+          svg(viewBox="0 0 48 44" aria-hidden="true")
+            path(d="M4 4 H44 L24 40 Z" fill="#e5484d" stroke="#fff" stroke-width="3" stroke-linejoin="round")
+            circle(cx="24" cy="16" r="7" fill="#fff")
+            rect(x="20" y="20" width="8" height="5" rx="1.5" fill="#fff")
+            circle(cx="21.5" cy="16" r="1.8" fill="#e5484d")
+            circle(cx="26.5" cy="16" r="1.8" fill="#e5484d")
         SnapOpponent(
           :emotion="npcEmotion"
           :palette="npcPalette"
           :look-at="eggLook"
           :fall="lastFall"
           :react="eggReact"
+          :boss="isBossMatch"
           :paused="isGamePaused"
         )
 
     SnapMultiKill(v-if="multiCall" :call="multiCall")
+    div.boss-intro(v-if="bossIntro" :key="bossIntro" aria-live="polite")
+      span.boss-intro__crown(aria-hidden="true")
+        svg(viewBox="0 0 40 28")
+          path(d="M3 25 V9 L12 17 L20 3 L28 17 L37 9 V25 Z" fill="#ffc83d" stroke="#7a4608" stroke-width="2.5" stroke-linejoin="round")
+          circle(cx="20" cy="18" r="3" fill="#f2306b")
+      span.boss-intro__label.game-text {{ t('snap.bossShow.title') }}
+      span.boss-intro__name.game-text {{ bossName }}
+    div.boss-down(v-if="bossDown" :key="bossDown.at" :style="{ left: `${bossDown.x}px`, top: `${bossDown.y}px` }" aria-live="polite")
+      span.boss-down__crown(aria-hidden="true")
+        svg(viewBox="0 0 40 28")
+          path(d="M3 25 V9 L12 17 L20 3 L28 17 L37 9 V25 Z" fill="#ffc83d" stroke="#7a4608" stroke-width="2.5" stroke-linejoin="round")
+          circle(cx="20" cy="18" r="3" fill="#f2306b")
+      span.boss-down__text.game-text {{ t('snap.bossShow.down', { name: bossName }) }}
     SnapNewIdeaCard(v-if="showIdea" :idea="showIdea" :paused="isGamePaused" @done="onIdeaDone")
     SnapDragLesson(v-if="showLesson" :x="lessonPos.x" :y="lessonPos.y" :cell="cellPx" :angle="lessonPos.angle" :pull="lessonPos.pull")
 
@@ -1178,12 +1261,134 @@ onBeforeUnmount(() => {
   inset: 0
   z-index: 2
   pointer-events: none
+  // Slow motion on the deciding kill (#base-75): the world dims at the edges.
+  &::after
+    content: ''
+    position: absolute
+    inset: 0
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45) 100%)
+    opacity: 0
+    transition: opacity 0.25s ease-out
+    pointer-events: none
+  &.is-slowmo::after
+    opacity: 1
 
 .snap-board
   position: absolute
   display: block
   pointer-events: none
 
+.boss-warn
+  position: absolute
+  left: 50%
+  bottom: 100%
+  z-index: 2
+  width: 30%
+  min-width: 2.2rem
+  max-width: 3.2rem
+  transform: translateX(-50%)
+  animation: boss-warn-blink 0.5s steps(2, jump-none) infinite
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5))
+  svg
+    display: block
+    width: 100%
+@keyframes boss-warn-blink
+  50%
+    opacity: 0.25
+.boss-intro
+  position: absolute
+  left: 50%
+  top: 32%
+  z-index: 45
+  display: flex
+  flex-direction: column
+  align-items: center
+  padding: 0.6rem 2.4rem 0.8rem
+  border-radius: 1rem
+  background: linear-gradient(180deg, rgba(122, 20, 40, 0.94), rgba(60, 8, 22, 0.94))
+  box-shadow: 0 0 0 0.2rem #ffc83d, 0 1rem 2rem rgba(0, 0, 0, 0.5)
+  pointer-events: none
+  animation: boss-intro 2s cubic-bezier(0.2, 1.2, 0.4, 1) both
+.boss-intro__crown
+  width: 3rem
+  margin-top: -1.9rem
+  svg
+    display: block
+    width: 100%
+.boss-intro__label
+  color: #ffc83d
+  font-size: 1rem
+  font-weight: 900
+  letter-spacing: 0.3em
+  text-transform: uppercase
+.boss-intro__name
+  color: #fff
+  font-size: 2rem
+  font-weight: 900
+  line-height: 1.1
+@keyframes boss-intro
+  0%
+    transform: translate(-50%, 0) scale(0.4)
+    opacity: 0
+  14%
+    transform: translate(-50%, 0) scale(1.08)
+    opacity: 1
+  22%
+    transform: translate(-50%, 0) scale(1)
+  82%
+    transform: translate(-50%, 0) scale(1)
+    opacity: 1
+  100%
+    transform: translate(-50%, -30%) scale(0.9)
+    opacity: 0
+.boss-down
+  position: absolute
+  z-index: 45
+  width: 0
+  height: 0
+  pointer-events: none
+.boss-down__crown
+  position: absolute
+  left: -1.5rem
+  top: -1.5rem
+  width: 3rem
+  animation: boss-crown-off 1.4s cubic-bezier(0.3, 0, 0.6, 1) both
+  svg
+    display: block
+    width: 100%
+.boss-down__text
+  position: absolute
+  left: 0
+  top: -3.5rem
+  color: #ffc83d
+  font-size: 1.7rem
+  font-weight: 900
+  white-space: nowrap
+  -webkit-text-stroke: 0.08em #5a1a08
+  paint-order: stroke fill
+  animation: boss-down-text 2.4s cubic-bezier(0.2, 1.4, 0.4, 1) both
+@keyframes boss-crown-off
+  0%
+    transform: translate(0, 0) rotate(0)
+  40%
+    transform: translate(2.5rem, -5rem) rotate(200deg)
+  100%
+    transform: translate(4.5rem, 6rem) rotate(560deg)
+    opacity: 0
+@keyframes boss-down-text
+  0%
+    transform: translate(-50%, 1rem) scale(0.3)
+    opacity: 0
+  15%
+    transform: translate(-50%, 0) scale(1.15)
+    opacity: 1
+  25%
+    transform: translate(-50%, 0) scale(1)
+  80%
+    opacity: 1
+  100%
+    transform: translate(-50%, -1.5rem) scale(1)
+    opacity: 0
 .snap-egg
   position: absolute
   pointer-events: none

@@ -3,24 +3,24 @@
 exports[`board canvas render parity > draws the same calls for start, hint, pull, shot and fall 1`] = `
 {
   "fall": {
-    "calls": 896,
-    "sha": "d1fb8cdffe01e6c9",
+    "calls": 911,
+    "sha": "bfcd990c021d3be9",
   },
   "hint": {
-    "calls": 764,
-    "sha": "de44ca0d7d0e51ea",
+    "calls": 766,
+    "sha": "7b6d7ca5456d38ce",
   },
   "pull": {
-    "calls": 764,
-    "sha": "e83764921b49a1f7",
+    "calls": 766,
+    "sha": "9e6b6a8d22a4a223",
   },
   "shot": {
-    "calls": 756,
-    "sha": "e90ae868a999ef7e",
+    "calls": 771,
+    "sha": "f97981c88cd720ff",
   },
   "start": {
-    "calls": 756,
-    "sha": "ce268cd815ad17ee",
+    "calls": 758,
+    "sha": "31a153e1a081dc25",
   },
 }
 `;

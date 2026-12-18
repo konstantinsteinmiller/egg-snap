@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'قطع خاصة', 'tryIt': 'جرّبها!', 'have': 'لديك {n}' },
     'multi': { 'double': 'مزدوج!', 'triple': 'ثلاثي!', 'mega': 'ضخم!' },
     'pips': { 'you': 'قطعك: {n}', 'them': 'قطع الخصم: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'الزعيم',
+      'warn': 'الزعيم يصوّب!',
+      'down': 'سقط {name}!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'العب مع صديق',

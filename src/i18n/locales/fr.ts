@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Palets spéciaux', 'tryIt': 'Essaie !', 'have': 'Tu en as {n}' },
     'multi': { 'double': 'Double !', 'triple': 'Triple !', 'mega': 'Méga !' },
     'pips': { 'you': 'Tes palets : {n}', 'them': 'Palets adverses : {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Boss',
+      'warn': 'Le boss vise !',
+      'down': '{name} est à terre !'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Jouer avec un ami',

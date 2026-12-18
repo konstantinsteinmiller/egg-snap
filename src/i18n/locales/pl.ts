@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Pionki specjalne', 'tryIt': 'Wypróbuj!', 'have': 'Masz: {n}' },
     'multi': { 'double': 'Podwójne!', 'triple': 'Potrójne!', 'mega': 'Mega!' },
     'pips': { 'you': 'Twoje pionki: {n}', 'them': 'Pionki rywala: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Boss',
+      'warn': 'Boss celuje!',
+      'down': '{name} pokonany!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Zagraj ze znajomym',

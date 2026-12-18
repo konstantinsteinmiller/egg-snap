@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Özel taşlar', 'tryIt': 'Dene!', 'have': '{n} tane var' },
     'multi': { 'double': 'Çifte!', 'triple': 'Üçleme!', 'mega': 'Mega!' },
     'pips': { 'you': 'Senin taşların: {n}', 'them': 'Rakip taşları: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Patron',
+      'warn': 'Patron nişan alıyor!',
+      'down': '{name} düştü!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Arkadaşınla oyna',

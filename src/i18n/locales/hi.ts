@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'खास गोटियाँ', 'tryIt': 'आज़माओ!', 'have': 'तुम्हारे पास {n}' },
     'multi': { 'double': 'डबल!', 'triple': 'ट्रिपल!', 'mega': 'मेगा!' },
     'pips': { 'you': 'तुम्हारी गोटियाँ: {n}', 'them': 'विरोधी की गोटियाँ: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'बॉस',
+      'warn': 'बॉस निशाना लगा रहा है!',
+      'down': '{name} हार गया!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'दोस्त के साथ खेलो',

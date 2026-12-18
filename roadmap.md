@@ -20,7 +20,7 @@ Work a task with "do #base-N", "do #worlds-N" or "do #cleanup-N". Tick it only w
 | F: Poki world-1 test | #base-49 to #base-56 | 4 / 8 |
 | G: Local 2-player | #base-57 to #base-60 | 4 / 4 |
 | H: Online 1v1 with CrazyGames friends | #base-61 to #base-70 | 9 / 10 |
-| I: Smash-success-hit polish | #base-71 to #base-82 | 0 / 12 |
+| I: Smash-success-hit polish | #base-71 to #base-82 | 3 / 12 |
 | J: Release | #base-83 to #base-92 | 0 / 10 |
 | (#base-93 to #base-105 are free: the old stage 6-30 tasks moved to #worlds) | | |
 | K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 0 / 20 |
@@ -130,9 +130,9 @@ Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
 - [ ] **#base-71** Art direction report: 3 painted styles across board, pucks, elements, egg characters and the frame UI; you pick one.
 - [ ] **#base-72** Name check against CrazyGames and Poki competition (feeds the logo, #base-107).
 - [ ] **#base-73** Paint world 1: board, felt, elements and units (art-generation-pipeline, code drawing stays as fallback).
-- [ ] **#base-74** Egg opponent for world 1 + Big Yolk, with idle, aim, taunt, hurt, win and lose animations, drawn in the egg's own small canvas.
-- [ ] **#base-75** Game feel: slow-mo on the last kill, hit-stop, puck trails, fall-off-the-table beat, haptics on mobile.
-- [ ] **#base-76** Boss presentation for Big Yolk: intro, warning language for boss moves, defeat spectacle (DOM + CSS).
+- [x] **#base-74** Egg opponent for world 1 + Big Yolk, with idle, aim, taunt, hurt, win and lose animations, drawn in the egg's own small canvas. → done 18 Dec 2026: the egg (its own DPR-sharp canvas) gained brows and whole-body moves: idle breathing and blinks, **aim** (furrowed brows, a lean), **taunt** after your miss (a wink, tongue out, a side-to-side wiggle), **hurt** (eyes squeezed > <, a shake and recoil), **win** (hops, happy eyes), **lose** (worried brows, tears that run and drop, a slump). Big Yolk wears a crown that tips when hit. Code-drawn, so it stays the fallback once the art (#base-73) lands.
+- [x] **#base-75** Game feel: slow-mo on the last kill, hit-stop, puck trails, fall-off-the-table beat, haptics on mobile. → done 18 Dec 2026: hit-stop on hard hits (40 ms) and on every kill (70 ms); the deciding kill (a side's last puck) plays in slow motion (0.3× for ~1 s) with a vignette, a whoosh and a buzz; a speed streak behind every fast puck; a quick camera punch when a puck goes off the table (drawn in the canvas, so the board stays sharp; off with calm effects); phone vibration ticks on hard hits, kills, blasts and the boss going down. All presentation time: the sim still runs exact fixed steps, so results, replays and online play are unchanged.
+- [x] **#base-76** Boss presentation for Big Yolk: intro, warning language for boss moves, defeat spectacle (DOM + CSS). → done 18 Dec 2026: a "BOSS · Big Yolk" banner with a crown as the match opens; while Big Yolk aims, the one warning sign (a blinking red triangle with a skull) over the egg, with an i18n'd aria-label; when its egg goes off the table, a gold burst with shock rings on the board, the crown spinning off, "Big Yolk is down!", a heavy shake and buzz. Checked on desktop and phone (all screenshots sharp).
 - [ ] **#base-77** Sound effects via sound lab, 5 candidates per cue, you pick.
 - [ ] **#base-78** Music: gameplay + boss loop, 3 variations each, you pick (replaces the Merge Legions battle music).
 - [ ] **#base-79** Egg voice lines / comic callouts for big moments.

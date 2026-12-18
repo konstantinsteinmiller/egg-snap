@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Quân đặc biệt', 'tryIt': 'Thử ngay!', 'have': 'Bạn có {n}' },
     'multi': { 'double': 'Đôi!', 'triple': 'Ba!', 'mega': 'Siêu!' },
     'pips': { 'you': 'Quân của bạn: {n}', 'them': 'Quân đối thủ: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Trùm',
+      'warn': 'Trùm đang nhắm!',
+      'down': '{name} đã gục!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Chơi với bạn',

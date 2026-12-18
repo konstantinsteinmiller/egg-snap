@@ -39,6 +39,8 @@ export interface SnapDevHandle {
   online?: () => { status: string; role: string | null; localSide: string | null; resyncs: number; room: string } | null
   /** Mark the first-match lesson done (the first-match shot guard is off from the next match). */
   finishTutorial?: () => void
+  /** Fling a unit (by unit kind, or id) off the table: feel and boss checks (#base-75/76). */
+  flingOff?: (what: 'heavy' | 'npc' | number) => boolean
   /** Opens the world map (#base-31). */
   openMap?: () => void
 }

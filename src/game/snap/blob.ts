@@ -10,7 +10,7 @@
 // for the in-arena duelists and any menu avatar. Pure draw routine — caller
 // owns timing/animation by passing `t` (seconds) and `emotion`.
 
-export type BlobEmotion = 'idle' | 'happy' | 'sad' | 'aim' | 'hit' | 'win' | 'lose'
+export type BlobEmotion = 'idle' | 'happy' | 'sad' | 'aim' | 'hit' | 'win' | 'lose' | 'taunt'
 
 export interface BlobPalette {
   light: string
@@ -35,6 +35,10 @@ export interface DrawBlobOptions {
   antennae?: boolean
   /** Overall opacity. */
   alpha?: number
+  /** A boss wears a crown (#base-74, Big Yolk). */
+  crown?: boolean
+  /** Seconds since the current emotion began (drives one-shot moves). */
+  since?: number
 }
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k
@@ -62,7 +66,9 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     lookAt = null,
     t = 0,
     antennae = false,
-    alpha = 1
+    alpha = 1,
+    crown = false,
+    since = 99
   } = opts
 
   const w = size * 0.82 // body width
@@ -87,10 +93,31 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     squash = 0.99
   }
 
+  // Whole-body moves (#base-74): a hit shakes and recoils, a win hops, a
+  // taunt wiggles side to side, a loss slumps and sways, aiming leans in.
+  let dx = 0
+  let lift = 0
+  let tilt = 0
+  if (emotion === 'hit') {
+    const k = Math.max(0, 1 - since / 0.45)
+    dx = Math.sin(t * 70) * size * 0.035 * k
+    tilt = -0.12 * k
+  } else if (emotion === 'win') {
+    lift = Math.abs(Math.sin(t * 5.2)) * size * 0.12
+  } else if (emotion === 'taunt') {
+    dx = Math.sin(t * 11) * size * 0.04
+    tilt = Math.sin(t * 11) * 0.09
+  } else if (emotion === 'lose') {
+    tilt = Math.sin(t * 1.6) * 0.05
+    lift = -size * 0.02
+  } else if (emotion === 'aim') {
+    tilt = Math.sin(t * 1.3) * 0.025
+  }
+
   const bw = w * squash
   const bh = h * stretch
-  const cy = baseY - bh / 2
-  const cx = x
+  const cy = baseY - bh / 2 - lift
+  const cx = x + dx
 
   ctx.save()
   ctx.globalAlpha = alpha
@@ -103,6 +130,12 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
   ctx.ellipse(cx, baseY + bh * 0.01, bw * 0.46, bh * 0.07, 0, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
+
+  if (tilt !== 0) {
+    ctx.translate(cx, baseY)
+    ctx.rotate(tilt)
+    ctx.translate(-cx, -baseY)
+  }
 
   // ── Antennae (drawn behind the body so they poke out the top) ──
   if (antennae) {
@@ -175,8 +208,25 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     py = (dy / m) * reach
   }
 
+  ctx.lineCap = 'round'
   for (const s of [-1, 1]) {
     const ex = cx + s * eyeDX
+    // Squeezed shut (hit: > <), a wink (taunt: the left eye), happy arcs (win).
+    const shut = emotion === 'hit' ? 'squeeze' : emotion === 'taunt' && s === -1 ? 'wink' : emotion === 'win' && Math.sin(t * 5.2) > 0.6 ? 'arc' : null
+    if (shut) {
+      ctx.strokeStyle = '#2a1810'
+      ctx.lineWidth = Math.max(1.6, size * 0.03)
+      ctx.beginPath()
+      if (shut === 'squeeze') {
+        ctx.moveTo(ex - s * eyeR * 0.6, eyeY - eyeR * 0.5)
+        ctx.lineTo(ex + s * eyeR * 0.5, eyeY)
+        ctx.lineTo(ex - s * eyeR * 0.6, eyeY + eyeR * 0.5)
+      } else {
+        ctx.arc(ex, eyeY + eyeR * 0.25, eyeR * 0.6, Math.PI * 1.15, Math.PI * 1.85)
+      }
+      ctx.stroke()
+      continue
+    }
     // white
     ctx.fillStyle = '#ffffff'
     ctx.beginPath()
@@ -201,6 +251,40 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
       ctx.arc(ex + px - eyeR * 0.16, eyeY + py - eyeR * 0.16, eyeR * 0.12, 0, Math.PI * 2)
       ctx.fill()
     }
+  }
+
+  // ── Brows (#base-74): the quickest read of a mood at egg size ──
+  const browY = eyeY - eyeR * 1.35
+  const brow = (s: number, inner: number, outer: number): void => {
+    ctx.beginPath()
+    ctx.moveTo(cx + s * eyeDX - s * eyeR * 0.75, browY + inner)
+    ctx.lineTo(cx + s * eyeDX + s * eyeR * 0.75, browY + outer)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = palette.dark
+  ctx.lineWidth = Math.max(1.6, size * 0.032)
+  const e = eyeR
+  if (emotion === 'aim') { brow(-1, e * 0.35, -e * 0.1); brow(1, e * 0.35, -e * 0.1) }
+  else if (emotion === 'hit' || emotion === 'lose' || emotion === 'sad') { brow(-1, -e * 0.35, e * 0.15); brow(1, -e * 0.35, e * 0.15) }
+  else if (emotion === 'taunt') { brow(-1, e * 0.2, e * 0.2); brow(1, -e * 0.25, -e * 0.45) }
+  else if (emotion === 'win' || emotion === 'happy') { brow(-1, -e * 0.3, -e * 0.3); brow(1, -e * 0.3, -e * 0.3) }
+
+  // ── Tears on a loss: two drops that run down and fall ──
+  if (emotion === 'lose') {
+    ctx.fillStyle = 'rgba(120,200,255,0.9)'
+    for (const s of [-1, 1]) {
+      const k = ((t * 0.9 + (s > 0 ? 0.5 : 0)) % 1)
+      const tx = cx + s * eyeDX + s * eyeR * 0.3
+      const ty = eyeY + eyeR * 0.9 + k * bh * 0.32
+      const r = size * 0.028 * (1 - k * 0.4)
+      ctx.globalAlpha = alpha * (1 - k)
+      ctx.beginPath()
+      ctx.moveTo(tx, ty - r * 2)
+      ctx.quadraticCurveTo(tx + r, ty - r * 0.2, tx, ty + r)
+      ctx.quadraticCurveTo(tx - r, ty - r * 0.2, tx, ty - r * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = alpha
   }
 
   // ── Cheeks ──
@@ -232,11 +316,61 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
   } else if (emotion === 'aim') {
     ctx.ellipse(cx, my, mw * 0.34, mw * 0.42, 0, 0, Math.PI * 2)
     ctx.stroke()
+  } else if (emotion === 'taunt') {
+    // A cheeky flat grin with the tongue stuck out.
+    ctx.moveTo(cx - mw * 0.6, my)
+    ctx.lineTo(cx + mw * 0.6, my)
+    ctx.stroke()
+    ctx.fillStyle = '#ff7a8a'
+    ctx.strokeStyle = '#2a1810'
+    ctx.lineWidth = Math.max(1.2, size * 0.018)
+    const wag = Math.sin(t * 11) * mw * 0.08
+    ctx.beginPath()
+    ctx.moveTo(cx - mw * 0.32, my)
+    ctx.quadraticCurveTo(cx - mw * 0.36 + wag, my + mw * 0.75, cx + wag, my + mw * 0.78)
+    ctx.quadraticCurveTo(cx + mw * 0.36 + wag, my + mw * 0.75, cx + mw * 0.32, my)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
   } else {
     // gentle idle smile
     ctx.moveTo(cx - mw * 0.7, my)
     ctx.quadraticCurveTo(cx, my + mw * 0.5, cx + mw * 0.7, my)
     ctx.stroke()
+  }
+
+  // ── Boss crown, tipped a little, bobbing with the body ──
+  if (crown) {
+    const top = cy - bh * 0.5
+    const cw = bw * 0.46
+    const ch = bh * 0.2
+    ctx.save()
+    ctx.translate(cx + bw * 0.06, top + ch * 0.25)
+    ctx.rotate(0.14 + (emotion === 'hit' ? -0.3 * Math.max(0, 1 - since / 0.45) : 0))
+    const g = ctx.createLinearGradient(0, -ch, 0, ch * 0.4)
+    g.addColorStop(0, '#fff3a6')
+    g.addColorStop(0.5, '#ffc83d')
+    g.addColorStop(1, '#c47a12')
+    ctx.fillStyle = g
+    ctx.strokeStyle = '#7a4608'
+    ctx.lineWidth = Math.max(1.2, size * 0.02)
+    ctx.lineJoin = 'round'
+    ctx.beginPath()
+    ctx.moveTo(-cw / 2, ch * 0.35)
+    ctx.lineTo(-cw / 2, -ch * 0.35)
+    ctx.lineTo(-cw / 4, ch * 0.02)
+    ctx.lineTo(0, -ch * 0.6)
+    ctx.lineTo(cw / 4, ch * 0.02)
+    ctx.lineTo(cw / 2, -ch * 0.35)
+    ctx.lineTo(cw / 2, ch * 0.35)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = '#f2306b'
+    ctx.beginPath()
+    ctx.arc(0, ch * 0.12, ch * 0.13, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
   }
 
   ctx.restore()

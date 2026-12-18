@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Pedine speciali', 'tryIt': 'Provala!', 'have': 'Ne hai {n}' },
     'multi': { 'double': 'Doppia!', 'triple': 'Tripla!', 'mega': 'Mega!' },
     'pips': { 'you': 'Le tue pedine: {n}', 'them': 'Pedine avversarie: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Boss',
+      'warn': 'Il boss sta mirando!',
+      'down': '{name} è al tappeto!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Gioca con un amico',

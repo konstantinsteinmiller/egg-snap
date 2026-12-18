@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'スペシャルゴマ', 'tryIt': '試してみて！', 'have': '所持数 {n}' },
     'multi': { 'double': 'ダブル！', 'triple': 'トリプル！', 'mega': 'メガ！' },
     'pips': { 'you': 'あなたのコマ：{n}', 'them': '相手のコマ：{n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'ボス',
+      'warn': 'ボスがねらっている！',
+      'down': '{name}をたおした！'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': '友だちと対戦',

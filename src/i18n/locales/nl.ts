@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Speciale schijven', 'tryIt': 'Probeer het!', 'have': 'Je hebt er {n}' },
     'multi': { 'double': 'Dubbel!', 'triple': 'Driedubbel!', 'mega': 'Mega!' },
     'pips': { 'you': 'Jouw schijven: {n}', 'them': 'Hun schijven: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Baas',
+      'warn': 'De baas richt!',
+      'down': '{name} is neer!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Speel met een vriend',

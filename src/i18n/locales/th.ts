@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'หมากพิเศษ', 'tryIt': 'ลองเลย!', 'have': 'มี {n} ตัว' },
     'multi': { 'double': 'ดับเบิล!', 'triple': 'ทริปเปิล!', 'mega': 'เมกะ!' },
     'pips': { 'you': 'หมากของคุณ: {n}', 'them': 'หมากคู่แข่ง: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'บอส',
+      'warn': 'บอสกำลังเล็ง!',
+      'down': '{name} ร่วงแล้ว!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'เล่นกับเพื่อน',

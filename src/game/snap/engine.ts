@@ -29,6 +29,7 @@ import { getPuckSkin } from '@/game/snap/cosmetics'
 import type { BlobEmotion } from '@/game/snap/blob'
 import { FIXED_DT, SnapMatch } from '@/game/snap/sim/match'
 import { launchable, livingOnBoard } from '@/game/snap/sim/world'
+import type { World } from '@/game/snap/sim/world'
 import { blastRadius, isLiveBomb } from '@/game/snap/sim/explosion'
 import { brainFor } from '@/game/snap/sim/ai/index'
 import { classicStage, getStage } from '@/game/snap/stages'
@@ -37,7 +38,7 @@ import { renderBoard } from '@/game/snap/render/boardRenderer'
 import { NetDuel } from '@/game/snap/net/protocol'
 import type { SnapNetMessage } from '@/game/snap/net/protocol'
 import { createRng } from '@/game/snap/sim/rng'
-import { createVfx, resetVfx, spawnBlastVfx, spawnFallDust, spawnImpactVfx, stepVfx } from '@/game/snap/render/vfx'
+import { createVfx, spawnBossBurst, resetVfx, spawnBlastVfx, spawnFallDust, spawnImpactVfx, stepVfx } from '@/game/snap/render/vfx'
 
 // ─── Tunables ────────────────────────────────────────────────────────────────
 
@@ -190,6 +191,10 @@ type OwnerCb = (owner: PuckOwner) => void
 let onLaunchCb: OwnerCb | null = null
 let onImpactCb: ((strength: number) => void) | null = null
 let onFallCb: OwnerCb | null = null
+/** The deciding kill (#base-75): the side that just lost its last puck. */
+let onFinalKillCb: OwnerCb | null = null
+/** A boss unit (Big Yolk's egg) went off the table (#base-76). */
+let onBossDownCb: ((x: number, y: number) => void) | null = null
 let onRefusedCb: (() => void) | null = null
 let onMaxPowerCb: (() => void) | null = null
 let onBlastCb: ((x: number, y: number) => void) | null = null
@@ -212,6 +217,40 @@ export const setOnRefused = (cb: (() => void) | null): void => { onRefusedCb = c
 export const setOnMaxPower = (cb: (() => void) | null): void => { onMaxPowerCb = cb }
 export const setOnImpact = (cb: ((strength: number) => void) | null): void => { onImpactCb = cb }
 export const setOnFall = (cb: OwnerCb | null): void => { onFallCb = cb }
+export const setOnFinalKill = (cb: OwnerCb | null): void => { onFinalKillCb = cb }
+export const setOnBossDown = (cb: ((x: number, y: number) => void) | null): void => { onBossDownCb = cb }
+
+// ─── Game feel (#base-75): hit-stop and slow motion ─────────────────────────
+// Presentation time only: the sim still advances in exact fixed steps, it just
+// gets fewer of them per real second for a moment, so results, replays and the
+// online duel are unchanged.
+
+/** Real seconds the sim holds still (a hard hit, a kill). */
+let hitStop = 0
+/** Real seconds of slow motion left, and its rate. */
+let slowLeft = 0
+const SLOW_RATE = 0.3
+const SLOW_SECONDS = 0.95
+const HITSTOP_HIT = 0.04
+const HITSTOP_KILL = 0.07
+const beatHitStop = (s: number): void => { hitStop = Math.max(hitStop, s) }
+/** Slow motion right now (the scene dims its HUD to it). */
+export const slowMotion = ref(false)
+/** The fall-off-the-table camera punch: drawn into the canvas (never a CSS
+ *  scale, which would resample the board soft for its length). */
+const PUNCH_S = 0.24
+const PUNCH_ZOOM = 0.022
+let punchAt = -1
+export const punchCamera = (): void => { punchAt = -2 }
+const punchScale = (time: number): number => {
+  if (punchAt === -2) punchAt = time
+  if (punchAt < 0) return 1
+  const k = (time - punchAt) / PUNCH_S
+  if (k >= 1 || k < 0) { punchAt = -1; return 1 }
+  // Quick in (first third), eased back out.
+  const e = k < 0.35 ? k / 0.35 : 1 - (k - 0.35) / 0.65
+  return 1 + PUNCH_ZOOM * Math.sin(e * Math.PI / 2)
+}
 /** Reduced graphics tier: fewer particles on the board (#base-38). */
 export const setVfxLite = (lite: boolean): void => { vfx.lite = lite }
 
@@ -291,6 +330,18 @@ const mirror = (): void => {
 const countsKill = (owner: PuckOwner): boolean =>
   shotBy !== null && owner !== shotBy && (shotBy === 'player' || hotSeat.value)
 
+/** A puck is gone: a short hold on every kill, slow motion on the one that
+ *  empties a side (the match-deciding kill, or the last own puck). */
+let finalBeatDone = false
+const feelForLoss = (w: World, owner: PuckOwner): void => {
+  beatHitStop(HITSTOP_KILL)
+  if (finalBeatDone || livingOnBoard(w, owner).length > 0) return
+  finalBeatDone = true
+  slowLeft = SLOW_SECONDS
+  slowMotion.value = true
+  onFinalKillCb?.(owner)
+}
+
 /** Sim events → particles, sounds, the egg's reaction. */
 const drainEvents = (): void => {
   if (!match) return
@@ -301,12 +352,19 @@ const drainEvents = (): void => {
       const color = e.a.owner === 'player' ? getPuckSkin(e.a.skin).player.glow : getPuckSkin(e.b.skin).npc.glow
       spawnImpactVfx(vfx, e.x, e.y, strength, color)
       if (strength > 2.2) onImpactCb?.(Math.min(1, strength / 16))
+      if (strength > 9) beatHitStop(HITSTOP_HIT)
     } else if (e.kind === 'fall') {
       liveDirty = true
       if (countsKill(e.puck.owner)) shotKills.value++
       spawnFallDust(vfx, e.x, e.y)
       lastFall.value = { owner: e.puck.owner, at: w.time }
       onFallCb?.(e.puck.owner)
+      if (e.puck.unit === 'heavy' && e.puck.owner === 'npc' && !hotSeat.value) {
+        spawnBossBurst(vfx, e.x, e.y)
+        const px = boardToPixel(e.x, e.y)
+        onBossDownCb?.(px.x, px.y)
+      }
+      feelForLoss(w, e.puck.owner)
     } else if (e.kind === 'launch') {
       shotBy = e.shooter
       shooter.value = e.shooter
@@ -319,6 +377,7 @@ const drainEvents = (): void => {
       liveDirty = true
       if (countsKill(e.puck.owner)) shotKills.value++
       lastFall.value = { owner: e.puck.owner, at: w.time }
+      feelForLoss(w, e.puck.owner)
     } else if (e.kind === 'glued') {
       spawnImpactVfx(vfx, e.puck.x, e.puck.y, 6, '#7cd66b')
       onSpecialCb?.('glued', 'glue')
@@ -350,6 +409,10 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   resetHint()
   hoverId = -1
   lastFall.value = null
+  finalBeatDone = false
+  hitStop = 0
+  slowLeft = 0
+  slowMotion.value = false
   armedSpecial.value = null
   shotKills.value = 0
   shotBy = null
@@ -698,8 +761,14 @@ const loop = (now: number): void => {
   lastTime = now
   if (dt > MAX_FRAME_DT) dt = MAX_FRAME_DT
   if (pausedProbe()) acc = 0
-  else {
-    acc += dt
+  else if (hitStop > 0) {
+    hitStop = Math.max(0, hitStop - dt)
+  } else {
+    if (slowLeft > 0) {
+      slowLeft = Math.max(0, slowLeft - dt)
+      acc += dt * SLOW_RATE
+      if (slowLeft === 0) slowMotion.value = false
+    } else acc += dt
     while (acc >= FIXED_DT) { step(FIXED_DT); acc -= FIXED_DT }
   }
   rafId = requestAnimationFrame(loop)
@@ -728,6 +797,9 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
     const t = ((time - ghostStart) % LESSON_CYCLE_S) - LESSON_RELEASE_S
     ghost = { play: hintPlan.play, t }
   } else ghostStart = -1
+  const zoom = punchScale(time)
+  ctx.save()
+  if (zoom !== 1) { ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2) }
   if (viewFlip) { ctx.save(); ctx.translate(W, H); ctx.scale(-1, -1) }
   renderBoard(ctx, W, H, {
     rect: boardRect,
@@ -743,6 +815,7 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
     armed: armedSpecial.value
   })
   if (viewFlip) ctx.restore()
+  ctx.restore()
 }
 
 // ─── Public API ──────────────────────────────────────────────────────────────

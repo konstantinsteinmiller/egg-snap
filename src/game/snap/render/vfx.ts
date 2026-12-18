@@ -43,6 +43,20 @@ export const spawnBlastVfx = (v: Vfx, x: number, y: number, r: number): void => 
   }
 }
 
+/** The boss going off the table (#base-76): a gold flash, two shock rings
+ *  and a fountain of gold and pink confetti sparks. */
+export const spawnBossBurst = (v: Vfx, x: number, y: number): void => {
+  v.flashes.push({ x, y, r: 1.6, life: 0.35, max: 0.35 })
+  v.shocks.push({ x, y, r: 0.3, max: 2.6, life: 0.6, total: 0.6 })
+  v.shocks.push({ x, y, r: 0.2, max: 1.6, life: 0.45, total: 0.45 })
+  const colors = ['#fff3a6', '#ffc83d', '#ff8a1f', '#f2306b', '#ffffff']
+  for (let i = 0, n = count(v, 44); i < n; i++) {
+    const a = Math.random() * Math.PI * 2
+    const sp = 1.5 + Math.random() * 5.5
+    v.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5 + Math.random() * 0.5, max: 1, size: 0.05 + Math.random() * 0.09, color: colors[i % colors.length]! })
+  }
+}
+
 export const spawnImpactVfx = (v: Vfx, x: number, y: number, strength: number, color: string): void => {
   const n = count(v, Math.min(14, 4 + Math.round(strength * 1.4)))
   for (let i = 0; i < n; i++) {

@@ -11,6 +11,10 @@
 // Updated again 2026-12-18 (Phase C), "hint" only: the planner's candidate
 // shots changed (aim offsets scaled by target size, a 0.5 power), so the
 // idle hint rings a different puck. The classic board draws nothing new.
+// Updated 2026-12-18 (Phase I, #base-75), diffed call for call against the
+// previous logs: every scene gains one save/restore pair (the in-canvas camera
+// punch), and "shot" and "fall" gain one 13-call speed streak behind the
+// moving puck. Nothing else changed.
 // Set RENDER_LOG_DIR to dump the full logs for a diff.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdirSync, writeFileSync } from 'node:fs'

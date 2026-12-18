@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Spezialsteine', 'tryIt': 'Probier’s!', 'have': 'Du hast {n}' },
     'multi': { 'double': 'Doppel!', 'triple': 'Dreifach!', 'mega': 'Mega!' },
     'pips': { 'you': 'Deine Steine: {n}', 'them': 'Gegnerische Steine: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Boss',
+      'warn': 'Der Boss zielt!',
+      'down': '{name} ist unten!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Gegen Freunde',

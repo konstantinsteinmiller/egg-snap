@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Peças especiais', 'tryIt': 'Experimente!', 'have': 'Você tem {n}' },
     'multi': { 'double': 'Dupla!', 'triple': 'Tripla!', 'mega': 'Mega!' },
     'pips': { 'you': 'Suas peças: {n}', 'them': 'Peças rivais: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Chefão',
+      'warn': 'O chefão está mirando!',
+      'down': '{name} caiu!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Jogar com um amigo',

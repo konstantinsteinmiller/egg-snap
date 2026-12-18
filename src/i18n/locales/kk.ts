@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Ерекше тастар', 'tryIt': 'Байқап көр!', 'have': 'Сенде: {n}' },
     'multi': { 'double': 'Қос!', 'triple': 'Үштік!', 'mega': 'Мега!' },
     'pips': { 'you': 'Сенің тастарың: {n}', 'them': 'Қарсылас тастары: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Босс',
+      'warn': 'Босс көздеп тұр!',
+      'down': '{name} құлады!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Доспен ойна',

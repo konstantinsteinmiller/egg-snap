@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': '特殊棋子', 'tryIt': '试试看！', 'have': '拥有 {n} 个' },
     'multi': { 'double': '双杀！', 'triple': '三杀！', 'mega': '超杀！' },
     'pips': { 'you': '你的棋子：{n}', 'them': '对手棋子：{n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': '首领',
+      'warn': '首领正在瞄准！',
+      'down': '{name}被击倒了！'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': '和好友对战',

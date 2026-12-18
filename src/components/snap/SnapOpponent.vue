@@ -22,6 +22,8 @@ const props = defineProps<{
   /** Any other reaction: shown for `ms`, replayed when `at` changes. */
   react?: { emotion: BlobEmotion; ms: number; at: number } | null
   paused?: boolean
+  /** The world's boss (Big Yolk) wears a crown. */
+  boss?: boolean
 }>()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -32,6 +34,8 @@ let cssW = 0
 let cssH = 0
 /** Reduced tier (#base-53): the egg breathes at 30 fps; nobody reads a blink at 60. */
 let lastDraw = 0
+let shownEmotion: BlobEmotion | null = null
+let emotionSince = 0
 
 watch(() => props.fall, (f) => {
   if (!f) return
@@ -69,6 +73,7 @@ const frame = (now: number): void => {
   const rect = c.getBoundingClientRect()
   const look = props.lookAt ? { x: props.lookAt.x - rect.left, y: props.lookAt.y - rect.top } : null
   const emotion = now < reactUntil && reactEmotion ? reactEmotion : props.emotion
+  if (emotion !== shownEmotion) { shownEmotion = emotion; emotionSince = now }
   const size = Math.min(cssH * 0.9, cssW * 0.9)
   drawBlob(ctx, {
     x: cssW / 2,
@@ -77,7 +82,9 @@ const frame = (now: number): void => {
     palette: { light: props.palette.light, base: props.palette.base, dark: props.palette.dark },
     emotion,
     lookAt: look,
-    t: now / 1000
+    t: now / 1000,
+    since: (now - emotionSince) / 1000,
+    crown: !!props.boss
   })
 }
 

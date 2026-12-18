@@ -88,6 +88,12 @@ export default {
     'specials': { 'title': 'Special pucks', 'tryIt': 'Try it!', 'have': 'You have {n}' },
     'multi': { 'double': 'Double!', 'triple': 'Triple!', 'mega': 'Mega!' },
     'pips': { 'you': 'Your pucks: {n}', 'them': 'Their pucks: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Boss',
+      'warn': 'The boss is aiming!',
+      'down': '{name} is down!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Play a Friend',

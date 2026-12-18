@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': '스페셜 말', 'tryIt': '써 보세요!', 'have': '보유 {n}개' },
     'multi': { 'double': '더블!', 'triple': '트리플!', 'mega': '메가!' },
     'pips': { 'you': '내 말: {n}', 'them': '상대 말: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': '보스',
+      'warn': '보스가 조준 중!',
+      'down': '{name} 쓰러짐!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': '친구와 대전',

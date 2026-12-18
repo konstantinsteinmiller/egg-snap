@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Keping spesial', 'tryIt': 'Coba!', 'have': 'Kamu punya {n}' },
     'multi': { 'double': 'Ganda!', 'triple': 'Tripel!', 'mega': 'Mega!' },
     'pips': { 'you': 'Kepingmu: {n}', 'them': 'Keping lawan: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Bos',
+      'warn': 'Bos sedang membidik!',
+      'down': '{name} tumbang!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Main dengan teman',

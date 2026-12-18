@@ -362,10 +362,46 @@ const drawBombZones = (ctx: CanvasRenderingContext2D, s: BoardScene, pucks: Puck
   }
 }
 
+/** A speed streak behind a moving puck (#base-75): a tapered wedge in the
+ *  puck's glow colour, as long as the distance covered in ~0.07 s, fading
+ *  with the sim's post-launch trail value. Under the pucks. */
+const TRAIL_SECONDS = 0.07
+const TRAIL_MIN_SPEED = 1.6
+const drawTrails = (ctx: CanvasRenderingContext2D, s: BoardScene, pucks: Puck[]): void => {
+  const { cell } = s.rect
+  for (const p of pucks) {
+    if (!p.alive || p.falling || p.trail <= 0) continue
+    const sp = Math.hypot(p.vx, p.vy)
+    if (sp < TRAIL_MIN_SPEED) continue
+    const len = Math.min(p.radius * 5, sp * TRAIL_SECONDS) * cell
+    const nx = p.vx / sp
+    const ny = p.vy / sp
+    const c = toPx(s, p.x, p.y)
+    const r = p.radius * cell * 0.92
+    const tail = { x: c.x - nx * (len + r), y: c.y - ny * (len + r) }
+    const skin = getPuckSkin(p.skin)
+    const glow = (p.owner === 'player' ? skin.player : skin.npc).glow
+    const g = ctx.createLinearGradient(c.x, c.y, tail.x, tail.y)
+    g.addColorStop(0, glow)
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.save()
+    ctx.globalAlpha = Math.min(1, p.trail) * Math.min(1, (sp - TRAIL_MIN_SPEED) / 4) * (s.vfx.lite ? 0.35 : 0.55)
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.moveTo(c.x - ny * r, c.y + nx * r)
+    ctx.lineTo(tail.x, tail.y)
+    ctx.lineTo(c.x + ny * r, c.y - nx * r)
+    ctx.closePath()
+    ctx.fill()
+    ctx.restore()
+  }
+}
+
 const drawUnits: Layer = (ctx, s) => {
   const pucks = s.world?.pucks
   if (!pucks) return
   drawBombZones(ctx, s, pucks)
+  drawTrails(ctx, s, pucks)
   for (const p of pucks) if (p.alive && !p.falling) drawPuck(ctx, s, p)
   for (const p of pucks) if (p.alive && p.falling) drawPuck(ctx, s, p)
 }

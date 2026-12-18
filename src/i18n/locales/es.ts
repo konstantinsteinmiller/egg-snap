@@ -84,6 +84,12 @@ export default {
     'specials': { 'title': 'Fichas especiales', 'tryIt': '¡Pruébala!', 'have': 'Tienes {n}' },
     'multi': { 'double': '¡Doble!', 'triple': '¡Triple!', 'mega': '¡Mega!' },
     'pips': { 'you': 'Tus fichas: {n}', 'them': 'Fichas rivales: {n}' },
+    // #base-76: Big Yolk's boss presentation.
+    'bossShow': {
+      'title': 'Jefe',
+      'warn': '¡El jefe está apuntando!',
+      'down': '¡{name} ha caído!'
+    },
     // Phase H (#base-61..69): online 1v1 with a friend.
     'online': {
       'title': 'Jugar con un amigo',
