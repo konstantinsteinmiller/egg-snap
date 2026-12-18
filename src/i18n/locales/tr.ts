@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'Rakip nişan alıyor…',
     'goalHint': 'Rakip taşları tahtadan it!',
     'dragLesson': 'Taşından geriye çek, sonra atmak için bırak.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'Yeni!',
+      'w1_1': 'Onları tahtadan düşür!',
+      'w1_2': 'Bombalar etrafı havaya uçurur!',
+      'w1_3': 'Duvarlar engeller. Etrafından nişan al!',
+      'w1_4': 'Tamponlar daha hızlı sektirir!',
+      'w1_5': 'Dev yumurtaya yandan vur!'
+    },
     'youWin': 'Kazandın!',
     'youLose': 'Kaybettin',
     'draw': 'Berabere!',

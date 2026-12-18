@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'O rival está mirando…',
     'goalHint': 'Empurre as peças inimigas para fora do tabuleiro!',
     'dragLesson': 'Puxe para trás a partir da sua peça e solte para lançar.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'Novo!',
+      'w1_1': 'Jogue-as para fora!',
+      'w1_2': 'Bombas explodem tudo por perto!',
+      'w1_3': 'Muros bloqueiam. Contorne-os!',
+      'w1_4': 'Bumpers devolvem mais rápido!',
+      'w1_5': 'Acerte o ovão de lado!'
+    },
     'youWin': 'Você venceu!',
     'youLose': 'Você perdeu',
     'draw': 'Empate!',

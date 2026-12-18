@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'Lawan sedang membidik…',
     'goalHint': 'Dorong keping musuh keluar dari papan!',
     'dragLesson': 'Tarik mundur dari kepingmu, lalu lepaskan untuk menembak.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'Baru!',
+      'w1_1': 'Jatuhkan mereka dari papan!',
+      'w1_2': 'Bom meledakkan semua di dekatnya!',
+      'w1_3': 'Dinding menghalangi. Bidik memutar!',
+      'w1_4': 'Bumper memantul lebih cepat!',
+      'w1_5': 'Pukul telur raksasa dari samping!'
+    },
     'youWin': 'Kamu menang!',
     'youLose': 'Kamu kalah',
     'draw': 'Seri!',

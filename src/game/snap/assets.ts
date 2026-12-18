@@ -21,5 +21,7 @@ export const SNAP_LATE_KIT: LateKitSpec = {
 /** Sounds decoded in the background once the first screen is up. */
 export const SNAP_SFX: readonly string[] = [
   'clash-1', 'clash-2', 'clash-3', 'clash-4', 'clash-5', 'explosion-1',
-  'ui-tap', 'ui-deny', 'modal-open', 'reward-continue', 'happy', 'level-up', 'coin-pickup', 'chest-open'
+  'ui-tap', 'ui-deny', 'modal-open', 'reward-continue', 'happy', 'level-up', 'coin-pickup', 'chest-open',
+  // World 1 elements (#base-21..23): blast, bumper, wall.
+  'meteor-impact', 'merge-pop', 'obstacle-hit'
 ]

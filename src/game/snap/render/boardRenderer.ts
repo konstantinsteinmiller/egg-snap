@@ -15,6 +15,7 @@ import { ctxOf } from '../sim/mechanics'
 import type { World } from '../sim/world'
 import type { Vfx } from './vfx'
 import type { Playout } from '../sim/playout'
+import { unitType } from '../stages/units'
 
 export interface BoardScene {
   rect: BoardRect
@@ -117,7 +118,11 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   let scale = 1
   let alpha = 1
   let dropY = 0
-  if (p.falling) {
+  if (p.falling && p.blasted) {
+    // Destroyed by a blast: it puffs up and fades where it stood.
+    scale = 1 + p.fallT * 0.5
+    alpha = 1 - p.fallT
+  } else if (p.falling) {
     scale = 1 - p.fallT * 0.8
     alpha = 1 - p.fallT
     dropY = p.fallT * p.fallT * cell * 3.2
@@ -176,6 +181,12 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   ctx.beginPath()
   ctx.ellipse(-r * 0.3, -r * 0.34, r * 0.34, r * 0.22, -0.5, 0, Math.PI * 2)
   ctx.fill()
+  if (p.unit === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
+  else if (p.unit === 'heavy') drawEggFace(ctx, r, p.owner === 'npc')
+  if (p.blasted && p.fallT < 0.35) {
+    ctx.fillStyle = `rgba(255,240,200,${0.8 * (1 - p.fallT / 0.35)})`
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill()
+  }
   if (p.special !== 'normal') {
     ctx.strokeStyle = p.special === 'glue' ? '#7cd66b' : p.special === 'bomb' ? '#ff7a3c' : '#6bb8ff'
     ctx.globalAlpha = alpha * 0.7
@@ -187,17 +198,113 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   ctx.restore()
 }
 
+/** A bomb unit: an inked round bomb on the puck, its fuse sparking. */
+const drawBombMark = (ctx: CanvasRenderingContext2D, r: number, time: number, lit: boolean): void => {
+  const b = r * 0.48
+  ctx.save()
+  ctx.translate(0, r * 0.06)
+  const g = ctx.createRadialGradient(-b * 0.35, -b * 0.4, b * 0.1, 0, 0, b)
+  g.addColorStop(0, lit ? '#ff8a8a' : '#5a5f7a')
+  g.addColorStop(1, lit ? '#b0102a' : '#14162a')
+  ctx.fillStyle = g
+  ctx.strokeStyle = '#0b0c18'
+  ctx.lineWidth = Math.max(1, r * 0.07)
+  ctx.beginPath(); ctx.arc(0, 0, b, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+  // Cap and fuse.
+  ctx.fillStyle = '#2a2d44'
+  ctx.fillRect(b * 0.35, -b * 1.05, b * 0.45, b * 0.32)
+  ctx.strokeStyle = '#c9a36b'
+  ctx.lineWidth = Math.max(1, r * 0.06)
+  ctx.beginPath(); ctx.moveTo(b * 0.58, -b * 1.02); ctx.quadraticCurveTo(b * 0.9, -b * 1.5, b * 1.25, -b * 1.25); ctx.stroke()
+  const flick = 0.75 + 0.25 * Math.sin(time * (lit ? 40 : 14))
+  ctx.fillStyle = '#ffd23f'
+  ctx.beginPath(); ctx.arc(b * 1.25, -b * 1.25, r * 0.13 * flick, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#fff6c8'
+  ctx.beginPath(); ctx.arc(b * 1.25, -b * 1.25, r * 0.06 * flick, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = 'rgba(255,255,255,0.45)'
+  ctx.beginPath(); ctx.ellipse(-b * 0.38, -b * 0.4, b * 0.26, b * 0.16, -0.6, 0, Math.PI * 2); ctx.fill()
+  ctx.restore()
+}
+
+/** The heavy unit "Big Yolk": a golden yolk with a stubborn face on the puck. */
+const drawEggFace = (ctx: CanvasRenderingContext2D, r: number, boss: boolean): void => {
+  const y = r * 0.62
+  const g = ctx.createRadialGradient(-y * 0.3, -y * 0.35, y * 0.1, 0, 0, y)
+  g.addColorStop(0, '#fff2a8')
+  g.addColorStop(0.6, '#ffc21f')
+  g.addColorStop(1, '#e08a00')
+  ctx.fillStyle = g
+  ctx.strokeStyle = 'rgba(90,45,0,0.6)'
+  ctx.lineWidth = Math.max(1, r * 0.04)
+  ctx.beginPath(); ctx.arc(0, 0, y, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+  for (const sx of [-1, 1]) {
+    ctx.fillStyle = '#fff'
+    ctx.beginPath(); ctx.ellipse(sx * y * 0.36, -y * 0.08, y * 0.2, y * 0.24, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#1a1022'
+    ctx.beginPath(); ctx.arc(sx * y * 0.33, y * 0.0, y * 0.1, 0, Math.PI * 2); ctx.fill()
+    if (boss) {
+      ctx.strokeStyle = '#3a1a00'
+      ctx.lineWidth = Math.max(1.2, y * 0.09)
+      ctx.beginPath(); ctx.moveTo(sx * y * 0.6, -y * 0.42); ctx.lineTo(sx * y * 0.14, -y * 0.26); ctx.stroke()
+    }
+  }
+  ctx.strokeStyle = '#3a1a00'
+  ctx.lineWidth = Math.max(1, y * 0.07)
+  ctx.beginPath(); ctx.arc(0, y * 0.5, y * 0.2, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke()
+}
+
+/** Every live bomb shows how far its blast reaches (#base-21 telegraph). */
+const drawBombZones = (ctx: CanvasRenderingContext2D, s: BoardScene, pucks: Puck[]): void => {
+  for (const p of pucks) {
+    if (p.unit !== 'bomb' || !p.alive || p.falling) continue
+    const c = toPx(s, p.x, p.y)
+    const R = (unitType(p.unit).blast ?? 1.2) * s.rect.cell
+    ctx.save()
+    ctx.globalAlpha = p.lit ? 0.7 : 0.26 + Math.sin(s.time * 3) * 0.08
+    ctx.fillStyle = 'rgba(255,138,31,0.12)'
+    ctx.strokeStyle = p.lit ? '#f2306b' : '#ff8a1f'
+    ctx.lineWidth = Math.max(1.5, s.rect.cell * 0.04)
+    ctx.setLineDash([s.rect.cell * 0.14, s.rect.cell * 0.1])
+    ctx.lineDashOffset = -s.time * s.rect.cell * 0.3
+    ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+    ctx.restore()
+  }
+}
+
 const drawUnits: Layer = (ctx, s) => {
   const pucks = s.world?.pucks
   if (!pucks) return
+  drawBombZones(ctx, s, pucks)
   for (const p of pucks) if (p.alive && !p.falling) drawPuck(ctx, s, p)
   for (const p of pucks) if (p.alive && p.falling) drawPuck(ctx, s, p)
 }
 
 const drawVfx: Layer = (ctx, s) => {
   const { cell } = s.rect
-  const { dust, rings, sparks } = s.vfx
+  const { dust, rings, sparks, flashes, shocks } = s.vfx
   ctx.save()
+  for (const f of flashes) {
+    const c = toPx(s, f.x, f.y)
+    const k = Math.max(0, f.life / f.max)
+    const R = f.r * s.rect.cell * (1.2 - k * 0.2)
+    const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, R)
+    g.addColorStop(0, `rgba(255,250,220,${0.95 * k})`)
+    g.addColorStop(0.5, `rgba(255,190,60,${0.7 * k})`)
+    g.addColorStop(1, 'rgba(242,48,107,0)')
+    ctx.fillStyle = g
+    ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, Math.PI * 2); ctx.fill()
+  }
+  for (const sh of shocks) {
+    const c = toPx(s, sh.x, sh.y)
+    const k = Math.max(0, sh.life / sh.total)
+    ctx.globalAlpha = k
+    ctx.strokeStyle = '#ffd23f'
+    ctx.lineWidth = cell * 0.16 * k + 1
+    ctx.beginPath(); ctx.arc(c.x, c.y, sh.r * cell, 0, Math.PI * 2); ctx.stroke()
+    ctx.strokeStyle = '#fff6c8'
+    ctx.lineWidth = cell * 0.05 * k + 0.5
+    ctx.stroke()
+  }
   ctx.fillStyle = '#cfc4ad'
   for (const d of dust) {
     const c = toPx(s, d.x, d.y)
@@ -244,7 +351,7 @@ const drawGhost: Layer = (ctx, s) => {
     if (!real) continue
     ctx.save()
     ctx.globalAlpha = alpha
-    drawPuck(ctx, s, { ...real, x: gp.x, y: gp.y, spin: gp.spin, falling: gp.falling, fallT: gp.fallT }, true)
+    drawPuck(ctx, s, { ...real, x: gp.x, y: gp.y, spin: gp.spin, falling: gp.falling, fallT: gp.fallT, blasted: gp.blasted }, true)
     ctx.restore()
   }
 }

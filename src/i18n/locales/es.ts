@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'El rival apunta…',
     'goalHint': '¡Empuja las fichas enemigas fuera del tablero!',
     'dragLesson': 'Tira hacia atrás desde tu ficha y suelta para disparar.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': '¡Nuevo!',
+      'w1_1': '¡Échalas del tablero!',
+      'w1_2': '¡Las bombas lo vuelan todo!',
+      'w1_3': 'Los muros bloquean. ¡Rodéalos!',
+      'w1_4': '¡Los rebotadores devuelven más rápido!',
+      'w1_5': '¡Golpea al huevote de lado!'
+    },
     'youWin': '¡Ganaste!',
     'youLose': 'Perdiste',
     'draw': '¡Empate!',

@@ -5,6 +5,7 @@
 
 import type { PuckOwner } from '../types'
 import { createRng } from './rng'
+import { spentBomb } from './explosion'
 import { anyMoving, cloneWorld, launchPuck, livingOnBoard, stepWorld } from './world'
 import type { World } from './world'
 
@@ -13,7 +14,7 @@ const MAX_SIM_S = 6
 
 /** One recorded moment of a ghost replay: every puck that has moved so far. */
 export interface GhostFrame {
-  pucks: { id: number; x: number; y: number; spin: number; falling: boolean; fallT: number }[]
+  pucks: { id: number; x: number; y: number; spin: number; falling: boolean; fallT: number; blasted?: boolean }[]
 }
 
 export interface Playout {
@@ -60,7 +61,7 @@ export const playout = (
         moved.add(q.id)
       }
       if (!q.alive) continue
-      pucks.push({ id: q.id, x: q.x, y: q.y, spin: q.spin, falling: q.falling, fallT: q.fallT })
+      pucks.push({ id: q.id, x: q.x, y: q.y, spin: q.spin, falling: q.falling, fallT: q.fallT, blasted: q.blasted })
     }
     frames.push({ pucks })
   }
@@ -81,7 +82,7 @@ export const playout = (
   }
   if (opts.trace) snap()
   return {
-    ownLost: mineBefore - livingOnBoard(w, side).length,
+    ownLost: mineBefore - livingOnBoard(w, side).length - spentBomb(p),
     theirLost: foesBefore - livingOnBoard(w, foe).length,
     hitEnemy,
     seconds: (i + 1) * DT,

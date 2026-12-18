@@ -10,6 +10,15 @@ export default {
     'opponentThinking': 'Opponent is aiming…',
     'goalHint': 'Push the enemy pucks off the board!',
     'dragLesson': 'Pull back from your puck, then let go to shoot it.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'New!',
+      'w1_1': 'Knock them off the board!',
+      'w1_2': 'Bombs blast everything nearby!',
+      'w1_3': 'Walls block. Aim around them!',
+      'w1_4': 'Bumpers bounce back faster!',
+      'w1_5': 'Hit the big egg sideways!'
+    },
     'youWin': 'You win!',
     'youLose': 'You lose',
     'draw': 'Draw!',

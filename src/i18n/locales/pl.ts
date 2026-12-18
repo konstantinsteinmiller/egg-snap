@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'Przeciwnik celuje…',
     'goalHint': 'Zepchnij pionki wroga z planszy!',
     'dragLesson': 'Odciągnij od swojego pionka i puść, aby strzelić.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'Nowość!',
+      'w1_1': 'Zrzuć je z planszy!',
+      'w1_2': 'Bomby wysadzają wszystko wokół!',
+      'w1_3': 'Ściany blokują. Celuj obok!',
+      'w1_4': 'Odbijacze odbijają szybciej!',
+      'w1_5': 'Uderz wielkie jajo z boku!'
+    },
     'youWin': 'Wygrana!',
     'youLose': 'Przegrana',
     'draw': 'Remis!',

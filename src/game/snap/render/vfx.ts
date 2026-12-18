@@ -6,16 +6,38 @@ import { PUCK_RADIUS } from '../physics'
 interface Spark { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
 interface Ring { x: number; y: number; r: number; max: number; life: number; color: string }
 interface Dust { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number }
+/** A bright disc that fades (blast core) and a thick expanding shock ring. */
+interface Flash { x: number; y: number; r: number; life: number; max: number }
+interface Shock { x: number; y: number; r: number; max: number; life: number; total: number }
 
 export interface Vfx {
   sparks: Spark[]
   rings: Ring[]
   dust: Dust[]
+  flashes: Flash[]
+  shocks: Shock[]
 }
 
-export const createVfx = (): Vfx => ({ sparks: [], rings: [], dust: [] })
+export const createVfx = (): Vfx => ({ sparks: [], rings: [], dust: [], flashes: [], shocks: [] })
 
-export const resetVfx = (v: Vfx): void => { v.sparks = []; v.rings = []; v.dust = [] }
+export const resetVfx = (v: Vfx): void => { v.sparks = []; v.rings = []; v.dust = []; v.flashes = []; v.shocks = [] }
+
+/** A bomb going off (#base-21): flash, a shock ring out to the blast radius
+ *  and a little past it, fire sparks and smoke. */
+export const spawnBlastVfx = (v: Vfx, x: number, y: number, r: number): void => {
+  v.flashes.push({ x, y, r: r * 0.85, life: 0.22, max: 0.22 })
+  v.shocks.push({ x, y, r: r * 0.2, max: r * 1.15, life: 0.45, total: 0.45 })
+  const colors = ['#fff3b0', '#ffd23f', '#ff8a1f', '#f2306b']
+  for (let i = 0; i < 26; i++) {
+    const a = Math.random() * Math.PI * 2
+    const sp = (2 + Math.random() * 4.5) * r
+    v.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.3 + Math.random() * 0.3, max: 0.6, size: 0.05 + Math.random() * 0.08, color: colors[i % colors.length]! })
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * Math.PI * 2
+    v.dust.push({ x: x + Math.cos(a) * r * 0.3, y: y + Math.sin(a) * r * 0.3, vx: Math.cos(a) * 1.1, vy: Math.sin(a) * 1.1, life: 0.8, max: 0.8, r: 0.14 + Math.random() * 0.14 })
+  }
+}
 
 export const spawnImpactVfx = (v: Vfx, x: number, y: number, strength: number, color: string): void => {
   const n = Math.min(14, 4 + Math.round(strength * 1.4))
@@ -41,4 +63,8 @@ export const stepVfx = (v: Vfx, dt: number): void => {
   v.rings = v.rings.filter((r) => r.life > 0)
   for (const d of v.dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 0.9; d.vy *= 0.9; d.life -= dt }
   v.dust = v.dust.filter((d) => d.life > 0)
+  for (const f of v.flashes) f.life -= dt
+  v.flashes = v.flashes.filter((f) => f.life > 0)
+  for (const s of v.shocks) { s.life -= dt; const k = 1 - s.life / s.total; s.r = s.max * (0.2 + 0.8 * (1 - (1 - k) * (1 - k))) }
+  v.shocks = v.shocks.filter((s) => s.life > 0)
 }

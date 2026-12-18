@@ -6,12 +6,15 @@
  *    node ~/.claude/skills/worker-budget/budget.mjs run -- pnpm balance world1-3)
  *
  * Plays whole matches through the real sim and turn rules (src/game/snap/sim)
- * with three player bots against the stage's NPC, both openers, and prints
+ * with three player bots against the stage's NPC and prints
  * win rates against the targets of the implementation plan:
  *   • stage 1 is easy on purpose; from campaign stage 3 the straight-shot bot
  *     wins < 25 %
  *   • the lookahead bot wins > 60 % (every stage is winnable)
  *   • median match 45-120 s (sim time + 2.5 s aiming per player shot)
+ * Openers: a campaign stage is always opened by the player (#base-20), so it
+ * is measured that way; the classic board and test boards play both openers
+ * (`--openers both` forces both on any stage).
  * Deterministic: the same arguments give the same table.
  *
  * `--npc legacy` swaps in the old aim-scoring NPC, which reproduces the
@@ -57,13 +60,15 @@ if (!isMainThread) {
   const npcLevel = Number(flag('level', stage.ai.level))
   const bots = flag('bots', 'straight,random,lookahead').split(',')
   for (const b of bots) if (!BOTS[b]) { console.error(`unknown bot "${b}"`); process.exit(2) }
-  const defaultN = { straight: 2000, random: 1000, lookahead: 200 }
+  // 600 lookahead matches: ±2 % standard error (200 gave ±3.5 %, enough to flip a verdict).
+  const defaultN = { straight: 2000, random: 1000, lookahead: 600 }
   const nFor = (b) => Number(flag('n', defaultN[b]))
   const WORKERS = Math.max(1, Number(process.env.WORKER_BUDGET_WORKERS) || 4)
 
   const jobs = []
+  const openers = flag('openers', stage.index > 0 ? 'player' : 'both') === 'both' ? [true, false] : [true]
   for (const bot of bots) {
-    for (const playerFirst of [true, false]) {
+    for (const playerFirst of openers) {
       const n = nFor(bot)
       for (let start = 0; start < n; start += CHUNK) {
         const seeds = []

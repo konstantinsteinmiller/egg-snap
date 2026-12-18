@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'Đối thủ đang nhắm…',
     'goalHint': 'Đẩy quân địch ra khỏi bàn!',
     'dragLesson': 'Kéo lùi từ quân của bạn rồi thả ra để bắn.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'Mới!',
+      'w1_1': 'Hất chúng khỏi bàn!',
+      'w1_2': 'Bom thổi bay mọi thứ quanh nó!',
+      'w1_3': 'Tường chặn lối. Ngắm vòng qua!',
+      'w1_4': 'Nấm bật nảy lại nhanh hơn!',
+      'w1_5': 'Đánh trứng khổng lồ từ bên hông!'
+    },
     'youWin': 'Bạn thắng!',
     'youLose': 'Bạn thua',
     'draw': 'Hòa!',

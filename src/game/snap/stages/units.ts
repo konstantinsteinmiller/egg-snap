@@ -1,16 +1,36 @@
-// Unit types: what a puck is made of. Stage formations name them; the bomb
-// and heavy units of world 1 join here (#base-25, #base-28).
+// Unit types: what a puck is made of. Stage formations name them.
+//   normal  the classic puck
+//   bomb    explodes at its first contact (struck or striking) and destroys
+//           every unit within its blast radius (#base-21, #base-25)
+//   heavy   "Big Yolk" (#base-28): twice the size, 5.25× the mass and 2.6×
+//           the floor friction. A full-power hit moves it about 2 cells and
+//           throws a head-on striker back at ~16 units/s (off your own edge);
+//           flicked itself it rolls about 2.3 cells. A blast only shoves it.
+//           Mass tuned by `pnpm balance w1-5` (5: straight bot 27 %, 5.5:
+//           lookahead 58 %; 5.25: 22.6 % / 61.8 % over 1200 matches each).
 import { PUCK_RADIUS } from '../physics'
 import type { UnitTypeId } from './types'
 
 export interface UnitType {
   radius: number
   mass: number
+  /** Multiplier on the board's friction (1 = normal). */
+  friction: number
+  /** Blast radius (units) of a bomb, measured from the contact point. */
+  blast?: number
+  /** A blast shoves it but cannot destroy it (the heavy egg). */
+  blastProof?: boolean
+  /** Its own launches get this share of the pull's speed (too heavy to flick hard). */
+  launch?: number
 }
 
 export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
-  normal: { radius: PUCK_RADIUS, mass: 1 }
+  normal: { radius: PUCK_RADIUS, mass: 1, friction: 1 },
+  bomb: { radius: PUCK_RADIUS, mass: 1, friction: 1, blast: 1.25 },
+  heavy: { radius: PUCK_RADIUS * 2, mass: 5.25, friction: 2.6, blastProof: true, launch: 0.35 }
 }
 
 export const unitType = (id: UnitTypeId | undefined): UnitType => UNIT_TYPES[id ?? 'normal'] ?? UNIT_TYPES.normal
+/** Can its owner flick it? (launch 0 = it never moves on its own) */
+export const canLaunch = (p: { unit?: UnitTypeId }): boolean => (unitType(p.unit).launch ?? 1) > 0
 export const isUnitType = (id: string): id is UnitTypeId => Object.prototype.hasOwnProperty.call(UNIT_TYPES, id)

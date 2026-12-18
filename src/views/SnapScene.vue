@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnFall, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnWall, setOnFall, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { openerFor } from '@/game/snap/stages/opener'
 import { snapLayout } from '@/game/snap/layout'
@@ -54,6 +54,8 @@ import SnapOpponent from '@/components/snap/SnapOpponent.vue'
 import SnapDragLesson from '@/components/snap/SnapDragLesson.vue'
 import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
 import SnapPullArrows from '@/components/snap/SnapPullArrows.vue'
+import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
+import { campaignStageFor } from '@/game/snap/stages/campaign'
 import { installDevHandle } from '@/game/snap/devHandle'
 import { getStage, listStages } from '@/game/snap/stages'
 
@@ -76,7 +78,10 @@ const engine = useSnapEngine()
 const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId } = engine
 
 /** Stage of the next match (the classic board until world 1 lands, #base-24+). */
-const currentStage = ref('classic')
+/** The dev handle's loaded stage; otherwise the campaign picks by level. */
+const stageOverride = ref<string | null>(null)
+const campaign = computed(() => campaignStageFor(snap.level.value))
+const currentStage = computed(() => stageOverride.value ?? campaign.value.stage.id)
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
@@ -173,10 +178,33 @@ const buildMatch = (autoStart: boolean): void => {
     playerSkin: snap.equippedPuckSkin.value,
     npcSkin: 'classic',
     boardSkin: snap.equippedBoardSkin.value,
-    npcLevel: snap.level.value,
-    autoStart
+    npcLevel: stageOverride.value ? undefined : campaign.value.npcLevel,
+    autoStart: false
   })
-  if (autoStart) maybeShowGoal()
+  if (autoStart) beginMatch()
+}
+
+// "New!" card (#base-29): a stage's first visit shows its new idea before
+// the match starts; the match (and the goal banner) wait for it.
+const showIdea = ref<string | null>(null)
+const beginMatch = (): void => {
+  let idea: string | undefined
+  try { idea = getStage(currentStage.value).newIdea } catch { idea = undefined }
+  if (idea && !snap.seenIdeas.value.includes(idea)) {
+    showIdea.value = idea
+    // Stage 1's card says the goal itself.
+    if (idea === 'w1_1') snap.markGoalSeen()
+    return
+  }
+  engine.startMatch()
+  maybeShowGoal()
+}
+const onIdeaDone = (): void => {
+  const idea = showIdea.value
+  if (!idea) return
+  snap.markIdeaSeen(idea)
+  showIdea.value = null
+  if (phase.value === 'tap_to_start') { engine.startMatch(); maybeShowGoal() }
 }
 
 // The goal banner: once per new player, at their first match.
@@ -264,7 +292,8 @@ let musicStarted = false
 const onPointerDown = (e: PointerEvent): void => {
   if (!musicStarted) { musicStarted = true; startBattleMusic() }
   if (isGamePaused.value) return
-  if (phase.value === 'tap_to_start') { engine.startMatch(); maybeShowGoal(); return }
+  if (showIdea.value) return
+  if (phase.value === 'tap_to_start') { beginMatch(); return }
   if (phase.value !== 'player_turn') return
   const c = toBoard(e)
   engine.beginDrag(c.x, c.y)
@@ -286,7 +315,7 @@ const onPointerCancel = (): void => { if (isDragging.value) engine.forceRelease(
 // ─── Drag lesson + opponent egg ──────────────────────────────────────────────
 
 // The lesson waits for the goal banner, so the two never overlap (#base-20).
-const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value
+const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value && !showIdea.value
   && (!snap.tutorialDone.value || snap.level.value <= 3))
 const lessonPos = computed(() => {
   const h = hint.value
@@ -351,6 +380,12 @@ onMounted(() => {
     if (strength > 0.55) triggerShake('strong')
     else if (strength > 0.3) triggerShake('small')
   })
+  setOnBlast(() => {
+    playSound('meteor-impact', 0.06)
+    triggerShake('strong')
+  })
+  setOnBump((strength) => playSound('merge-pop', 0.025 + strength * 0.03, 1.2))
+  setOnWall((strength) => playSound('obstacle-hit', 0.02 + strength * 0.03))
   setOnFall((owner) => {
     playSound('explosion-1', 0.035)
     triggerShake(owner === 'npc' ? 'strong' : 'small')
@@ -363,7 +398,7 @@ onMounted(() => {
   // The match starts the moment the loading screen is gone: no extra
   // "tap to start" screen; the first drag is the first input.
   void whenLoaderGone.then(() => {
-    if (phase.value === 'tap_to_start') { engine.startMatch(); maybeShowGoal() }
+    if (phase.value === 'tap_to_start' && !showIdea.value) beginMatch()
   })
   uninstallDevHandle = installDevHandle({
     phase: () => phase.value,
@@ -373,11 +408,11 @@ onMounted(() => {
     state: () => JSON.parse(JSON.stringify(snap.state.value)),
     coins: () => snap.coins.value,
     setCoins: (n: number) => snap.addCoins(Math.max(0, Math.floor(n)) - snap.coins.value),
-    setLevel: (n: number) => snap.commit((st) => { st.level = Math.max(1, Math.floor(n)) }),
+    setLevel: (n: number) => { stageOverride.value = null; snap.commit((st) => { st.level = Math.max(1, Math.floor(n)) }) },
     stages: () => listStages().map((x) => x.id),
     loadStage: (id: string) => {
       getStage(id)
-      currentStage.value = id
+      stageOverride.value = id
       showReward.value = false
       buildMatch(true)
     },
@@ -390,7 +425,8 @@ onMounted(() => {
       const r = stageEl.value?.getBoundingClientRect()
       return { x: (r?.left ?? 0) + p.x, y: (r?.top ?? 0) + p.y }
     },
-    playerPucks: () => engine.playerPuckUnits()
+    playerPucks: () => engine.playerPuckUnits(),
+    finishTutorial: () => snap.markTutorialDone()
   }, import.meta.env.DEV, location.hostname)
 })
 
@@ -439,6 +475,7 @@ onBeforeUnmount(() => {
           :paused="isGamePaused"
         )
 
+    SnapNewIdeaCard(v-if="showIdea" :idea="showIdea" :paused="isGamePaused" @done="onIdeaDone")
     SnapDragLesson(v-if="showLesson" :x="lessonPos.x" :y="lessonPos.y" :cell="cellPx" :angle="lessonPos.angle" :pull="lessonPos.pull")
 
     //- Banners (CSS-animated)

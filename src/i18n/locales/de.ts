@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'Gegner zielt…',
     'goalHint': 'Schieb die gegnerischen Steine vom Brett!',
     'dragLesson': 'Zieh von deinem Stein zurück und lass los, um zu schießen.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'Neu!',
+      'w1_1': 'Stoß sie vom Brett!',
+      'w1_2': 'Bomben sprengen alles ringsum!',
+      'w1_3': 'Wände blocken. Ziel vorbei!',
+      'w1_4': 'Bumper schleudern schneller zurück!',
+      'w1_5': 'Triff das Riesenei seitlich!'
+    },
     'youWin': 'Gewonnen!',
     'youLose': 'Verloren',
     'draw': 'Unentschieden!',

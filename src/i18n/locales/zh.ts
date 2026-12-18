@@ -6,6 +6,15 @@ export default {
     'opponentThinking': '对手正在瞄准…',
     'goalHint': '把敌方棋子推出棋盘！',
     'dragLesson': '从你的棋子向后拉，松手即可发射。',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': '新！',
+      'w1_1': '把它们撞下棋盘！',
+      'w1_2': '炸弹会炸飞周围一切！',
+      'w1_3': '墙会挡路，绕开瞄准！',
+      'w1_4': '弹板会更快地弹回！',
+      'w1_5': '从侧面撞大蛋！'
+    },
     'youWin': '你赢了！',
     'youLose': '你输了',
     'draw': '平局！',

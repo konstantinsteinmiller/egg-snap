@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'Raqib nishonga olmoqda…',
     'goalHint': 'Raqib toshlarini taxtadan itarib chiqaring!',
     'dragLesson': 'Toshingizdan orqaga torting, so‘ng otish uchun qo‘yib yuboring.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'Yangi!',
+      'w1_1': 'Ularni taxtadan tushir!',
+      'w1_2': 'Bombalar atrofni portlatadi!',
+      'w1_3': 'Devorlar to\'sadi. Aylanib nishonga ol!',
+      'w1_4': 'Bamperlar tezroq qaytaradi!',
+      'w1_5': 'Ulkan tuxumni yon tomondan ur!'
+    },
     'youWin': 'G‘alaba!',
     'youLose': 'Mag‘lubiyat',
     'draw': 'Durang!',

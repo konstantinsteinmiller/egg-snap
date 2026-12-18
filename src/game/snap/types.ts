@@ -53,6 +53,12 @@ export interface Puck {
   spinVel: number
   /** Frames-remaining of the post-launch glow trail. */
   trail: number
+  /** A bomb unit that has been set off (#base-21). */
+  lit?: boolean
+  /** Destroyed by a blast: it pops instead of falling off. */
+  blasted?: boolean
+  /** Bumper boosts taken during the current shot (#base-23). */
+  boosts?: number
 }
 
 export type SnapPhase =

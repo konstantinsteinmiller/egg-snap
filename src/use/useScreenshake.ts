@@ -8,6 +8,14 @@ const shakeStyle = ref<CSSProperties>({
   transition: 'none' // We don't want transitions during the shake, it makes it "mushy"
 })
 
+/** Whole device pixels only: a fractional offset makes the browser resample
+ *  the board canvas, which blurs it for the whole shake (measured: a 3× phone
+ *  frame mid-shake read SOFT on blur-probe, the same frame at rest SHARP). */
+const snapPx = (v: number): number => {
+  const d = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+  return Math.round(v * d) / d
+}
+
 export const useScreenshake = () => {
   const triggerShake = (intensity: ShakeIntensity = 'small') => {
     // Adjusted these: 200px is too much! 20px is already a very strong shake.
@@ -23,8 +31,8 @@ export const useScreenshake = () => {
         const progress = elapsed / duration
         const currentForce = (force * (1 - progress)) + 4
 
-        const x = (Math.random() - 0.5) * currentForce
-        const y = (Math.random() - 0.5) * currentForce
+        const x = snapPx((Math.random() - 0.5) * currentForce)
+        const y = snapPx((Math.random() - 0.5) * currentForce)
 
         shakeStyle.value = {
           transform: `translate(${x}px, ${y}px)`,
@@ -33,10 +41,11 @@ export const useScreenshake = () => {
 
         requestAnimationFrame(shake)
       } else {
-        // Reset position with a slight transition to snap back smoothly
+        // Back to rest at once: the last offsets are only ~2 px, and an
+        // eased return would pass through fractional (blurry) positions.
         shakeStyle.value = {
           transform: 'translate(0px, 0px)',
-          transition: 'transform 0.1s ease-out'
+          transition: 'none'
         }
       }
     }

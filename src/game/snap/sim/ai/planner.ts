@@ -20,8 +20,9 @@
 import { MAX_LAUNCH_SPEED } from '../../physics'
 import type { PuckOwner } from '../../types'
 import { createRng, triNoise } from '../rng'
+import { spentBomb } from '../explosion'
 import type { Rng } from '../rng'
-import { anyMoving, cloneWorld, launchPuck, livingOnBoard, nearestEdge, stepWorld } from '../world'
+import { anyMoving, cloneWorld, launchPuck, launchable, livingOnBoard, nearestEdge, stepWorld } from '../world'
 import type { World } from '../world'
 import type { Brain, Shot } from './types'
 
@@ -30,8 +31,11 @@ const DT = 1 / 120
 const MAX_SIM_S = 6
 /** Lines (own puck → enemy) kept after the cheap pre-score. */
 const TOP_LINES = 8
-const AIM_OFFSETS = [-0.07, 0, 0.07]
-const POWERS = [0.65, 0.85, 1]
+/** Aim offsets as a share of the widest angle that still touches the target
+ *  (asin of radii over distance): about ±0.09 rad on a normal puck across the
+ *  board, wide glancing hits on the big egg. */
+const AIM_OFFSETS = [-0.55, 0, 0.55]
+const POWERS = [0.5, 0.75, 1]
 const RANDOM_CANDIDATES = 6
 /** Candidates evaluated per fixed step while thinking. */
 export const CANDIDATES_PER_STEP = 1
@@ -55,7 +59,7 @@ const slot = (x: number, y: number): string => `${Math.round(x * 2)},${Math.roun
 
 /** Candidate shots for `side`, most promising lines first. */
 export const candidateShots = (world: World, side: PuckOwner, rng: Rng): Candidate[] => {
-  const mine = livingOnBoard(world, side)
+  const mine = launchable(world, side)
   const foes = livingOnBoard(world, other(side))
   const lines: { P: (typeof mine)[number]; E: (typeof foes)[number]; pre: number }[] = []
   for (const P of mine) {
@@ -83,8 +87,10 @@ export const candidateShots = (world: World, side: PuckOwner, rng: Rng): Candida
   const out: Candidate[] = []
   for (const { P, E } of lines.slice(0, TOP_LINES)) {
     const base = Math.atan2(E.y - P.y, E.x - P.x)
+    const d = Math.hypot(E.x - P.x, E.y - P.y)
+    const reach = Math.asin(Math.min(1, (P.radius + E.radius) / Math.max(d, 1e-6)))
     const key = `${slot(P.x, P.y)}>${slot(E.x, E.y)}`
-    for (const off of AIM_OFFSETS) for (const power of POWERS) out.push({ puckId: P.id, angle: base + off, power, key })
+    for (const off of AIM_OFFSETS) for (const power of POWERS) out.push({ puckId: P.id, angle: base + off * reach, power, key })
   }
   for (let i = 0; i < RANDOM_CANDIDATES && mine.length; i++) {
     const P = mine[Math.floor(rng() * mine.length)]!
@@ -111,7 +117,7 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
   const mineAfter = livingOnBoard(w, side)
   const foesAfter = livingOnBoard(w, foeSide)
   const theirLost = foesBefore - foesAfter.length
-  const ownLost = mineBefore - mineAfter.length
+  const ownLost = mineBefore - mineAfter.length - spentBomb(p)
   let score = theirLost * 10 - ownLost * 14
   if (foesAfter.length === 0 && mineAfter.length > 0) score += 1000
   if (mineAfter.length === 0) score -= 1000

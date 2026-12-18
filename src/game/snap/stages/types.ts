@@ -2,7 +2,7 @@
 // mechanics it switches on (with parameters), the NPC profile and the one new
 // idea it teaches. Adding a stage never touches the engine.
 
-export type UnitTypeId = 'normal'
+export type UnitTypeId = 'normal' | 'bomb' | 'heavy'
 
 export interface UnitSpawn {
   /** Board units; the board spans [0, units]². */

@@ -41,6 +41,8 @@ export interface MechanicDef<S = unknown> {
    *  puck of `radius` first touches this element, or null if never. The guide
    *  dots stop there (walls, bumpers). */
   castRay?: (ctx: MechanicContext<S>, ox: number, oy: number, nx: number, ny: number, radius: number) => number | null
+  /** Stage validator: does a unit of radius r spawned at (x, y) overlap this element? */
+  overlaps?: (params: Record<string, unknown>, x: number, y: number, r: number) => boolean
   /** Board canvas, "elements" layer (above the board, below the units). */
   draw?: (g: CanvasRenderingContext2D, ctx: MechanicContext<S>, view: BoardView) => void
 }

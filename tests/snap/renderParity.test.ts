@@ -8,6 +8,9 @@
 // the old "hint" frame, a ring on the same puck), and "hint" rings the
 // planner's chosen puck instead of the 4th one (#base-17). Start, shot and
 // fall are unchanged.
+// Updated again 2026-12-18 (Phase C), "hint" only: the planner's candidate
+// shots changed (aim offsets scaled by target size, a 0.5 power), so the
+// idle hint rings a different puck. The classic board draws nothing new.
 // Set RENDER_LOG_DIR to dump the full logs for a diff.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdirSync, writeFileSync } from 'node:fs'

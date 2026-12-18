@@ -6,6 +6,15 @@ export default {
     'opponentThinking': '相手がねらっています…',
     'goalHint': '敵のコマを盤の外へ押し出そう！',
     'dragLesson': '自分のコマから後ろに引いて、はなすと発射します。',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': '新登場！',
+      'w1_1': '盤の外へはじき出せ！',
+      'w1_2': '爆弾は周りをまとめて吹き飛ばす！',
+      'w1_3': '壁がふさぐ。回り込んで狙え！',
+      'w1_4': 'バンパーはもっと速く跳ね返す！',
+      'w1_5': '巨大タマゴは横から打て！'
+    },
     'youWin': '勝利！',
     'youLose': '敗北',
     'draw': '引き分け！',

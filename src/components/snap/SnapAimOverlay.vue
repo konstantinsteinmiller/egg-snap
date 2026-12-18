@@ -133,8 +133,11 @@ const g = computed(() => {
     }
   }
 
+  // Bomb telegraph (#base-21): the blast where this shot first touches.
+  const blast = a.blast && !a.cancel ? { x: a.blast.x + props.offset.x, y: a.blast.y + props.offset.y, r: a.blast.r } : null
+
   return {
-    k, ox, oy, fx, fy, deg, tier, maxed, rightWay,
+    k, ox, oy, fx, fy, deg, tier, maxed, rightWay, blast,
     arrowPath, segs, segY: -hw + pad, segH, head, headHi, tip,
     band, dots, endX, contactX, danger, showStop,
     restRing: !a.blocked && (a.end === 'rest' || a.end === 'puck'),
@@ -158,6 +161,12 @@ const g = computed(() => {
       :stroke-dasharray="`${5 * g.k} ${4 * g.k}`"
       :opacity="Math.min(1, aim.near) * 0.85"
     )
+
+    //- A bomb goes off at the first contact: show what its blast takes.
+    g.aim-blast(v-if="g.blast")
+      circle(:cx="g.blast.x" :cy="g.blast.y" :r="g.blast.r" fill="rgba(255,138,31,0.22)" :stroke="INK" :stroke-width="5 * g.k")
+      circle(:cx="g.blast.x" :cy="g.blast.y" :r="g.blast.r" fill="none" stroke="#ff8a1f" :stroke-width="2.6 * g.k" :stroke-dasharray="`${7 * g.k} ${5 * g.k}`")
+      circle(:cx="g.blast.x" :cy="g.blast.y" :r="5 * g.k" fill="#ffd23f" :stroke="INK" :stroke-width="2 * g.k")
 
     //- Pull band + grip.
     g(v-if="g.band")
@@ -258,6 +267,9 @@ const g = computed(() => {
 .aim-rightway
   animation: aim-hint 0.9s ease-in-out infinite alternate
 
+.aim-blast
+  animation: aim-hint 0.45s ease-in-out infinite alternate
+
 @keyframes aim-pulse
   from
     transform: scale(1)
@@ -277,6 +289,6 @@ const g = computed(() => {
     opacity: 1
 
 @media (prefers-reduced-motion: reduce)
-  .aim-arrow.is-max, .aim-rightway
+  .aim-arrow.is-max, .aim-rightway, .aim-blast
     animation: none
 </style>

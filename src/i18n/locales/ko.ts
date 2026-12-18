@@ -6,6 +6,15 @@ export default {
     'opponentThinking': '상대가 조준 중…',
     'goalHint': '적의 말을 판 밖으로 밀어내세요!',
     'dragLesson': '내 말에서 뒤로 당긴 뒤 놓으면 발사됩니다.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': '새로운 것!',
+      'w1_1': '판 밖으로 날려 버려!',
+      'w1_2': '폭탄은 주변을 모두 날려요!',
+      'w1_3': '벽이 막아요. 돌아서 노려요!',
+      'w1_4': '범퍼는 더 빠르게 튕겨요!',
+      'w1_5': '거대 알은 옆에서 쳐요!'
+    },
     'youWin': '승리!',
     'youLose': '패배',
     'draw': '무승부!',

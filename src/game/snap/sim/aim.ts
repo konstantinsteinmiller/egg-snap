@@ -11,6 +11,8 @@
 import { FRICTION_K, MAX_LAUNCH_SPEED, MAX_PULL, STOP_SPEED } from '../physics'
 import type { Puck } from '../types'
 import { ctxOf } from './mechanics'
+import { unitType } from '../stages/units'
+import type { UnitTypeId } from '../stages/types'
 import type { World } from './world'
 
 /** The stage box, in the same px space as the puck (canvas css px). */
@@ -48,10 +50,11 @@ export const fullPullUnits = (
   return Math.max(MIN_FULL_PULL, Math.min(MAX_PULL, room))
 }
 
-/** How far a puck launched at `power` (0..1) slides on plain board (units). */
-export const travelDistance = (power: number): number => {
-  const v = power * MAX_LAUNCH_SPEED
-  return v <= STOP_SPEED ? 0 : (v - STOP_SPEED) / FRICTION_K
+/** How far a unit launched at `power` (0..1) slides on plain board (units). */
+export const travelDistance = (power: number, unit?: UnitTypeId): number => {
+  const u = unitType(unit)
+  const v = power * MAX_LAUNCH_SPEED * (u.launch ?? 1)
+  return v <= STOP_SPEED ? 0 : (v - STOP_SPEED) / (FRICTION_K * u.friction)
 }
 
 export type PathEnd = 'puck' | 'element' | 'edge' | 'rest'
@@ -63,8 +66,9 @@ export interface ShotPath {
   /** Where the puck's centre is at the end (units). */
   x: number
   y: number
-  /** For `puck`: whose puck it meets. */
+  /** For `puck`: whose puck it meets, and which. */
   owner?: Puck['owner']
+  hitId?: number
 }
 
 /**
@@ -74,9 +78,10 @@ export interface ShotPath {
  * to rest, whichever is first.
  */
 export const castShot = (world: World, p: Puck, nx: number, ny: number, power: number): ShotPath => {
-  let d = travelDistance(power)
+  let d = travelDistance(power, p.unit)
   let end: PathEnd = 'rest'
   let owner: Puck['owner'] | undefined
+  let hitId: number | undefined
 
   // Board edge: the centre crossing it is a fall.
   const u = world.units
@@ -97,15 +102,15 @@ export const castShot = (world: World, p: Puck, nx: number, ny: number, power: n
     const perp2 = wx * wx + wy * wy - t * t
     if (perp2 >= R * R) continue
     const hit = Math.max(0, t - Math.sqrt(R * R - perp2))
-    if (hit < d) { d = hit; end = 'puck'; owner = q.owner }
+    if (hit < d) { d = hit; end = 'puck'; owner = q.owner; hitId = q.id }
   }
 
   for (const m of world.mechanics) {
     const hit = m.def.castRay?.(ctxOf(world, m), p.x, p.y, nx, ny, p.radius)
-    if (hit != null && hit >= 0 && hit < d) { d = hit; end = 'element'; owner = undefined }
+    if (hit != null && hit >= 0 && hit < d) { d = hit; end = 'element'; owner = undefined; hitId = undefined }
   }
 
-  return { d, end, x: p.x + nx * d, y: p.y + ny * d, owner }
+  return { d, end, x: p.x + nx * d, y: p.y + ny * d, owner, hitId }
 }
 
 /** Which way is "back" for a side: from the board centre toward its own pucks. */

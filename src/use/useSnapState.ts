@@ -49,6 +49,8 @@ export interface SnapProgress {
   tutorialDone: boolean
   /** The "push them off" goal banner has been shown once. */
   goalSeen: boolean
+  /** Stage ideas whose "New!" card has been shown (#base-29). */
+  seenIdeas: string[]
   ownedPuckSkins: string[]
   equippedPuckSkin: string
   ownedBoardSkins: string[]
@@ -73,6 +75,7 @@ export const defaultSnapProgress = (): SnapProgress => ({
   pucksKnockedOff: 0,
   tutorialDone: false,
   goalSeen: false,
+  seenIdeas: [],
   ownedPuckSkins: [DEFAULT_PUCK_SKIN],
   equippedPuckSkin: DEFAULT_PUCK_SKIN,
   ownedBoardSkins: [DEFAULT_BOARD_SKIN],
@@ -172,6 +175,7 @@ const useSnapState = () => ({
   winStreak: computed(() => state.value.winStreak),
   tutorialDone: computed(() => state.value.tutorialDone),
   goalSeen: computed(() => state.value.goalSeen),
+  seenIdeas: computed(() => state.value.seenIdeas),
   equippedPuckSkin: computed(() => state.value.equippedPuckSkin),
   equippedBoardSkin: computed(() => state.value.equippedBoardSkin),
   equippedSpecial: computed(() => state.value.equippedSpecial),
@@ -180,6 +184,7 @@ const useSnapState = () => ({
   recordResult,
   markTutorialDone: () => { if (!state.value.tutorialDone) commit((s) => { s.tutorialDone = true }) },
   markGoalSeen: () => { if (!state.value.goalSeen) commit((s) => { s.goalSeen = true }) },
+  markIdeaSeen: (id: string) => { if (!state.value.seenIdeas.includes(id)) commit((s) => { s.seenIdeas = [...s.seenIdeas, id] }) },
   ownsPuckSkin: (id: string) => state.value.ownedPuckSkins.includes(id),
   grantPuckSkin: (id: string) => {
     if (!state.value.ownedPuckSkins.includes(id)) commit((s) => { s.ownedPuckSkins = [...s.ownedPuckSkins, id] })

@@ -2,10 +2,11 @@
 // (world 1: #base-24..28); the classic board stays for the baseline.
 import '../mechanics/index'
 import { classicStage } from './classic'
+import { WORLD1_STAGES } from './world1'
 import type { StageDef } from './types'
 import { validateStage } from './validate'
 
-const STAGES: StageDef[] = [classicStage(8)]
+const STAGES: StageDef[] = [classicStage(8), ...WORLD1_STAGES]
 
 export const listStages = (): StageDef[] => STAGES.slice()
 

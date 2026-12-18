@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'Tegenstander mikt…',
     'goalHint': 'Duw de vijandelijke schijven van het bord!',
     'dragLesson': 'Trek terug vanaf je schijf en laat los om te schieten.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'Nieuw!',
+      'w1_1': 'Duw ze van het bord!',
+      'w1_2': 'Bommen blazen alles weg!',
+      'w1_3': 'Muren blokkeren. Mik eromheen!',
+      'w1_4': 'Bumpers kaatsen sneller terug!',
+      'w1_5': 'Raak het reuzenei zijwaarts!'
+    },
     'youWin': 'Gewonnen!',
     'youLose': 'Verloren',
     'draw': 'Gelijkspel!',

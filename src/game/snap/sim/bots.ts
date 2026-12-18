@@ -14,7 +14,7 @@ import { planShot } from './ai/planner'
 import { FIXED_DT, SnapMatch } from './match'
 import { createRng, triNoise } from './rng'
 import type { Rng } from './rng'
-import { livingOnBoard } from './world'
+import { launchable, livingOnBoard } from './world'
 import type { World } from './world'
 
 export type BotId = 'straight' | 'random' | 'lookahead'
@@ -24,7 +24,7 @@ const foeOf = (side: PuckOwner): PuckOwner => (side === 'npc' ? 'player' : 'npc'
 
 export const straightBot: Bot = (world, side, rng) => {
   let best: { id: number; ax: number; ay: number; ex: number; ey: number; d: number } | null = null
-  for (const A of livingOnBoard(world, side)) {
+  for (const A of launchable(world, side)) {
     for (const E of livingOnBoard(world, foeOf(side))) {
       const d = Math.hypot(E.x - A.x, E.y - A.y)
       if (!best || d < best.d) best = { id: A.id, ax: A.x, ay: A.y, ex: E.x, ey: E.y, d }
@@ -36,7 +36,7 @@ export const straightBot: Bot = (world, side, rng) => {
 }
 
 export const randomBot: Bot = (world, side, rng) => {
-  const mine = livingOnBoard(world, side)
+  const mine = launchable(world, side)
   if (!mine.length) return null
   const P = mine[Math.floor(rng() * mine.length)]!
   const a = rng() * Math.PI * 2

@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'L\'avversario mira…',
     'goalHint': 'Spingi le pedine nemiche fuori dal tavolo!',
     'dragLesson': 'Tira indietro dalla tua pedina, poi lascia per tirare.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'Nuovo!',
+      'w1_1': 'Buttale fuori dal tavolo!',
+      'w1_2': 'Le bombe fanno saltare tutto!',
+      'w1_3': 'I muri bloccano. Aggirali!',
+      'w1_4': 'I respingenti rimbalzano più veloci!',
+      'w1_5': 'Colpisci l\'uovo gigante di lato!'
+    },
     'youWin': 'Hai vinto!',
     'youLose': 'Hai perso',
     'draw': 'Pareggio!',

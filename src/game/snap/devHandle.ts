@@ -29,6 +29,8 @@ export interface SnapDevHandle {
   toClient?: (ux: number, uy: number) => { x: number; y: number }
   /** The player's pucks on the board (units). */
   playerPucks?: () => { x: number; y: number; r: number }[]
+  /** Mark the first-match lesson done (the first-match shot guard is off from the next match). */
+  finishTutorial?: () => void
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])

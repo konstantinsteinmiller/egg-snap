@@ -7,10 +7,12 @@
 // Coordinates are BOARD UNITS (board = [0, units]², 1 unit = 1 cell).
 
 import type { Puck, PuckOwner } from '../types'
-import { applyFriction, isCenterOffBoard, resolveCollision } from '../physics'
+import { FRICTION_K, applyFriction, isCenterOffBoard, resolveCollision } from '../physics'
 import type { StageDef } from '../stages/types'
-import { unitType } from '../stages/units'
+import { canLaunch, unitType } from '../stages/units'
 import { ctxOf, getMechanic } from './mechanics'
+import { stepBlasts, touch } from './explosion'
+import type { PendingBlast } from './explosion'
 import type { MechanicInstance } from './mechanics'
 import type { Rng } from './rng'
 
@@ -22,6 +24,14 @@ export type SimEvent =
   | { kind: 'impact'; a: Puck; b: Puck; x: number; y: number; impact: number }
   | { kind: 'fall'; puck: Puck; x: number; y: number }
   | { kind: 'fallen'; puck: Puck }
+  /** A bomb went off (#base-21). */
+  | { kind: 'explode'; x: number; y: number; r: number; owner: PuckOwner }
+  /** A unit destroyed by a blast (it pops; 'fallen' follows when it is gone). */
+  | { kind: 'blasted'; puck: Puck }
+  /** A puck hit a wall (#base-22). */
+  | { kind: 'wall'; puck: Puck; x: number; y: number; impact: number }
+  /** A puck hit a bumper (#base-23); `index` is the post. */
+  | { kind: 'bump'; puck: Puck; x: number; y: number; impact: number; index: number }
 
 export interface ShotInfo {
   puckId: number
@@ -45,6 +55,8 @@ export interface World {
   events: SimEvent[]
   /** False in lookahead clones: no events are recorded. */
   record: boolean
+  /** Bombs lit and about to go off (#base-21). */
+  blasts: PendingBlast[]
 }
 
 export interface WorldOptions {
@@ -71,7 +83,8 @@ export const createWorld = (stage: StageDef, opts: WorldOptions = {}): World => 
     shot: null,
     knockedOff: { player: 0, npc: 0 },
     events: [],
-    record: true
+    record: true,
+    blasts: []
   }
   const playerSkin = opts.skins?.player ?? 'classic'
   const npcSkin = opts.skins?.npc ?? 'classic'
@@ -107,14 +120,19 @@ export const cloneWorld = (w: World, rng?: Rng): World => ({
   shot: w.shot ? { ...w.shot } : null,
   knockedOff: { ...w.knockedOff },
   events: [],
-  record: false
+  record: false,
+  blasts: w.blasts.map((b) => ({ ...b }))
 })
 
 export const livingOnBoard = (w: World, owner: PuckOwner): Puck[] =>
   w.pucks.filter((p) => p.owner === owner && p.alive && !p.falling)
 
+/** Units their owner can flick this turn (not the immovable boss egg). */
+export const launchable = (w: World, owner: PuckOwner): Puck[] =>
+  w.pucks.filter((p) => p.owner === owner && p.alive && !p.falling && canLaunch(p))
+
 export const anyMoving = (w: World): boolean =>
-  w.pucks.some((p) => p.alive && (p.falling || p.vx !== 0 || p.vy !== 0))
+  w.blasts.length > 0 || w.pucks.some((p) => p.alive && (p.falling || p.vx !== 0 || p.vy !== 0))
 
 export const nearestEdge = (x: number, y: number, units: number): { dist: number; nx: number; ny: number } => {
   const dl = x, dr = units - x, dt = y, db = units - y
@@ -126,13 +144,17 @@ export const nearestEdge = (x: number, y: number, units: number): { dist: number
 }
 
 const emit = (w: World, e: SimEvent): void => { if (w.record) w.events.push(e) }
+/** For mechanics: record an event (ignored in lookahead clones). */
+export const emitEvent = emit
 
 /** Give a puck its launch velocity and mark the shot in flight. */
 export const launchPuck = (w: World, p: Puck, vx: number, vy: number, shooter: PuckOwner): void => {
-  p.vx = vx
-  p.vy = vy
+  const k = unitType(p.unit).launch ?? 1
+  p.vx = vx * k
+  p.vy = vy * k
   p.spinVel = (w.rng() - 0.5) * 18
   p.trail = 1
+  for (const q of w.pucks) q.boosts = 0
   w.shot = { puckId: p.id, shooter, firstImpact: false }
   emit(w, { kind: 'launch', puck: p, shooter })
 }
@@ -144,6 +166,18 @@ export const stepWorld = (w: World, dt: number): void => {
   for (const p of pucks) {
     if (!p.alive) continue
     if (p.falling) {
+      if (p.blasted) {
+        // A destroyed unit pops in place, a little faster than a fall.
+        p.fallT += dt / (FALL_TIME * 0.6)
+        p.spin += p.spinVel * dt
+        if (p.fallT >= 1) {
+          p.alive = false
+          p.falling = false
+          w.knockedOff[p.owner] += 1
+          emit(w, { kind: 'fallen', puck: p })
+        }
+        continue
+      }
       p.x += p.fallDirX * dt * 1.5
       p.y += p.fallDirY * dt * 1.5
       p.fallT += dt / FALL_TIME
@@ -161,7 +195,8 @@ export const stepWorld = (w: World, dt: number): void => {
     p.y += p.vy * dt
     p.spin += p.spinVel * dt
     p.spinVel *= 0.985
-    const f = applyFriction(p.vx, p.vy, dt)
+    const fr = unitType(p.unit).friction
+    const f = fr === 1 ? applyFriction(p.vx, p.vy, dt) : applyFriction(p.vx, p.vy, dt, FRICTION_K * fr)
     p.vx = f.vx
     p.vy = f.vy
     if (p.trail > 0) p.trail = Math.max(0, p.trail - dt * 2)
@@ -179,7 +214,13 @@ export const stepWorld = (w: World, dt: number): void => {
       if (impact <= 0) continue
       a.trail = Math.max(a.trail, 0.5)
       b.trail = Math.max(b.trail, 0.5)
-      emit(w, { kind: 'impact', a, b, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, impact })
+      // Contact point on the line between the centres.
+      const t = a.radius / (a.radius + b.radius)
+      const cx = a.x + (b.x - a.x) * t
+      const cy = a.y + (b.y - a.y) * t
+      emit(w, { kind: 'impact', a, b, x: cx, y: cy, impact })
+      touch(w, a, cx, cy)
+      touch(w, b, cx, cy)
       for (const m of w.mechanics) m.def.onCollision?.(ctxOf(w, m), a, b, impact)
       const shot = w.shot
       if (shot && !shot.firstImpact && (a.id === shot.puckId || b.id === shot.puckId)) {
@@ -190,6 +231,8 @@ export const stepWorld = (w: World, dt: number): void => {
       }
     }
   }
+
+  stepBlasts(w)
 
   for (const p of pucks) {
     if (!p.alive || p.falling || !isCenterOffBoard(p.x, p.y, w.units)) continue

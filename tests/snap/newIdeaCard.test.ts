@@ -1,0 +1,105 @@
+// #base-29: the "New!" card. It shows the stage's idea in motion for about
+// two seconds and closes itself; a fresh press or key skips it once armed;
+// a pause holds it. Every stage idea has copy in all shipped locales, and
+// the English source keeps to five words.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
+import { createI18n } from 'vue-i18n'
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import en from '@/i18n/locales/en'
+import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
+import { CAMPAIGN } from '@/game/snap/stages/campaign'
+
+const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
+
+let clock = 0
+let frames: FrameRequestCallback[] = []
+beforeEach(() => {
+  clock = 0
+  frames = []
+  vi.spyOn(performance, 'now').mockImplementation(() => clock)
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { frames.push(cb); return frames.length })
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
+
+/** Advance the clock in 16 ms frames. */
+const run = (ms: number): void => {
+  for (let t = 0; t < ms; t += 16) {
+    clock += 16
+    const due = frames
+    frames = []
+    for (const f of due) f(clock)
+  }
+}
+const mountCard = (props: { idea: string; paused?: boolean }) =>
+  mount(SnapNewIdeaCard, { props, global: { plugins: [i18n] }, attachTo: document.body })
+
+describe('"New!" card', () => {
+  it('shows the badge and the idea, then closes itself after about 2.6 s', () => {
+    const w = mountCard({ idea: 'w1_2' })
+    expect(w.text()).toContain('New!')
+    expect(w.text()).toContain(en.snap.idea.w1_2)
+    expect(w.find('.idea-demo.is-w1_2 .boom').exists()).toBe(true)
+    run(2400)
+    expect(w.emitted('done')).toBeUndefined()
+    run(400)
+    expect(w.emitted('done')).toHaveLength(1)
+    run(1000)
+    expect(w.emitted('done')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('a press or key right away is ignored; once armed, either skips it', async () => {
+    const w = mountCard({ idea: 'w1_3' })
+    run(100)
+    await w.find('.idea-overlay').trigger('pointerdown')
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))
+    expect(w.emitted('done')).toBeUndefined()
+    run(400)
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', repeat: true }))
+    expect(w.emitted('done')).toBeUndefined()
+    await w.find('.idea-overlay').trigger('pointerdown')
+    expect(w.emitted('done')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('holds while the game is paused', async () => {
+    const w = mountCard({ idea: 'w1_4', paused: true })
+    run(5000)
+    expect(w.emitted('done')).toBeUndefined()
+    await w.setProps({ paused: false })
+    await nextTick()
+    run(2700)
+    expect(w.emitted('done')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('every world-1 stage has a demo', () => {
+    for (const s of CAMPAIGN) {
+      const w = mountCard({ idea: s.newIdea! })
+      expect(w.findAll('.idea-demo .pk').length, s.id).toBeGreaterThan(0)
+      w.unmount()
+    }
+  })
+
+  it('every idea has copy in all shipped locales; the English source keeps to five words', async () => {
+    const dir = join(__dirname, '../../src/i18n/locales')
+    const locales = readdirSync(dir).filter((f) => /^[a-z]{2}\.ts$/.test(f))
+    expect(locales).toHaveLength(21)
+    for (const f of locales) {
+      const mod = (await import(`../../src/i18n/locales/${f.replace('.ts', '')}.ts`)).default
+      for (const s of CAMPAIGN) {
+        const text: unknown = mod.snap?.idea?.[s.newIdea!]
+        expect(typeof text === 'string' && text.length > 0 && text.length <= 40, `${f} ${s.newIdea}`).toBe(true)
+      }
+      expect(typeof mod.snap?.idea?.new).toBe('string')
+    }
+    for (const s of CAMPAIGN) {
+      const words = (en.snap.idea as Record<string, string>)[s.newIdea!]!.split(/\s+/).length
+      expect(words, s.newIdea).toBeLessThanOrEqual(5)
+    }
+  })
+})

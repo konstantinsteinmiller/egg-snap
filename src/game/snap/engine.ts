@@ -28,12 +28,14 @@ import type { HintJob, HintPlan } from '@/game/snap/sim/ai/hint'
 import { getPuckSkin } from '@/game/snap/cosmetics'
 import type { BlobEmotion } from '@/game/snap/blob'
 import { FIXED_DT, SnapMatch } from '@/game/snap/sim/match'
-import { livingOnBoard } from '@/game/snap/sim/world'
+import { launchable, livingOnBoard } from '@/game/snap/sim/world'
+import { isLiveBomb } from '@/game/snap/sim/explosion'
+import { unitType } from '@/game/snap/stages/units'
 import { brainFor } from '@/game/snap/sim/ai/index'
 import { classicStage, getStage } from '@/game/snap/stages'
 import type { StageDef } from '@/game/snap/stages'
 import { renderBoard } from '@/game/snap/render/boardRenderer'
-import { createVfx, resetVfx, spawnFallDust, spawnImpactVfx, stepVfx } from '@/game/snap/render/vfx'
+import { createVfx, resetVfx, spawnBlastVfx, spawnFallDust, spawnImpactVfx, stepVfx } from '@/game/snap/render/vfx'
 
 // ─── Tunables ────────────────────────────────────────────────────────────────
 
@@ -84,6 +86,8 @@ export interface AimView {
   backward: boolean
   /** One board cell in px (sizes). */
   cell: number
+  /** A bomb goes off where this shot first touches (#base-21): its blast. */
+  blast: { x: number; y: number; r: number } | null
 }
 
 /** The idle lesson's shot (#base-17), in canvas css px. */
@@ -161,6 +165,15 @@ let onImpactCb: ((strength: number) => void) | null = null
 let onFallCb: OwnerCb | null = null
 let onRefusedCb: (() => void) | null = null
 let onMaxPowerCb: (() => void) | null = null
+let onBlastCb: ((x: number, y: number) => void) | null = null
+let onBumpCb: ((strength: number) => void) | null = null
+let onWallCb: ((strength: number) => void) | null = null
+/** A bomb went off (#base-21): sound and screen shake. */
+export const setOnBlast = (cb: ((x: number, y: number) => void) | null): void => { onBlastCb = cb }
+/** A bumper threw a puck back (#base-23): the sound hook. */
+export const setOnBump = (cb: ((strength: number) => void) | null): void => { onBumpCb = cb }
+/** A puck hit a wall (#base-22). */
+export const setOnWall = (cb: ((strength: number) => void) | null): void => { onWallCb = cb }
 export const setOnLaunch = (cb: OwnerCb | null): void => { onLaunchCb = cb }
 /** A guarded release did not fire (#base-16). */
 export const setOnRefused = (cb: (() => void) | null): void => { onRefusedCb = cb }
@@ -248,6 +261,17 @@ const drainEvents = (): void => {
       onFallCb?.(e.puck.owner)
     } else if (e.kind === 'launch') {
       onLaunchCb?.(e.shooter)
+    } else if (e.kind === 'explode') {
+      spawnBlastVfx(vfx, e.x, e.y, e.r)
+      onBlastCb?.(e.x, e.y)
+    } else if (e.kind === 'blasted') {
+      lastFall.value = { owner: e.puck.owner, at: w.time }
+    } else if (e.kind === 'wall') {
+      spawnImpactVfx(vfx, e.x, e.y, Math.min(12, e.impact * 0.6), '#ffd37a')
+      if (e.impact > 2) onWallCb?.(Math.min(1, e.impact / 20))
+    } else if (e.kind === 'bump') {
+      spawnImpactVfx(vfx, e.x, e.y, Math.min(14, e.impact * 0.8), '#ff7aa2')
+      onBumpCb?.(Math.min(1, e.impact / 18))
     }
   }
   w.events.length = 0
@@ -303,7 +327,7 @@ const selectedPuck = (): Puck | null => puckById(selectedId)
 const grabCandidates = (ux: number, uy: number): { p: Puck; d: number }[] => {
   if (!match) return []
   const out: { p: Puck; d: number }[] = []
-  for (const p of livingOnBoard(match.world, 'player')) {
+  for (const p of launchable(match.world, 'player')) {
     const d = Math.hypot(ux - p.x, uy - p.y)
     if (d < p.radius * GRAB_REACH) out.push({ p, d })
   }
@@ -346,11 +370,21 @@ const refreshAim = (): void => {
   let pathPx = 0
   let end: PathEnd = 'rest'
   let endOwner: PuckOwner | null = null
+  let blast: AimView['blast'] = null
   if (!cancel && mag > 1e-6) {
     const path = castShot(match.world, p, nx, ny, ratio)
     pathPx = path.d * cell
     end = path.end
     endOwner = path.owner ?? null
+    // Telegraph: a bomb (the shot itself, or the puck it meets) goes off at the contact.
+    const target = path.hitId !== undefined ? puckById(path.hitId) : null
+    const bomb = isLiveBomb(p) && (end === 'puck' || end === 'element') ? p : target && isLiveBomb(target) ? target : null
+    if (bomb) {
+      const cx = target ? path.x + (target.x - path.x) * (p.radius / (p.radius + target.radius)) : path.x + nx * p.radius
+      const cy = target ? path.y + (target.y - path.y) * (p.radius / (p.radius + target.radius)) : path.y + ny * p.radius
+      const at = boardToPixel(cx, cy)
+      blast = { x: at.x, y: at.y, r: (unitType(bomb.unit).blast ?? 1.2) * cell }
+    }
   }
   // The guard's playout, throttled while dragging (release always re-checks).
   if (guardOwnLoss && !cancel && mag > 1e-6) {
@@ -373,7 +407,8 @@ const refreshAim = (): void => {
     pathPx, end, endOwner,
     blocked: guardBlocked,
     backward: nx * back.x + ny * back.y > 0.35,
-    cell
+    cell,
+    blast
   }
 }
 

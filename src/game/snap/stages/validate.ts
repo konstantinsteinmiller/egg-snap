@@ -1,6 +1,6 @@
 // Stage validator: catches broken stage data before it reaches a player.
 // Every stage file is run through it by the stage tests.
-import { hasMechanic } from '../sim/mechanics'
+import { getMechanic, hasMechanic } from '../sim/mechanics'
 import type { StageDef, UnitSpawn } from './types'
 import { isUnitType, unitType } from './units'
 
@@ -43,6 +43,10 @@ export const validateStage = (s: StageDef): string[] => {
     if (!hasMechanic(m.id)) errors.push(`unknown mechanic "${m.id}"`)
     if (seen.has(m.id)) errors.push(`mechanic "${m.id}" listed twice`)
     seen.add(m.id)
+    const def = getMechanic(m.id)
+    for (const A of all) {
+      if (def?.overlaps?.(m.params ?? {}, A.u.x, A.u.y, A.r)) errors.push(`${A.side}[${A.i}] overlaps ${m.id}`)
+    }
   }
   return errors
 }

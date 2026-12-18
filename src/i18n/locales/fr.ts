@@ -6,6 +6,15 @@ export default {
     'opponentThinking': 'L\'adversaire vise…',
     'goalHint': 'Pousse les palets ennemis hors du plateau !',
     'dragLesson': 'Tire en arrière depuis ton palet, puis relâche pour tirer.',
+    // "New!" card per stage idea (#base-29): five words at most.
+    'idea': {
+      'new': 'Nouveau !',
+      'w1_1': 'Éjecte-les du plateau !',
+      'w1_2': 'Les bombes soufflent tout !',
+      'w1_3': 'Les murs bloquent. Contourne-les !',
+      'w1_4': 'Les bumpers renvoient plus vite !',
+      'w1_5': 'Frappe l\'œuf géant de côté !'
+    },
     'youWin': 'Gagné !',
     'youLose': 'Perdu',
     'draw': 'Égalité !',
