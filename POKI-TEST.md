@@ -13,7 +13,7 @@ Chosen with the poki-categories skill (2026-12-18).
 | 3rd | **Physics Games** | Pucks bounce, bombs blast, bumpers kick: the payoff of every shot is physics. |
 
 Rejected for this test:
-- **2 Player Games / Multiplayer Games**: not in the world-1 build (Phase G/H). Listing them promises a mode the player cannot find, so add them when local 2-player ships.
+- **2 Player Games / Multiplayer Games**: not in the world-1 build (Phase G/H). Listing them promises a mode the player cannot find. Local 2-player has since shipped (#base-57..60), so **2 Player Games** is now a true label; online play is still off.
 - **Strategy Games**: it promises planning between runs. Specials and stars are too thin for that pool yet.
 - **Puzzle / Logic Games**: they promise thinking without dexterity. Here a good idea still needs a good flick.
 - **Funny / Cozy Games**: the egg is cute, but there is a fail state from match 1. Not a lead.
@@ -26,7 +26,12 @@ A/B once the first run is in: the same build with **Skill Games** as the lead. C
 - `gameplayStart` fires on the player's **first real drag** of a puck. It never fires on the splash, and never on a tap that grabs nothing.
 - `gameplayStop` fires when the match ends. The bracket stays closed while the result card, stage map, gift prompt or "New!" card covers the board, and while a menu, an ad or a hidden tab pauses the game.
 - `commercialBreak` has one placement only: the paced break on leaving the result card. The first one comes after 12 min of active play, then every 150–180 s. There is no first-load ad.
-- `rewardedBreak` has one offer: +125 coins in the between-matches button row (never during a match). It shows only when the SDK reports ready, after the 120 s first-touch ad grace, and then with a 30 s cooldown.
+- `rewardedBreak` has three offers, all hidden until the SDK reports ready and the 120 s first-touch ad grace is over:
+  - +125 coins from the HUD chest, with a 30 s cooldown, never during an online match;
+  - ×2 coins on the result card after a win;
+  - +1 Bomb rematch on the result card after a loss (#base-85, `docs/ads.md`).
+
+  The two card offers come once per card and never in a versus round.
 - Poki has no platform mute or pause signal. The game's own mute button and the hidden-tab pause cover both.
 
 ## Events (#base-50, `PokiSDK.measure`)

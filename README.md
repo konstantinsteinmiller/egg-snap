@@ -1,33 +1,55 @@
-# Merge Legions
+# Snap Duel Masters *(working title)*
 
-**Smash two twin monsters into one BIG one, then watch your army brawl!** Grab 10 wins before your
-hearts run out and the crown is yours.
+**Flick your pucks, knock the egg's pucks off the board.** A turn-based
+puck-flicking board duel for web portals: pull back, aim, release. Every
+stage adds one new idea (bombs, walls, bumpers, a boss egg). There is a
+campaign against the egg and a 2-player mode on one device.
 
-Under the hood: an async-PvP auto-battler roguelite for web portals, mobile portrait first.
+The name is not final: "Duel Masters" is a Wizards of the Coast trademark
+(`docs/name-check.md`).
 
 ## How to play
 
-Buy elementals, drag twins together to merge them, put five fighters in your line and hit **FIGHT**.
-Stack a family for its power, beat the boss every 5th round for a relic, and climb the leagues.
-Mouse or touch is all you need.
+Press on one of your pucks, drag back like a slingshot and let go. Push every
+enemy puck off the table before you lose yours. Mouse or touch.
 
 ## Docs
 
-- **Design:** [`GDD.md`](GDD.md) · **Build plan / resume point:** [`game-implementation-plan.md`](game-implementation-plan.md)
-- **Art style (the reference for every art task):** [`art-style.md`](art-style.md)
-- **Store copy:** [`description.md`](description.md) (descriptions, controls, Poki categories, CrazyGames genre)
-- **Ghost service + leaderboard Worker:** [`worker/SETUP.md`](worker/SETUP.md)
-- **Background painting prompts:** `pnpm art:prompts` → `art-sheets/PROMPTS-LEGIONS-BACKGROUNDS.md`
-- **Logo:** `node scripts/logo/build-logo.mjs` (see `art-sheets/PROMPT-LEGIONS-LOGO.md` for a painted master)
+- **Plan:** `old-tech-root/implementation-plan.md` (authoritative, git-ignored
+  folder); checklist in [`roadmap.md`](roadmap.md)
+- **Store copy:** [`docs/store-text.md`](docs/store-text.md)
+- **Ads:** [`docs/ads.md`](docs/ads.md)
+- **Poki playtest setup and events:** [`POKI-TEST.md`](POKI-TEST.md)
+- **Portal build QA:** [`docs/portal-qa.md`](docs/portal-qa.md)
+- **Save proof:** [`docs/save-hydration-proof.md`](docs/save-hydration-proof.md)
+- **i18n sweep:** [`docs/i18n-sweep.md`](docs/i18n-sweep.md)
+- **Latest playtest:** [`docs/playtest-2026-12-18.md`](docs/playtest-2026-12-18.md)
 
 ```
 pnpm dev                      # the game at /
-pnpm test                     # vitest (tests/legion/** is the Merge Legions suite)
-pnpm build:<platform>         # crazy-web, poki, playgama, gamepix, gamemonetize, yandex, itch, glitch, …
+pnpm test                     # vitest (tests/snap/** is the Snap suite)
+pnpm balance                  # stage balance harness (three bots per stage)
+pnpm build:<platform>         # crazy-web, poki, playgama, gamepix, gamemonetize, itch, wavedash, …
 ```
 
-Dev-only benches: `/#/legion-arena-lab` (any two lines through the real battle renderer),
-`/#/legion-lessons-lab` (every wordless lesson and reveal), `/#/art-sheets`, `/#/playground`.
+The zip scripts use `scripts/zip-dist.mjs` (a real PKZIP).
+`tar -a -cf x.zip` writes a TAR on machines where Git's tar comes first.
 
-Built on the Merge Idle War stack (platform builds, SaveManager, ads, i18n in 21 locales, the art
-pipeline); that game's wave-battler code remains in the tree as a dormant reference.
+Checks against a built bundle:
+
+- `node scripts/portal-qa/qa.mjs <dist> <platform> <out>`: boot under a portal
+  hostname, with SDK calls, size, outside requests and screenshots;
+- `node scripts/save-proof/proof.mjs <dist> <platform> <out>`: the save
+  survives a reload;
+- `node scripts/i18n-sweep/sweep.mjs <dist> <out>`: every locale fits.
+
+On the dev server and on localhost, `window.__snap` drives the game: load a
+stage, force a win, set coins.
+
+## Origin
+
+Built on the Merge Legions frame: platform builds, SaveManager, ads, i18n in
+21 locales, the F-component UI kit. That game's code is still in the tree,
+dormant. It is marked for cleanup on the roadmap (`#cleanup-*`) and is not
+removed without the owner's approval. The original Snap prototype is kept in
+`old-tech-root/` for reference.
