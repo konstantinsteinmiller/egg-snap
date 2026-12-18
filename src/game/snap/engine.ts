@@ -57,8 +57,8 @@ const GRAB_AMBIGUOUS = 0.45
 const GRAB_RESOLVE = 0.15
 /** Shot-guard playouts during a drag at most this often (ms); always on release. */
 const GUARD_EVERY_MS = 70
-/** The drag lesson's loop and the moment its hand lets go (s). SnapDragLesson's
- *  keyframes are built on these two numbers; the ghost puck launches then. */
+/** The idle demo pull's loop and the moment it lets go (s). SnapDragLesson's
+ *  timeline is built on these two numbers; the ghost puck launches then. */
 export const LESSON_CYCLE_S = 3.2
 export const LESSON_RELEASE_S = 1.4
 
@@ -93,16 +93,35 @@ export interface AimView {
   blast: { x: number; y: number; r: number } | null
 }
 
+/** The guide path a real drag would show at one power (see AimView). */
+export interface HintFrame {
+  ratio: number
+  pathPx: number
+  end: PathEnd
+  endOwner: PuckOwner | null
+  blast: AimView['blast']
+}
+
 /** The idle lesson's shot (#base-17), in canvas css px. */
 export interface HintView {
   x: number
   y: number
-  /** Launch angle (radians, screen space). */
+  /** Launch angle (radians, board space). */
   angle: number
-  /** How far the lesson's hand pulls (px): the planned power. */
+  /** How far the demo pull reaches (px): the planned power. */
   pullPx: number
   cell: number
+  /** Puck radius (px), the planned power 0..1 and the launch direction on screen (unit). */
+  r: number
+  power: number
+  nx: number
+  ny: number
+  /** The guide path at evenly spaced powers 0..power (HINT_FRAMES of them), so
+   *  the demo pull shows what a real drag shows at each point of its pull. */
+  frames: HintFrame[]
 }
+/** Powers sampled for the demo pull's guide path. */
+const HINT_FRAMES = 12
 
 // ─── Reactive state (read by the DOM UI) ─────────────────────────────────────
 
@@ -513,6 +532,26 @@ const fullPullFor = (p: Puck, dx: number, dy: number): number => {
 const wouldLoseOwn = (p: Puck, vx: number, vy: number): boolean =>
   !!match && playout(match.world, 'player', p.id, vx, vy, { special: armedSpecial.value ?? undefined }).ownLost > 0
 
+/** Where a launch of `p` along (nx, ny) at `ratio` power ends (board dir),
+ *  in canvas px, with the bomb blast it would set off. */
+const shotPath = (p: Puck, nx: number, ny: number, ratio: number): HintFrame => {
+  const cell = boardRect.cell
+  const path = castShot(match!.world, p, nx, ny, ratio)
+  const end = path.end
+  let blast: AimView['blast'] = null
+  // Telegraph: a bomb (the shot itself, or the puck it meets) goes off at the contact.
+  const target = path.hitId !== undefined ? puckById(path.hitId) : null
+  const shotIsBomb = isLiveBomb(p) || armedSpecial.value === 'bomb'
+  const bomb = shotIsBomb && (end === 'puck' || end === 'element') ? p : target && isLiveBomb(target) ? target : null
+  if (bomb) {
+    const cx = target ? path.x + (target.x - path.x) * (p.radius / (p.radius + target.radius)) : path.x + nx * p.radius
+    const cy = target ? path.y + (target.y - path.y) * (p.radius / (p.radius + target.radius)) : path.y + ny * p.radius
+    const at = boardToPixel(cx, cy)
+    blast = { x: at.x, y: at.y, r: blastRadius(bomb) * cell }
+  }
+  return { ratio, pathPx: path.d * cell, end, endOwner: path.owner ?? null, blast }
+}
+
 const refreshAim = (): void => {
   const p = selectedPuck()
   if (!p || !match || pendingGrab) { aim.value = null; return }
@@ -530,26 +569,9 @@ const refreshAim = (): void => {
   if (ratio >= 0.999 && !wasMax) onMaxPowerCb?.()
   const nx = mag > 1e-6 ? -dx / mag : 0
   const ny = mag > 1e-6 ? -dy / mag : -1
-  let pathPx = 0
-  let end: PathEnd = 'rest'
-  let endOwner: PuckOwner | null = null
-  let blast: AimView['blast'] = null
-  if (!cancel && mag > 1e-6) {
-    const path = castShot(match.world, p, nx, ny, ratio)
-    pathPx = path.d * cell
-    end = path.end
-    endOwner = path.owner ?? null
-    // Telegraph: a bomb (the shot itself, or the puck it meets) goes off at the contact.
-    const target = path.hitId !== undefined ? puckById(path.hitId) : null
-    const shotIsBomb = isLiveBomb(p) || armedSpecial.value === 'bomb'
-    const bomb = shotIsBomb && (end === 'puck' || end === 'element') ? p : target && isLiveBomb(target) ? target : null
-    if (bomb) {
-      const cx = target ? path.x + (target.x - path.x) * (p.radius / (p.radius + target.radius)) : path.x + nx * p.radius
-      const cy = target ? path.y + (target.y - path.y) * (p.radius / (p.radius + target.radius)) : path.y + ny * p.radius
-      const at = boardToPixel(cx, cy)
-      blast = { x: at.x, y: at.y, r: blastRadius(bomb) * cell }
-    }
-  }
+  const { pathPx, end, endOwner, blast } = !cancel && mag > 1e-6
+    ? shotPath(p, nx, ny, ratio)
+    : { pathPx: 0, end: 'rest' as PathEnd, endOwner: null, blast: null }
   // The guard's playout, throttled while dragging (release always re-checks).
   if (guardActive() && !cancel && mag > 1e-6) {
     const key = `${Math.round(Math.atan2(ny, nx) * 100)}:${Math.round(ratio * 50)}`
@@ -726,8 +748,16 @@ const publishHint = (): void => {
   const p = h ? puckById(h.puckId) : null
   if (!h || !p) { hint.value = null; hintPuck.value = null; return }
   const c = boardToPixel(p.x, p.y)
-  const pull = h.power * fullPullFor(p, -Math.cos(h.angle), -Math.sin(h.angle))
-  hint.value = { x: c.x, y: c.y, angle: h.angle, pullPx: pull * boardRect.cell, cell: boardRect.cell }
+  const nx = Math.cos(h.angle)
+  const ny = Math.sin(h.angle)
+  const pull = h.power * fullPullFor(p, -nx, -ny)
+  const frames: HintFrame[] = []
+  for (let i = 1; i <= HINT_FRAMES; i++) frames.push(shotPath(p, nx, ny, (h.power * i) / HINT_FRAMES))
+  const sd = screenDir(nx, ny)
+  hint.value = {
+    x: c.x, y: c.y, angle: h.angle, pullPx: pull * boardRect.cell, cell: boardRect.cell,
+    r: p.radius * boardRect.cell, power: h.power, nx: sd.x, ny: sd.y, frames
+  }
   if (!hintPuck.value || hintPuck.value.x !== p.x || hintPuck.value.y !== p.y) hintPuck.value = { x: p.x, y: p.y }
 }
 

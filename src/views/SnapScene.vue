@@ -887,11 +887,6 @@ const onPointerCancel = (): void => { if (isDragging.value) engine.forceRelease(
 // The lesson waits for the goal banner, so the two never overlap (#base-20).
 const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value && !showIdea.value
   && (!snap.tutorialDone.value || snap.level.value <= 3))
-const lessonPos = computed(() => {
-  const h = hint.value
-  if (!h) return { x: 0, y: 0, angle: -Math.PI / 2, pull: 0 }
-  return { x: layout.value.left + h.x, y: layout.value.top + h.y, angle: h.angle, pull: h.pullPx }
-})
 
 // The painted pull arrows orbit the suggested puck on an idle turn, world 1
 // only (#base-15); they make way for the drag lesson and any drag.
@@ -1131,6 +1126,8 @@ onBeforeUnmount(() => {
       canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true")
       SnapPullArrows(v-if="pullArrowPucks.length" :pucks="pullArrowPucks")
       SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")
+      //- The idle demo pull, drawn with the same aim kit (Tree Smashers' idle hint).
+      SnapDragLesson(v-if="showLesson && hint" :hint="hint" :offset="aimOffset" :width="W" :height="H")
       //- The opponent's live aim, online (#base-66).
       SnapAimOverlay.is-remote(v-if="remoteAim && !aim" :aim="remoteAim" :offset="aimOffset" :width="W" :height="H")
       div.snap-egg(v-if="layout.egg.w > 30 && !versus" :style="eggStyle" :class="{ 'is-aiming': isOpponentTurn }")
@@ -1166,7 +1163,6 @@ onBeforeUnmount(() => {
           circle(cx="20" cy="18" r="3" fill="#f2306b")
       span.boss-down__text.game-text {{ t('snap.bossShow.down', { name: bossName }) }}
     SnapNewIdeaCard(v-if="showIdea" :idea="showIdea" :paused="isGamePaused" @done="onIdeaDone")
-    SnapDragLesson(v-if="showLesson" :x="lessonPos.x" :y="lessonPos.y" :cell="cellPx" :angle="lessonPos.angle" :pull="lessonPos.pull")
 
     //- Versus seats (#base-59): each person's chip at their own edge; the top
     //- one turned to face its player on a portrait screen.

@@ -286,6 +286,13 @@ describe('engine input', () => {
     expect(h).not.toBeNull()
     expect(h.pullPx).toBeGreaterThan(0)
     expect(Math.sin(h.angle)).toBeLessThan(0) // forward, toward the enemy
+    // The demo pull carries what a real drag would show along its pull.
+    expect(h.r).toBeGreaterThan(0)
+    expect(Math.hypot(h.nx, h.ny)).toBeCloseTo(1, 5)
+    expect(h.frames.length).toBe(12)
+    expect(h.frames.at(-1)!.ratio).toBeCloseTo(h.power, 6)
+    for (let i = 1; i < h.frames.length; i++) expect(h.frames[i]!.ratio).toBeGreaterThan(h.frames[i - 1]!.ratio)
+    expect(h.frames.at(-1)!.pathPx).toBeGreaterThan(0)
   })
 
   it('mouse hover highlights the puck a press would grab (#base-18)', async () => {

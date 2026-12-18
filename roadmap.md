@@ -23,7 +23,7 @@ Work a task with "do #base-N", "do #worlds-N" or "do #cleanup-N". Tick it only w
 | I: Smash-success-hit polish | #base-71 to #base-82 | 8 / 12 |
 | J: Release | #base-83 to #base-92 | 6 / 10 |
 | (#base-93 to #base-105 are free: the old stage 6-30 tasks moved to #worlds) | | |
-| K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 3 / 20 |
+| K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 4 / 20 |
 | Worlds 2-6 + Remix | #worlds-1 to #worlds-32 | 0 / 32 |
 | Cleanup of dormant donor code (**needs your approval**) | #cleanup-1 to #cleanup-14 | 0 / 14 |
 
@@ -166,7 +166,7 @@ The F-components stay; their painted slots are repainted. #base-106 and #base-10
 - [ ] **#base-112** Result card (FReward ribbon, rays, continue hint) in the Snap style.
 - [ ] **#base-113** Treasure chest, daily rewards and battle pass art (chest, day tiles, tier track).
 - [ ] **#base-114** Table felt per world as a DOM background image (cheap, cached), with the board frame painted to match.
-- [ ] **#base-115** Drag-lesson hand (`--rk-tap-finger`): keep or repaint to match the new style.
+- [x] **#base-115** Drag-lesson hand (`--rk-tap-finger`): keep or repaint to match the new style. → done 18 Dec 2026, by your call: no hand. The idle lesson is now Tree Smashers' demo pull, drawn with the game's own aim kit (the same pull band, notched power arrow, guide dots and stop marker a real drag shows, sampled along the pull from the real path), on its timeline: appear, ease-out pull, hold, snap back while the arrow shoots forward at the 1.4 s release, then rest while the ghost shot plays; 72 % group opacity; reduced motion shows a still pull. Checked in the browser on phone 3× and desktop 1× (stages 1 and 2, all frames SHARP). The painted tap-finger sheet stays in the kit, unused here.
 - [ ] **#base-116** Fonts: check the game font against the new style; CJK, Thai, Arabic and Hindi fallbacks.
 - [ ] **#base-117** Music swap: remove the Merge Legions tracks from Snap's playlist once #base-78 ships.
 - [ ] **#base-118** SFX swap: Snap cue list in `useSound` (clash, fall, win, lose, UI), legion-only cues out of Snap's preload.

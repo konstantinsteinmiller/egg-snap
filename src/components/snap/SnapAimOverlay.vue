@@ -22,16 +22,22 @@
  *
  * Sizes follow one board cell, so it scales with the board. Positions come
  * from the engine in canvas px; `offset` moves them into stage px.
+ *
+ * The idle demo pull (SnapDragLesson) draws with this same component: `slide`
+ * moves the arrow forward along the launch as the band snaps back, and
+ * `hidePath` hides the guide dots and stop marker meanwhile.
  */
 import { computed } from 'vue'
 import type { AimView } from '@/game/snap/engine'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   aim: AimView
   offset: { x: number; y: number }
   width: number
   height: number
-}>()
+  slide?: number
+  hidePath?: boolean
+}>(), { slide: 0, hidePath: false })
 
 const INK = '#161a40'
 const WELL = '#1b2a3a'
@@ -178,7 +184,7 @@ const g = computed(() => {
     //- Launch side, in the arrow's own frame (origin = puck centre, +x = launch).
     g(v-if="!aim.cancel && aim.ratio > 0 && !g.rightWay" :transform="`translate(${g.ox} ${g.oy}) rotate(${g.deg})`")
       //- Guide dots and the stop marker.
-      g.aim-dots
+      g.aim-dots(v-if="!hidePath")
         circle(
           v-for="(d, i) in g.dots" :key="i"
           :cx="d.x" cy="0" :r="d.r" :fill="ICE" :stroke="INK" :stroke-width="2.2 * g.k" :opacity="d.o"
@@ -192,25 +198,28 @@ const g = computed(() => {
           line(:x1="g.contactX" :y1="-10.5 * g.k" :x2="g.contactX" :y2="10.5 * g.k" :stroke="INK" :stroke-width="7.5 * g.k" stroke-linecap="round")
           line(:x1="g.contactX" :y1="-10.5 * g.k" :x2="g.contactX" :y2="10.5 * g.k" :stroke="g.danger ? BERRY_HI : ICE" :stroke-width="3.4 * g.k" stroke-linecap="round")
 
-      //- The power arrow (hard drop, outline, well, notches, head).
-      g.aim-arrow(:class="{ 'is-max': g.maxed }")
-        path(:d="g.arrowPath" :fill="INK" opacity="0.32" :transform="`translate(0 0) rotate(${-g.deg}) translate(0 ${3 * g.k}) rotate(${g.deg})`")
-        path(:d="g.arrowPath" :fill="WELL" :stroke="INK" :stroke-width="5.2 * g.k" stroke-linejoin="round" paint-order="stroke")
-        template(v-for="(s, i) in g.segs" :key="i")
-          rect(:x="s.x" :y="g.segY" :width="s.w" :height="g.segH" :fill="aim.blocked ? GREY : FILL[g.tier]")
-          rect(:x="s.x" :y="g.segY" :width="s.w" :height="g.segH * 0.36" :fill="aim.blocked ? GREY_HI : FILL_HI[g.tier]")
-        path(:d="g.head" :fill="aim.blocked || g.maxed ? BERRY : TEAM")
-        path(:d="g.headHi" :fill="aim.blocked || g.maxed ? BERRY_HI : TEAM_HI")
-        //- Refused: an ✕ on the head.
-        g(v-if="aim.blocked" :transform="`translate(${g.tip - 12 * g.k} 0)`")
-          path(:d="`M${-4 * g.k},${-4 * g.k} L${4 * g.k},${4 * g.k} M${4 * g.k},${-4 * g.k} L${-4 * g.k},${4 * g.k}`" :stroke="INK" :stroke-width="4.6 * g.k" stroke-linecap="round")
-          path(:d="`M${-4 * g.k},${-4 * g.k} L${4 * g.k},${4 * g.k} M${4 * g.k},${-4 * g.k} L${-4 * g.k},${4 * g.k}`" :stroke="ICE" :stroke-width="2.2 * g.k" stroke-linecap="round")
-        //- Full power: one ring burst off the head (keyed, plays once).
-        circle.aim-burst(
-          v-if="g.maxed"
-          :cx="g.tip - 6 * g.k" cy="0" :r="14 * g.k"
-          fill="none" stroke="#ffd21a" :stroke-width="3 * g.k"
-        )
+      //- The power arrow (hard drop, outline, well, notches, head); the demo
+      //- pull's release slides it forward (on a wrapper: the full-power pulse
+      //- animates the arrow's own CSS transform).
+      g(:transform="slide ? `translate(${slide} 0)` : undefined")
+        g.aim-arrow(:class="{ 'is-max': g.maxed }")
+          path(:d="g.arrowPath" :fill="INK" opacity="0.32" :transform="`translate(0 0) rotate(${-g.deg}) translate(0 ${3 * g.k}) rotate(${g.deg})`")
+          path(:d="g.arrowPath" :fill="WELL" :stroke="INK" :stroke-width="5.2 * g.k" stroke-linejoin="round" paint-order="stroke")
+          template(v-for="(s, i) in g.segs" :key="i")
+            rect(:x="s.x" :y="g.segY" :width="s.w" :height="g.segH" :fill="aim.blocked ? GREY : FILL[g.tier]")
+            rect(:x="s.x" :y="g.segY" :width="s.w" :height="g.segH * 0.36" :fill="aim.blocked ? GREY_HI : FILL_HI[g.tier]")
+          path(:d="g.head" :fill="aim.blocked || g.maxed ? BERRY : TEAM")
+          path(:d="g.headHi" :fill="aim.blocked || g.maxed ? BERRY_HI : TEAM_HI")
+          //- Refused: an ✕ on the head.
+          g(v-if="aim.blocked" :transform="`translate(${g.tip - 12 * g.k} 0)`")
+            path(:d="`M${-4 * g.k},${-4 * g.k} L${4 * g.k},${4 * g.k} M${4 * g.k},${-4 * g.k} L${-4 * g.k},${4 * g.k}`" :stroke="INK" :stroke-width="4.6 * g.k" stroke-linecap="round")
+            path(:d="`M${-4 * g.k},${-4 * g.k} L${4 * g.k},${4 * g.k} M${4 * g.k},${-4 * g.k} L${-4 * g.k},${4 * g.k}`" :stroke="ICE" :stroke-width="2.2 * g.k" stroke-linecap="round")
+          //- Full power: one ring burst off the head (keyed, plays once).
+          circle.aim-burst(
+            v-if="g.maxed"
+            :cx="g.tip - 6 * g.k" cy="0" :r="14 * g.k"
+            fill="none" stroke="#ffd21a" :stroke-width="3 * g.k"
+          )
 
 
     //- Wrong way (first-time guard): where to pull instead. A see-through band
