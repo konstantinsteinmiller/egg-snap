@@ -118,10 +118,14 @@ const hintPuck: Ref<{ x: number; y: number } | null> = ref(null)
 const lastFall: Ref<{ owner: PuckOwner; at: number } | null> = ref(null)
 /** The special the player's next launch carries (#base-43), or null. */
 const armedSpecial = ref<SpecialPuckType | null>(null)
-/** Enemy pucks lost during the player's current shot (multi-kills, #base-41). */
+/** Enemy pucks lost during the player's current shot (multi-kills, #base-41).
+ *  In hot-seat versus it counts for whichever side shot (`shooter`). */
 const shotKills = ref(0)
 /** Who fired the shot in flight. */
 let shotBy: PuckOwner | null = null
+const shooter = ref<PuckOwner | null>(null)
+/** Local 2-player: both sides are people (#base-58). */
+const hotSeat = ref(false)
 /** Pucks still on the table right now, per side (the HUD pips, #base-42):
  *  a puck going over the edge or blasted counts as gone at once. */
 const livePucks = ref<Record<PuckOwner, number>>({ player: 0, npc: 0 })
@@ -264,6 +268,11 @@ const mirror = (): void => {
   }
 }
 
+/** A fallen puck is a kill for the shot in flight: the player's, or either
+ *  person's in hot-seat versus. */
+const countsKill = (owner: PuckOwner): boolean =>
+  shotBy !== null && owner !== shotBy && (shotBy === 'player' || hotSeat.value)
+
 /** Sim events → particles, sounds, the egg's reaction. */
 const drainEvents = (): void => {
   if (!match) return
@@ -276,20 +285,21 @@ const drainEvents = (): void => {
       if (strength > 2.2) onImpactCb?.(Math.min(1, strength / 16))
     } else if (e.kind === 'fall') {
       liveDirty = true
-      if (e.puck.owner === 'npc' && shotBy === 'player') shotKills.value++
+      if (countsKill(e.puck.owner)) shotKills.value++
       spawnFallDust(vfx, e.x, e.y)
       lastFall.value = { owner: e.puck.owner, at: w.time }
       onFallCb?.(e.puck.owner)
     } else if (e.kind === 'launch') {
       shotBy = e.shooter
-      if (e.shooter === 'player') shotKills.value = 0
+      shooter.value = e.shooter
+      if (e.shooter === 'player' || hotSeat.value) shotKills.value = 0
       onLaunchCb?.(e.shooter)
     } else if (e.kind === 'explode') {
       spawnBlastVfx(vfx, e.x, e.y, e.r)
       onBlastCb?.(e.x, e.y)
     } else if (e.kind === 'blasted') {
       liveDirty = true
-      if (e.puck.owner === 'npc' && shotBy === 'player') shotKills.value++
+      if (countsKill(e.puck.owner)) shotKills.value++
       lastFall.value = { owner: e.puck.owner, at: w.time }
     } else if (e.kind === 'glued') {
       spawnImpactVfx(vfx, e.puck.x, e.puck.y, 6, '#7cd66b')
@@ -327,7 +337,9 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   shotBy = null
   liveDirty = true
   boardSkinId = opts.boardSkin ?? 'wood'
-  guardOwnLoss = !!opts.guardOwnLoss
+  hotSeat.value = !!opts.hotSeat
+  guardOwnLoss = !!opts.guardOwnLoss && !hotSeat.value
+  shooter.value = null
 
   const stage = resolveStage(opts)
   stageId.value = stage.id
@@ -337,6 +349,7 @@ const initGame = (opts: SnapInitOptions = {}): void => {
     playerFirst: opts.playerFirst ?? (stage.opener ? stage.opener === 'player' : true),
     npcLevel: opts.npcLevel ?? stage.ai.level,
     brain: brainFor(stage.ai.profile),
+    humanNpc: hotSeat.value,
     rng: opts.rng,
     skins: { player: opts.playerSkin ?? 'classic', npc: opts.npcSkin ?? 'classic' }
   })
@@ -357,11 +370,21 @@ const startMatch = (): void => {
 const puckById = (id: number): Puck | null => match?.world.pucks.find((p) => p.id === id) ?? null
 const selectedPuck = (): Puck | null => puckById(selectedId)
 
+/** The side whose person may drag right now: the player on their turn, the
+ *  top side on its turn in hot-seat versus, else nobody. */
+const activeSide = (): PuckOwner | null => {
+  if (!match) return null
+  if (match.phase === 'player_turn') return 'player'
+  if (match.phase === 'npc_turn' && hotSeat.value) return 'npc'
+  return null
+}
+
 /** Own pucks within grab reach of (ux, uy), nearest first. */
 const grabCandidates = (ux: number, uy: number): { p: Puck; d: number }[] => {
-  if (!match) return []
+  const side = activeSide()
+  if (!match || !side) return []
   const out: { p: Puck; d: number }[] = []
-  for (const p of launchable(match.world, 'player')) {
+  for (const p of launchable(match.world, side)) {
     const d = Math.hypot(ux - p.x, uy - p.y)
     if (d < p.radius * GRAB_REACH) out.push({ p, d })
   }
@@ -370,7 +393,7 @@ const grabCandidates = (ux: number, uy: number): { p: Puck; d: number }[] => {
 
 /** Mouse hover: highlight the puck a press here would grab (#base-18). */
 const hoverAt = (ux: number, uy: number): void => {
-  if (!match || match.phase !== 'player_turn' || isDragging.value) { hoverId = -1; return }
+  if (!match || !activeSide() || isDragging.value) { hoverId = -1; return }
   hoverId = grabCandidates(ux, uy)[0]?.p.id ?? -1
 }
 
@@ -432,7 +455,7 @@ const refreshAim = (): void => {
       guardBlocked = !!v && wouldLoseOwn(p, v.vx, v.vy)
     }
   } else guardBlocked = false
-  const back = backDirection(match.world, 'player')
+  const back = backDirection(match.world, p.owner)
   aim.value = {
     px: c.x, py: c.y, r: p.radius * cell,
     fx: f.x, fy: f.y,
@@ -448,7 +471,7 @@ const refreshAim = (): void => {
 }
 
 const beginDrag = (ux: number, uy: number): void => {
-  if (!match || match.phase !== 'player_turn') return
+  if (!match || !activeSide()) return
   const cands = grabCandidates(ux, uy)
   if (!cands.length) return
   const [first, second] = cands
@@ -526,9 +549,9 @@ const releaseDrag = (): void => {
   resetHint()
   // The armed special rides on this launch and is used up; a cancelled pull
   // above returned before this, so it stays armed.
-  const special = armedSpecial.value
-  armedSpecial.value = null
-  match.launch(p, v.vx, v.vy, 'player', special ?? undefined)
+  const special = p.owner === 'player' ? armedSpecial.value : null
+  if (special) armedSpecial.value = null
+  match.launch(p, v.vx, v.vy, p.owner, special ?? undefined)
   if (special) onSpecialCb?.('used', special)
   drainEvents()
   mirror()
@@ -552,7 +575,7 @@ const publishHint = (): void => {
 }
 
 const stepHint = (): void => {
-  if (!match) return
+  if (!match || hotSeat.value) return
   if (match.phase !== 'player_turn' || isDragging.value) {
     if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
     return
@@ -652,6 +675,9 @@ const npcEmotion = computed<BlobEmotion>(() => {
 /** The player's pucks on the board (units), for the pull arrows. */
 const playerPuckUnits = (): { x: number; y: number; r: number }[] =>
   match ? livingOnBoard(match.world, 'player').map((p) => ({ x: p.x, y: p.y, r: p.radius })) : []
+/** Either side's pucks on the board (units). */
+const sidePuckUnits = (side: PuckOwner): { x: number; y: number; r: number }[] =>
+  match ? livingOnBoard(match.world, side).map((p) => ({ x: p.x, y: p.y, r: p.radius })) : []
 
 /** Board rect inside the canvas, in CSS px (for DOM overlays). */
 const getBoardRect = (): BoardRect => ({ ...boardRect })
@@ -672,6 +698,11 @@ const useSnapEngine = () => ({
    *  spent until the launch. */
   armSpecial: (id: SpecialPuckType | null): void => { armedSpecial.value = id },
   shotKills: computed(() => shotKills.value),
+  /** Who fired the last shot (hot-seat versus reads it for the callouts). */
+  shooter: computed(() => shooter.value),
+  hotSeat: computed(() => hotSeat.value),
+  /** The side whose person may drag right now, or null. */
+  activeSide: computed(() => { void phase.value; return activeSide() }),
   livePucks: computed(() => livePucks.value),
   enemyKnockedOff,
   hintPuck,
@@ -698,6 +729,7 @@ const useSnapEngine = () => ({
   boardToPixel,
   getBoardRect,
   playerPuckUnits,
+  sidePuckUnits,
   render
 })
 

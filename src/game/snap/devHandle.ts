@@ -29,6 +29,12 @@ export interface SnapDevHandle {
   toClient?: (ux: number, uy: number) => { x: number; y: number }
   /** The player's pucks on the board (units). */
   playerPucks?: () => { x: number; y: number; r: number }[]
+  /** The top side's pucks (units), for driving hot-seat versus (#base-58). */
+  topPucks?: () => { x: number; y: number; r: number }[]
+  /** The local 2-player series, or null in the campaign. */
+  versus?: () => unknown
+  /** The side whose person may drag now, or null. */
+  activeSide?: () => string | null
   /** Mark the first-match lesson done (the first-match shot guard is off from the next match). */
   finishTutorial?: () => void
   /** Opens the world map (#base-31). */

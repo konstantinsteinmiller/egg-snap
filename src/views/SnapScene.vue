@@ -63,6 +63,11 @@ import SnapGiftPrompt from '@/components/snap/SnapGiftPrompt.vue'
 import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
 import SnapMultiKill from '@/components/snap/SnapMultiKill.vue'
 import SnapPips from '@/components/snap/SnapPips.vue'
+import SnapModePicker from '@/components/snap/SnapModePicker.vue'
+import SnapVersusResult from '@/components/snap/SnapVersusResult.vue'
+import { versusArena } from '@/game/snap/stages/versus'
+import { newSeries, openerSide, personAt, recordMatch, seriesWinner, swapSides } from '@/game/snap/versusSeries'
+import type { VersusSeries } from '@/game/snap/versusSeries'
 import type { BlobEmotion } from '@/game/snap/blob'
 import type { SpecialPuckType } from '@/game/snap/types'
 import SnapAchievementsButton from '@/components/snap/SnapAchievementsButton.vue'
@@ -90,6 +95,10 @@ const { shakeStyle, triggerShake } = useScreenshake()
 const snap = useSnapState()
 /** Poki gameplay events (#base-50); a silent tracker on every other build. */
 let analytics: SnapAnalyticsHandle | null = null
+/** Local 2-player series (#base-57..60), or null in the campaign. */
+const versus = ref<VersusSeries | null>(null)
+/** Analytics follow the campaign only: a versus round is no stage attempt. */
+const campaignStats = (): SnapAnalyticsHandle['stats'] | null => (versus.value ? null : analytics?.stats ?? null)
 const battlePass = useBattlePass()
 const engine = useSnapEngine()
 const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId, armedSpecial, shotKills } = engine
@@ -223,12 +232,20 @@ let shotBonus = 0
 let matchBonus = 0
 watch(shotKills, (n) => {
   if (n === 0) { shotBonus = 0; return }
+  if (versus.value) {
+    // Hot seat: the callout for whoever shot, no coins (#base-58).
+    multiCall.value = { kind: multiKillOf(n)!, bonus: 0, key: performance.now() }
+    playSound('level-up', 0.04 + Math.min(n, 4) * 0.01, 1 + (Math.min(n, 4) - 2) * 0.12)
+    if (multiTimer !== null) clearTimeout(multiTimer)
+    multiTimer = window.setTimeout(() => { multiCall.value = null }, 1400)
+    return
+  }
   const total = multiKillBonus(n)
   if (total <= shotBonus) return
   matchBonus += total - shotBonus
   shotBonus = total
   multiCall.value = { kind: multiKillOf(n)!, bonus: total, key: performance.now() }
-  analytics?.stats.multi(multiCall.value.kind)
+  campaignStats()?.multi(multiCall.value.kind)
   playSound('level-up', 0.04 + Math.min(n, 4) * 0.01, 1 + (Math.min(n, 4) - 2) * 0.12)
   reactEgg('sad', 1600)
   if (multiTimer !== null) clearTimeout(multiTimer)
@@ -240,8 +257,8 @@ const reactEgg = (emotion: BlobEmotion, ms: number): void => { eggReact.value = 
 // A shot that knocks nothing off: the egg taunts a player's miss, sulks at its own.
 let pucksBeforeShot = 0
 watch(phase, (now, before) => {
-  analytics?.stats.playerTurn(now === 'player_turn')
-  if (now === 'player_launched') analytics?.stats.launch()
+  campaignStats()?.playerTurn(now === 'player_turn')
+  if (now === 'player_launched') campaignStats()?.launch()
   if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
   if (before === 'player_launched' && now !== 'game_over' && shotKills.value === 0) reactEgg('happy', 1100)
   if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value === pucksBeforeShot) reactEgg('sad', 900)
@@ -316,8 +333,12 @@ const maybeShowGoal = (): void => {
 
 const turnBanner = computed(() => {
   if (phase.value !== 'deciding_turn' || !announceOwner.value || showGoal.value) return ''
+  if (versus.value) return t('snap.versus.turn', { n: personAt(versus.value, announceOwner.value) === 'p1' ? 1 : 2 })
   return announceOwner.value === 'player' ? t('snap.yourTurn') : t('snap.opponentTurn')
 })
+/** Face to face (#base-59): on a portrait screen the top seat reads its UI
+ *  upside down from the bottom's view, so its banner and chip turn 180°. */
+const faceToFace = computed(() => !!versus.value && !landscape.value)
 
 // ─── Result + rewards ────────────────────────────────────────────────────────
 
@@ -341,13 +362,14 @@ const fireCoinExplosion = (sourceEl: HTMLElement | null): void => {
 watch(gameResult, (result) => {
   if (!result || rewardGranted) return
   rewardGranted = true
+  if (versus.value) { onVersusResult(result); return }
   playSound(result === 'win' ? 'win' : result === 'draw' ? 'happy' : 'lose', result === 'lose' ? 0.025 : 0.06)
   if (result === 'win') triggerHappytime()
   let stage = null
   try { stage = getStage(matchCtx.stageId) } catch { stage = null }
   const stars = starsFor(stage ?? {}, { won: result === 'win', pucksLeft: engine.playerPucksLeft.value, shots: engine.playerShots() })
   const knocked = enemyKnockedOff.value
-  analytics?.stats.matchEnd({
+  campaignStats()?.matchEnd({
     result,
     stars: stars.stars,
     shots: engine.playerShots(),
@@ -383,6 +405,10 @@ watch(gameResult, (result) => {
 // ─── Next / Rematch / map (#base-31, #base-33) ────────────────────────────────
 
 const showMap = ref(false)
+/** Mode select (#base-57) and the versus round result (#base-60). */
+const showModes = ref(false)
+const modesOnArenas = ref(false)
+const showVersusResult = ref(false)
 /** The first-win gift's equip prompt (#base-39) waits for the result card. */
 const showGift = ref(false)
 let afterGift: (() => void) | null = null
@@ -396,16 +422,17 @@ let afterGift: (() => void) | null = null
 const firstDragDone = ref(false)
 watch(isDragging, (on) => { if (on) firstDragDone.value = true })
 const sceneGameplayLive = computed(() =>
-  firstDragDone.value && inMatch.value && !showReward.value && !showMap.value && !showGift.value && !showIdea.value)
+  firstDragDone.value && inMatch.value && !showReward.value && !showMap.value && !showGift.value && !showIdea.value
+  && !showModes.value && !showVersusResult.value)
 watch(sceneGameplayLive, (live) => setSceneGameplayLive(live), { immediate: true, flush: 'sync' })
 
 const orderNow = computed(() => stageOrder(currentStage.value))
-watch(inMatch, (on, was) => { if (on && !was) analytics?.stats.matchStart(orderNow.value) })
+watch(inMatch, (on, was) => { if (on && !was) campaignStats()?.matchStart(orderNow.value) })
 // The result position comes from the match end itself (the frontier has
 // already moved on to the next stage by the time the card shows).
 watch([showMap, showReward], ([map, reward]) => {
   if (reward) return
-  analytics?.stats.at(orderNow.value, map ? 'map' : 'match')
+  campaignStats()?.at(orderNow.value, map ? 'map' : 'match')
 })
 
 /** Plays a stage: the frontier as itself, anything else as a pick. */
@@ -442,16 +469,112 @@ const onResultRematch = (): void => leaveResult(() => {
 const onResultMap = (): void => leaveResult(() => { buildMatch(false); showMap.value = true })
 /** A map pick abandons the match on the board (no result, no penalty). */
 const onMapPlay = (id: string): void => {
-  if (inMatch.value) analytics?.stats.abandon()
+  if (inMatch.value) campaignStats()?.abandon()
   showMap.value = false
+  versus.value = null
   playStage(id)
 }
-const openMap = (): void => { if (!showReward.value && !showIdea.value) showMap.value = true }
+const openMap = (): void => { if (!showReward.value && !showIdea.value && !showVersusResult.value) showMap.value = true }
+
+// ─── Local 2-player (#base-57..60) ───────────────────────────────────────────
+
+const openModes = (arenas = false): void => {
+  if (showReward.value || showIdea.value || showVersusResult.value) return
+  modesOnArenas.value = arenas
+  showModes.value = true
+}
+/** A versus round on the series' arena: both sides human, the opener alternating. */
+const buildVersusMatch = (): void => {
+  const v = versus.value
+  if (!v) return
+  rewardGranted = false
+  matchBonus = 0
+  shotBonus = 0
+  multiCall.value = null
+  tryBomb.value = false
+  matchCtx = { stageId: '', frontier: false, lap: 0, index: 0, boss: false }
+  engine.initGame({
+    stage: versusArena(v.arenaId).stage,
+    hotSeat: true,
+    playerFirst: openerSide(v) === 'player',
+    playerSkin: snap.equippedPuckSkin.value,
+    npcSkin: 'classic',
+    boardSkin: snap.equippedBoardSkin.value,
+    autoStart: true
+  })
+}
+const onPickCampaign = (): void => {
+  showModes.value = false
+  if (!versus.value) return
+  versus.value = null
+  pickedStage.value = null
+  buildMatch(true)
+}
+const onPickVersus = (arenaId: string): void => {
+  showModes.value = false
+  if (inMatch.value) campaignStats()?.abandon()
+  const keepSeats = versus.value?.p1Bottom ?? true
+  versus.value = newSeries(arenaId, keepSeats)
+  buildVersusMatch()
+}
+const onVersusResult = (result: SnapResult): void => {
+  const v = versus.value
+  if (!v) return
+  versus.value = recordMatch(v, result)
+  playSound(result === 'draw' ? 'happy' : 'win', 0.05)
+  if (seriesWinner(versus.value)) triggerHappytime()
+  window.setTimeout(() => { if (versus.value) showVersusResult.value = true }, 650)
+}
+/** Leaves the versus card the same way as the campaign's: the paced break
+ *  first (after the card was read), then the next thing. */
+const leaveVersusResult = (action: () => void): void => {
+  showVersusResult.value = false
+  if (isBreakAdDue()) playCountdownInterstitial()
+  action()
+}
+const onVersusNext = (): void => leaveVersusResult(() => {
+  const v = versus.value
+  if (v && seriesWinner(v)) versus.value = newSeries(v.arenaId, v.p1Bottom)
+  buildVersusMatch()
+})
+const onVersusSwap = (): void => leaveVersusResult(() => {
+  const v = versus.value
+  if (!v) return
+  versus.value = swapSides(seriesWinner(v) ? newSeries(v.arenaId, v.p1Bottom) : v)
+  buildVersusMatch()
+})
+const onVersusArenas = (): void => leaveVersusResult(() => openModes(true))
+const onVersusCampaign = (): void => leaveVersusResult(() => {
+  versus.value = null
+  pickedStage.value = null
+  buildMatch(true)
+})
+const seatColors = computed<[string, string]>(() => [playerPipColor.value, npcPalette.value.base])
+/** The chip of the person on a seat (#base-59): name, series wins, turn glow. */
+const seatChip = (side: 'player' | 'npc'): { n: number; wins: number; color: string; active: boolean } | null => {
+  const v = versus.value
+  if (!v) return null
+  const who = personAt(v, side)
+  const active = (side === 'player' ? ['player_turn', 'player_launched'] : ['npc_turn', 'npc_launched']).includes(phase.value)
+    || (phase.value === 'deciding_turn' && announceOwner.value === side)
+  return { n: who === 'p1' ? 1 : 2, wins: v.wins[who], color: seatColors.value[side === 'player' ? 0 : 1], active }
+}
+const topChip = computed(() => seatChip('npc'))
+const bottomChip = computed(() => seatChip('player'))
+// Landscape: both chips beside the board (top and bottom corner of its side);
+// portrait: above and below the board, at each player's own edge.
+const bottomChipStyle = computed(() => landscape.value
+  ? { left: `${layout.value.egg.left + layout.value.egg.w / 2}px`, top: `${layout.value.top + layout.value.side - 44}px` }
+  : { top: `${layout.value.top + layout.value.side + 4}px` })
+const topChipStyle = computed(() => landscape.value
+  ? { left: `${layout.value.egg.left + layout.value.egg.w / 2}px`, top: `${layout.value.top + 8}px` }
+  : { left: '50%', top: `${Math.max(64, layout.value.top - 44)}px` })
 /** The badge shows the stage's number in its world. */
 const stageNumber = computed(() => { try { return Math.max(1, getStage(stageId.value).index) } catch { return 1 } })
 
 // Re-skin a not-yet-started match when the shop changes cosmetics.
 watch([snap.equippedPuckSkin, snap.equippedBoardSkin], () => {
+  if (versus.value) return
   if (phase.value === 'tap_to_start' || phase.value === 'player_turn' && engine.playerPucksLeft.value === startCounts.value.player && engine.npcPucksLeft.value === startCounts.value.npc) {
     buildMatch(phase.value !== 'tap_to_start')
   }
@@ -471,7 +594,7 @@ const onPointerDown = (e: PointerEvent): void => {
   if (isGamePaused.value) return
   if (showIdea.value) return
   if (phase.value === 'tap_to_start') { if (!showMap.value) beginMatch(); return }
-  if (phase.value !== 'player_turn') return
+  if (!engine.activeSide.value) return
   const c = toBoard(e)
   engine.beginDrag(c.x, c.y)
   if (isDragging.value) inputEl.value?.setPointerCapture?.(e.pointerId)
@@ -566,14 +689,14 @@ onMounted(() => {
     reactEgg('hit', 700)
   })
   setOnSpecial((what, special) => {
-    if (what === 'used') { snap.useSpecial(special); if (special !== 'normal') analytics?.stats.special(special) }
+    if (what === 'used') { snap.useSpecial(special); if (special !== 'normal') campaignStats()?.special(special) }
     else if (what === 'glued') playSound('merge-pop', 0.05, 0.6)
     else if (what === 'orbit') playSound('merge-pop', 0.04, 1.6)
   })
   setOnBump((strength) => playSound('merge-pop', 0.025 + strength * 0.03, 1.2))
   setOnWall((strength) => playSound('obstacle-hit', 0.02 + strength * 0.03))
   setOnFall((owner) => {
-    if (owner === 'player' && phase.value === 'player_launched') analytics?.stats.selfKo()
+    if (owner === 'player' && phase.value === 'player_launched') campaignStats()?.selfKo()
     playSound('explosion-1', 0.035)
     triggerShake(owner === 'npc' ? 'strong' : 'small')
   })
@@ -617,6 +740,9 @@ onMounted(() => {
       return { x: (r?.left ?? 0) + p.x, y: (r?.top ?? 0) + p.y }
     },
     playerPucks: () => engine.playerPuckUnits(),
+    topPucks: () => engine.sidePuckUnits('npc'),
+    versus: () => versus.value ? { ...versus.value, wins: { ...versus.value.wins } } : null,
+    activeSide: () => engine.activeSide.value,
     finishTutorial: () => snap.markTutorialDone()
   }, import.meta.env.DEV, location.hostname)
 })
@@ -661,7 +787,7 @@ onBeforeUnmount(() => {
       canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true")
       SnapPullArrows(v-if="pullArrowPucks.length" :pucks="pullArrowPucks")
       SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")
-      div.snap-egg(v-if="layout.egg.w > 30" :style="eggStyle" :class="{ 'is-aiming': isOpponentTurn }")
+      div.snap-egg(v-if="layout.egg.w > 30 && !versus" :style="eggStyle" :class="{ 'is-aiming': isOpponentTurn }")
         SnapOpponent(
           :emotion="npcEmotion"
           :palette="npcPalette"
@@ -675,8 +801,20 @@ onBeforeUnmount(() => {
     SnapNewIdeaCard(v-if="showIdea" :idea="showIdea" :paused="isGamePaused" @done="onIdeaDone")
     SnapDragLesson(v-if="showLesson" :x="lessonPos.x" :y="lessonPos.y" :cell="cellPx" :angle="lessonPos.angle" :pull="lessonPos.pull")
 
+    //- Versus seats (#base-59): each person's chip at their own edge; the top
+    //- one turned to face its player on a portrait screen.
+    template(v-if="versus && topChip && bottomChip")
+      div.vs-seat.is-top(:class="{ 'is-flipped': faceToFace, 'is-active': topChip.active }" :style="topChipStyle")
+        span.vs-seat__puck(:style="{ background: topChip.color }")
+        span.vs-seat__name.game-text {{ t('snap.versus.player', { n: topChip.n }) }}
+        span.vs-seat__wins.game-text {{ topChip.wins }}
+      div.vs-seat.is-bottom(:class="{ 'is-active': bottomChip.active }" :style="bottomChipStyle")
+        span.vs-seat__puck(:style="{ background: bottomChip.color }")
+        span.vs-seat__name.game-text {{ t('snap.versus.player', { n: bottomChip.n }) }}
+        span.vs-seat__wins.game-text {{ bottomChip.wins }}
+
     //- Banners (CSS-animated)
-    div.snap-banners
+    div.snap-banners(:class="{ 'is-flipped': faceToFace && announceOwner === 'npc' }")
       Transition(name="banner-pop")
         div.turn-banner(
           v-if="turnBanner"
@@ -693,7 +831,7 @@ onBeforeUnmount(() => {
     //- HUD
     div.snap-hud(:style="{ paddingTop: 'calc(6px + env(safe-area-inset-top, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))' }")
       div.hud-left
-        button.stage-btn(type="button" :aria-label="t('snap.map.title')" @click="openMap")
+        button.stage-btn(v-if="!versus" type="button" :aria-label="t('snap.map.title')" @click="openMap")
           StageBadge(:stage-id="stageNumber" :cleared="enemyKnockedOff" :target="startCounts.npc")
         SnapPips(
           v-if="inMatch || phase === 'game_over'"
@@ -716,15 +854,22 @@ onBeforeUnmount(() => {
           svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true")
             path(d="M3 6 l6 -2 l6 2 l6 -2 v14 l-6 2 l-6 -2 l-6 2 Z" fill="rgba(255,255,255,0.18)")
             path(d="M9 4 v14 M15 6 v14")
+      //- Mode select (#base-57): campaign, 2 players, play a friend.
+      button.map-btn.mode-btn(type="button" :aria-label="t('snap.versus.title')" @click="openModes()")
+        span.map-btn__base
+        span.map-btn__face
+          svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" aria-hidden="true")
+            circle(cx="8" cy="15" r="5" fill="rgba(255,255,255,0.85)")
+            circle(cx="16" cy="9" r="5" fill="rgba(20,20,30,0.85)")
       FIconButton(type="secondary" size="md" :img-src="settingsIcon" :aria-label="t('options.title')" @click="showOptions = true")
 
     div.snap-corner.is-right(
       :style="{ bottom: `calc(8px + ${bottomInset})`, right: 'calc(8px + env(safe-area-inset-right, 0px))' }"
     )
-      SnapShop(v-if="!inMatch || phase === 'player_turn'")
+      SnapShop(v-if="!versus && (!inMatch || phase === 'player_turn')")
       //- In a match: the specials (#base-43); between matches: the meta row.
       SnapSpecialBar(
-        v-if="inMatch"
+        v-if="inMatch && !versus"
         :counts="snap.specialPucks.value"
         :armed="armedSpecial"
         :enabled="phase === 'player_turn' && !isDragging"
@@ -732,7 +877,7 @@ onBeforeUnmount(() => {
         @arm="onArm"
         @deny="playSound('ui-deny', 0.03)"
       )
-      div.meta-row(v-else)
+      div.meta-row(v-else-if="!versus")
         SnapAchievementsButton(@coins-awarded="fireCoinExplosion")
         BattlePass(v-if="loaderGone" :snap="true" @coins-awarded="fireCoinExplosion")
         DailyRewards(v-if="loaderGone" @coins-awarded="fireCoinExplosion")
@@ -758,6 +903,23 @@ onBeforeUnmount(() => {
         @map="onResultMap"
       )
 
+    SnapVersusResult(
+      v-if="showVersusResult && versus"
+      :series="versus"
+      :colors="seatColors"
+      @next="onVersusNext"
+      @swap="onVersusSwap"
+      @arenas="onVersusArenas"
+      @campaign="onVersusCampaign"
+    )
+    SnapModePicker(
+      v-if="showModes"
+      v-model="showModes"
+      :seen-ideas="snap.seenIdeas.value"
+      :start-on-arenas="modesOnArenas"
+      @campaign="onPickCampaign"
+      @versus="onPickVersus"
+    )
     SnapStageMap(v-if="showMap" v-model="showMap" :level="snap.level.value" :stars="snap.stars.value" @play="onMapPlay")
     SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" @answer="onGiftAnswer")
 
@@ -869,6 +1031,45 @@ onBeforeUnmount(() => {
   .map-btn
     width: 3rem
     height: 3rem
+.mode-btn .map-btn__base
+  background: #1b2763
+.mode-btn .map-btn__face
+  background: linear-gradient(180deg, #6b8cff, #3b5bdb)
+
+.vs-seat
+  position: absolute
+  left: 50%
+  z-index: 24
+  display: flex
+  align-items: center
+  gap: 0.4rem
+  padding: 0.25rem 0.75rem 0.25rem 0.3rem
+  border-radius: 999px
+  border: 2px solid #0f1a30
+  background: rgba(15, 26, 48, 0.72)
+  color: #fff
+  pointer-events: none
+  transform: translateX(-50%)
+  transition: box-shadow 0.2s ease, background 0.2s ease
+  &.is-flipped
+    transform: translateX(-50%) rotate(180deg)
+  &.is-active
+    background: rgba(23, 163, 74, 0.9)
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55), 0 0 18px rgba(95, 224, 138, 0.8)
+.vs-seat__puck
+  width: 1.3rem
+  height: 1.3rem
+  border-radius: 50%
+  box-shadow: inset 0 -0.15rem 0 rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.6)
+.vs-seat__name
+  font-size: 0.85rem
+  font-weight: 800
+.vs-seat__wins
+  min-width: 1.2rem
+  font-size: 1.1rem
+  font-weight: 900
+  color: #ffd76a
+  text-align: center
 .hud-left
   display: flex
   flex-direction: column
@@ -886,6 +1087,8 @@ onBeforeUnmount(() => {
   display: flex
   align-items: center
   justify-content: center
+  &.is-flipped
+    transform: rotate(180deg)
 
 .turn-banner
   position: absolute

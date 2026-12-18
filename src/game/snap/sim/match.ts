@@ -27,6 +27,9 @@ export interface MatchOptions extends WorldOptions {
   playerFirst: boolean
   npcLevel: number
   brain: Brain
+  /** Hot-seat versus (#base-58): a second person plays the top ('npc') side.
+   *  Its turn waits for a launch instead of asking the brain. */
+  humanNpc?: boolean
 }
 
 interface Task { at: number; fn: () => void }
@@ -50,6 +53,7 @@ export class SnapMatch {
   readonly playerFirst: boolean
   readonly npcLevel: number
   readonly brain: Brain
+  readonly humanNpc: boolean
 
   private tasks: Task[] = []
   private resolving = false
@@ -60,6 +64,7 @@ export class SnapMatch {
     this.playerFirst = opts.playerFirst
     this.npcLevel = Math.max(1, opts.npcLevel)
     this.brain = opts.brain
+    this.humanNpc = !!opts.humanNpc
     this.tally()
   }
 
@@ -125,6 +130,9 @@ export class SnapMatch {
       this.announceOwner = null
       if (owner === 'player') {
         this.phase = 'player_turn'
+        this.idleSince = this.world.time
+      } else if (this.humanNpc) {
+        this.phase = 'npc_turn'
         this.idleSince = this.world.time
       } else {
         this.phase = 'npc_turn'

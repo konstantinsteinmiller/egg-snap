@@ -15,7 +15,7 @@ const { t } = useI18n()
 <template lang="pug">
   div.multi-kill(:key="call.key" :class="`is-${call.kind}`" role="status")
     span.multi-kill__word.game-text {{ t(`snap.multi.${call.kind}`) }}
-    span.multi-kill__bonus.game-text
+    span.multi-kill__bonus.game-text(v-if="call.bonus > 0")
       | +{{ call.bonus }}
       IconCoin.multi-kill__coin
 </template>

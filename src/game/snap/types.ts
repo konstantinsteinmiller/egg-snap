@@ -107,4 +107,7 @@ export interface SnapInitOptions {
   /** First-time player guard (#base-16): a release that would lose one of the
    *  player's own pucks does not fire; the lesson shows the right way. */
   guardOwnLoss?: boolean
+  /** Local 2-player (#base-58): a person plays the top side too. No hint,
+   *  no guard; both sides drag their own pucks on their own turn. */
+  hotSeat?: boolean
 }
