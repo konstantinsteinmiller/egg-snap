@@ -183,6 +183,11 @@ const plattformText = computed(() => getPlattformText())
 </template>
 
 <style lang="sass">
+// Menus by keyboard (#base-81): any control without its own focus style still
+// shows where the keyboard is (the rune-kit halo's colours; never on a click).
+button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible
+  outline: 0.18em solid #5fe6ff !important
+  outline-offset: 0.18em
 *
   // Script-aware stack. `--app-font-stack` is set on <html> by
   // `applyLocaleDirection()` on every locale switch; the literal fallback

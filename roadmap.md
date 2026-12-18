@@ -20,7 +20,7 @@ Work a task with "do #base-N", "do #worlds-N" or "do #cleanup-N". Tick it only w
 | F: Poki world-1 test | #base-49 to #base-56 | 4 / 8 |
 | G: Local 2-player | #base-57 to #base-60 | 4 / 4 |
 | H: Online 1v1 with CrazyGames friends | #base-61 to #base-70 | 9 / 10 |
-| I: Smash-success-hit polish | #base-71 to #base-82 | 3 / 12 |
+| I: Smash-success-hit polish | #base-71 to #base-82 | 4 / 12 |
 | J: Release | #base-83 to #base-92 | 0 / 10 |
 | (#base-93 to #base-105 are free: the old stage 6-30 tasks moved to #worlds) | | |
 | K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 0 / 20 |
@@ -137,7 +137,7 @@ Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
 - [ ] **#base-78** Music: gameplay + boss loop, 3 variations each, you pick (replaces the Merge Legions battle music).
 - [ ] **#base-79** Egg voice lines / comic callouts for big moments.
 - [ ] **#base-80** Startup hot path for Snap: only the current world's assets before first play, the rest after.
-- [ ] **#base-81** Keyboard layouts + menu keyboard navigation on desktop.
+- [x] **#base-81** Keyboard layouts + menu keyboard navigation on desktop. → done 18 Dec 2026: every dialog works by keyboard alone (Tab / Shift+Tab wrap inside it, ↑↓ move between controls, ←→ change tabs and step a picker in place, Space / Enter press, Esc shuts an open list before the dialog), takes the focus when it opens, keeps it when its page changes (mode picker → arena step), and gives it back to the button that opened it. Only named keys are read, so every keyboard layout behaves the same; the game itself has no letter keys (shots are pointer-only), so there is nothing layout-specific to bind or relabel. The result cards' Enter / Space and the "New!" card stand aside while a dialog is open. A visible focus ring on every control. Checked in Chrome (Options, the mode picker, the arena step) and by 12 tests.
 - [ ] **#base-82** Playtest report: world 1 through the harness + fresh desktop/phone playtests, scores next to the 17 Dec 2026 evaluation.
 
 ## Phase J: Release

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
+import { listsOpen } from '@/use/useMenuKeys'
 
 interface Option {
   value: string | number
@@ -29,11 +30,58 @@ const selectedLabel = computed(() => {
   return option ? option.label : props.placeholder
 })
 
-const toggle = () => (isOpen.value = !isOpen.value)
+const triggerRef = ref<HTMLButtonElement | null>(null)
+const menuRef = ref<HTMLElement | null>(null)
+
+// Menus by keyboard (#base-81): an open list counts in `listsOpen`, so the
+// dialog leaves Esc and the arrows to it; the chosen option takes the focus.
+watch(isOpen, (open, was) => {
+  if (open && !was) listsOpen.value++
+  else if (!open && was) listsOpen.value = Math.max(0, listsOpen.value - 1)
+})
+onUnmounted(() => { if (isOpen.value) listsOpen.value = Math.max(0, listsOpen.value - 1) })
+const optionEls = (): HTMLElement[] => [...(menuRef.value?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])]
+const focusChosen = (): void => {
+  void nextTick(() => {
+    const els = optionEls()
+    const i = Math.max(0, props.options.findIndex((o) => o.value === props.modelValue))
+    els[i]?.focus()
+  })
+}
+
+const toggle = () => {
+  isOpen.value = !isOpen.value
+  if (isOpen.value) focusChosen()
+}
 
 const selectOption = (value: string | number) => {
   emit('update:modelValue', value)
   isOpen.value = false
+}
+
+const onTriggerKey = (e: KeyboardEvent): void => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.code === 'Escape' && isOpen.value) { isOpen.value = false }
+  else if (!isOpen.value && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    const n = props.options.length
+    if (!n) return
+    const i = props.options.findIndex((o) => o.value === props.modelValue)
+    const to = ((i < 0 ? 0 : i) + (e.key === 'ArrowRight' ? 1 : -1) + n) % n
+    emit('update:modelValue', props.options[to]!.value)
+  } else return
+  e.preventDefault()
+  e.stopPropagation()
+}
+const onListKey = (e: KeyboardEvent, i: number): void => {
+  const els = optionEls()
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') els[(i + (e.key === 'ArrowDown' ? 1 : -1) + els.length) % els.length]?.focus()
+  else if (e.key === 'Home') els[0]?.focus()
+  else if (e.key === 'End') els[els.length - 1]?.focus()
+  else if (e.key === 'Enter' || e.code === 'Space' || e.key === ' ') { selectOption(props.options[i]!.value); triggerRef.value?.focus() }
+  else if (e.code === 'Escape' || e.key === 'Tab') { isOpen.value = false; triggerRef.value?.focus() }
+  else return
+  e.preventDefault()
+  e.stopPropagation()
 }
 
 // Close when clicking outside
@@ -53,10 +101,12 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
 
     //- The trigger: the painted dropdown plate (or a drawn slate plate)
     button.f-select__trigger(
+      ref="triggerRef"
       type="button"
       :aria-expanded="isOpen"
       aria-haspopup="listbox"
       @click="toggle"
+      @keydown="onTriggerKey"
     )
       span.f-select__value {{ selectedLabel }}
       svg.f-select__chev(
@@ -66,16 +116,18 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
         path(d="m6 9 6 6 6-6")
 
     transition(name="pop")
-      div.f-select__menu(v-if="isOpen" role="listbox")
+      div.f-select__menu(v-if="isOpen" ref="menuRef" role="listbox")
         div.f-select__scroll(:style="{ maxHeight: maxHeight }")
           button.f-select__option(
-            v-for="option in options"
+            v-for="(option, i) in options"
             :key="option.value"
             type="button"
             role="option"
             :aria-selected="modelValue === option.value"
             :class="{ 'is-on': modelValue === option.value }"
+            tabindex="-1"
             @click="selectOption(option.value)"
+            @keydown="onListKey($event, i)"
           ) {{ option.label }}
 </template>
 

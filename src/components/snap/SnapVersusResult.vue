@@ -6,6 +6,7 @@
  * card (#base-19): buttons answer only after `armDelayMs`, and only to a press
  * that began on them; Enter / Space press the primary button.
  */
+import { isAnyModalOpen } from '@/use/useModalState'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FButton from '@/components/atoms/FButton.vue'
@@ -59,6 +60,8 @@ const fire = (b: Btn): void => {
   emit(b as 'next')
 }
 const onKey = (e: KeyboardEvent): void => {
+  // A dialog on top (options, shop) owns the keys (#base-81).
+  if (isAnyModalOpen.value) return
   if (e.repeat || !armed()) return
   if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'Space') return
   e.preventDefault()

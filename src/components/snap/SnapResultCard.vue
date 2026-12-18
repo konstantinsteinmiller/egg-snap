@@ -10,6 +10,7 @@
  * (a drag that started on the board and ends here never counts). Enter /
  * Space press the primary button, never on key repeat.
  */
+import { isAnyModalOpen } from '@/use/useModalState'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FButton from '@/components/atoms/FButton.vue'
@@ -61,6 +62,8 @@ const fire = (which: 'next' | 'rematch' | 'map'): void => {
 }
 const primary = computed<'next' | 'rematch'>(() => (won.value ? 'next' : 'rematch'))
 const onKey = (e: KeyboardEvent): void => {
+  // A dialog on top (options, shop) owns the keys (#base-81).
+  if (isAnyModalOpen.value) return
   if (e.repeat || !armed()) return
   if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'Space') return
   e.preventDefault()

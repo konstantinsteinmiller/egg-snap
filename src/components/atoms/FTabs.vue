@@ -4,6 +4,7 @@
  * lit cyan gem (`--rk-tab-on`) raised above the window's top edge. CSS-drawn
  * fallbacks in the same shape when the art does not ship.
  */
+import { nextTick } from 'vue'
 import useSounds from '@/use/useSound'
 
 export interface TabOption {
@@ -25,19 +26,35 @@ const selectTab = (value: string | number) => {
   if (value !== props.modelValue) playSound('ui-tap', 0.04, 1.1)
   emit('update:modelValue', value)
 }
+
+// One Tab stop for the row (#base-81): the chosen tab; ←/→/Home/End choose and focus a neighbour.
+const isStop = (i: number): boolean =>
+  props.modelValue === props.options[i]?.value || (i === 0 && !props.options.some((o) => o.value === props.modelValue))
+const onKey = (e: KeyboardEvent, i: number): void => {
+  const n = props.options.length
+  const to = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1
+  if (to < 0 || e.altKey || e.ctrlKey || e.metaKey) return
+  e.preventDefault()
+  e.stopPropagation()
+  selectTab(props.options[to]!.value)
+  const row = (e.currentTarget as HTMLElement).parentElement
+  void nextTick(() => (row?.children[to] as HTMLElement | undefined)?.focus())
+}
 </script>
 
 <template lang="pug">
   div.f-tabs(role="tablist")
     button.f-tab(
-      v-for="tab in options"
+      v-for="(tab, i) in options"
       :key="tab.value"
       type="button"
       role="tab"
       :aria-selected="modelValue === tab.value"
       :aria-label="tab.icon ? tab.label : undefined"
       :class="{ 'is-on': modelValue === tab.value }"
+      :tabindex="isStop(i) ? 0 : -1"
       @click="selectTab(tab.value)"
+      @keydown="onKey($event, i)"
     )
       img.f-tab__icon(v-if="tab.icon" :src="tab.icon" alt="" draggable="false")
       span.f-tab__label(v-else) {{ tab.label }}

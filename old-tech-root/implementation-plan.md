@@ -198,7 +198,7 @@ Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
 - **#base-78** Music: gameplay + boss loop, 3 variations each, you pick (replaces the Merge Legions battle music).
 - **#base-79** Egg voice lines / comic callouts for big moments.
 - **#base-80** Startup hot path for Snap: only the current world's assets before first play, the rest after.
-- **#base-81** Keyboard layouts + menu keyboard navigation on desktop.
+- (done) **#base-81** Keyboard layouts + menu keyboard navigation on desktop. → done 18 Dec 2026: every dialog works by keyboard alone (Tab / Shift+Tab wrap inside it, ↑↓ move between controls, ←→ change tabs and step a picker in place, Space / Enter press, Esc shuts an open list before the dialog), takes the focus when it opens, keeps it when its page changes (mode picker → arena step), and gives it back to the button that opened it. Only named keys are read, so every keyboard layout behaves the same; the game itself has no letter keys (shots are pointer-only), so there is nothing layout-specific to bind or relabel. The result cards' Enter / Space and the "New!" card stand aside while a dialog is open. A visible focus ring on every control. Checked in Chrome (Options, the mode picker, the arena step) and by 12 tests.
 - **#base-82** Playtest report: world 1 through the harness + fresh desktop/phone playtests, scores next to the 17 Dec 2026 evaluation.
 
 ### Phase J: Release

@@ -9,6 +9,7 @@
  * that started the match cannot skip it by accident. Holds while the game is
  * paused (an ad, a hidden tab). Emits `done` exactly once.
  */
+import { isAnyModalOpen } from '@/use/useModalState'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -46,6 +47,8 @@ const tick = (now: number): void => {
 
 const onPress = (): void => { if (elapsed.value >= ARM_MS) finish() }
 const onKey = (e: KeyboardEvent): void => {
+  // A dialog on top owns the keys; Tab alone is no answer to the card (#base-81).
+  if (isAnyModalOpen.value || e.key === 'Tab') return
   if (e.repeat || elapsed.value < ARM_MS) return
   finish()
 }

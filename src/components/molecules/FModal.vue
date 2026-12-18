@@ -1,4 +1,5 @@
 <script lang="ts">
+import { listsOpen } from '@/use/useMenuKeys'
 // Esc closes the TOPMOST open modal — the same close a backdrop click does
 // (every FModal closes on its backdrop, closable or not). One window listener
 // for all of them; a handler that already took the key (the intro's skip, a
@@ -7,6 +8,8 @@ const escStack: Array<() => void> = []
 if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key !== 'Escape' || e.defaultPrevented || !escStack.length) return
+    // A picker's open list takes Esc first (#base-81).
+    if (listsOpen.value > 0) return
     e.preventDefault()
     escStack[escStack.length - 1]?.()
   })
@@ -14,7 +17,8 @@ if (typeof window !== 'undefined') {
 </script>
 
 <script setup lang="ts">
-import { watch, onMounted, onUnmounted } from 'vue'
+import { nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
+import { focusablesIn, keyCapture, menuKey, menuStep } from '@/use/useMenuKeys'
 import FTabs, { type TabOption } from '@/components/atoms/FTabs.vue'
 import { useI18n } from 'vue-i18n'
 import { isMobileLandscape } from '@/use/useUser'
@@ -91,6 +95,79 @@ const close = () => {
   emit('update:modelValue', false)
 }
 
+// ─── Menus by keyboard (#base-81) ───────────────────────────────────────────
+// On open the dialog takes the focus (the chosen tab, else the first control
+// of its body or footer; the close button last); on close it goes back to
+// what opened it. Tab / Shift+Tab and the arrows walk its controls and wrap
+// inside it. Only the dialog on top acts. Named keys only: every layout.
+const panel = ref<HTMLElement | null>(null)
+let focusBefore: HTMLElement | null = null
+const onTop = (): boolean => {
+  const mine = panel.value?.closest('.modal-overlay')
+  const all = document.querySelectorAll('.modal-overlay')
+  return !!mine && all[all.length - 1] === mine
+}
+const takeFocus = async (): Promise<void> => {
+  focusBefore = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  await nextTick()
+  await nextTick()
+  const p = panel.value
+  if (!p) return
+  if (p.contains(document.activeElement)) return
+  const body = [p.querySelector('.modal-content-slot'), p.querySelector('.modal-footer-slot')].flatMap((r) => (r ? focusablesIn(r) : []))
+  const first = p.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ?? body[0] ?? focusablesIn(p)[0]
+  first?.focus({ preventScroll: true })
+}
+const giveFocusBack = (): void => {
+  const b = focusBefore
+  focusBefore = null
+  if (b?.isConnected) b.focus({ preventScroll: true })
+}
+const onNav = (e: KeyboardEvent): void => {
+  if (!props.modelValue || keyCapture.value || listsOpen.value > 0 || e.defaultPrevented || !onTop()) return
+  const k = menuKey(e)
+  const p = panel.value
+  if (!k || !p) return
+  const active = document.activeElement
+  if (active && active !== document.body && !p.contains(active)) return
+  const to = menuStep(focusablesIn(p), active, k)
+  if (!to) return
+  e.preventDefault()
+  to.focus()
+}
+// A page swapped inside the dialog (the mode picker's arena step) removes the
+// focused control: the focus would fall to <body>. Put it on the new page.
+let swapWatch: MutationObserver | null = null
+const refocusAfterSwap = (): void => {
+  const p = panel.value
+  if (!p || !props.modelValue || !onTop()) return
+  const a = document.activeElement
+  if (a && a !== document.body) return
+  const body = [p.querySelector('.modal-content-slot'), p.querySelector('.modal-footer-slot')].flatMap((r) => (r ? focusablesIn(r) : []))
+  body[0]?.focus({ preventScroll: true })
+}
+watch(panel, (p) => {
+  swapWatch?.disconnect()
+  swapWatch = null
+  if (p && typeof MutationObserver !== 'undefined') {
+    swapWatch = new MutationObserver(refocusAfterSwap)
+    swapWatch.observe(p, { childList: true, subtree: true })
+  }
+})
+watch(() => props.modelValue, (open, prev) => {
+  if (open && !prev) void takeFocus()
+  else if (!open && prev) giveFocusBack()
+})
+onMounted(() => {
+  if (props.modelValue) void takeFocus()
+  window.addEventListener('keydown', onNav)
+})
+onUnmounted(() => {
+  swapWatch?.disconnect()
+  window.removeEventListener('keydown', onNav)
+  if (props.modelValue) giveFocusBack()
+})
+
 const handleTabChange = (val: string | number) => {
   emit('update:activeTab', val)
 }
@@ -128,7 +205,7 @@ const handleTabChange = (val: string | number) => {
         //- Modal Container — a flex column capped at the available viewport
         //- height so the inner content scrolls instead of pushing the
         //- header off-screen or clipping the bottom edge.
-        div(class="model-container relative w-full max-w-2xl flex flex-col max-h-full")
+        div(ref="panel" class="model-container relative w-full max-w-2xl flex flex-col max-h-full")
 
           //- Header (Title or Tabs). Lives IN the layout flow (not absolute),
           //- so the ribbon / tab bar can never sit above the modal-overlay
