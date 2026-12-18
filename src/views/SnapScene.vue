@@ -30,7 +30,7 @@ import useSnapState from '@/use/useSnapState'
 import useSounds, { useMusic } from '@/use/useSound'
 import { useScreenshake } from '@/use/useScreenshake'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
-import { isGamePaused } from '@/use/useGamePause'
+import { isAdShowing, isGamePaused, isPlatformPaused, isVisibilityHidden } from '@/use/useGamePause'
 import { markSceneReady, releaseDeferredLoading } from '@/use/useAssets'
 import { loaderGone, whenLoaderGone } from '@/use/useLoaderGone'
 import { startPlayClock } from '@/use/usePlayClock'
@@ -38,6 +38,8 @@ import { declareLateUi, lateComponent, loadOptionsModal, loadDailyRewards, loadB
 import { lowFx, noteBattleFrame } from '@/use/useQuality'
 import { SNAP_LATE_KIT, SNAP_SFX } from '@/game/snap/assets'
 import { isBreakAdDue, playCountdownInterstitial, tickBreakInterstitial } from '@/use/useBreakInterstitial'
+import { setSceneGameplayLive } from '@/use/usePortalGameplay'
+import { installSnapAnalytics, stageOrder, type SnapAnalyticsHandle } from '@/use/useSnapAnalytics'
 import { androidNavBarPx, isCrazyWeb, isMobileLandscape, isShortViewport } from '@/use/useUser'
 import useBattlePass from '@/use/useBattlePass'
 import { triggerHappytime } from '@/use/useCrazyGames'
@@ -86,6 +88,8 @@ const { playSound } = useSounds()
 const { startBattleMusic } = useMusic()
 const { shakeStyle, triggerShake } = useScreenshake()
 const snap = useSnapState()
+/** Poki gameplay events (#base-50); a silent tracker on every other build. */
+let analytics: SnapAnalyticsHandle | null = null
 const battlePass = useBattlePass()
 const engine = useSnapEngine()
 const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId, armedSpecial, shotKills } = engine
@@ -153,7 +157,7 @@ const sizeCanvas = (): void => {
   if (!c) return
   const dpr = Math.min(window.devicePixelRatio || 1, 3)
   const px = Math.max(1, Math.round(layout.value.side * dpr))
-  if (c.width !== px || c.height !== px) { c.width = px; c.height = px }
+  if (c.width !== px || c.height !== px) { c.width = px; c.height = px; boardDirty = true }
 }
 
 const measure = (): void => {
@@ -168,6 +172,8 @@ const measure = (): void => {
 
 let renderRaf: number | null = null
 let lastFrame = 0
+/** A resize cleared the canvas: draw once even while nothing may be seen. */
+let boardDirty = true
 const renderLoop = (now: number): void => {
   renderRaf = requestAnimationFrame(renderLoop)
   const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0
@@ -177,9 +183,13 @@ const renderLoop = (now: number): void => {
     // The weak-device watchdog and the rich-effects verdict (#base-38).
     noteBattleFrame(dt)
   }
+  // Nothing to see under an ad, a hidden tab or a portal pause: keep the last
+  // frame and spend nothing (#base-53). A resize still repaints once.
+  if ((isAdShowing.value || isVisibilityHidden.value || isPlatformPaused.value) && !boardDirty) return
   const c = canvasRef.value
   const ctx = c?.getContext('2d')
   if (!c || !ctx) return
+  boardDirty = false
   const side = layout.value.side
   ctx.setTransform(c.width / side, 0, 0, c.height / side, 0, 0)
   engine.render(ctx, side, side, now / 1000, { ghost: showLesson.value })
@@ -218,6 +228,7 @@ watch(shotKills, (n) => {
   matchBonus += total - shotBonus
   shotBonus = total
   multiCall.value = { kind: multiKillOf(n)!, bonus: total, key: performance.now() }
+  analytics?.stats.multi(multiCall.value.kind)
   playSound('level-up', 0.04 + Math.min(n, 4) * 0.01, 1 + (Math.min(n, 4) - 2) * 0.12)
   reactEgg('sad', 1600)
   if (multiTimer !== null) clearTimeout(multiTimer)
@@ -229,6 +240,8 @@ const reactEgg = (emotion: BlobEmotion, ms: number): void => { eggReact.value = 
 // A shot that knocks nothing off: the egg taunts a player's miss, sulks at its own.
 let pucksBeforeShot = 0
 watch(phase, (now, before) => {
+  analytics?.stats.playerTurn(now === 'player_turn')
+  if (now === 'player_launched') analytics?.stats.launch()
   if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
   if (before === 'player_launched' && now !== 'game_over' && shotKills.value === 0) reactEgg('happy', 1100)
   if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value === pucksBeforeShot) reactEgg('sad', 900)
@@ -334,6 +347,13 @@ watch(gameResult, (result) => {
   try { stage = getStage(matchCtx.stageId) } catch { stage = null }
   const stars = starsFor(stage ?? {}, { won: result === 'win', pucksLeft: engine.playerPucksLeft.value, shots: engine.playerShots() })
   const knocked = enemyKnockedOff.value
+  analytics?.stats.matchEnd({
+    result,
+    stars: stars.stars,
+    shots: engine.playerShots(),
+    knocked,
+    lost: Math.max(0, startCounts.value.player - engine.playerPucksLeft.value)
+  })
   const outcome = snap.recordResult(result, knocked, {
     stageId: matchCtx.index > 0 ? matchCtx.stageId : undefined,
     stars: stars.stars,
@@ -366,6 +386,27 @@ const showMap = ref(false)
 /** The first-win gift's equip prompt (#base-39) waits for the result card. */
 const showGift = ref(false)
 let afterGift: (() => void) | null = null
+
+// ─── Portal gameplay bracket (#base-49) and analytics positions (#base-50) ──
+//
+// Poki's gameplayStart opens on the player's FIRST real drag of a puck (not
+// on the splash: the board waits for the first pull), and the bracket is
+// closed while the result card, the map, the gift prompt or a "New!" card
+// covers the board. Menus and ads close it through the shared pause signals.
+const firstDragDone = ref(false)
+watch(isDragging, (on) => { if (on) firstDragDone.value = true })
+const sceneGameplayLive = computed(() =>
+  firstDragDone.value && inMatch.value && !showReward.value && !showMap.value && !showGift.value && !showIdea.value)
+watch(sceneGameplayLive, (live) => setSceneGameplayLive(live), { immediate: true, flush: 'sync' })
+
+const orderNow = computed(() => stageOrder(currentStage.value))
+watch(inMatch, (on, was) => { if (on && !was) analytics?.stats.matchStart(orderNow.value) })
+// The result position comes from the match end itself (the frontier has
+// already moved on to the next stage by the time the card shows).
+watch([showMap, showReward], ([map, reward]) => {
+  if (reward) return
+  analytics?.stats.at(orderNow.value, map ? 'map' : 'match')
+})
 
 /** Plays a stage: the frontier as itself, anything else as a pick. */
 const playStage = (id: string): void => {
@@ -401,6 +442,7 @@ const onResultRematch = (): void => leaveResult(() => {
 const onResultMap = (): void => leaveResult(() => { buildMatch(false); showMap.value = true })
 /** A map pick abandons the match on the board (no result, no penalty). */
 const onMapPlay = (id: string): void => {
+  if (inMatch.value) analytics?.stats.abandon()
   showMap.value = false
   playStage(id)
 }
@@ -524,16 +566,19 @@ onMounted(() => {
     reactEgg('hit', 700)
   })
   setOnSpecial((what, special) => {
-    if (what === 'used') snap.useSpecial(special)
+    if (what === 'used') { snap.useSpecial(special); if (special !== 'normal') analytics?.stats.special(special) }
     else if (what === 'glued') playSound('merge-pop', 0.05, 0.6)
     else if (what === 'orbit') playSound('merge-pop', 0.04, 1.6)
   })
   setOnBump((strength) => playSound('merge-pop', 0.025 + strength * 0.03, 1.2))
   setOnWall((strength) => playSound('obstacle-hit', 0.02 + strength * 0.03))
   setOnFall((owner) => {
+    if (owner === 'player' && phase.value === 'player_launched') analytics?.stats.selfKo()
     playSound('explosion-1', 0.035)
     triggerShake(owner === 'npc' ? 'strong' : 'small')
   })
+  const st = snap.state.value
+  analytics = installSnapAnalytics({ first: st.wins + st.losses + st.draws === 0 })
   engine.startPhysics()
   buildMatch(false)
   renderRaf = requestAnimationFrame(renderLoop)
@@ -577,6 +622,9 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  analytics?.dispose()
+  analytics = null
+  setSceneGameplayLive(false)
   uninstallDevHandle()
   ro?.disconnect()
   if (renderRaf !== null) cancelAnimationFrame(renderRaf)
@@ -936,4 +984,24 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce)
   .goal-banner, .npc-label
     animation: none
+</style>
+
+<style lang="sass">
+// Reduced tier (#base-53): `html.fx-calm` (weak GPU / software rasteriser, or
+// matches under 25 fps) stops the purely decorative loops. Teaching motion
+// stays: the aim pulse, the drag lesson's hand and the pull-me arrows.
+html.fx-calm
+  .snap-ach-btn.is-pending .snap-ach-btn__face,
+  .gift__rays,
+  .gift__puck,
+  .shop-btn.is-deal,
+  .special-btn.is-try,
+  .special-btn__ring,
+  .map-node__disc,
+  .goal-banner,
+  .npc-label,
+  .is-ready .chest-svg,
+  .coin-badge::before,
+  .coin-badge *::before
+    animation: none !important
 </style>

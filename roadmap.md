@@ -17,7 +17,7 @@ Work a task with "do #base-N", "do #worlds-N" or "do #cleanup-N". Tick it only w
 | C: World 1 "Toy Table", stages 1-5 | #base-21 to #base-30 | 9 / 10 |
 | D: World 1 meta loop | #base-31 to #base-42 | 12 / 12 |
 | E: Special pucks | #base-43 to #base-48 | 6 / 6 |
-| F: Poki world-1 test | #base-49 to #base-56 | 0 / 8 |
+| F: Poki world-1 test | #base-49 to #base-56 | 4 / 8 |
 | G: Local 2-player | #base-57 to #base-60 | 0 / 4 |
 | H: Online 1v1 with CrazyGames friends | #base-61 to #base-70 | 0 / 10 |
 | I: Smash-success-hit polish | #base-71 to #base-82 | 0 / 12 |
@@ -96,11 +96,11 @@ Stage tasks are done when: playable as its own layout, the "New!" intro card wor
 
 Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
 
-- [ ] **#base-49** Poki build on the migrated frame: `pnpm build:poki`, no CSP meta, no external requests, gameplayStart on the first real drag, gameplayStop on the result card, commercialBreak only at the break after the result card, mute and pause honoured. Done when: the build audit passes and a headless boot under a portal-like hostname plays a match.
-- [ ] **#base-50** #Analytics-1 for Snap via Poki measure: stage start/clear/loss per stage (`S01`…), shots and seconds to first shot per stage, knock-offs, quit stage, minute marks, labels starting with a letter. Done when: tests pin the catalogue and a dev run shows the events.
-- [ ] **#base-51** Poki categories: pick them with the poki-categories skill for a Board/skill audience. Done when: the choice and the reason are recorded.
+- [x] **#base-49** Poki build on the migrated frame: `pnpm build:poki`, no CSP meta, no external requests, gameplayStart on the first real drag, gameplayStop on the result card, commercialBreak only at the break after the result card, mute and pause honoured. Done when: the build audit passes and a headless boot under a portal-like hostname plays a match. *(Done 2026-12-18. The bracket now opens on the first real drag and closes while the result card, map, gift prompt or New! card is up. The paced commercialBreak fires only on leaving the result card, and the rewarded offer waits for the 120 s first-touch grace. All Poki release gates pass; total size 8.94 MB is over the 8 MB recommendation (donor art, #cleanup-4). With the SDK stubbed at a 1.2 s init on a lookalike portal host, a match was won with real touch drags: start@first drag, stop@result card, only the own host and the SDK requested, no console errors. See POKI-TEST.md.)*
+- [x] **#base-50** #Analytics-1 for Snap via Poki measure: stage start/clear/loss per stage (`S01`…), shots and seconds to first shot per stage, knock-offs, quit stage, minute marks, labels starting with a letter. Done when: tests pin the catalogue and a dev run shows the events. *(Done 2026-12-18: `src/game/snap/analytics.ts`; the catalogue is in POKI-TEST.md. Tests hold every label to Poki's own measure rules, and the built bundle sent the full chain from session start to level complete.)*
+- [x] **#base-51** Poki categories: pick them with the poki-categories skill for a Board/skill audience. Done when: the choice and the reason are recorded. *(Board Games lead, Skill Games, Physics Games; 2 Player held back until local 2-player ships; A/B with a Skill lead planned. Reasons in POKI-TEST.md.)*
 - [ ] **#base-52** Poki thumbnails and a short preview clip from world 1 (after #base-106/107).
-- [ ] **#base-53** Weak-device pass before the test: reduced tier hides decorative CSS loops, the egg canvas pauses when hidden, throttled phone frame times recorded.
+- [x] **#base-53** Weak-device pass before the test: reduced tier hides decorative CSS loops, the egg canvas pauses when hidden, throttled phone frame times recorded. *(Done 2026-12-18: `html.fx-calm` stops ten decorative loops, the egg draws at 30 fps on the reduced tier, and the board skips frames under an ad, a hidden tab or a portal pause. 4× throttled phone frame times in POKI-TEST.md: 60 fps on every tier; not a real low-end phone.)*
 - [ ] **#base-54** Upload and Inspector QA with poki-deploy-qa (**only with your go-ahead**).
 - [ ] **#base-55** Request the playtest / fit test, then read the P4D events page and the playtime histogram against the per-stage clear rate.
 - [ ] **#base-56** Read-out and fix list: what holds players in world 1, where they quit, what to change before #worlds. Done when: the report is written and you decide go / fix / rethink.

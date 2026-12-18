@@ -10,6 +10,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { drawBlob, type BlobEmotion } from '@/game/snap/blob'
 import type { PuckPalette } from '@/game/snap/cosmetics'
+import { lowFx } from '@/use/useQuality'
 
 const props = defineProps<{
   emotion: BlobEmotion
@@ -29,6 +30,8 @@ let reactUntil = 0
 let reactEmotion: BlobEmotion | null = null
 let cssW = 0
 let cssH = 0
+/** Reduced tier (#base-53): the egg breathes at 30 fps; nobody reads a blink at 60. */
+let lastDraw = 0
 
 watch(() => props.fall, (f) => {
   if (!f) return
@@ -57,6 +60,8 @@ const frame = (now: number): void => {
   raf = requestAnimationFrame(frame)
   const c = canvasRef.value
   if (!c || props.paused) return
+  if (lowFx.value && now - lastDraw < 30) return
+  lastDraw = now
   const ctx = c.getContext('2d')
   if (!ctx || cssW <= 0) return
   ctx.setTransform(c.width / cssW, 0, 0, c.height / cssH, 0, 0)

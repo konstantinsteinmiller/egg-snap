@@ -92,10 +92,22 @@ import { pokiGameplayStart, pokiGameplayStop } from '@/utils/pokiPlugin'
 /** True once the splash has resolved and the arena is on screen. */
 const isGameLive = ref(false)
 
+/**
+ * The scene's own answer to "is a match being played?" (Snap Duel Masters,
+ * #base-49). The splash edge alone is too early for a turn-based board game:
+ * the board sits waiting for the first pull, and between matches the result
+ * card, the stage map and the "New!" card are not play. The scene owns this
+ * input and keeps it false until the player's first real drag of a puck, then
+ * true only while a match is running with nothing covering it. Defaults to
+ * true so a scene that never sets it keeps the splash-edge behaviour.
+ */
+const isSceneGameplayLive = ref(true)
+
 /** The bracket's source of truth. See the header for why the tutorial's
  *  app-pause is deliberately absent from this list. */
 const isPortalGameplayLive = computed(() =>
   isGameLive.value
+  && isSceneGameplayLive.value
   && !isAdShowing.value
   && !isVisibilityHidden.value
   && !isPlatformPaused.value
@@ -111,6 +123,11 @@ let installed = false
  */
 export const notifyPortalGameLive = (): void => {
   isGameLive.value = true
+}
+
+/** The scene's match-is-live input (see `isSceneGameplayLive`). */
+export const setSceneGameplayLive = (live: boolean): void => {
+  isSceneGameplayLive.value = live
 }
 
 // ─── Playgama fan-out ──────────────────────────────────────────────────────
@@ -181,4 +198,5 @@ export const __isPortalGameplayLive = (): boolean => isPortalGameplayLive.value
 export const __resetPortalGameplayBracketInstall = (): void => {
   installed = false
   isGameLive.value = false
+  isSceneGameplayLive.value = true
 }
