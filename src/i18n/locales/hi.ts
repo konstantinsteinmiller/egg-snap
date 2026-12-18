@@ -75,6 +75,15 @@ export default {
       'body': 'यह गोटी स्किन आपकी है। अभी पहनें?',
       'later': 'बाद में'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'बम गोटी', 'desc': 'पहली टक्कर पर फटती है और पास का सब साफ़ कर देती है।' },
+      'glue': { 'name': 'गोंद गोटी', 'desc': 'जहाँ रुकती है वहीं चिपक जाती है। कोई उसे हटा नहीं सकता।' },
+      'orbit': { 'name': 'ऑर्बिट गोटी', 'desc': 'पहली टक्कर के बाद मुड़कर पूरे झुंड को बुहार देती है।' }
+    },
+    'specials': { 'title': 'खास गोटियाँ', 'tryIt': 'आज़माओ!', 'have': 'तुम्हारे पास {n}' },
+    'multi': { 'double': 'डबल!', 'triple': 'ट्रिपल!', 'mega': 'मेगा!' },
+    'pips': { 'you': 'तुम्हारी गोटियाँ: {n}', 'them': 'विरोधी की गोटियाँ: {n}' },
     'youWin': 'आप जीते!',
     'youLose': 'आप हारे',
     'draw': 'बराबरी!',
@@ -83,6 +92,7 @@ export default {
       'title': 'दुकान',
       'pucks': 'गोटियाँ',
       'boards': 'बोर्ड',
+      'specials': 'खास',
       'equip': 'चुनें',
       'equipped': 'सक्रिय',
       'rare': 'दुर्लभ'

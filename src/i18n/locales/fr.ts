@@ -75,6 +75,15 @@ export default {
       'body': 'Ce style de palet est à toi. Le porter maintenant ?',
       'later': 'Plus tard'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Palet bombe', 'desc': 'Explose au premier choc et balaie tout autour.' },
+      'glue': { 'name': 'Palet colle', 'desc': 'Colle là où il s’arrête. Rien ne peut le pousser.' },
+      'orbit': { 'name': 'Palet orbite', 'desc': 'Après son premier choc, il tourne et balaie le groupe.' }
+    },
+    'specials': { 'title': 'Palets spéciaux', 'tryIt': 'Essaie !', 'have': 'Tu en as {n}' },
+    'multi': { 'double': 'Double !', 'triple': 'Triple !', 'mega': 'Méga !' },
+    'pips': { 'you': 'Tes palets : {n}', 'them': 'Palets adverses : {n}' },
     'youWin': 'Gagné !',
     'youLose': 'Perdu',
     'draw': 'Égalité !',
@@ -83,6 +92,7 @@ export default {
       'title': 'Boutique',
       'pucks': 'Palets',
       'boards': 'Plateaux',
+      'specials': 'Spéciaux',
       'equip': 'Équiper',
       'equipped': 'Actif',
       'rare': 'Rare'

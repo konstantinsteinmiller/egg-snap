@@ -79,6 +79,15 @@ export default {
       'body': 'This puck skin is yours. Wear it now?',
       'later': 'Later'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Bomb Puck', 'desc': 'Blows up at its first hit and clears everything close by.' },
+      'glue': { 'name': 'Glue Puck', 'desc': 'Sticks where it stops. Nothing can push it off.' },
+      'orbit': { 'name': 'Orbit Puck', 'desc': 'After its first hit it curls around and sweeps the group.' }
+    },
+    'specials': { 'title': 'Special pucks', 'tryIt': 'Try it!', 'have': 'You have {n}' },
+    'multi': { 'double': 'Double!', 'triple': 'Triple!', 'mega': 'Mega!' },
+    'pips': { 'you': 'Your pucks: {n}', 'them': 'Their pucks: {n}' },
     'youWin': 'You win!',
     'youLose': 'You lose',
     'draw': 'Draw!',
@@ -87,6 +96,7 @@ export default {
       'title': 'Shop',
       'pucks': 'Pucks',
       'boards': 'Boards',
+      'specials': 'Specials',
       'equip': 'Equip',
       'equipped': 'Active',
       'rare': 'Rare'

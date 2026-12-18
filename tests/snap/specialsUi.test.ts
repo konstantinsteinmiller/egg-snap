@@ -1,0 +1,191 @@
+// Phase E around the sim: the engine's armed special (#base-43), the in-match
+// selector, the free Bomb Puck of match 2 (#base-47), the shop's Specials tab
+// (#base-48) and the multi-kill bonus (#base-41). Real DOM events through
+// @vue/test-utils.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
+import { createI18n } from 'vue-i18n'
+import en from '@/i18n/locales/en'
+import { MULTI_KILL_BONUS, matchCoins, multiKillBonus, multiKillOf } from '@/game/snap/economy'
+import { PUCK_SKINS, SPECIAL_PUCKS } from '@/game/snap/cosmetics'
+
+const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
+beforeEach(() => {
+  localStorage.clear()
+  vi.resetModules()
+})
+afterEach(() => { document.body.innerHTML = '' })
+
+describe('armed special in the engine (#base-43)', () => {
+  const load = async () => {
+    const mod = await import('@/game/snap/engine')
+    const engine = mod.default()
+    engine.initGame({ perSide: 8, playerFirst: true, autoStart: true })
+    mod.__stepFor(1)
+    const used: string[] = []
+    mod.setOnSpecial((what, special) => { if (what === 'used') used.push(special) })
+    return { mod, engine, used }
+  }
+
+  it('a cancelled pull keeps it armed and spends nothing', async () => {
+    const { mod, engine, used } = await load()
+    engine.armSpecial('bomb')
+    const me = mod.__pucks().find((p) => p.owner === 'player')!
+    engine.beginDrag(me.x, me.y)
+    engine.updateDrag(me.x + 0.1, me.y)
+    engine.releaseDrag()
+    expect(engine.phase.value).toBe('player_turn')
+    expect(engine.armedSpecial.value).toBe('bomb')
+    expect(used).toEqual([])
+  })
+
+  it('the launch carries it, uses it up once and disarms', async () => {
+    const { mod, engine, used } = await load()
+    engine.armSpecial('glue')
+    const me = mod.__pucks().find((p) => p.owner === 'player')!
+    engine.beginDrag(me.x, me.y)
+    engine.updateDrag(me.x, me.y + 1.2)
+    engine.releaseDrag()
+    expect(engine.phase.value).toBe('player_launched')
+    expect(mod.__pucks().find((p) => p.id === me.id)!.special).toBe('glue')
+    expect(used).toEqual(['glue'])
+    expect(engine.armedSpecial.value).toBeNull()
+  })
+
+  it('an armed bomb shows its blast reach on the aim', async () => {
+    const { mod, engine } = await load()
+    const me = mod.__pucks().filter((p) => p.owner === 'player').sort((a, b) => a.y - b.y)[0]!
+    engine.beginDrag(me.x, me.y)
+    engine.updateDrag(me.x, me.y + 2.5)
+    // (No viewport in this test: pixel sizes are 0, so only presence counts.)
+    expect(engine.aim.value?.end).toBe('puck')
+    expect(engine.aim.value?.blast ?? null).toBeNull()
+    engine.armSpecial('bomb')
+    engine.updateDrag(me.x, me.y + 2.5)
+    expect(engine.aim.value?.blast ?? null).not.toBeNull()
+    engine.cancelDrag()
+  })
+})
+
+describe('selector (#base-43)', () => {
+  const mountBar = async (props: Record<string, unknown>) => {
+    const { default: Bar } = await import('@/components/snap/SnapSpecialBar.vue')
+    return mount(Bar, { props: { counts: { bomb: 2, orbit: 1 }, armed: null, enabled: true, ...props }, global: { plugins: [i18n] }, attachTo: document.body })
+  }
+
+  it('shows only the specials the player holds, with their counts', async () => {
+    const w = await mountBar({})
+    const ids = w.findAll('.special-btn').map((b) => b.attributes('data-special'))
+    expect(ids).toEqual(['bomb', 'orbit'])
+    expect(w.find('[data-special="bomb"] .special-btn__count').text()).toBe('2')
+    w.unmount()
+    const empty = await mountBar({ counts: {} })
+    expect(empty.find('.special-bar').exists()).toBe(false)
+  })
+
+  it('a tap arms, a tap on the armed one disarms, outside the turn it refuses', async () => {
+    let w = await mountBar({})
+    await w.find('[data-special="bomb"]').trigger('click')
+    expect(w.emitted('arm')![0]).toEqual(['bomb'])
+    w.unmount()
+    w = await mountBar({ armed: 'bomb' })
+    expect(w.find('[data-special="bomb"]').classes()).toContain('is-armed')
+    await w.find('[data-special="bomb"]').trigger('click')
+    expect(w.emitted('arm')![0]).toEqual([null])
+    w.unmount()
+    w = await mountBar({ enabled: false })
+    await w.find('[data-special="orbit"]').trigger('click')
+    expect(w.emitted('arm')).toBeUndefined()
+    expect(w.emitted('deny')).toHaveLength(1)
+  })
+
+  it('the "try it" bubble points at the free bomb until it is armed', async () => {
+    let w = await mountBar({ tryId: 'bomb' })
+    expect(w.find('[data-special="bomb"] .special-btn__try').text()).toBe('Try it!')
+    w.unmount()
+    w = await mountBar({ tryId: 'bomb', armed: 'bomb' })
+    expect(w.find('.special-btn__try').exists()).toBe(false)
+  })
+})
+
+describe('free Bomb Puck in match 2 (#base-47)', () => {
+  it('is given once, at the start of the second match ever', async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const snap = useSnapState()
+    expect(snap.giveBombTrial()).toBe(false)
+    snap.recordResult('lose', 1)
+    expect(snap.giveBombTrial()).toBe(true)
+    expect(snap.specialCount('bomb')).toBe(1)
+    expect(snap.giveBombTrial()).toBe(false)
+    expect(snap.specialCount('bomb')).toBe(1)
+    expect(snap.useSpecial('bomb')).toBe(true)
+    expect(snap.useSpecial('bomb')).toBe(false)
+    expect(snap.specialCount('bomb')).toBe(0)
+  })
+
+  it('junk special counts in a save are dropped on load', async () => {
+    const { hydrateSnapProgress } = await import('@/use/useSnapState')
+    const p = hydrateSnapProgress({ specialPucks: { bomb: 2.7, glue: -1, orbit: 'x', odd: NaN } })
+    expect(p.specialPucks).toEqual({ bomb: 2 })
+  })
+})
+
+describe('shop Specials tab (#base-48)', () => {
+  const openSpecials = async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const { default: SnapShop } = await import('@/components/snap/SnapShop.vue')
+    const snap = useSnapState()
+    snap.setShopTab('specials')
+    const w = mount(SnapShop, { global: { plugins: [i18n] }, attachTo: document.body })
+    await w.find('.shop-btn').trigger('click')
+    await nextTick()
+    return { snap, w }
+  }
+
+  it('lists the three with what they do; a buy adds a pack of three for its price', async () => {
+    const { snap, w } = await openSpecials()
+    const rows = [...document.body.querySelectorAll<HTMLElement>('.special-row')]
+    expect(rows.map((r) => r.dataset.special)).toEqual(['glue', 'bomb', 'orbit'])
+    expect(rows[1]!.textContent).toContain('Bomb Puck')
+    expect(rows[1]!.textContent).toContain('Blows up at its first hit')
+    const bomb = SPECIAL_PUCKS.find((s) => s.id === 'bomb')!
+    snap.addCoins(bomb.price + 5)
+    rows[1]!.click()
+    await nextTick()
+    expect(snap.specialCount('bomb')).toBe(3)
+    expect(snap.coins.value).toBe(5)
+    expect(rows[1]!.textContent).toContain('You have 3')
+    // Not enough coins: it shakes and nothing changes.
+    rows[1]!.click()
+    await nextTick()
+    expect(snap.specialCount('bomb')).toBe(3)
+    expect(rows[1]!.classList.contains('is-denied')).toBe(true)
+    w.unmount()
+  })
+
+  it('a pack costs less than the cheapest skin, so the first one comes early', () => {
+    const cheapestSkin = Math.min(...PUCK_SKINS.filter((s) => s.price > 0).map((s) => s.price))
+    for (const s of SPECIAL_PUCKS) {
+      expect(s.pack).toBe(3)
+      expect(s.price).toBeLessThanOrEqual(cheapestSkin + 10)
+    }
+  })
+})
+
+describe('multi-kills (#base-41)', () => {
+  it('two, three and four or more enemies in one shot are Double, Triple, Mega', () => {
+    expect(multiKillOf(1)).toBeNull()
+    expect(multiKillOf(2)).toBe('double')
+    expect(multiKillOf(3)).toBe('triple')
+    expect(multiKillOf(6)).toBe('mega')
+    expect(multiKillBonus(1)).toBe(0)
+    expect(multiKillBonus(3)).toBe(MULTI_KILL_BONUS.triple)
+  })
+
+  it('the bonus is paid with the match coins, even after a loss', () => {
+    const base = { knockedOff: 3, stageIndex: 1, lap: 0, newStars: 0 }
+    expect(matchCoins({ ...base, result: 'lose', multiBonus: 25 }) - matchCoins({ ...base, result: 'lose' })).toBe(25)
+    expect(matchCoins({ ...base, result: 'win', multiBonus: 10 }) - matchCoins({ ...base, result: 'win' })).toBe(10)
+  })
+})

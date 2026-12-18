@@ -75,6 +75,15 @@ export default {
       'body': '이 말 스킨은 이제 당신 것입니다. 지금 착용할까요?',
       'later': '나중에'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': '폭탄 말', 'desc': '첫 충돌에서 터져 주변을 싹 쓸어버려요.' },
+      'glue': { 'name': '접착 말', 'desc': '멈춘 자리에 딱 붙어요. 아무것도 밀어낼 수 없어요.' },
+      'orbit': { 'name': '궤도 말', 'desc': '첫 충돌 후 휘어 돌며 무리를 쓸어버려요.' }
+    },
+    'specials': { 'title': '스페셜 말', 'tryIt': '써 보세요!', 'have': '보유 {n}개' },
+    'multi': { 'double': '더블!', 'triple': '트리플!', 'mega': '메가!' },
+    'pips': { 'you': '내 말: {n}', 'them': '상대 말: {n}' },
     'youWin': '승리!',
     'youLose': '패배',
     'draw': '무승부!',
@@ -83,6 +92,7 @@ export default {
       'title': '상점',
       'pucks': '말',
       'boards': '보드',
+      'specials': '스페셜',
       'equip': '장착',
       'equipped': '사용 중',
       'rare': '희귀'

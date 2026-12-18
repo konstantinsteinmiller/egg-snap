@@ -75,6 +75,15 @@ export default {
       'body': 'Dieser Stein-Skin gehört dir. Jetzt tragen?',
       'later': 'Später'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Bomben-Stein', 'desc': 'Explodiert beim ersten Treffer und räumt alles in der Nähe ab.' },
+      'glue': { 'name': 'Kleber-Stein', 'desc': 'Bleibt kleben, wo er stoppt. Nichts schiebt ihn weg.' },
+      'orbit': { 'name': 'Orbit-Stein', 'desc': 'Dreht nach dem ersten Treffer eine Kurve und fegt die Gruppe weg.' }
+    },
+    'specials': { 'title': 'Spezialsteine', 'tryIt': 'Probier’s!', 'have': 'Du hast {n}' },
+    'multi': { 'double': 'Doppel!', 'triple': 'Dreifach!', 'mega': 'Mega!' },
+    'pips': { 'you': 'Deine Steine: {n}', 'them': 'Gegnerische Steine: {n}' },
     'youWin': 'Gewonnen!',
     'youLose': 'Verloren',
     'draw': 'Unentschieden!',
@@ -83,6 +92,7 @@ export default {
       'title': 'Shop',
       'pucks': 'Steine',
       'boards': 'Bretter',
+      'specials': 'Spezial',
       'equip': 'Wählen',
       'equipped': 'Aktiv',
       'rare': 'Selten'

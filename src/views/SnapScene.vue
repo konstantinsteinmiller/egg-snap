@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnBlast, setOnBump, setOnWall, setOnFall, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnSpecial, setOnWall, setOnFall, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { openerFor } from '@/game/snap/stages/opener'
 import { snapLayout } from '@/game/snap/layout'
@@ -58,10 +58,16 @@ import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
 import SnapStageMap from '@/components/snap/SnapStageMap.vue'
 import SnapResultCard from '@/components/snap/SnapResultCard.vue'
 import SnapGiftPrompt from '@/components/snap/SnapGiftPrompt.vue'
+import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
+import SnapMultiKill from '@/components/snap/SnapMultiKill.vue'
+import SnapPips from '@/components/snap/SnapPips.vue'
+import type { BlobEmotion } from '@/game/snap/blob'
+import type { SpecialPuckType } from '@/game/snap/types'
 import SnapAchievementsButton from '@/components/snap/SnapAchievementsButton.vue'
 import { campaignStageFor, isBossStage, lapOf, playFor, stageAfter } from '@/game/snap/stages/campaign'
 import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
-import { FIRST_WIN_GIFT, matchCoins, matchXp } from '@/game/snap/economy'
+import { FIRST_WIN_GIFT, matchCoins, matchXp, multiKillBonus, multiKillOf } from '@/game/snap/economy'
+import type { MultiKill } from '@/game/snap/economy'
 import { installDevHandle } from '@/game/snap/devHandle'
 import { getStage, listStages } from '@/game/snap/stages'
 
@@ -82,7 +88,7 @@ const { shakeStyle, triggerShake } = useScreenshake()
 const snap = useSnapState()
 const battlePass = useBattlePass()
 const engine = useSnapEngine()
-const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId } = engine
+const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId, armedSpecial, shotKills } = engine
 
 /** The dev handle's loaded stage (any stage, its own NPC level). */
 const stageOverride = ref<string | null>(null)
@@ -183,8 +189,56 @@ const renderLoop = (now: number): void => {
 
 const inMatch = computed(() => ['deciding_turn', 'player_turn', 'player_launched', 'npc_turn', 'npc_launched'].includes(phase.value))
 
+// ─── Special pucks (#base-43..47) ───────────────────────────────────────────
+
+/** The one-time "try it" bubble on the free bomb of match 2 (#base-47). */
+const tryBomb = ref(false)
+const onArm = (id: Exclude<SpecialPuckType, 'normal'> | null): void => {
+  engine.armSpecial(id)
+  if (id) {
+    tryBomb.value = false
+    playSound('ui-tap', 0.035, 1.25)
+    reactEgg('hit', 600)
+  } else playSound('ui-tap', 0.03, 0.8)
+}
+const specialTryId = computed(() =>
+  tryBomb.value && phase.value === 'player_turn' && !showIdea.value && !showLesson.value ? 'bomb' as const : null)
+
+// ─── Multi-kills (#base-41) and the egg's reactions (#base-42) ──────────────
+
+const multiCall = ref<{ kind: MultiKill; bonus: number; key: number } | null>(null)
+let multiTimer: number | null = null
+/** Bonus already paid for the shot in flight, and for the whole match. */
+let shotBonus = 0
+let matchBonus = 0
+watch(shotKills, (n) => {
+  if (n === 0) { shotBonus = 0; return }
+  const total = multiKillBonus(n)
+  if (total <= shotBonus) return
+  matchBonus += total - shotBonus
+  shotBonus = total
+  multiCall.value = { kind: multiKillOf(n)!, bonus: total, key: performance.now() }
+  playSound('level-up', 0.04 + Math.min(n, 4) * 0.01, 1 + (Math.min(n, 4) - 2) * 0.12)
+  reactEgg('sad', 1600)
+  if (multiTimer !== null) clearTimeout(multiTimer)
+  multiTimer = window.setTimeout(() => { multiCall.value = null }, 1400)
+})
+
+const eggReact = ref<{ emotion: BlobEmotion; ms: number; at: number } | null>(null)
+const reactEgg = (emotion: BlobEmotion, ms: number): void => { eggReact.value = { emotion, ms, at: performance.now() } }
+// A shot that knocks nothing off: the egg taunts a player's miss, sulks at its own.
+let pucksBeforeShot = 0
+watch(phase, (now, before) => {
+  if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
+  if (before === 'player_launched' && now !== 'game_over' && shotKills.value === 0) reactEgg('happy', 1100)
+  if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value === pucksBeforeShot) reactEgg('sad', 900)
+})
+
 const buildMatch = (autoStart: boolean): void => {
   rewardGranted = false
+  matchBonus = 0
+  shotBonus = 0
+  multiCall.value = null
   const play = playFor(currentStage.value, snap.level.value)
   let index = 0
   try { index = getStage(currentStage.value).index } catch { index = 0 }
@@ -208,6 +262,8 @@ const buildMatch = (autoStart: boolean): void => {
     npcLevel: stageOverride.value ? undefined : play.npcLevel,
     autoStart: false
   })
+  // The second match ever brings a free Bomb Puck to try (#base-47).
+  tryBomb.value = snap.giveBombTrial()
   if (autoStart) beginMatch()
 }
 
@@ -284,7 +340,8 @@ watch(gameResult, (result) => {
     advance: matchCtx.frontier,
     boss: matchCtx.boss
   })
-  const coins = matchCoins({ result, knockedOff: knocked, stageIndex: matchCtx.index, lap: matchCtx.lap, newStars: outcome.newStars })
+  const coins = matchCoins({ result, knockedOff: knocked, stageIndex: matchCtx.index, lap: matchCtx.lap, newStars: outcome.newStars, multiBonus: matchBonus })
+  tryBomb.value = false
   snap.addCoins(coins)
   battlePass.awardXp(matchXp({ result, knockedOff: knocked, stars: stars.stars }))
   if (result === 'win') snap.giveFirstWinGift(FIRST_WIN_GIFT)
@@ -414,6 +471,7 @@ const pullArrowPucks = computed(() => {
 const aimOffset = computed(() => ({ x: layout.value.left, y: layout.value.top }))
 
 const npcPalette = computed(() => getPuckSkin('classic').npc)
+const playerPipColor = computed(() => getPuckSkin(snap.equippedPuckSkin.value).player.base)
 const eggLook = ref<{ x: number; y: number } | null>(null)
 const onStageMove = (e: PointerEvent): void => { eggLook.value = { x: e.clientX, y: e.clientY } }
 
@@ -463,6 +521,12 @@ onMounted(() => {
   setOnBlast(() => {
     playSound('meteor-impact', 0.06)
     triggerShake('strong')
+    reactEgg('hit', 700)
+  })
+  setOnSpecial((what, special) => {
+    if (what === 'used') snap.useSpecial(special)
+    else if (what === 'glued') playSound('merge-pop', 0.05, 0.6)
+    else if (what === 'orbit') playSound('merge-pop', 0.04, 1.6)
   })
   setOnBump((strength) => playSound('merge-pop', 0.025 + strength * 0.03, 1.2))
   setOnWall((strength) => playSound('obstacle-hit', 0.02 + strength * 0.03))
@@ -520,6 +584,7 @@ onBeforeUnmount(() => {
   engine.stopPhysics()
   setPausedProbe(null)
   setOnLaunch(null)
+  setOnSpecial(null)
   setOnMaxPower(null)
   setOnRefused(null)
   setOnImpact(null)
@@ -554,9 +619,11 @@ onBeforeUnmount(() => {
           :palette="npcPalette"
           :look-at="eggLook"
           :fall="lastFall"
+          :react="eggReact"
           :paused="isGamePaused"
         )
 
+    SnapMultiKill(v-if="multiCall" :call="multiCall")
     SnapNewIdeaCard(v-if="showIdea" :idea="showIdea" :paused="isGamePaused" @done="onIdeaDone")
     SnapDragLesson(v-if="showLesson" :x="lessonPos.x" :y="lessonPos.y" :cell="cellPx" :angle="lessonPos.angle" :pull="lessonPos.pull")
 
@@ -577,8 +644,18 @@ onBeforeUnmount(() => {
 
     //- HUD
     div.snap-hud(:style="{ paddingTop: 'calc(6px + env(safe-area-inset-top, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))' }")
-      button.stage-btn(type="button" :aria-label="t('snap.map.title')" @click="openMap")
-        StageBadge(:stage-id="stageNumber" :cleared="enemyKnockedOff" :target="startCounts.npc")
+      div.hud-left
+        button.stage-btn(type="button" :aria-label="t('snap.map.title')" @click="openMap")
+          StageBadge(:stage-id="stageNumber" :cleared="enemyKnockedOff" :target="startCounts.npc")
+        SnapPips(
+          v-if="inMatch || phase === 'game_over'"
+          :player="engine.livePucks.value.player"
+          :player-total="startCounts.player"
+          :npc="engine.livePucks.value.npc"
+          :npc-total="startCounts.npc"
+          :player-color="playerPipColor"
+          :npc-color="npcPalette.base"
+        )
       div.hud-right
         CoinBadge(ref="coinBadgeRef")
         TreasureChest(:target-el="coinBadgeEl")
@@ -594,11 +671,20 @@ onBeforeUnmount(() => {
       FIconButton(type="secondary" size="md" :img-src="settingsIcon" :aria-label="t('options.title')" @click="showOptions = true")
 
     div.snap-corner.is-right(
-      v-if="!inMatch || phase === 'player_turn'"
       :style="{ bottom: `calc(8px + ${bottomInset})`, right: 'calc(8px + env(safe-area-inset-right, 0px))' }"
     )
-      SnapShop
-      div.meta-row
+      SnapShop(v-if="!inMatch || phase === 'player_turn'")
+      //- In a match: the specials (#base-43); between matches: the meta row.
+      SnapSpecialBar(
+        v-if="inMatch"
+        :counts="snap.specialPucks.value"
+        :armed="armedSpecial"
+        :enabled="phase === 'player_turn' && !isDragging"
+        :try-id="specialTryId"
+        @arm="onArm"
+        @deny="playSound('ui-deny', 0.03)"
+      )
+      div.meta-row(v-else)
         SnapAchievementsButton(@coins-awarded="fireCoinExplosion")
         BattlePass(v-if="loaderGone" :snap="true" @coins-awarded="fireCoinExplosion")
         DailyRewards(v-if="loaderGone" @coins-awarded="fireCoinExplosion")
@@ -735,6 +821,10 @@ onBeforeUnmount(() => {
   .map-btn
     width: 3rem
     height: 3rem
+.hud-left
+  display: flex
+  flex-direction: column
+  align-items: flex-start
 .meta-row
   display: flex
   align-items: flex-end

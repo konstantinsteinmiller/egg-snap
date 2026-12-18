@@ -17,9 +17,7 @@ export type PuckOwner = 'player' | 'npc'
  *   • glue   — sticks where it stops; cannot be knocked further (anchor).
  *   • bomb   — on first impact, detonates and shoves all pucks in a small radius.
  *   • orbit  — after first impact, curves in a small ellipse, sweeping pucks.
- * Only `normal` is implemented in the core loop for now; the others are wired
- * through the same launch path and flagged here so the Shop + state layer are
- * ready ahead of their physics.
+ * A special is put on the shot puck at launch (#base-43..46) and stays on it.
  */
 export type SpecialPuckType = 'normal' | 'glue' | 'bomb' | 'orbit'
 
@@ -57,6 +55,9 @@ export interface Puck {
   lit?: boolean
   /** Destroyed by a blast: it pops instead of falling off. */
   blasted?: boolean
+  /** Orbit puck (#base-46): seconds of curving left, and the turn direction (±1). */
+  orbitT?: number
+  orbitDir?: number
   /** Bumper boosts taken during the current shot (#base-23). */
   boosts?: number
 }

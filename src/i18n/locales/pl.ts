@@ -75,6 +75,15 @@ export default {
       'body': 'Ten wygląd pionka jest twój. Założyć teraz?',
       'later': 'Później'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Pionek-bomba', 'desc': 'Wybucha przy pierwszym uderzeniu i czyści wszystko wokół.' },
+      'glue': { 'name': 'Pionek-klej', 'desc': 'Przykleja się tam, gdzie stanie. Nic go nie zepchnie.' },
+      'orbit': { 'name': 'Pionek-orbita', 'desc': 'Po pierwszym uderzeniu skręca i zmiata grupę.' }
+    },
+    'specials': { 'title': 'Pionki specjalne', 'tryIt': 'Wypróbuj!', 'have': 'Masz: {n}' },
+    'multi': { 'double': 'Podwójne!', 'triple': 'Potrójne!', 'mega': 'Mega!' },
+    'pips': { 'you': 'Twoje pionki: {n}', 'them': 'Pionki rywala: {n}' },
     'youWin': 'Wygrana!',
     'youLose': 'Przegrana',
     'draw': 'Remis!',
@@ -83,6 +92,7 @@ export default {
       'title': 'Sklep',
       'pucks': 'Pionki',
       'boards': 'Plansze',
+      'specials': 'Specjalne',
       'equip': 'Wybierz',
       'equipped': 'Aktywne',
       'rare': 'Rzadki'

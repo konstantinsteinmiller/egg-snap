@@ -75,6 +75,15 @@ export default {
       'body': 'Bu tosh ko‘rinishi seniki. Hozir taqasanmi?',
       'later': 'Keyinroq'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Bomba tosh', 'desc': 'Birinchi zarbada portlab, yaqindagi hammasini tozalaydi.' },
+      'glue': { 'name': 'Yelim tosh', 'desc': 'To‘xtagan joyiga yopishadi. Uni hech narsa surolmaydi.' },
+      'orbit': { 'name': 'Orbita tosh', 'desc': 'Birinchi zarbadan keyin burilib, guruhni supurib ketadi.' }
+    },
+    'specials': { 'title': 'Maxsus toshlar', 'tryIt': 'Sinab ko‘r!', 'have': 'Senda: {n}' },
+    'multi': { 'double': 'Ikkitalik!', 'triple': 'Uchtalik!', 'mega': 'Mega!' },
+    'pips': { 'you': 'Sening toshlaring: {n}', 'them': 'Raqib toshlari: {n}' },
     'youWin': 'G‘alaba!',
     'youLose': 'Mag‘lubiyat',
     'draw': 'Durang!',
@@ -83,6 +92,7 @@ export default {
       'title': 'Do‘kon',
       'pucks': 'Toshlar',
       'boards': 'Taxtalar',
+      'specials': 'Maxsus',
       'equip': 'Tanlash',
       'equipped': 'Faol',
       'rare': 'Noyob'

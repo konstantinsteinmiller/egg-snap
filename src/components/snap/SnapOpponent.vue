@@ -4,7 +4,8 @@
  * holds only the board). Sized at css × devicePixelRatio so it stays sharp on
  * 3× phones. The egg looks at `lookAt` (a point in viewport px), breathes,
  * blinks and wears the engine's emotion; a fall of one of its pucks makes it
- * wince for a beat, a fall of the player's makes it cheer.
+ * wince for a beat, a fall of the player's makes it cheer. `react` adds the
+ * other moments (#base-42): a blast, a multi-kill, a miss on either side.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { drawBlob, type BlobEmotion } from '@/game/snap/blob'
@@ -17,6 +18,8 @@ const props = defineProps<{
   lookAt: { x: number; y: number } | null
   /** Bumps when a puck falls: the owner decides the reaction. */
   fall: { owner: 'player' | 'npc'; at: number } | null
+  /** Any other reaction: shown for `ms`, replayed when `at` changes. */
+  react?: { emotion: BlobEmotion; ms: number; at: number } | null
   paused?: boolean
 }>()
 
@@ -31,6 +34,11 @@ watch(() => props.fall, (f) => {
   if (!f) return
   reactEmotion = f.owner === 'npc' ? 'hit' : 'happy'
   reactUntil = performance.now() + 900
+})
+watch(() => props.react, (r) => {
+  if (!r) return
+  reactEmotion = r.emotion
+  reactUntil = performance.now() + r.ms
 })
 
 const resize = (): void => {

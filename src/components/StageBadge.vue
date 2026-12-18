@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { registerChordTap } from '@/use/useVConsole'
 import { isMobilePortrait } from '@/use/useUser'
@@ -50,6 +50,17 @@ const progress = computed(() => {
   if (props.target <= 0) return 0
   return Math.max(0, Math.min(1, props.cleared / props.target))
 })
+
+// Each step up the bar pops it (Snap: an enemy knocked off, #base-42).
+const popping = ref(false)
+let popTimer: ReturnType<typeof setTimeout> | null = null
+watch(() => props.cleared, (now, before) => {
+  if (now <= (before ?? 0)) return
+  popping.value = false
+  requestAnimationFrame(() => { popping.value = true })
+  if (popTimer) clearTimeout(popTimer)
+  popTimer = setTimeout(() => { popping.value = false }, 520)
+})
 </script>
 
 <template lang="pug">
@@ -78,7 +89,7 @@ const progress = computed(() => {
         class="pointer-events-none"
       )
       div.relative.flex.items-center.gap-2.rounded-xl.border-2.shadow-lg.overflow-hidden(
-        :class="['bg-gradient-to-b', stageTheme.from, stageTheme.to, stageTheme.border, stageTheme.glow, isMobilePortrait ? 'pr-2' : 'pr-3']"
+        :class="['bg-gradient-to-b', { 'is-pop': popping }, stageTheme.from, stageTheme.to, stageTheme.border, stageTheme.glow, isMobilePortrait ? 'pr-2' : 'pr-3']"
         class="pl-1.5 py-1"
       )
         //- Stage number chip
@@ -103,6 +114,30 @@ const progress = computed(() => {
             class="h-1.5 mt-0.5 bg-black/40"
           )
             div.h-full.rounded-full.bg-white.transition-all(
+              :class="{ 'bar-pop': popping }"
               :style="{ width: progress * 100 + '%' }"
             )
 </template>
+
+<style scoped lang="sass">
+.is-pop
+  animation: badge-pop 0.5s ease-out
+.bar-pop
+  animation: bar-flash 0.5s ease-out
+@keyframes badge-pop
+  0%
+    transform: scale(1)
+  30%
+    transform: scale(1.1)
+  100%
+    transform: scale(1)
+@keyframes bar-flash
+  0%, 100%
+    background: #fff
+  30%
+    background: #fde047
+    box-shadow: 0 0 6px #fde047
+@media (prefers-reduced-motion: reduce)
+  .is-pop, .bar-pop
+    animation: none
+</style>

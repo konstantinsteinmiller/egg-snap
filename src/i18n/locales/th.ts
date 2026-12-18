@@ -75,6 +75,15 @@ export default {
       'body': 'สกินหมากนี้เป็นของคุณแล้ว ใช้เลยไหม?',
       'later': 'ไว้ทีหลัง'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'หมากระเบิด', 'desc': 'ระเบิดเมื่อชนครั้งแรก กวาดทุกอย่างรอบ ๆ' },
+      'glue': { 'name': 'หมากกาว', 'desc': 'ติดหนึบตรงที่หยุด ไม่มีอะไรดันออกได้' },
+      'orbit': { 'name': 'หมากวงโคจร', 'desc': 'หลังชนครั้งแรกจะเลี้ยวโค้งกวาดทั้งกลุ่ม' }
+    },
+    'specials': { 'title': 'หมากพิเศษ', 'tryIt': 'ลองเลย!', 'have': 'มี {n} ตัว' },
+    'multi': { 'double': 'ดับเบิล!', 'triple': 'ทริปเปิล!', 'mega': 'เมกะ!' },
+    'pips': { 'you': 'หมากของคุณ: {n}', 'them': 'หมากคู่แข่ง: {n}' },
     'youWin': 'คุณชนะ!',
     'youLose': 'คุณแพ้',
     'draw': 'เสมอ!',
@@ -83,6 +92,7 @@ export default {
       'title': 'ร้านค้า',
       'pucks': 'หมาก',
       'boards': 'กระดาน',
+      'specials': 'พิเศษ',
       'equip': 'ใช้',
       'equipped': 'ใช้อยู่',
       'rare': 'หายาก'

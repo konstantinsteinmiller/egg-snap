@@ -8,6 +8,7 @@
 // Plain sim: no DOM, deterministic, cloned with the world for the lookahead.
 
 import type { Puck, PuckOwner } from '../types'
+import { isAnchored } from '../physics'
 import { unitType } from '../stages/units'
 import type { World } from './world'
 
@@ -17,6 +18,11 @@ export const CHAIN_DELAY = 0.14
 export const SHOVE_REACH = 2.2
 /** Shove speed at the blast radius (units/s), fading to 0 at the ring's edge. */
 export const SHOVE_SPEED = 9
+/** Blast radius of the Bomb Puck special (#base-44): the bomb unit's. */
+export const SPECIAL_BOMB_BLAST = 1.25
+
+/** A bomb unit, or a puck shot with the Bomb Puck special. */
+const isBomb = (p: Puck): boolean => p.unit === 'bomb' || p.special === 'bomb'
 
 export interface PendingBlast {
   x: number
@@ -31,17 +37,21 @@ export interface PendingBlast {
 
 /** A launched bomb that went off did its job: it is spent, not lost. The
  *  shot guard, the hint and the planner count own losses without it. */
-export const spentBomb = (shot: Puck | undefined): number => (shot && shot.unit === 'bomb' && shot.lit ? 1 : 0)
+export const spentBomb = (shot: Puck | undefined): number => (shot && isBomb(shot) && shot.lit ? 1 : 0)
 
 /** Bombs not yet gone off. */
 export const isLiveBomb = (p: Puck): boolean =>
-  p.unit === 'bomb' && p.alive && !p.falling && !p.lit
+  isBomb(p) && p.alive && !p.falling && !p.lit
+
+/** Blast radius of a bomb unit or a Bomb Puck. */
+export const blastRadius = (p: Puck): number =>
+  p.unit === 'bomb' ? unitType(p.unit).blast ?? SPECIAL_BOMB_BLAST : SPECIAL_BOMB_BLAST
 
 /** Light a bomb: it goes off at (x, y) after `delay` seconds. */
 export const detonate = (w: World, bomb: Puck, x: number, y: number, delay = 0): void => {
   if (bomb.lit || !bomb.alive) return
   bomb.lit = true
-  const r = unitType(bomb.unit).blast ?? 1.2
+  const r = blastRadius(bomb)
   w.blasts.push({ x, y, r, at: w.time + delay, by: bomb.id, owner: bomb.owner })
 }
 
@@ -77,7 +87,8 @@ const goOff = (w: World, b: PendingBlast): void => {
       continue
     }
     const reach = b.r * SHOVE_REACH
-    if (d >= reach) continue
+    // A stuck glue puck is not shoved (#base-45).
+    if (d >= reach || isAnchored(p)) continue
     const k = d < b.r ? 1 : 1 - (d - b.r) / (reach - b.r)
     const nx = d > 1e-6 ? dx / d : 0
     const ny = d > 1e-6 ? dy / d : 1

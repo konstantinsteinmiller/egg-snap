@@ -6,10 +6,10 @@
  *   • prices show without the "+" (the playtest read "+250" as a reward)
  *   • the whole card buys or equips, not only its small button
  *   • names come from i18n (`snap.skin.*`, `snap.boardSkin.*`)
- *   • the Specials tab is hidden: those pucks were sold but never applied in
- *     a match. #base-57 brings it back with working specials.
  * Follow-ups (#base-34): it opens on the tab used last, and every item the
  * player has not seen yet wears a dot for the visit it is first seen in.
+ * Specials (#base-48): packs of three, bought as often as wanted, each row
+ * saying what the puck does and how many the player holds.
  */
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,7 +17,8 @@ import FModal from '@/components/molecules/FModal.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import useSnapState from '@/use/useSnapState'
 import useSounds from '@/use/useSound'
-import { PUCK_SKINS, BOARD_SKINS, type PuckSkin, type BoardSkin } from '@/game/snap/cosmetics'
+import { PUCK_SKINS, BOARD_SKINS, SPECIAL_PUCKS, type PuckSkin, type BoardSkin, type SpecialPuck } from '@/game/snap/cosmetics'
+import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import bagUrl from '@/assets/images/snap/bag.webp'
 
 const { t } = useI18n()
@@ -26,15 +27,19 @@ const snap = useSnapState()
 const { coins } = snap
 
 const open = ref(false)
-type Tab = 'pucks' | 'boards'
-const activeTab = ref<Tab>(snap.state.value.shopTab === 'boards' ? 'boards' : 'pucks')
-const keysOf = (tab: Tab): string[] => tab === 'pucks' ? PUCK_SKINS.map((p) => 'puck-' + p.id) : BOARD_SKINS.map((b) => 'board-' + b.id)
+type Tab = 'pucks' | 'boards' | 'specials'
+const TABS: Tab[] = ['pucks', 'boards', 'specials']
+const activeTab = ref<Tab>(TABS.includes(snap.state.value.shopTab as Tab) ? snap.state.value.shopTab as Tab : 'pucks')
+const keysOf = (tab: Tab): string[] => tab === 'pucks' ? PUCK_SKINS.map((p) => 'puck-' + p.id)
+  : tab === 'boards' ? BOARD_SKINS.map((b) => 'board-' + b.id)
+    : SPECIAL_PUCKS.map((s) => 'special-' + s.id)
+const allKeys = (): string[] => TABS.flatMap(keysOf)
 /** Items unseen when this visit began: their dots stay until the shop closes. */
 const unseenThisVisit = ref<Set<string>>(new Set())
-const anyUnseen = computed(() => [...keysOf('pucks'), ...keysOf('boards')].some((k) => !snap.state.value.seenShopItems.includes(k)))
+const anyUnseen = computed(() => allKeys().some((k) => !snap.state.value.seenShopItems.includes(k)))
 watch(open, (o) => {
   if (!o) return
-  unseenThisVisit.value = new Set([...keysOf('pucks'), ...keysOf('boards')].filter((k) => !snap.state.value.seenShopItems.includes(k)))
+  unseenThisVisit.value = new Set(allKeys().filter((k) => !snap.state.value.seenShopItems.includes(k)))
   snap.markShopSeen(keysOf(activeTab.value))
 })
 watch(activeTab, (tab) => {
@@ -43,8 +48,19 @@ watch(activeTab, (tab) => {
 })
 const tabs = computed(() => [
   { label: t('snap.shop.pucks'), value: 'pucks' },
-  { label: t('snap.shop.boards'), value: 'boards' }
+  { label: t('snap.shop.boards'), value: 'boards' },
+  { label: t('snap.shop.specials'), value: 'specials' }
 ])
+
+const buySpecial = (s: SpecialPuck): void => {
+  if (snap.spendCoins(s.price)) { snap.addSpecial(s.id, s.pack); playSound('level-up') }
+  else denyShake('special-' + s.id)
+}
+const specialRows = computed(() => SPECIAL_PUCKS.map((s) => ({
+  s, key: 'special-' + s.id, id: s.id as 'bomb' | 'glue' | 'orbit',
+  have: snap.specialPucks.value[s.id] ?? 0,
+  isNew: unseenThisVisit.value.has('special-' + s.id)
+})))
 
 /** Something new is affordable: the button bounces and wears a dot. */
 const hasAffordable = computed(() =>
@@ -115,7 +131,28 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
         div.flex.items-center.justify-center.gap-2.mb-3
           IconCoin(class="w-5 h-5 sm:w-6 sm:h-6 text-yellow-300")
           span.text-yellow-300.font-black.game-text(class="text-base sm:text-xl") {{ coins }}
-        div.grid.grid-cols-3.gap-2(class="sm:grid-cols-4 max-h-[46vh] overflow-y-auto px-1")
+        div.specials(v-if="activeTab === 'specials'" class="max-h-[46vh] overflow-y-auto px-1")
+          button.special-row(
+            v-for="r in specialRows"
+            :key="r.key"
+            type="button"
+            :class="{ 'is-denied': shakeId === r.key }"
+            :data-special="r.id"
+            @click="buySpecial(r.s)"
+          )
+            span.special-row__icon
+              SnapSpecialIcon(:id="r.id")
+            span.special-row__text
+              span.special-row__name.game-text {{ t(`snap.special.${r.id}.name`) }}
+              span.special-row__desc {{ t(`snap.special.${r.id}.desc`) }}
+              span.special-row__have {{ t('snap.specials.have', { n: r.have }) }}
+            span.special-row__buy
+              span.special-row__pack.game-text ×{{ r.s.pack }}
+              span.shop-card__action.game-text(:class="coins >= r.s.price ? 'is-afford' : 'is-short'")
+                span {{ r.s.price }}
+                IconCoin.inline(class="ml-0.5 w-3 h-3 text-yellow-200")
+            span.shop-card__new(v-if="r.isNew" aria-hidden="true")
+        div.grid.grid-cols-3.gap-2(v-else class="sm:grid-cols-4 max-h-[46vh] overflow-y-auto px-1")
           button.shop-card(
             v-for="c in cards"
             :key="c.key"
@@ -256,12 +293,67 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   &.is-equip
     background: #2563eb
     color: #fff
+  // White like every other label: the game font's black outline turns dark
+  // text into a blot.
   &.is-afford
     background: #f59e0b
-    color: #000
+    color: #fff
   &.is-short
     background: #475569
     color: #cbd5e1
+.specials
+  display: flex
+  flex-direction: column
+  gap: 0.5rem
+.special-row
+  position: relative
+  display: flex
+  align-items: center
+  gap: 0.6rem
+  width: 100%
+  padding: 0.5rem 0.6rem
+  border-radius: 0.75rem
+  border: 2px solid #475569
+  background: rgba(30, 41, 59, 0.5)
+  text-align: left
+  cursor: pointer
+  transition: transform 0.1s ease
+  &:active
+    transform: scale(0.97)
+  &.is-denied
+    animation: deny 0.4s ease
+.special-row__icon
+  flex: none
+  width: 3rem
+  height: 3rem
+.special-row__text
+  flex: 1
+  min-width: 0
+  display: flex
+  flex-direction: column
+  gap: 0.1rem
+.special-row__name
+  color: #fff
+  font-weight: 900
+  font-size: 0.85rem
+.special-row__desc
+  color: #cbd5e1
+  font-size: 0.7rem
+  line-height: 1.2
+.special-row__have
+  color: #93c5fd
+  font-size: 0.65rem
+  font-weight: 700
+.special-row__buy
+  flex: none
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.1rem
+.special-row__pack
+  color: #fff
+  font-weight: 900
+  font-size: 0.8rem
 @keyframes deny
   0%, 100%
     transform: translateX(0)

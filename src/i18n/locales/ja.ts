@@ -75,6 +75,15 @@ export default {
       'body': 'このコマのスキンはあなたのもの。今すぐ着ける?',
       'later': 'あとで'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'ボムゴマ', 'desc': '最初の衝突で爆発し、近くのコマをまとめて吹き飛ばす。' },
+      'glue': { 'name': 'ノリゴマ', 'desc': '止まった場所にくっつく。何にも押し出されない。' },
+      'orbit': { 'name': 'オービットゴマ', 'desc': '最初の衝突のあと弧を描き、まとめてなぎ払う。' }
+    },
+    'specials': { 'title': 'スペシャルゴマ', 'tryIt': '試してみて！', 'have': '所持数 {n}' },
+    'multi': { 'double': 'ダブル！', 'triple': 'トリプル！', 'mega': 'メガ！' },
+    'pips': { 'you': 'あなたのコマ：{n}', 'them': '相手のコマ：{n}' },
     'youWin': '勝利！',
     'youLose': '敗北',
     'draw': '引き分け！',
@@ -83,6 +92,7 @@ export default {
       'title': 'ショップ',
       'pucks': 'コマ',
       'boards': 'ボード',
+      'specials': 'スペシャル',
       'equip': '装備',
       'equipped': '使用中',
       'rare': 'レア'

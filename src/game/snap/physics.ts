@@ -92,6 +92,9 @@ export const applyFriction = (
  * A `glue` puck that has come to rest acts as an immovable anchor: it absorbs
  * the impulse without moving, so it cannot be displaced.
  */
+/** A glue puck at rest is stuck to the table (#base-45). */
+export const isAnchored = (p: Puck): boolean => p.special === 'glue' && p.vx === 0 && p.vy === 0
+
 export const resolveCollision = (a: Puck, b: Puck, restitution = RESTITUTION): number => {
   const dx = b.x - a.x
   const dy = b.y - a.y
@@ -106,8 +109,8 @@ export const resolveCollision = (a: Puck, b: Puck, restitution = RESTITUTION): n
   // ── Positional separation so they no longer overlap. Anchored glue pucks
   //    do not move, so the mobile puck takes the full correction.
   const overlap = rsum - d
-  const aAnchor = a.special === 'glue' && a.vx === 0 && a.vy === 0
-  const bAnchor = b.special === 'glue' && b.vx === 0 && b.vy === 0
+  const aAnchor = isAnchored(a)
+  const bAnchor = isAnchored(b)
   if (aAnchor && !bAnchor) {
     b.x += nx * overlap
     b.y += ny * overlap

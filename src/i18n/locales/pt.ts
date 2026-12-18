@@ -75,6 +75,15 @@ export default {
       'body': 'Este visual de peça é seu. Usar agora?',
       'later': 'Depois'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Peça bomba', 'desc': 'Explode no primeiro impacto e limpa tudo por perto.' },
+      'glue': { 'name': 'Peça cola', 'desc': 'Gruda onde para. Nada consegue empurrá-la.' },
+      'orbit': { 'name': 'Peça órbita', 'desc': 'Depois do primeiro impacto, faz uma curva e varre o grupo.' }
+    },
+    'specials': { 'title': 'Peças especiais', 'tryIt': 'Experimente!', 'have': 'Você tem {n}' },
+    'multi': { 'double': 'Dupla!', 'triple': 'Tripla!', 'mega': 'Mega!' },
+    'pips': { 'you': 'Suas peças: {n}', 'them': 'Peças rivais: {n}' },
     'youWin': 'Você venceu!',
     'youLose': 'Você perdeu',
     'draw': 'Empate!',
@@ -83,6 +92,7 @@ export default {
       'title': 'Loja',
       'pucks': 'Peças',
       'boards': 'Tabuleiros',
+      'specials': 'Especiais',
       'equip': 'Equipar',
       'equipped': 'Ativo',
       'rare': 'Raro'

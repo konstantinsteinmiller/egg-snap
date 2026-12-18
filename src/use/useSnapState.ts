@@ -64,6 +64,8 @@ export interface SnapProgress {
   /** First-win gift (#base-39): granted once; its equip prompt waits here. */
   giftGiven: boolean
   giftPending: string | null
+  /** The free Bomb Puck of match 2 (#base-47) has been given. */
+  bombTrialGiven: boolean
   ownedPuckSkins: string[]
   equippedPuckSkin: string
   ownedBoardSkins: string[]
@@ -96,6 +98,7 @@ export const defaultSnapProgress = (): SnapProgress => ({
   shopTab: 'pucks',
   giftGiven: false,
   giftPending: null,
+  bombTrialGiven: false,
   ownedPuckSkins: [DEFAULT_PUCK_SKIN],
   equippedPuckSkin: DEFAULT_PUCK_SKIN,
   ownedBoardSkins: [DEFAULT_BOARD_SKIN],
@@ -138,6 +141,12 @@ export const hydrateSnapProgress = (stored: unknown): SnapProgress => {
     if (typeof v === 'number' && Number.isFinite(v) && v >= 1) stars[k] = Math.min(3, Math.floor(v))
   }
   out.stars = stars
+  // Special counts: whole numbers ≥ 0 only.
+  const specials: Record<string, number> = {}
+  for (const [k, v] of Object.entries(out.specialPucks)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0) specials[k] = Math.floor(v)
+  }
+  out.specialPucks = specials
   out.version = SNAP_SCHEMA_VERSION
   return out
 }
@@ -285,6 +294,23 @@ const useSnapState = () => ({
     s.giftPending = null
   }),
   giftPending: computed(() => state.value.giftPending),
+  /** Spend one special (#base-43): false when there is none. */
+  useSpecial: (id: string): boolean => {
+    if (specialCount(id) <= 0) return false
+    commit((s) => { s.specialPucks = { ...s.specialPucks, [id]: specialCount(id) - 1 } })
+    return true
+  },
+  /** Match 2's free Bomb Puck (#base-47): once, on the second match ever. */
+  giveBombTrial: (): boolean => {
+    const s0 = state.value
+    if (s0.bombTrialGiven || s0.wins + s0.losses + s0.draws !== 1) return false
+    commit((s) => {
+      s.bombTrialGiven = true
+      s.specialPucks = { ...s.specialPucks, bomb: (s.specialPucks.bomb ?? 0) + 1 }
+    })
+    return true
+  },
+  specialPucks: computed(() => state.value.specialPucks),
   claimAchievement: (id: string) => {
     if (!state.value.claimedAchievements.includes(id)) commit((s) => { s.claimedAchievements = [...s.claimedAchievements, id] })
   },

@@ -75,6 +75,15 @@ export default {
       'body': 'Skin keping ini milikmu. Pakai sekarang?',
       'later': 'Nanti'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Keping Bom', 'desc': 'Meledak di benturan pertama dan menyapu semua yang dekat.' },
+      'glue': { 'name': 'Keping Lem', 'desc': 'Menempel di tempat ia berhenti. Tak ada yang bisa mendorongnya.' },
+      'orbit': { 'name': 'Keping Orbit', 'desc': 'Setelah benturan pertama ia berbelok dan menyapu kelompok.' }
+    },
+    'specials': { 'title': 'Keping spesial', 'tryIt': 'Coba!', 'have': 'Kamu punya {n}' },
+    'multi': { 'double': 'Ganda!', 'triple': 'Tripel!', 'mega': 'Mega!' },
+    'pips': { 'you': 'Kepingmu: {n}', 'them': 'Keping lawan: {n}' },
     'youWin': 'Kamu menang!',
     'youLose': 'Kamu kalah',
     'draw': 'Seri!',
@@ -83,6 +92,7 @@ export default {
       'title': 'Toko',
       'pucks': 'Keping',
       'boards': 'Papan',
+      'specials': 'Spesial',
       'equip': 'Pakai',
       'equipped': 'Aktif',
       'rare': 'Langka'

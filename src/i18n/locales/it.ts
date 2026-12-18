@@ -75,6 +75,15 @@ export default {
       'body': 'Questo aspetto della pedina è tuo. Usarlo ora?',
       'later': 'Più tardi'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Pedina bomba', 'desc': 'Esplode al primo urto e spazza via tutto lì intorno.' },
+      'glue': { 'name': 'Pedina colla', 'desc': 'Si incolla dove si ferma. Niente può spostarla.' },
+      'orbit': { 'name': 'Pedina orbita', 'desc': 'Dopo il primo urto curva e spazza il gruppo.' }
+    },
+    'specials': { 'title': 'Pedine speciali', 'tryIt': 'Provala!', 'have': 'Ne hai {n}' },
+    'multi': { 'double': 'Doppia!', 'triple': 'Tripla!', 'mega': 'Mega!' },
+    'pips': { 'you': 'Le tue pedine: {n}', 'them': 'Pedine avversarie: {n}' },
     'youWin': 'Hai vinto!',
     'youLose': 'Hai perso',
     'draw': 'Pareggio!',
@@ -83,6 +92,7 @@ export default {
       'title': 'Negozio',
       'pucks': 'Pedine',
       'boards': 'Tavoli',
+      'specials': 'Speciali',
       'equip': 'Equipaggia',
       'equipped': 'Attivo',
       'rare': 'Raro'

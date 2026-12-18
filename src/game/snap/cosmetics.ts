@@ -191,7 +191,7 @@ export const SPECIAL_PUCKS: SpecialPuck[] = [
   {
     id: 'glue',
     name: 'Glue Puck',
-    price: 250,
+    price: 150,
     pack: 3,
     desc: 'Sticks where it stops — an immovable anchor enemies can’t shove off.',
     color: '#7cd66b',
@@ -200,7 +200,7 @@ export const SPECIAL_PUCKS: SpecialPuck[] = [
   {
     id: 'bomb',
     name: 'Bomb Puck',
-    price: 350,
+    price: 210,
     pack: 3,
     desc: 'Detonates on first impact, blasting every puck in a small radius.',
     color: '#ff7a3c',
@@ -209,7 +209,7 @@ export const SPECIAL_PUCKS: SpecialPuck[] = [
   {
     id: 'orbit',
     name: 'Orbit Puck',
-    price: 350,
+    price: 180,
     pack: 3,
     desc: 'After first impact it curves in a tight ellipse, sweeping nearby pucks.',
     color: '#6bb8ff',

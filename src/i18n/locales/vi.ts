@@ -75,6 +75,15 @@ export default {
       'body': 'Giao diện quân này là của bạn. Dùng ngay chứ?',
       'later': 'Để sau'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Quân bom', 'desc': 'Nổ ở cú va chạm đầu tiên và quét sạch mọi thứ gần đó.' },
+      'glue': { 'name': 'Quân keo', 'desc': 'Dính chặt nơi nó dừng. Không gì đẩy được nó.' },
+      'orbit': { 'name': 'Quân quỹ đạo', 'desc': 'Sau cú va chạm đầu tiên, nó lượn vòng và quét cả nhóm.' }
+    },
+    'specials': { 'title': 'Quân đặc biệt', 'tryIt': 'Thử ngay!', 'have': 'Bạn có {n}' },
+    'multi': { 'double': 'Đôi!', 'triple': 'Ba!', 'mega': 'Siêu!' },
+    'pips': { 'you': 'Quân của bạn: {n}', 'them': 'Quân đối thủ: {n}' },
     'youWin': 'Bạn thắng!',
     'youLose': 'Bạn thua',
     'draw': 'Hòa!',
@@ -83,6 +92,7 @@ export default {
       'title': 'Cửa hàng',
       'pucks': 'Quân',
       'boards': 'Bàn',
+      'specials': 'Đặc biệt',
       'equip': 'Trang bị',
       'equipped': 'Đang dùng',
       'rare': 'Hiếm'

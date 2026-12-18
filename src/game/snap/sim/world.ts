@@ -6,7 +6,7 @@
 //
 // Coordinates are BOARD UNITS (board = [0, units]², 1 unit = 1 cell).
 
-import type { Puck, PuckOwner } from '../types'
+import type { Puck, PuckOwner, SpecialPuckType } from '../types'
 import { FRICTION_K, applyFriction, isCenterOffBoard, resolveCollision } from '../physics'
 import type { StageDef } from '../stages/types'
 import { canLaunch, unitType } from '../stages/units'
@@ -18,6 +18,13 @@ import type { Rng } from './rng'
 
 /** Fall animation duration (s): a puck over the edge is removed after it. */
 export const FALL_TIME = 0.7
+
+/** Orbit Puck (#base-46): after its first impact it curves this long (s) … */
+export const ORBIT_TIME = 1.1
+/** … turning this fast (rad/s, a loop of about 1.5 s) … */
+export const ORBIT_TURN = 4.2
+/** … and never slower than this (units/s), so the loop is about 1.3 cells wide. */
+export const ORBIT_MIN_SPEED = 5.5
 
 export type SimEvent =
   | { kind: 'launch'; puck: Puck; shooter: PuckOwner }
@@ -32,6 +39,10 @@ export type SimEvent =
   | { kind: 'wall'; puck: Puck; x: number; y: number; impact: number }
   /** A puck hit a bumper (#base-23); `index` is the post. */
   | { kind: 'bump'; puck: Puck; x: number; y: number; impact: number; index: number }
+  /** A glue puck came to rest and stuck (#base-45). */
+  | { kind: 'glued'; puck: Puck }
+  /** An orbit puck started its curve (#base-46). */
+  | { kind: 'orbit'; puck: Puck }
 
 export interface ShotInfo {
   puckId: number
@@ -148,7 +159,11 @@ const emit = (w: World, e: SimEvent): void => { if (w.record) w.events.push(e) }
 export const emitEvent = emit
 
 /** Give a puck its launch velocity and mark the shot in flight. */
-export const launchPuck = (w: World, p: Puck, vx: number, vy: number, shooter: PuckOwner): void => {
+export const launchPuck = (w: World, p: Puck, vx: number, vy: number, shooter: PuckOwner, special?: SpecialPuckType): void => {
+  // A special lasts one shot: flicked again without one, the puck is plain
+  // (a stuck glue puck comes unstuck).
+  p.special = special ?? 'normal'
+  p.orbitT = undefined
   const k = unitType(p.unit).launch ?? 1
   p.vx = vx * k
   p.vy = vy * k
@@ -199,6 +214,23 @@ export const stepWorld = (w: World, dt: number): void => {
     const f = fr === 1 ? applyFriction(p.vx, p.vy, dt) : applyFriction(p.vx, p.vy, dt, FRICTION_K * fr)
     p.vx = f.vx
     p.vy = f.vy
+    if (p.orbitT !== undefined && p.orbitT > 0) {
+      // Curve: turn the velocity and keep it fast enough to sweep a loop.
+      p.orbitT = Math.max(0, p.orbitT - dt)
+      const a = ORBIT_TURN * (p.orbitDir ?? 1) * dt
+      const c = Math.cos(a), s = Math.sin(a)
+      let vx = p.vx * c - p.vy * s
+      let vy = p.vx * s + p.vy * c
+      const sp = Math.hypot(vx, vy)
+      if (sp < ORBIT_MIN_SPEED) {
+        const k = sp > 1e-6 ? ORBIT_MIN_SPEED / sp : 0
+        if (k) { vx *= k; vy *= k }
+      }
+      p.vx = vx
+      p.vy = vy
+      p.trail = Math.max(p.trail, 0.5)
+    }
+    if (p.special === 'glue' && p.vx === 0 && p.vy === 0) emit(w, { kind: 'glued', puck: p })
     if (p.trail > 0) p.trail = Math.max(0, p.trail - dt * 2)
   }
 
@@ -227,6 +259,13 @@ export const stepWorld = (w: World, dt: number): void => {
         shot.firstImpact = true
         const mine = a.id === shot.puckId ? a : b
         const other = mine === a ? b : a
+        if (mine.special === 'orbit' && mine.orbitT === undefined) {
+          // Curl back around the side the hit puck was on: a sweep through the group.
+          const cross = mine.vx * (other.y - mine.y) - mine.vy * (other.x - mine.x)
+          mine.orbitDir = cross >= 0 ? 1 : -1
+          mine.orbitT = ORBIT_TIME
+          emit(w, { kind: 'orbit', puck: mine })
+        }
         for (const m of w.mechanics) m.def.onFirstImpact?.(ctxOf(w, m), mine, other, impact)
       }
     }

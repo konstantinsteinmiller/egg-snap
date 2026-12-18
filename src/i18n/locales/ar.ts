@@ -75,6 +75,15 @@ export default {
       'body': 'مظهر القطعة هذا لك. هل ترتديه الآن؟',
       'later': 'لاحقًا'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'قطعة القنبلة', 'desc': 'تنفجر عند أول اصطدام وتزيل كل ما حولها.' },
+      'glue': { 'name': 'قطعة الغراء', 'desc': 'تلتصق حيث تتوقف. لا شيء يستطيع دفعها.' },
+      'orbit': { 'name': 'قطعة المدار', 'desc': 'بعد أول اصطدام تلتف وتكنس المجموعة.' }
+    },
+    'specials': { 'title': 'قطع خاصة', 'tryIt': 'جرّبها!', 'have': 'لديك {n}' },
+    'multi': { 'double': 'مزدوج!', 'triple': 'ثلاثي!', 'mega': 'ضخم!' },
+    'pips': { 'you': 'قطعك: {n}', 'them': 'قطع الخصم: {n}' },
     'youWin': 'فزت!',
     'youLose': 'خسرت',
     'draw': 'تعادل!',
@@ -83,6 +92,7 @@ export default {
       'title': 'المتجر',
       'pucks': 'القطع',
       'boards': 'اللوحات',
+      'specials': 'خاصة',
       'equip': 'تجهيز',
       'equipped': 'مُفعّل',
       'rare': 'نادر'

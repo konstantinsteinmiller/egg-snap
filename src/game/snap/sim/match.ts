@@ -7,7 +7,7 @@
 // balance harness and the tests drive it directly.
 
 import { outcomeFor } from '../physics'
-import type { Puck, PuckOwner, SnapPhase, SnapResult } from '../types'
+import type { Puck, PuckOwner, SnapPhase, SnapResult, SpecialPuckType } from '../types'
 import type { StageDef } from '../stages/types'
 import { ctxOf } from './mechanics'
 import type { Brain } from './ai/types'
@@ -74,8 +74,8 @@ export class SnapMatch {
   }
 
   /** Launch a puck for `shooter` (the player's release or the NPC's decision). */
-  launch(p: Puck, vx: number, vy: number, shooter: PuckOwner): void {
-    launchPuck(this.world, p, vx, vy, shooter)
+  launch(p: Puck, vx: number, vy: number, shooter: PuckOwner, special?: SpecialPuckType): void {
+    launchPuck(this.world, p, vx, vy, shooter, special)
     this.shots[shooter] += 1
     this.resolving = true
     this.settleTimer = 0

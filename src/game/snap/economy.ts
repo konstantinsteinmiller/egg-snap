@@ -29,9 +29,24 @@ export interface MatchSummary {
   lap: number
   /** Stars gained over the stage's previous best. */
   newStars: number
+  /** Multi-kill bonuses earned in the match (#base-41), paid whatever the result. */
+  multiBonus?: number
 }
 
-export const matchCoins = (m: MatchSummary): number => {
+/** Multi-kills (#base-41): enemies one shot knocks off → its callout tier. */
+export type MultiKill = 'double' | 'triple' | 'mega'
+export const multiKillOf = (kills: number): MultiKill | null =>
+  kills >= 4 ? 'mega' : kills === 3 ? 'triple' : kills === 2 ? 'double' : null
+/** The bonus a shot earns for its tier (the best tier it reached, not a sum). */
+export const MULTI_KILL_BONUS: Record<MultiKill, number> = { double: 10, triple: 25, mega: 50 }
+export const multiKillBonus = (kills: number): number => {
+  const k = multiKillOf(kills)
+  return k ? MULTI_KILL_BONUS[k] : 0
+}
+
+export const matchCoins = (m: MatchSummary): number => Math.max(0, m.multiBonus ?? 0) + baseCoins(m)
+
+const baseCoins = (m: MatchSummary): number => {
   if (m.result === 'win') {
     return COINS.winBase + COINS.perStage * Math.max(0, m.stageIndex) + COINS.perLap * Math.max(0, m.lap)
       + COINS.perKnockOff * m.knockedOff + COINS.perNewStar * Math.max(0, m.newStars)

@@ -9,13 +9,14 @@
 // Draws in CSS px: the caller has applied the devicePixelRatio transform.
 // Reads the sim, never changes it.
 
-import type { BoardRect, Puck } from '../types'
+import type { BoardRect, Puck, SpecialPuckType } from '../types'
+import { isAnchored } from '../physics'
+import { blastRadius } from '../sim/explosion'
 import { getBoardSkin, getPuckSkin } from '../cosmetics'
 import { ctxOf } from '../sim/mechanics'
 import type { World } from '../sim/world'
 import type { Vfx } from './vfx'
 import type { Playout } from '../sim/playout'
-import { unitType } from '../stages/units'
 
 export interface BoardScene {
   rect: BoardRect
@@ -34,6 +35,13 @@ export interface BoardScene {
   hoverId?: number
   /** The lesson's ghost shot: its playout and seconds since the hand let go. */
   ghost?: { play: Playout; t: number } | null
+  /** The special armed for the next shot: shown on the grabbed puck (#base-43). */
+  armed?: SpecialPuckType | null
+}
+
+/** Each special's colour (shop swatch, ring, selector). */
+export const SPECIAL_COLOR: Record<Exclude<SpecialPuckType, 'normal'>, string> = {
+  glue: '#7cd66b', bomb: '#ff7a3c', orbit: '#6bb8ff'
 }
 
 type Layer = (ctx: CanvasRenderingContext2D, s: BoardScene) => void
@@ -135,6 +143,8 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   ctx.globalAlpha = alpha
   ctx.translate(c.x, c.y + dropY)
   ctx.scale(scale, scale)
+  // A stuck glue puck sits in a puddle of green goo (#base-45).
+  if (!ghost && !p.falling && isAnchored(p)) drawGlueSplat(ctx, r, p.id)
   if (!p.falling) {
     ctx.save()
     ctx.globalAlpha = alpha * 0.3
@@ -181,19 +191,100 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   ctx.beginPath()
   ctx.ellipse(-r * 0.3, -r * 0.34, r * 0.34, r * 0.22, -0.5, 0, Math.PI * 2)
   ctx.fill()
-  if (p.unit === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
+  // The shot's special, or the one armed for the grabbed puck.
+  const special = p.special !== 'normal' ? p.special : !ghost && p.id === s.selectedId && s.armed ? s.armed : 'normal'
+  if (p.unit === 'bomb' || special === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
   else if (p.unit === 'heavy') drawEggFace(ctx, r, p.owner === 'npc')
+  else if (special === 'glue') drawGlueMark(ctx, r)
+  else if (special === 'orbit') drawOrbitMark(ctx, r, s.time, (p.orbitT ?? 0) > 0)
   if (p.blasted && p.fallT < 0.35) {
     ctx.fillStyle = `rgba(255,240,200,${0.8 * (1 - p.fallT / 0.35)})`
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill()
   }
-  if (p.special !== 'normal') {
-    ctx.strokeStyle = p.special === 'glue' ? '#7cd66b' : p.special === 'bomb' ? '#ff7a3c' : '#6bb8ff'
-    ctx.globalAlpha = alpha * 0.7
-    ctx.lineWidth = r * 0.1
+  if (special !== 'normal') {
+    // Armed and not yet fired: a dashed ring that turns; fired: a solid one.
+    ctx.strokeStyle = SPECIAL_COLOR[special]
+    ctx.globalAlpha = alpha * 0.85
+    ctx.lineWidth = r * 0.12
+    if (p.special === 'normal') {
+      ctx.setLineDash([r * 0.32, r * 0.2])
+      ctx.lineDashOffset = -s.time * r * 2
+    }
     ctx.beginPath()
-    ctx.arc(0, 0, r * 1.12, 0, Math.PI * 2)
+    ctx.arc(0, 0, r * 1.14, 0, Math.PI * 2)
     ctx.stroke()
+    ctx.setLineDash([])
+  }
+  ctx.restore()
+}
+
+/** Glue Puck: goo poured over the puck, dripping in three runs (the shop
+ *  icon's shape, in puck radii). */
+const drawGlueMark = (ctx: CanvasRenderingContext2D, r: number): void => {
+  if (typeof Path2D === 'undefined') return
+  const k = r / 20
+  ctx.save()
+  ctx.translate(-24 * k, -23 * k)
+  ctx.scale(k, k)
+  ctx.fillStyle = '#b8f5a6'
+  ctx.strokeStyle = '#2f6b26'
+  ctx.lineWidth = 2
+  ctx.lineJoin = 'round'
+  ctx.fill(GLUE_PATH())
+  ctx.stroke(GLUE_PATH())
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'
+  ctx.beginPath(); ctx.ellipse(18, 14.5, 4, 1.8, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.restore()
+}
+let glueShape: Path2D | null = null
+const GLUE_PATH = (): Path2D => (glueShape ??= new Path2D(
+  'M9 20 Q10 9 24 9 Q38 9 39 20 Q39 24 36.5 23 L36 27 a2.2 2.2 0 0 1 -4.4 0 L31.5 23.5 Q28 26 25.5 23.5 L25 33 a2.8 2.8 0 0 1 -5.6 0 L19.2 24 Q16 26.5 14.5 23.5 L14 26 a1.9 1.9 0 0 1 -3.8 0 Z'))
+
+/** The goo under a stuck glue puck: a lumpy puddle, fixed per puck. */
+const drawGlueSplat = (ctx: CanvasRenderingContext2D, r: number, seed: number): void => {
+  ctx.save()
+  ctx.fillStyle = 'rgba(124,214,107,0.55)'
+  ctx.strokeStyle = 'rgba(47,107,38,0.7)'
+  ctx.lineWidth = Math.max(1, r * 0.05)
+  ctx.beginPath()
+  const n = 9
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2
+    const k = 1.32 + 0.16 * Math.sin(seed * 7.1 + i * 2.3)
+    const x = Math.cos(a) * r * k
+    const y = Math.sin(a) * r * k * 0.86 + r * 0.1
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** Orbit Puck: two curled arrows; they spin while it curves. */
+const drawOrbitMark = (ctx: CanvasRenderingContext2D, r: number, time: number, curving: boolean): void => {
+  ctx.save()
+  ctx.rotate(time * (curving ? 9 : 1.6))
+  ctx.strokeStyle = '#6bb8ff'
+  ctx.fillStyle = '#6bb8ff'
+  ctx.lineWidth = Math.max(1.2, r * 0.12)
+  ctx.lineCap = 'round'
+  for (let k = 0; k < 2; k++) {
+    ctx.save()
+    ctx.rotate(k * Math.PI)
+    ctx.beginPath()
+    ctx.arc(0, 0, r * 0.46, -0.3, Math.PI * 0.62)
+    ctx.stroke()
+    const ex = Math.cos(Math.PI * 0.62) * r * 0.46
+    const ey = Math.sin(Math.PI * 0.62) * r * 0.46
+    ctx.beginPath()
+    ctx.moveTo(ex - r * 0.16, ey - r * 0.02)
+    ctx.lineTo(ex + r * 0.05, ey + r * 0.16)
+    ctx.lineTo(ex + r * 0.12, ey - r * 0.1)
+    ctx.closePath()
+    ctx.fill()
+    ctx.restore()
   }
   ctx.restore()
 }
@@ -258,7 +349,7 @@ const drawBombZones = (ctx: CanvasRenderingContext2D, s: BoardScene, pucks: Puck
   for (const p of pucks) {
     if (p.unit !== 'bomb' || !p.alive || p.falling) continue
     const c = toPx(s, p.x, p.y)
-    const R = (unitType(p.unit).blast ?? 1.2) * s.rect.cell
+    const R = blastRadius(p) * s.rect.cell
     ctx.save()
     ctx.globalAlpha = p.lit ? 0.7 : 0.26 + Math.sin(s.time * 3) * 0.08
     ctx.fillStyle = 'rgba(255,138,31,0.12)'

@@ -3,7 +3,7 @@
 // real world's random stream (spin, fall tumble) is never consumed. Spin and
 // tumble do not change where pucks go, so the copy's paths are the real ones.
 
-import type { PuckOwner } from '../types'
+import type { PuckOwner, SpecialPuckType } from '../types'
 import { createRng } from './rng'
 import { spentBomb } from './explosion'
 import { anyMoving, cloneWorld, launchPuck, livingOnBoard, stepWorld } from './world'
@@ -35,6 +35,8 @@ export interface PlayoutOptions {
   /** Fixed steps between two recorded frames (default 2: 60 frames/s). */
   traceEvery?: number
   maxSeconds?: number
+  /** The special the shot is fired with (#base-43). */
+  special?: SpecialPuckType
 }
 
 export const playout = (
@@ -65,7 +67,7 @@ export const playout = (
     }
     frames.push({ pucks })
   }
-  launchPuck(w, p, vx, vy, side)
+  launchPuck(w, p, vx, vy, side, opts.special)
   w.events.length = 0
   let hitEnemy = false
   const steps = Math.round((opts.maxSeconds ?? MAX_SIM_S) / DT)

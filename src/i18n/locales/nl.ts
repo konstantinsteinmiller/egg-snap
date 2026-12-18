@@ -75,6 +75,15 @@ export default {
       'body': 'Dit schijfuiterlijk is van jou. Nu dragen?',
       'later': 'Later'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Bomschijf', 'desc': 'Ontploft bij de eerste botsing en ruimt alles dichtbij op.' },
+      'glue': { 'name': 'Lijmschijf', 'desc': 'Plakt waar hij stopt. Niets duwt hem weg.' },
+      'orbit': { 'name': 'Baanschijf', 'desc': 'Draait na de eerste botsing een bocht en veegt de groep weg.' }
+    },
+    'specials': { 'title': 'Speciale schijven', 'tryIt': 'Probeer het!', 'have': 'Je hebt er {n}' },
+    'multi': { 'double': 'Dubbel!', 'triple': 'Driedubbel!', 'mega': 'Mega!' },
+    'pips': { 'you': 'Jouw schijven: {n}', 'them': 'Hun schijven: {n}' },
     'youWin': 'Gewonnen!',
     'youLose': 'Verloren',
     'draw': 'Gelijkspel!',
@@ -83,6 +92,7 @@ export default {
       'title': 'Winkel',
       'pucks': 'Schijven',
       'boards': 'Borden',
+      'specials': 'Speciaal',
       'equip': 'Kiezen',
       'equipped': 'Actief',
       'rare': 'Zeldzaam'

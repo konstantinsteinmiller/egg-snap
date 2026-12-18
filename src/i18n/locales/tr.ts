@@ -75,6 +75,15 @@ export default {
       'body': 'Bu taş görünümü artık senin. Şimdi kullan?',
       'later': 'Sonra'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Bomba taş', 'desc': 'İlk çarpışmada patlar ve yakındaki her şeyi temizler.' },
+      'glue': { 'name': 'Yapışkan taş', 'desc': 'Durduğu yere yapışır. Hiçbir şey onu itemez.' },
+      'orbit': { 'name': 'Yörünge taşı', 'desc': 'İlk çarpışmadan sonra kıvrılır ve grubu süpürür.' }
+    },
+    'specials': { 'title': 'Özel taşlar', 'tryIt': 'Dene!', 'have': '{n} tane var' },
+    'multi': { 'double': 'Çifte!', 'triple': 'Üçleme!', 'mega': 'Mega!' },
+    'pips': { 'you': 'Senin taşların: {n}', 'them': 'Rakip taşları: {n}' },
     'youWin': 'Kazandın!',
     'youLose': 'Kaybettin',
     'draw': 'Berabere!',
@@ -83,6 +92,7 @@ export default {
       'title': 'Mağaza',
       'pucks': 'Taşlar',
       'boards': 'Tahtalar',
+      'specials': 'Özel',
       'equip': 'Seç',
       'equipped': 'Aktif',
       'rare': 'Nadir'

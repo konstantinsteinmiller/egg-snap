@@ -18,7 +18,7 @@
 
 import { computed, ref, shallowRef } from 'vue'
 import type { Ref, ShallowRef } from 'vue'
-import type { BoardRect, Puck, PuckOwner, SnapInitOptions, SnapPhase, SnapResult } from '@/game/snap/types'
+import type { BoardRect, Puck, PuckOwner, SnapInitOptions, SnapPhase, SnapResult, SpecialPuckType } from '@/game/snap/types'
 import { BOARD_UNITS, launchVelocity } from '@/game/snap/physics'
 import { backDirection, castShot, fullPullUnits } from '@/game/snap/sim/aim'
 import type { PathEnd, StageBounds } from '@/game/snap/sim/aim'
@@ -29,8 +29,7 @@ import { getPuckSkin } from '@/game/snap/cosmetics'
 import type { BlobEmotion } from '@/game/snap/blob'
 import { FIXED_DT, SnapMatch } from '@/game/snap/sim/match'
 import { launchable, livingOnBoard } from '@/game/snap/sim/world'
-import { isLiveBomb } from '@/game/snap/sim/explosion'
-import { unitType } from '@/game/snap/stages/units'
+import { blastRadius, isLiveBomb } from '@/game/snap/sim/explosion'
 import { brainFor } from '@/game/snap/sim/ai/index'
 import { classicStage, getStage } from '@/game/snap/stages'
 import type { StageDef } from '@/game/snap/stages'
@@ -117,6 +116,16 @@ const enemyKnockedOff = ref(0)
 const hintPuck: Ref<{ x: number; y: number } | null> = ref(null)
 /** A pulse the opponent egg reacts to (an NPC puck fell, a player puck fell). */
 const lastFall: Ref<{ owner: PuckOwner; at: number } | null> = ref(null)
+/** The special the player's next launch carries (#base-43), or null. */
+const armedSpecial = ref<SpecialPuckType | null>(null)
+/** Enemy pucks lost during the player's current shot (multi-kills, #base-41). */
+const shotKills = ref(0)
+/** Who fired the shot in flight. */
+let shotBy: PuckOwner | null = null
+/** Pucks still on the table right now, per side (the HUD pips, #base-42):
+ *  a puck going over the edge or blasted counts as gone at once. */
+const livePucks = ref<Record<PuckOwner, number>>({ player: 0, npc: 0 })
+let liveDirty = true
 /** Id of the stage being played, and how many pucks each side starts with. */
 const stageId = ref('classic')
 const startCounts = ref<Record<PuckOwner, number>>({ player: 8, npc: 8 })
@@ -168,6 +177,10 @@ let onMaxPowerCb: (() => void) | null = null
 let onBlastCb: ((x: number, y: number) => void) | null = null
 let onBumpCb: ((strength: number) => void) | null = null
 let onWallCb: ((strength: number) => void) | null = null
+type SpecialCb = (what: 'used' | 'glued' | 'orbit', special: SpecialPuckType) => void
+let onSpecialCb: SpecialCb | null = null
+/** A special was fired, stuck or started its curve (#base-43..46). */
+export const setOnSpecial = (cb: SpecialCb | null): void => { onSpecialCb = cb }
 /** A bomb went off (#base-21): sound and screen shake. */
 export const setOnBlast = (cb: ((x: number, y: number) => void) | null): void => { onBlastCb = cb }
 /** A bumper threw a puck back (#base-23): the sound hook. */
@@ -240,6 +253,10 @@ const mirror = (): void => {
   playerPucksLeft.value = match.left.player
   npcPucksLeft.value = match.left.npc
   enemyKnockedOff.value = match.world.knockedOff.npc
+  if (liveDirty) {
+    liveDirty = false
+    livePucks.value = { player: livingOnBoard(match.world, 'player').length, npc: livingOnBoard(match.world, 'npc').length }
+  }
   if (match.phase === 'game_over') {
     if (isDragging.value) clearDrag()
     resetHint()
@@ -258,16 +275,27 @@ const drainEvents = (): void => {
       spawnImpactVfx(vfx, e.x, e.y, strength, color)
       if (strength > 2.2) onImpactCb?.(Math.min(1, strength / 16))
     } else if (e.kind === 'fall') {
+      liveDirty = true
+      if (e.puck.owner === 'npc' && shotBy === 'player') shotKills.value++
       spawnFallDust(vfx, e.x, e.y)
       lastFall.value = { owner: e.puck.owner, at: w.time }
       onFallCb?.(e.puck.owner)
     } else if (e.kind === 'launch') {
+      shotBy = e.shooter
+      if (e.shooter === 'player') shotKills.value = 0
       onLaunchCb?.(e.shooter)
     } else if (e.kind === 'explode') {
       spawnBlastVfx(vfx, e.x, e.y, e.r)
       onBlastCb?.(e.x, e.y)
     } else if (e.kind === 'blasted') {
+      liveDirty = true
+      if (e.puck.owner === 'npc' && shotBy === 'player') shotKills.value++
       lastFall.value = { owner: e.puck.owner, at: w.time }
+    } else if (e.kind === 'glued') {
+      spawnImpactVfx(vfx, e.puck.x, e.puck.y, 6, '#7cd66b')
+      onSpecialCb?.('glued', 'glue')
+    } else if (e.kind === 'orbit') {
+      onSpecialCb?.('orbit', 'orbit')
     } else if (e.kind === 'wall') {
       spawnImpactVfx(vfx, e.x, e.y, Math.min(12, e.impact * 0.6), '#ffd37a')
       if (e.impact > 2) onWallCb?.(Math.min(1, e.impact / 20))
@@ -294,6 +322,10 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   resetHint()
   hoverId = -1
   lastFall.value = null
+  armedSpecial.value = null
+  shotKills.value = 0
+  shotBy = null
+  liveDirty = true
   boardSkinId = opts.boardSkin ?? 'wood'
   guardOwnLoss = !!opts.guardOwnLoss
 
@@ -350,7 +382,7 @@ const fullPullFor = (p: Puck, dx: number, dy: number): number => {
 
 /** Would this launch lose one of the player's pucks? (first-time guard) */
 const wouldLoseOwn = (p: Puck, vx: number, vy: number): boolean =>
-  !!match && playout(match.world, 'player', p.id, vx, vy).ownLost > 0
+  !!match && playout(match.world, 'player', p.id, vx, vy, { special: armedSpecial.value ?? undefined }).ownLost > 0
 
 const refreshAim = (): void => {
   const p = selectedPuck()
@@ -380,12 +412,13 @@ const refreshAim = (): void => {
     endOwner = path.owner ?? null
     // Telegraph: a bomb (the shot itself, or the puck it meets) goes off at the contact.
     const target = path.hitId !== undefined ? puckById(path.hitId) : null
-    const bomb = isLiveBomb(p) && (end === 'puck' || end === 'element') ? p : target && isLiveBomb(target) ? target : null
+    const shotIsBomb = isLiveBomb(p) || armedSpecial.value === 'bomb'
+    const bomb = shotIsBomb && (end === 'puck' || end === 'element') ? p : target && isLiveBomb(target) ? target : null
     if (bomb) {
       const cx = target ? path.x + (target.x - path.x) * (p.radius / (p.radius + target.radius)) : path.x + nx * p.radius
       const cy = target ? path.y + (target.y - path.y) * (p.radius / (p.radius + target.radius)) : path.y + ny * p.radius
       const at = boardToPixel(cx, cy)
-      blast = { x: at.x, y: at.y, r: (unitType(bomb.unit).blast ?? 1.2) * cell }
+      blast = { x: at.x, y: at.y, r: blastRadius(bomb) * cell }
     }
   }
   // The guard's playout, throttled while dragging (release always re-checks).
@@ -491,7 +524,12 @@ const releaseDrag = (): void => {
   }
   clearDrag()
   resetHint()
-  match.launch(p, v.vx, v.vy, 'player')
+  // The armed special rides on this launch and is used up; a cancelled pull
+  // above returned before this, so it stays armed.
+  const special = armedSpecial.value
+  armedSpecial.value = null
+  match.launch(p, v.vx, v.vy, 'player', special ?? undefined)
+  if (special) onSpecialCb?.('used', special)
   drainEvents()
   mirror()
 }
@@ -596,7 +634,8 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
     hint: hintPuck.value,
     selectedId,
     hoverId,
-    ghost
+    ghost,
+    armed: armedSpecial.value
   })
 }
 
@@ -628,6 +667,12 @@ const useSnapEngine = () => ({
   npcPucksLeft: computed(() => npcPucksLeft.value),
   /** Own shots taken this match (stars, #base-32). */
   playerShots: (): number => match?.shots.player ?? 0,
+  armedSpecial: computed(() => armedSpecial.value),
+  /** Arm (or with null, disarm) a special for the next launch. Nothing is
+   *  spent until the launch. */
+  armSpecial: (id: SpecialPuckType | null): void => { armedSpecial.value = id },
+  shotKills: computed(() => shotKills.value),
+  livePucks: computed(() => livePucks.value),
   enemyKnockedOff,
   hintPuck,
   hint,

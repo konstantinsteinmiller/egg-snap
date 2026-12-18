@@ -75,6 +75,15 @@ export default {
       'body': '这款棋子外观归你了。现在装备吗?',
       'later': '稍后'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': '炸弹棋子', 'desc': '第一次碰撞就爆炸，清掉附近的一切。' },
+      'glue': { 'name': '胶水棋子', 'desc': '停在哪里就粘在哪里，谁也推不动。' },
+      'orbit': { 'name': '轨道棋子', 'desc': '第一次碰撞后会转弯，横扫整组棋子。' }
+    },
+    'specials': { 'title': '特殊棋子', 'tryIt': '试试看！', 'have': '拥有 {n} 个' },
+    'multi': { 'double': '双杀！', 'triple': '三杀！', 'mega': '超杀！' },
+    'pips': { 'you': '你的棋子：{n}', 'them': '对手棋子：{n}' },
     'youWin': '你赢了！',
     'youLose': '你输了',
     'draw': '平局！',
@@ -83,6 +92,7 @@ export default {
       'title': '商店',
       'pucks': '棋子',
       'boards': '棋盘',
+      'specials': '特殊',
       'equip': '装备',
       'equipped': '使用中',
       'rare': '稀有'

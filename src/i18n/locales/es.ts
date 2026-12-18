@@ -75,6 +75,15 @@ export default {
       'body': 'Esta apariencia de ficha es tuya. ¿Usarla ya?',
       'later': 'Más tarde'
     },
+    // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
+    'special': {
+      'bomb': { 'name': 'Ficha bomba', 'desc': 'Explota en su primer golpe y limpia todo lo cercano.' },
+      'glue': { 'name': 'Ficha pegamento', 'desc': 'Se pega donde se detiene. Nada puede moverla.' },
+      'orbit': { 'name': 'Ficha órbita', 'desc': 'Tras su primer golpe gira y barre el grupo.' }
+    },
+    'specials': { 'title': 'Fichas especiales', 'tryIt': '¡Pruébala!', 'have': 'Tienes {n}' },
+    'multi': { 'double': '¡Doble!', 'triple': '¡Triple!', 'mega': '¡Mega!' },
+    'pips': { 'you': 'Tus fichas: {n}', 'them': 'Fichas rivales: {n}' },
     'youWin': '¡Ganaste!',
     'youLose': 'Perdiste',
     'draw': '¡Empate!',
@@ -83,6 +92,7 @@ export default {
       'title': 'Tienda',
       'pucks': 'Fichas',
       'boards': 'Tableros',
+      'specials': 'Especiales',
       'equip': 'Equipar',
       'equipped': 'Activo',
       'rare': 'Raro'
