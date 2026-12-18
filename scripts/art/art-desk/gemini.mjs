@@ -83,7 +83,11 @@ const SEL = {
 const QUOTA = /\b(limit|limits|quota|kontingent)\b|too many|zu viele|try again (later|tomorrow)|später (erneut|noch einmal)|morgen (wieder|erneut)|come back tomorrow/i
 const SIGNED_OUT = /signed out|sign in to|melde dich an|abgemeldet/i
 
-const NUDGE = 'Generate the image now: one image, exactly as described above, using the LAST attached image as the layout.'
+// Since Gemini's 2026-12 redesign a reference plus "repaint this" is read as an
+// EDIT request ("Sorry, I can't edit images for you yet"). Ask for a NEW image,
+// with the reference as a guide only (from maze-chaos's desk).
+const GENERATE_NOT_EDIT = 'Generate a brand-new image from scratch. Do NOT edit, retouch or restyle the attached image: use it only as a layout and composition guide for a new painting. '
+const NUDGE = 'Generate (do not edit) a new image now: one image, exactly as described above, using the LAST attached image as the layout.'
 // Text-only jobs have no attachment: a nudge naming one confuses the reply.
 const NUDGE_TEXT = 'Please generate the image now: one picture, exactly as described above.'
 
@@ -276,7 +280,9 @@ export class Gemini {
       const editor = page.locator(SEL.editor).first()
       await editor.waitFor({ state: 'visible', timeout: 45_000 })
         .catch(() => { throw fail('BROWSER', 'Gemini never showed its prompt box — is the page loading, or asking for something?') })
-      await sleep(1200)
+      // Since the 2026-12 redesign a paste in the first seconds is dropped
+      // silently; ~5 s after the box shows it lands every time.
+      await sleep(5000)
       if (await page.locator(SEL.consent).count()) {
         throw fail('CONSENT', 'Gemini is asking about cookies — answer it once (press "Sign in", or "Gemini window" if you are already signed in), then start again')
       }
@@ -284,12 +290,29 @@ export class Gemini {
         throw fail('SIGNED_OUT', 'the Gemini window is signed out — press "Sign in", sign in to Google in the window that opens, close it, then start again')
       }
 
+      // Force image generation: without the "Create image" tool a reference +
+      // prompt is read as an edit request.
+      onPhase('selecting the Create image tool')
+      await this.ensureImageTool(page)
+
       for (let i = 0; i < images.length; i++) {
         const last = i === images.length - 1
         onPhase(images.length > 1
           ? `attaching ${last ? 'the layout reference' : `finish reference ${i + 1}/${images.length - 1}`} (${basename(images[i])})`
           : 'attaching the reference')
-        await this.attach(page, images[i])
+        try {
+          await this.attach(page, images[i])
+        } catch (e) {
+          // A paste into a page that is not quite ready is dropped silently
+          // (seen after the 2026-12 redesign, about one job in three). One
+          // fresh page and a second try before giving up.
+          if (e.code !== 'BROWSER' || i > 0 || !/neither a paste nor a drop/.test(e.message)) throw e
+          this.log(`${basename(images[i])} did not attach — reloading Gemini and trying once more`, 'err')
+          await page.goto(this.url, { waitUntil: 'domcontentloaded' })
+          await page.locator(SEL.editor).first().waitFor({ state: 'visible', timeout: 45_000 })
+          await sleep(4000)
+          await this.attach(page, images[i])
+        }
       }
       const chips = await page.locator(SEL.attachment).count()
       if (chips < images.length) {
@@ -297,7 +320,7 @@ export class Gemini {
       }
 
       onPhase('pasting the prompt')
-      await this.type(page, prompt)
+      await this.type(page, images.length ? GENERATE_NOT_EDIT + prompt : prompt)
 
       let before = await page.locator(SEL.response).count()
       onPhase('sending')
@@ -329,6 +352,33 @@ export class Gemini {
       throw e
     } finally {
       await this.detach()
+    }
+  }
+
+  /** Select the "Create image" tool (any UI language) unless it is already the
+   *  active chip (ported from maze-chaos's desk, 2026-12). */
+  async ensureImageTool(page) {
+    const CHIP = /^(Bilder|Images|Image)$/i
+    const active = async () => (await page.locator('input-area-v2 button, input-container button, input-area-v2 [role="button"]').filter({ hasText: CHIP }).count()) > 0
+    if (await active()) return
+    const opener = page.locator('button[aria-label="Uploads & Tools"]:visible, button[aria-label*="Tools" i][aria-expanded]:visible, button[aria-label*="Uploads" i][aria-expanded]:visible').first()
+    const item = page.locator('[role="menuitemcheckbox"]:visible, [role="menuitem"]:visible, mat-list-item:visible').filter({ hasText: /^\s*(Bild erstellen|Bilder erstellen|Create image|Create images|Generate image)\s*$/i }).last()
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await opener.waitFor({ state: 'visible', timeout: 20_000 }).catch(() => {})
+      if ((await opener.getAttribute('aria-expanded').catch(() => null)) !== 'true') await opener.click({ timeout: 8000 }).catch(() => {})
+      await item.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+      await sleep(400)
+      await item.click({ timeout: 6000 }).catch(() => {})
+      for (let i = 0; i < 10; i++) { if (await active()) return; await sleep(300) }
+      await page.keyboard.press('Escape').catch(() => {})
+      await sleep(500)
+    }
+    // Not fatal; a menu left open is (its backdrop swallows the Send click).
+    this.log('the Create image tool could not be selected: sending without it', 'err')
+    for (let i = 0; i < 3; i++) {
+      if (!(await page.locator('[role="menu"]:visible, .cdk-overlay-backdrop-showing').count().catch(() => 0))) break
+      await page.keyboard.press('Escape').catch(() => {})
+      await sleep(400)
     }
   }
 
@@ -455,8 +505,12 @@ export class Gemini {
         if (s.done || Date.now() - imageAt > 30_000) return { image: s.images[0], text: s.text }
       } else if (s.done && !s.loading) {
         doneAt ??= Date.now()
-        // The image can render a beat after the actions bar.
-        if (Date.now() - doneAt > 8000) {
+        // The image can render a beat after the actions bar. Since the 2026-12
+        // redesign a turn's text starts with a hidden "Gemini said" heading
+        // ("Gemini hat gesagt"); with nothing after it the image is still on
+        // its way (seen: the bar up long before the picture), so wait longer.
+        const said = s.text.replace(/^\s*Gemini (?:hat gesagt|said)\s*/i, '').trim()
+        if (Date.now() - doneAt > (said ? 8000 : 120_000)) {
           if (QUOTA.test(s.text)) throw fail('QUOTA', `Gemini says: ${s.text.slice(0, 300)}`)
           if (SIGNED_OUT.test(s.text)) throw fail('SIGNED_OUT', `Gemini says: ${s.text.slice(0, 300)}`)
           throw fail('NO_IMAGE', `Gemini answered without an image: ${s.text.slice(0, 300)}`, { counted: true, text: s.text })

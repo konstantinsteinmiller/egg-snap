@@ -20,7 +20,7 @@ Work a task with "do #base-N", "do #worlds-N" or "do #cleanup-N". Tick it only w
 | F: Poki world-1 test | #base-49 to #base-56 | 4 / 8 |
 | G: Local 2-player | #base-57 to #base-60 | 4 / 4 |
 | H: Online 1v1 with CrazyGames friends | #base-61 to #base-70 | 9 / 10 |
-| I: Smash-success-hit polish | #base-71 to #base-82 | 7 / 12 |
+| I: Smash-success-hit polish | #base-71 to #base-82 | 8 / 12 |
 | J: Release | #base-83 to #base-92 | 6 / 10 |
 | (#base-93 to #base-105 are free: the old stage 6-30 tasks moved to #worlds) | | |
 | K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 3 / 20 |
@@ -127,7 +127,7 @@ Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
 
 ## Phase I: Smash-success-hit polish
 
-- [ ] **#base-71** Art direction report: 3 painted styles across board, pucks, elements, egg characters and the frame UI; you pick one.
+- [x] **#base-71** Art direction report: 3 painted styles across board, pucks, elements, egg characters and the frame UI; you pick one. → done 18 Dec 2026: report `reports/art-direction-71/` (local, git-ignored) with Toy Box, Storybook Gouache and Bold Arcade (dropped by you), each as a repainted stage-4 screen and an element sheet. **Your pick: Storybook Gouache**: hand-painted gouache on warm paper grain, loose ink linework, a muted warm palette (ochre, teal, brick red, cream), a cozy lamp-lit tabletop, the egg with expressive ink eyes. Phase K's repaints follow it. The concept sheet carries painted captions; production sheets re-roll anything with letters.
 - [x] **#base-72** Name check against CrazyGames and Poki competition (feeds the logo, #base-107). → done 18 Dec 2026, `docs/name-check.md`: **"Duel Masters" is a Wizards of the Coast / Takara Tomy trading card brand, listed as registered for video game software**, so the current name carries a trademark; recommended rename before public release: **"Snap Duel"** (no game under that name on CrazyGames, Poki or the app stores). Closest competitor: Pig Flick Duel on Playgama (flick toy pigs off a board); also Puckit! and Disk Strike on CrazyGames. **Your decision** (the rename itself, and checking the mark's live status on USPTO / EUIPO); nothing renamed yet.
 - [ ] **#base-73** Paint world 1: board, felt, elements and units (art-generation-pipeline, code drawing stays as fallback).
 - [x] **#base-74** Egg opponent for world 1 + Big Yolk, with idle, aim, taunt, hurt, win and lose animations, drawn in the egg's own small canvas. → done 18 Dec 2026: the egg (its own DPR-sharp canvas) gained brows and whole-body moves: idle breathing and blinks, **aim** (furrowed brows, a lean), **taunt** after your miss (a wink, tongue out, a side-to-side wiggle), **hurt** (eyes squeezed > <, a shake and recoil), **win** (hops, happy eyes), **lose** (worried brows, tears that run and drop, a slump). Big Yolk wears a crown that tips when hit. Code-drawn, so it stays the fallback once the art (#base-73) lands.
