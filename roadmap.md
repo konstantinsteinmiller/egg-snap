@@ -21,7 +21,7 @@ Work a task with "do #base-N", "do #worlds-N" or "do #cleanup-N". Tick it only w
 | G: Local 2-player | #base-57 to #base-60 | 4 / 4 |
 | H: Online 1v1 with CrazyGames friends | #base-61 to #base-70 | 9 / 10 |
 | I: Smash-success-hit polish | #base-71 to #base-82 | 7 / 12 |
-| J: Release | #base-83 to #base-92 | 4 / 10 |
+| J: Release | #base-83 to #base-92 | 5 / 10 |
 | (#base-93 to #base-105 are free: the old stage 6-30 tasks moved to #worlds) | | |
 | K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 0 / 20 |
 | Worlds 2-6 + Remix | #worlds-1 to #worlds-32 | 0 / 32 |
@@ -147,7 +147,7 @@ Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
 - [x] **#base-85** Ads pass against the playbook: break interstitial after the result card (frame cadence), rewarded "double coins" and "retry with a Bomb" only when ready, audio mute guarantee, gameplayStart/Stop, never an ad in an online match. → done 18 Dec 2026, `docs/ads.md`: the result card offers ×2 coins after a win and +1 Bomb rematch after a loss, only while a video can fill, past the 120 s grace, once per card, never in versus or online; a granted video charges the break clock. The HUD chest hides online; the first-load ad charges the clock too. The break, mute guarantee and gameplay bracket were already in place from the frame. Checked in the built Poki bundle against a stub SDK (coins doubled, Bomb rematch live, no break after the video, no page errors) and by 14 tests. Open for you: CrazyGames has no paced break (frame decision).
 - [x] **#base-86** Funnel counters in the save for portals without events: highest stage, losses per stage, seconds to first shot, quit stage. → done 18 Dec 2026: `snap_progress.funnel` holds sessions, the highest campaign stage started, losses per stage, seconds from the first page load to the first shot (first session only), and quits per stage: a match started and not finished is booked as a quit when the next session starts; leaving a match for the map or a mode is not a quit. Campaign only. Hydration cleans junk. 3 tests; checked in Chrome across a reload (1 → 2 sessions, the quit booked on stage 1, 4.8 s to the first shot). Poki keeps its live events (#base-50) as before.
 - [ ] **#base-87** Leaderboard decision: deploy Snap's own worker + D1 (the donor ids were blanked) or remove the leaderboard UI.
-- [ ] **#base-88** CrazyGames Basic Launch build + QA (campaign + local 2-player; online off if Basic Launch disallows it).
+- [x] **#base-88** CrazyGames Basic Launch build + QA (campaign + local 2-player; online off if Basic Launch disallows it). → done 18 Dec 2026, `docs/portal-qa.md`, `scripts/portal-qa/`: the Basic Launch build (online off) booted under a CrazyGames hostname with a stand-in SDK on desktop, 1080×607 and both phone orientations: 0.74 MB downloaded when the board shows (limit 50, mobile home page 20), 9.5 MB and 591 files in all, no outside requests, no ad calls, no errors; init → loadingStart → loadingStop → gameplayStart, happytime on a win; a real shot, the result card, Next, and a local 2-player round all work; screenshots SHARP. Upload and CrazyGames' QA tool are yours.
 - [ ] **#base-89** Covers + preview videos built around a puck flying off the board.
 - [ ] **#base-90** Other portal builds (Playgama, GamePix, GameMonetize, itch, Wavedash) with their own ids, each booted under a portal-like hostname.
 - [ ] **#base-91** Full Launch build: enable online friends play, CrazyGames multiplayer QA.
