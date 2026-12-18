@@ -23,7 +23,7 @@ Work a task with "do #base-N", "do #worlds-N" or "do #cleanup-N". Tick it only w
 | I: Smash-success-hit polish | #base-71 to #base-82 | 7 / 12 |
 | J: Release | #base-83 to #base-92 | 6 / 10 |
 | (#base-93 to #base-105 are free: the old stage 6-30 tasks moved to #worlds) | | |
-| K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 0 / 20 |
+| K: Art-style transfer away from Merge Legions | #base-106 to #base-125 | 2 / 20 |
 | Worlds 2-6 + Remix | #worlds-1 to #worlds-32 | 0 / 32 |
 | Cleanup of dormant donor code (**needs your approval**) | #cleanup-1 to #cleanup-14 | 0 / 14 |
 
@@ -157,8 +157,8 @@ Needs #base-30 passed and #base-106 + #base-107 done (Snap loader and logo).
 
 The F-components stay; their painted slots are repainted. #base-106 and #base-107 come before the Poki test.
 
-- [ ] **#base-106** Loading screen (`FLogoProgress`): Snap backdrop instead of the legion splash painting, Snap bar theme, honest progress, no Merge Legions art or copy. Done when: a fresh load on a throttled phone shows only Snap art, blur-probe SHARP.
-- [ ] **#base-107** Logo away from the Merge Legions design: a Snap Duel Masters logo (painted via Art Desk, after the name check), replacing `public/images/logo/*`, favicon, manifest and apple-touch icons, og image.
+- [x] **#base-106** Loading screen (`FLogoProgress`): Snap backdrop instead of the legion splash painting, Snap bar theme, honest progress, no Merge Legions art or copy. Done when: a fresh load on a throttled phone shows only Snap art, blur-probe SHARP. → done 18 Dec 2026: the splash is drawn in CSS: the Classic Wood felt, the board's squares tilted away and faded, a wooden rail with a gold fill and a white and a dark puck either side; only the logo is an image, so it shows with the first paint. The clock-driven bar (held at 95 % until the game is ready) is unchanged. Production Poki build, throttled phone (4× CPU, slow link), portrait and landscape and desktop: no Merge Legions file requested before the splash leaves (5 fewer images than before), no errors; all screenshots SHARP. The painted version follows the style pick.
+- [ ] **#base-107** Logo away from the Merge Legions design: a Snap Duel Masters logo (painted via Art Desk, after the name check), replacing `public/images/logo/*`, favicon, manifest and apple-touch icons, og image. → **interim done 18 Dec 2026**: `node scripts/logo/render-logo.mjs [--name "…"]` draws a logo in code (a white puck knocking a dark one off a wooden rail, the title in Luckiest Guy, Apache 2.0) into every logo size and the favicon; the manifest, apple-touch icon and og image use it. A rename is one command. **Open: the painted logo**, after the name decision and the #base-71 style pick.
 - [ ] **#base-108** Rune-kit repaint: FButton, FIconButton, FModal, FTabs, FSelect, FSlider, FSwitch frames in the Snap style (the kit is Merge Legions' violet-bronze fantasy).
 - [ ] **#base-109** Currency: coin icon and CoinBadge plate in the Snap style; drop the "war chest" variant from Snap screens.
 - [ ] **#base-110** HUD icons: settings, sound (FMuteButton painted), shop bag, daily, ad-reward movie, all in one Snap icon set.
@@ -173,7 +173,7 @@ The F-components stay; their painted slots are repainted. #base-106 and #base-10
 - [ ] **#base-119** Options modal, AdsBlockedModal, SaveStatusBanner and other frame modals: Snap art and copy (no legion wording, kid-safe).
 - [ ] **#base-120** i18n audit of reused frame strings that still say Merge Legions things on Snap screens (war chest, legion, merges).
 - [ ] **#base-121** Portal covers and store art for every portal (ctr-cover-generation).
-- [ ] **#base-122** `index.html` meta, manifest description, theme colour and splash background colour in Snap colours.
+- [x] **#base-122** `index.html` meta, manifest description, theme colour and splash background colour in Snap colours. → done 18 Dec 2026: theme and background colour the Classic Wood felt (#1c130c) in `index.html` and the manifest, a meta and manifest description, og title/description/image, the manifest's icons.
 - [ ] **#base-123** Sharpness and weak-device check of every repainted slot (blur-probe live desktop 1× and phone 3×, reduced tier).
 - [ ] **#base-124** A contact sheet of every Snap screen (menu, match, lesson, result, shop, dailies, options) in portrait, landscape and desktop for your sign-off.
 - [ ] **#base-125** Remove the legacy code-drawn fallback styles that no longer show anywhere (only after #base-124 is signed off).

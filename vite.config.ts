@@ -157,9 +157,8 @@ const loaderBarEstimate = (): Plugin => ({
     // The first-screen kit (useRuneKit FIRST_SCREEN_KIT) + the splash art, from disk.
     const pub = fileURLToPath(new URL('./public', import.meta.url))
     const size = (rel: string): number => { try { return statSync(resolve(pub, rel)).size } catch { return 0 } }
-    let img = size('images/legion/splash-bg.webp') + size('images/logo/logo_256x256.webp')
-    // the painted loading bar and its two units (kit 19), preloaded by index.html
-    for (const p of ['loader-frame', 'loader-fill', 'loader-ember', 'loader-sky']) img += size(`images/legion/ui/${p}.webp`)
+    // The loader itself is CSS (#base-106): only the logo is an image.
+    let img = size('images/logo/logo_256x256.webp')
     try {
       const kit = readFileSync(fileURLToPath(new URL('./src/use/useRuneKit.ts', import.meta.url)), 'utf-8')
       const list = /FIRST_SCREEN_KIT[^=]*=\s*\[([\s\S]*?)\]/.exec(kit)?.[1] ?? ''

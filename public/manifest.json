@@ -1,12 +1,29 @@
 {
   "name": "Snap Duel Masters",
-  "short_name": "Snap Duel Masters",
+  "short_name": "Snap Duel",
   "display": "standalone",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "portrait",
   "start_url": "./",
   "scope": "./",
-  "theme_color": "#0d2a18",
-  "background_color": "#0d2a18",
-  "icons": []
+  "theme_color": "#1c130c",
+  "background_color": "#1c130c",
+  "icons": [
+    {
+      "src": "images/logo/logo_192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "images/logo/logo_512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "description": "Flick your pucks and knock the opponent's off the table. A quick turn-based board duel for one or two players."
 }

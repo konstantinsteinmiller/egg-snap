@@ -36,19 +36,17 @@ type StaticLoader = { finish: (cb: () => void) => void; setHint: (s: string) => 
 const staticLoader = (): StaticLoader | undefined => (window as unknown as { __mlLoader?: StaticLoader }).__mlLoader
 import { useI18n } from 'vue-i18n'
 import useAssets, { SPLASH_CAP_MS } from '@/use/useAssets'
-import { prependBaseUrl } from '@/utils/function'
 import { stopLoading, startGameplay } from '@/use/useCrazyGames'
 import { armFirstLoadInterstitial, notifySplashGone } from '@/use/useFirstLoadInterstitial'
 import { markLoaderGone } from '@/use/useLoaderGone'
 
 const { t } = useI18n()
 
-// Full-screen arena backdrop behind the loading logo. Bound inline (not a CSS
-// url) so it goes through `prependBaseUrl` and resolves on base-path builds
-// (e.g. GitHub Pages `/merge-legions/`). The `.splash-backdrop` colour stays
-// as the fallback and shows through until the bitmap decodes.
+// The Toy Table felt behind the static splash (index.html draws the same
+// gradient): it covers the scene while it mounts, then fades. No image, so
+// nothing to fetch or decode before it shows (#base-106).
 const backdropStyle = {
-  backgroundImage: `url(${prependBaseUrl('images/legion/splash-bg.webp')})`
+  background: 'radial-gradient(ellipse at 50% 42%, #3a2716 0%, #1c130c 100%) #1c130c'
 }
 
 const { loadingProgress, preloadAssets } = useAssets()
@@ -289,10 +287,7 @@ watch(done, (isDone) => {
   position: fixed
   inset: 0
   z-index: 150
-  background-color: #121831
-  background-repeat: no-repeat
-  background-position: center
-  background-size: cover
+  background-color: #1c130c
   transition: opacity 0.4s ease-out
 
 .splash-backdrop--out
