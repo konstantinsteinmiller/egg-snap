@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'Onstuitbaar', 'desc': 'Win 5 potjes op rij.' },
       'world1': { 'name': 'Held van de tafel', 'desc': 'Haal alle 5 levels van wereld 1.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Bekijk een advertentie: verdubbel je munten',
+      'bombAria': 'Bekijk een advertentie: revanche met een gratis bomschijf'
+    },
     'gift': {
       'title': 'Winstcadeau!',
       'body': 'Dit schijfuiterlijk is van jou. Nu dragen?',

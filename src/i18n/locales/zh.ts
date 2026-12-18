@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': '势不可挡', 'desc': '连赢5场。' },
       'world1': { 'name': '玩具桌英雄', 'desc': '通过世界1的全部5关。' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': '观看广告：金币翻倍',
+      'bombAria': '观看广告：用免费炸弹棋子再战'
+    },
     'gift': {
       'title': '首胜礼物!',
       'body': '这款棋子外观归你了。现在装备吗?',

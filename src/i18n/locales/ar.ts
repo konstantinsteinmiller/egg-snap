@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'لا يُوقف', 'desc': 'افز بـ 5 مباريات متتالية.' },
       'world1': { 'name': 'بطل طاولة الألعاب', 'desc': 'أنهِ مراحل العالم 1 الخمس.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'شاهد إعلانًا: ضاعف عملاتك',
+      'bombAria': 'شاهد إعلانًا: أعد المباراة مع قرص قنبلة مجاني'
+    },
     'gift': {
       'title': 'هدية الفوز الأول!',
       'body': 'مظهر القطعة هذا لك. هل ترتديه الآن؟',

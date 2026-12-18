@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'หยุดไม่อยู่', 'desc': 'ชนะ 5 แมตช์ติด' },
       'world1': { 'name': 'ฮีโร่โต๊ะของเล่น', 'desc': 'ผ่านครบ 5 ด่านของโลก 1' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'ดูโฆษณา: เพิ่มเหรียญเป็นสองเท่า',
+      'bombAria': 'ดูโฆษณา: เล่นใหม่พร้อมหมากระเบิดฟรี'
+    },
     'gift': {
       'title': 'ของขวัญชนะครั้งแรก!',
       'body': 'สกินหมากนี้เป็นของคุณแล้ว ใช้เลยไหม?',

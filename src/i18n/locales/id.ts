@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'Tak Terbendung', 'desc': 'Menang 5 kali berturut-turut.' },
       'world1': { 'name': 'Pahlawan Meja Mainan', 'desc': 'Selesaikan 5 tahap dunia 1.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Tonton iklan: gandakan koinmu',
+      'bombAria': 'Tonton iklan: tanding ulang dengan keping bom gratis'
+    },
     'gift': {
       'title': 'Hadiah kemenangan!',
       'body': 'Skin keping ini milikmu. Pakai sekarang?',

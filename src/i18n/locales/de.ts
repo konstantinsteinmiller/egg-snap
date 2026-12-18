@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'Unaufhaltsam', 'desc': 'Gewinne 5 Matches in Folge.' },
       'world1': { 'name': 'Held des Spielzeugtischs', 'desc': 'Schaffe alle 5 Etappen von Welt 1.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Werbung ansehen: Münzen verdoppeln',
+      'bombAria': 'Werbung ansehen: Revanche mit einem Gratis-Bombenstein'
+    },
     'gift': {
       'title': 'Geschenk zum ersten Sieg!',
       'body': 'Dieser Stein-Skin gehört dir. Jetzt tragen?',

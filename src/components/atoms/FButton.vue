@@ -27,6 +27,8 @@ interface Props {
   size?: 'sm' | 'md' | 'lg' | 'xl'
   attention?: boolean
   rewarded?: boolean
+  /** The spoken name, on the real button (an icon-only or badge button). */
+  ariaLabel?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -72,6 +74,7 @@ const tap = (): void => {
       :class="[`tone-${tone}`, `size-${size}`, { 'is-off': isDisabled, 'is-custom': !!customStyle, 'is-refusing': refusing }]"
       :style="customStyle"
       :aria-disabled="isDisabled || undefined"
+      :aria-label="ariaLabel || undefined"
       @click="tap"
       @animationend="refusing = false"
     )

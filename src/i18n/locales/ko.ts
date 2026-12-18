@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': '막을 수 없는', 'desc': '5연승하세요.' },
       'world1': { 'name': '장난감 테이블 영웅', 'desc': '월드 1의 5개 스테이지를 모두 깨세요.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': '광고 보고 코인 두 배 받기',
+      'bombAria': '광고 보고 무료 폭탄 말로 재대결하기'
+    },
     'gift': {
       'title': '첫 승리 선물!',
       'body': '이 말 스킨은 이제 당신 것입니다. 지금 착용할까요?',

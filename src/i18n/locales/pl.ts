@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'Nie do zatrzymania', 'desc': 'Wygraj 5 meczów z rzędu.' },
       'world1': { 'name': 'Bohater stołu', 'desc': 'Ukończ wszystkie 5 etapów świata 1.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Obejrzyj reklamę: podwój monety',
+      'bombAria': 'Obejrzyj reklamę: rewanż z darmowym krążkiem-bombą'
+    },
     'gift': {
       'title': 'Prezent za wygraną!',
       'body': 'Ten wygląd pionka jest twój. Założyć teraz?',

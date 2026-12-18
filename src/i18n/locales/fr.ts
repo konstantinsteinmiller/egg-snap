@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'Inarrêtable', 'desc': 'Gagne 5 matchs d’affilée.' },
       'world1': { 'name': 'Héros de la table', 'desc': 'Termine les 5 niveaux du monde 1.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Regarder une pub : double tes pièces',
+      'bombAria': 'Regarder une pub : revanche avec un palet bombe offert'
+    },
     'gift': {
       'title': 'Cadeau de victoire !',
       'body': 'Ce style de palet est à toi. Le porter maintenant ?',

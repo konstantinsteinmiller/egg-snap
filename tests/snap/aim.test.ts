@@ -274,7 +274,9 @@ describe('engine input', () => {
       expect(mine.length, `angle ${a}`).toBe(8)
       vi.resetModules()
     }
-  })
+  // 24 fresh engines, each simulating 3 s: ~13 s on an idle machine, past the
+  // 15 s default on a loaded one.
+  }, 60_000)
 
   it('the hint shows the planned shot after the idle wait, with a pull that fits', async () => {
     const { mod, engine } = await start()

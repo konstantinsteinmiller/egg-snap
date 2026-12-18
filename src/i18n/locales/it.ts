@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'Inarrestabile', 'desc': 'Vinci 5 partite di fila.' },
       'world1': { 'name': 'Eroe del tavolo', 'desc': 'Completa tutti i 5 livelli del mondo 1.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Guarda una pubblicità: raddoppia le monete',
+      'bombAria': 'Guarda una pubblicità: rivincita con una pedina bomba gratis'
+    },
     'gift': {
       'title': 'Regalo di vittoria!',
       'body': 'Questo aspetto della pedina è tuo. Usarlo ora?',

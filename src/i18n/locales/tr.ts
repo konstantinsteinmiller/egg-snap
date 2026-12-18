@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'Durdurulamaz', 'desc': 'Üst üste 5 maç kazan.' },
       'world1': { 'name': 'Masa Kahramanı', 'desc': 'Dünya 1’in 5 bölümünün hepsini geç.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Reklam izle: paralarını ikiye katla',
+      'bombAria': 'Reklam izle: bedava bomba taşıyla rövanş'
+    },
     'gift': {
       'title': 'İlk galibiyet hediyesi!',
       'body': 'Bu taş görünümü artık senin. Şimdi kullan?',

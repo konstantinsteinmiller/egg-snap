@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'Không thể cản', 'desc': 'Thắng 5 trận liên tiếp.' },
       'world1': { 'name': 'Anh hùng bàn đồ chơi', 'desc': 'Vượt cả 5 màn của thế giới 1.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Xem quảng cáo: nhân đôi xu',
+      'bombAria': 'Xem quảng cáo: đấu lại với một quân bom miễn phí'
+    },
     'gift': {
       'title': 'Quà chiến thắng!',
       'body': 'Giao diện quân này là của bạn. Dùng ngay chứ?',

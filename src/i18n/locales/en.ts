@@ -74,6 +74,11 @@ export default {
       'streak5': { 'name': 'Unstoppable', 'desc': 'Win 5 matches in a row.' },
       'world1': { 'name': 'Toy Table Hero', 'desc': 'Clear all 5 stages of world 1.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Watch an ad: double your coins',
+      'bombAria': 'Watch an ad: rematch with a free Bomb Puck'
+    },
     'gift': {
       'title': 'First win gift!',
       'body': 'This puck skin is yours. Wear it now?',

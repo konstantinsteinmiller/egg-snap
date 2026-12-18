@@ -9,6 +9,11 @@
  * `armDelayMs`, and a button only to a press that BEGAN on it after that
  * (a drag that started on the board and ends here never counts). Enter /
  * Space press the primary button, never on key repeat.
+ *
+ * Rewarded offer (#base-85): the scene decides (`rewardedOffer`) whether a
+ * "×2 coins" or "Rematch with a Bomb" video is offered; the card only shows
+ * it, with the film badge, under the same press guard. Keys never press it:
+ * a video is always a deliberate tap.
  */
 import { isAnyModalOpen } from '@/use/useModalState'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -16,7 +21,9 @@ import { useI18n } from 'vue-i18n'
 import FButton from '@/components/atoms/FButton.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
+import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import type { SnapResult } from '@/game/snap/types'
+import type { RewardedOffer } from '@/game/snap/adOffers'
 import type { StarBreakdown } from '@/game/snap/stages/stars'
 
 const props = withDefaults(defineProps<{
@@ -29,13 +36,16 @@ const props = withDefaults(defineProps<{
   /** The stage after a win: its idea and whether it is new to the player.
    *  null after a world's boss (the next world is coming). */
   next?: { idea: string; isNew: boolean } | null
+  /** The rewarded offer to show, if any (#base-85). */
+  offer?: RewardedOffer
   armDelayMs?: number
-}>(), { newBest: false, next: null, armDelayMs: 450 })
+}>(), { newBest: false, next: null, offer: null, armDelayMs: 450 })
 
 const emit = defineEmits<{
   (e: 'next'): void
   (e: 'rematch'): void
   (e: 'map'): void
+  (e: 'ad', offer: Exclude<RewardedOffer, null>): void
 }>()
 
 const { t } = useI18n()
@@ -53,10 +63,11 @@ const openedAt = performance.now()
 const armed = (): boolean => performance.now() - openedAt >= props.armDelayMs
 const freshOn = ref<string | null>(null)
 const onPress = (which: string): void => { freshOn.value = armed() ? which : null }
-const fire = (which: 'next' | 'rematch' | 'map'): void => {
+const fire = (which: 'next' | 'rematch' | 'map' | 'ad'): void => {
   if (freshOn.value !== which || !armed()) return
   freshOn.value = null
-  if (which === 'next') emit('next')
+  if (which === 'ad') { if (props.offer) emit('ad', props.offer) }
+  else if (which === 'next') emit('next')
   else if (which === 'rematch') emit('rematch')
   else emit('map')
 }
@@ -95,6 +106,21 @@ defineExpose({ coinEl })
         span.result__name {{ t('snap.stageName.' + next.idea) }}
         span.result__new(v-if="next.isNew") {{ t('snap.idea.new') }}
       span(v-else) {{ t('snap.result.worldSoon') }}
+    div.result__offer(v-if="offer" @pointerdown.capture="onPress('ad')")
+      FButton(
+        size="sm"
+        tone="moss"
+        :rewarded="true"
+        :aria-label="offer === 'double' ? t('snap.ad.doubleAria') : t('snap.ad.bombAria')"
+        @click="fire('ad')"
+      )
+        span.offer(v-if="offer === 'double'")
+          span.game-text ×2
+          IconCoin(class="w-5 h-5 text-yellow-300")
+        //- Wordless, like ×2: a second "Rematch" beside the big one read as a duplicate.
+        span.offer(v-else)
+          span.game-text +1
+          SnapSpecialIcon.offer__icon(id="bomb")
     div.result__buttons
       div(@pointerdown.capture="onPress(won ? 'rematch' : 'map')")
         FButton(type="secondary" size="md" @click="fire(won ? 'rematch' : 'map')") {{ won ? t('snap.result.rematch') : t('snap.result.stages') }}
@@ -185,6 +211,13 @@ defineExpose({ coinEl })
   font-weight: 900
   background: #e8336d
   transform: rotate(6deg)
+.offer
+  display: inline-flex
+  align-items: center
+  gap: 0.3rem
+.offer__icon
+  width: 1.35em
+  height: 1.35em
 .result__buttons
   display: flex
   gap: 0.8rem

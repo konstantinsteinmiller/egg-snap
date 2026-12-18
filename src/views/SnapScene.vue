@@ -38,10 +38,13 @@ import { startPlayClock } from '@/use/usePlayClock'
 import { declareLateUi, lateComponent, loadOptionsModal, loadDailyRewards, loadBattlePass } from '@/use/useLateUi'
 import { lowFx, noteBattleFrame } from '@/use/useQuality'
 import { SNAP_LATE_KIT, SNAP_SFX } from '@/game/snap/assets'
-import { isBreakAdDue, playCountdownInterstitial, tickBreakInterstitial } from '@/use/useBreakInterstitial'
+import { isBreakAdDue, noteExternalInterstitial, playCountdownInterstitial, tickBreakInterstitial } from '@/use/useBreakInterstitial'
+import { isRewardedReady, showRewardedAd } from '@/use/useAds'
+import { adGraceOver } from '@/use/useAdGrace'
+import { hudRewardedAllowed, rewardedOffer } from '@/game/snap/adOffers'
 import { setSceneGameplayLive } from '@/use/usePortalGameplay'
 import { installSnapAnalytics, stageOrder, type SnapAnalyticsHandle } from '@/use/useSnapAnalytics'
-import { androidNavBarPx, isCrazyWeb, isMobileLandscape, isShortViewport } from '@/use/useUser'
+import { androidNavBarPx, buffsCostCoins, isCrazyWeb, isMobileLandscape, isShortViewport } from '@/use/useUser'
 import useBattlePass from '@/use/useBattlePass'
 import { triggerHappytime } from '@/use/useCrazyGames'
 import { prependBaseUrl } from '@/utils/function'
@@ -413,6 +416,7 @@ watch(gameResult, (result) => {
   snap.markTutorialDone()
   lastResult.value = result
   lastCoins.value = coins
+  offerUsed.value = false
   lastStars.value = stars
   lastThresholds.value = stage?.stars ?? null
   lastNewBest.value = outcome.newStars > 0 && !outcome.firstClear
@@ -424,6 +428,51 @@ watch(gameResult, (result) => {
     void nextTick(() => fireCoinExplosion(resultCardRef.value?.coinEl ?? null))
   }, 650)
 })
+
+// ─── Rewarded offers on the result card (#base-85) ───────────────────────────
+//
+// "×2 coins" after a win, "Rematch with a Bomb" after a loss: one per card,
+// only while a video can fill, never in versus or online play, never in the
+// first-touch grace. A video that is skipped or does not fill grants nothing
+// and leaves the card as it was.
+const offerUsed = ref(false)
+let offerBusy = false
+const resultOffer = computed(() => rewardedOffer({
+  result: lastResult.value,
+  coins: lastCoins.value,
+  ready: isRewardedReady.value,
+  graceOver: adGraceOver.value,
+  versus: !!versus.value,
+  online: !!online.value,
+  used: offerUsed.value,
+  coinMode: buffsCostCoins
+}))
+const onResultAd = async (offer: 'double' | 'bomb'): Promise<void> => {
+  if (offerBusy || resultOffer.value !== offer) return
+  offerBusy = true
+  offerUsed.value = true
+  try {
+    const granted = await showRewardedAd()
+    if (!granted) return
+    // A video just played: the paced break owes a full gap from here.
+    noteExternalInterstitial()
+    if (offer === 'double') {
+      const extra = lastCoins.value
+      snap.addCoins(extra)
+      lastCoins.value += extra
+      void nextTick(() => fireCoinExplosion(resultCardRef.value?.coinEl ?? null))
+    } else {
+      snap.addSpecial('bomb', 1)
+      leaveResult(() => {
+        onRematchNow()
+        // The rematch's board is up: point at the bomb, as the free trial does.
+        tryBomb.value = true
+      }, false)
+    }
+  } finally {
+    offerBusy = false
+  }
+}
 
 // ─── Next / Rematch / map (#base-31, #base-33) ────────────────────────────────
 
@@ -492,9 +541,9 @@ const playStage = (id: string): void => {
 
 /** Leaves the result card: the paced break first (after the card was read,
  *  before what comes next), then the gift prompt if one waits, then the action. */
-const leaveResult = (action: () => void): void => {
+const leaveResult = (action: () => void, breakAd = true): void => {
   showReward.value = false
-  if (isBreakAdDue()) playCountdownInterstitial()
+  if (breakAd && isBreakAdDue()) playCountdownInterstitial()
   if (snap.giftPending.value) { afterGift = action; showGift.value = true; return }
   action()
 }
@@ -510,10 +559,11 @@ const onResultNext = (): void => leaveResult(() => {
   if (next) playStage(next.id)
   else { pickedStage.value = null; buildMatch(false); showMap.value = true }
 })
-const onResultRematch = (): void => leaveResult(() => {
+const onRematchNow = (): void => {
   if (stageOverride.value) buildMatch(true)
   else playStage(matchCtx.stageId)
-})
+}
+const onResultRematch = (): void => leaveResult(onRematchNow)
 const onResultMap = (): void => leaveResult(() => { buildMatch(false); showMap.value = true })
 /** A map pick abandons the match on the board (no result, no penalty). */
 const onMapPlay = (id: string): void => {
@@ -1218,7 +1268,8 @@ onBeforeUnmount(() => {
         SnapAchievementsButton(@coins-awarded="fireCoinExplosion")
         BattlePass(v-if="loaderGone" :snap="true" @coins-awarded="fireCoinExplosion")
         DailyRewards(v-if="loaderGone" @coins-awarded="fireCoinExplosion")
-        AdRewardButton(v-if="loaderGone" @coins-awarded="fireCoinExplosion")
+        //- Never a video in an online match: the friend would wait behind it (#base-85).
+        AdRewardButton(v-if="loaderGone && hudRewardedAllowed(!!online)" @coins-awarded="fireCoinExplosion")
 
     //- Result card (#base-33). A press that began before the card, or a held
     //- key, never presses its buttons (#base-19): SnapResultCard guards them.
@@ -1235,6 +1286,8 @@ onBeforeUnmount(() => {
         :thresholds="lastThresholds"
         :new-best="lastNewBest"
         :next="lastNext"
+        :offer="resultOffer"
+        @ad="onResultAd"
         @next="onResultNext"
         @rematch="onResultRematch"
         @map="onResultMap"

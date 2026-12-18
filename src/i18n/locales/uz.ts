@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'To‘xtatib bo‘lmas', 'desc': 'Ketma-ket 5 ta o‘yin yut.' },
       'world1': { 'name': 'Stol qahramoni', 'desc': '1-dunyoning 5 bosqichini o‘t.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Reklama ko\'rish: tangalarni ikki baravar oshirish',
+      'bombAria': 'Reklama ko\'rish: bepul bomba toshi bilan qayta o\'yin'
+    },
     'gift': {
       'title': 'Birinchi g‘alaba sovg‘asi!',
       'body': 'Bu tosh ko‘rinishi seniki. Hozir taqasanmi?',

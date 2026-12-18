@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'Imparável', 'desc': 'Vença 5 partidas seguidas.' },
       'world1': { 'name': 'Herói da mesa', 'desc': 'Conclua as 5 fases do mundo 1.' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'Ver um anúncio: dobre suas moedas',
+      'bombAria': 'Ver um anúncio: revanche com uma peça-bomba grátis'
+    },
     'gift': {
       'title': 'Presente de vitória!',
       'body': 'Este visual de peça é seu. Usar agora?',

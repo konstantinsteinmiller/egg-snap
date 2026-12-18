@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': '止められない', 'desc': '5連勝する。' },
       'world1': { 'name': 'テーブルの英雄', 'desc': 'ワールド1の5ステージをすべてクリア。' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': '広告を見てコインを2倍にする',
+      'bombAria': '広告を見て無料のボムゴマで再戦する'
+    },
     'gift': {
       'title': '初勝利のプレゼント!',
       'body': 'このコマのスキンはあなたのもの。今すぐ着ける?',

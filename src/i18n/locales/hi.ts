@@ -70,6 +70,11 @@ export default {
       'streak5': { 'name': 'अजेय', 'desc': 'लगातार 5 मैच जीतें।' },
       'world1': { 'name': 'खिलौना मेज़ का हीरो', 'desc': 'वर्ल्ड 1 के सभी 5 स्टेज पार करें।' }
     },
+    // Rewarded offers on the result card (#base-85): spoken labels only.
+    'ad': {
+      'doubleAria': 'विज्ञापन देखें: अपने सिक्के दोगुने करें',
+      'bombAria': 'विज्ञापन देखें: मुफ़्त बम पक के साथ दोबारा खेलें'
+    },
     'gift': {
       'title': 'पहली जीत का तोहफ़ा!',
       'body': 'यह गोटी स्किन आपकी है। अभी पहनें?',

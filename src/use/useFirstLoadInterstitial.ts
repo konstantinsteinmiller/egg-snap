@@ -14,6 +14,7 @@
 // module is inert (and the watcher is never installed).
 import { watch } from 'vue'
 import { isInterstitialReady, showMidgameAd } from '@/use/useAds'
+import { noteExternalInterstitial } from '@/use/useBreakInterstitial'
 
 let armed = false
 let splashGone = false
@@ -23,6 +24,8 @@ const tryFire = (): void => {
   if (!armed || !splashGone || fired) return
   if (!isInterstitialReady.value) return
   fired = true
+  // Charge the paced break's clock: the next break still owes a full gap.
+  noteExternalInterstitial()
   showMidgameAd().catch((e) => console.warn('[first-load-ad] failed', e))
 }
 
