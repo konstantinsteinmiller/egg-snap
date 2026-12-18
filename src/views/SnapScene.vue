@@ -279,6 +279,7 @@ let pucksBeforeShot = 0
 watch(phase, (now, before) => {
   campaignStats()?.playerTurn(now === 'player_turn')
   if (now === 'player_launched') campaignStats()?.launch()
+  if (now === 'player_launched' && !versus.value) snap.funnelFirstShot(performance.now() / 1000)
   if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
   if (before === 'player_launched' && now !== 'game_over' && shotKills.value === 0) reactEgg('taunt', 1300)
   if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value === pucksBeforeShot) reactEgg('sad', 900)
@@ -384,6 +385,7 @@ watch(gameResult, (result) => {
   if (!result || rewardGranted) return
   rewardGranted = true
   if (versus.value) { onVersusResult(result); return }
+  snap.funnelMatchEnd(matchCtx.stageId, result)
   playSound(result === 'win' ? 'win' : result === 'draw' ? 'happy' : 'lose', result === 'lose' ? 0.025 : 0.06)
   if (result === 'win') triggerHappytime()
   let stage = null
@@ -448,7 +450,17 @@ const sceneGameplayLive = computed(() =>
 watch(sceneGameplayLive, (live) => setSceneGameplayLive(live), { immediate: true, flush: 'sync' })
 
 const orderNow = computed(() => stageOrder(currentStage.value))
-watch(inMatch, (on, was) => { if (on && !was) campaignStats()?.matchStart(orderNow.value) })
+watch(inMatch, (on, was) => {
+  if (!on || was) return
+  campaignStats()?.matchStart(orderNow.value)
+  if (!versus.value) snap.funnelMatchStart(matchCtx.stageId, orderNow.value)
+})
+/** A campaign match left for another (map pick, a mode): no result, no penalty. */
+const abandonCampaignMatch = (): void => {
+  if (!inMatch.value) return
+  campaignStats()?.abandon()
+  if (!versus.value) snap.funnelMatchEnd(matchCtx.stageId, null)
+}
 // The result position comes from the match end itself (the frontier has
 // already moved on to the next stage by the time the card shows).
 watch([showMap, showReward], ([map, reward]) => {
@@ -490,7 +502,7 @@ const onResultRematch = (): void => leaveResult(() => {
 const onResultMap = (): void => leaveResult(() => { buildMatch(false); showMap.value = true })
 /** A map pick abandons the match on the board (no result, no penalty). */
 const onMapPlay = (id: string): void => {
-  if (inMatch.value) campaignStats()?.abandon()
+  abandonCampaignMatch()
   showMap.value = false
   leaveOnline()
   versus.value = null
@@ -564,7 +576,7 @@ const onPickCampaign = (): void => {
 }
 const onPickVersus = (arenaId: string): void => {
   showModes.value = false
-  if (inMatch.value) campaignStats()?.abandon()
+  abandonCampaignMatch()
   leaveOnline()
   const keepSeats = versus.value?.p1Bottom ?? true
   versus.value = newSeries(arenaId, keepSeats)
@@ -938,6 +950,7 @@ onMounted(() => {
     haptic('merge')
   })
   const st = snap.state.value
+  snap.funnelSession()
   analytics = installSnapAnalytics({ first: st.wins + st.losses + st.draws === 0 })
   engine.startPhysics()
   buildMatch(false)

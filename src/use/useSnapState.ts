@@ -33,6 +33,25 @@ export interface SnapAdsState {
   firstMidgameAdShown: boolean
 }
 
+/** Funnel counters for portals without an events API (#base-86): read from a
+ *  save (support, a cloud row) to see where players stop. Campaign only. */
+export interface SnapFunnel {
+  /** Sessions started (page loads that reached the scene). */
+  sessions: number
+  /** Highest campaign stage started, in play order (1 = world 1 stage 1). */
+  highestStage: number
+  /** Lost matches per stage id. */
+  lossesByStage: Record<string, number>
+  /** Seconds from the first session's page load to its first shot; -1 until then. */
+  firstShotSeconds: number
+  /** The stage of a match started and not finished yet ('' when none). */
+  openMatch: string
+  /** Sessions that ended in the middle of a match, per stage id. */
+  quitsByStage: Record<string, number>
+  /** The stage the player last left mid-match ('' when never). */
+  lastQuitStage: string
+}
+
 export interface SnapProgress {
   version: number
   wins: number
@@ -76,6 +95,7 @@ export interface SnapProgress {
   ads: SnapAdsState
   /** Cooldown timestamps and other small numbers. */
   misc: Record<string, number>
+  funnel: SnapFunnel
 }
 
 export const defaultSnapProgress = (): SnapProgress => ({
@@ -106,7 +126,8 @@ export const defaultSnapProgress = (): SnapProgress => ({
   specialPucks: {},
   equippedSpecial: null,
   ads: { battlesSinceAd: 1, firstMidgameAdShown: false },
-  misc: {}
+  misc: {},
+  funnel: { sessions: 0, highestStage: 0, lossesByStage: {}, firstShotSeconds: -1, openMatch: '', quitsByStage: {}, lastQuitStage: '' }
 })
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -147,6 +168,24 @@ export const hydrateSnapProgress = (stored: unknown): SnapProgress => {
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) specials[k] = Math.floor(v)
   }
   out.specialPucks = specials
+  // Funnel: numbers stay numbers, counts whole and ≥ 0, ids strings.
+  const fb = base.funnel
+  const fs = (isObj(stored.funnel) ? stored.funnel : {}) as Record<string, unknown>
+  const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d)
+  const counts = (v: unknown): Record<string, number> => {
+    const r: Record<string, number> = {}
+    if (isObj(v)) for (const [k, n] of Object.entries(v)) if (typeof n === 'number' && Number.isFinite(n) && n > 0) r[k] = Math.floor(n)
+    return r
+  }
+  out.funnel = {
+    sessions: Math.max(0, Math.floor(num(fs.sessions, fb.sessions))),
+    highestStage: Math.max(0, Math.floor(num(fs.highestStage, fb.highestStage))),
+    lossesByStage: counts(fs.lossesByStage),
+    firstShotSeconds: num(fs.firstShotSeconds, fb.firstShotSeconds),
+    openMatch: typeof fs.openMatch === 'string' ? fs.openMatch : '',
+    quitsByStage: counts(fs.quitsByStage),
+    lastQuitStage: typeof fs.lastQuitStage === 'string' ? fs.lastQuitStage : ''
+  }
   out.version = SNAP_SCHEMA_VERSION
   return out
 }
@@ -273,6 +312,31 @@ const useSnapState = () => ({
     return typeof v === 'number' && Number.isFinite(v) ? v : fallback
   },
   setMisc: (key: string, value: number) => commit((s) => { s.misc = { ...s.misc, [key]: value } }),
+  // ── Funnel counters (#base-86), campaign only ──
+  /** A session reached the scene: a match left open last time counts as a quit there. */
+  funnelSession: () => commit((s) => {
+    const f = { ...s.funnel, sessions: s.funnel.sessions + 1 }
+    if (f.openMatch) {
+      f.quitsByStage = { ...f.quitsByStage, [f.openMatch]: (f.quitsByStage[f.openMatch] ?? 0) + 1 }
+      f.lastQuitStage = f.openMatch
+      f.openMatch = ''
+    }
+    s.funnel = f
+  }),
+  funnelMatchStart: (stageId: string, order: number) => commit((s) => {
+    s.funnel = { ...s.funnel, openMatch: stageId, highestStage: Math.max(s.funnel.highestStage, order) }
+  }),
+  /** The match ended (result) or was left for another (map pick, a mode). */
+  funnelMatchEnd: (stageId: string, result: SnapResult | null) => commit((s) => {
+    const f = { ...s.funnel, openMatch: '' }
+    if (result === 'lose') f.lossesByStage = { ...f.lossesByStage, [stageId]: (f.lossesByStage[stageId] ?? 0) + 1 }
+    s.funnel = f
+  }),
+  funnelFirstShot: (seconds: number) => {
+    // Only the very first session's first shot: a later session is no first impression.
+    if (state.value.funnel.firstShotSeconds >= 0 || state.value.funnel.sessions > 1) return
+    commit((s) => { s.funnel = { ...s.funnel, firstShotSeconds: Math.round(seconds * 10) / 10 } })
+  },
   markShopSeen: (keys: string[]) => {
     const add = keys.filter((k) => !state.value.seenShopItems.includes(k))
     if (add.length) commit((s) => { s.seenShopItems = [...s.seenShopItems, ...add] })

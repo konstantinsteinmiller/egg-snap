@@ -103,3 +103,46 @@ describe('snapProgressScore', () => {
     expect(snapProgressScore(reader({ snap_progress: { wins: 2, losses: 1, draws: 0, level: 3 } }))).toBe(3 * 40 + 3 * 500)
   })
 })
+
+describe('funnel counters in the save (#base-86)', () => {
+  it('hydrates junk into clean counters', async () => {
+    const { hydrateSnapProgress } = await import('@/use/useSnapState')
+    const p = hydrateSnapProgress({ funnel: { sessions: 2.7, highestStage: 'x', lossesByStage: { 'w1-3': 2, bad: -1, worse: 'a' }, firstShotSeconds: 6.5, openMatch: 4, quitsByStage: [] } })
+    expect(p.funnel).toEqual({ sessions: 2, highestStage: 0, lossesByStage: { 'w1-3': 2 }, firstShotSeconds: 6.5, openMatch: '', quitsByStage: {}, lastQuitStage: '' })
+  })
+
+  it('counts sessions, the highest stage, losses per stage and a quit in the middle of a match', async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const snap = useSnapState()
+    snap.funnelSession()
+    snap.funnelFirstShot(7.24)
+    snap.funnelMatchStart('w1-1', 1)
+    snap.funnelMatchEnd('w1-1', 'win')
+    snap.funnelMatchStart('w1-2', 2)
+    snap.funnelMatchEnd('w1-2', 'lose')
+    snap.funnelMatchStart('w1-2', 2)
+    // The tab closes here: the next session books the quit on w1-2.
+    snap.funnelSession()
+    snap.funnelFirstShot(30)
+    const f = snap.state.value.funnel
+    expect(f.sessions).toBe(2)
+    expect(f.highestStage).toBe(2)
+    expect(f.lossesByStage).toEqual({ 'w1-2': 1 })
+    expect(f.quitsByStage).toEqual({ 'w1-2': 1 })
+    expect(f.lastQuitStage).toBe('w1-2')
+    expect(f.openMatch).toBe('')
+    // Only the very first session's first shot counts.
+    expect(f.firstShotSeconds).toBe(7.2)
+  })
+
+  it('a match left for another (map pick, a mode) is no quit and no loss', async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const snap = useSnapState()
+    snap.funnelSession()
+    snap.funnelMatchStart('w1-3', 3)
+    snap.funnelMatchEnd('w1-3', null)
+    snap.funnelSession()
+    expect(snap.state.value.funnel.quitsByStage).toEqual({})
+    expect(snap.state.value.funnel.lossesByStage).toEqual({})
+  })
+})
