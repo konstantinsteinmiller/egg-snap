@@ -62,11 +62,83 @@ const toPx = (s: BoardScene, ux: number, uy: number): { x: number; y: number } =
   y: s.rect.y + uy * s.rect.cell
 })
 
+/**
+ * The painted board frame (#base-114): the world's frame for the default
+ * Classic Wood board, set by the scene once the picture has decoded. Bought
+ * skins keep their own drawn frames. `border` is the frame's painted border
+ * as a share of the picture's width (measured on the cut), `inset` the share
+ * of it drawn over the board's outer squares (the cream trim hides the seam).
+ */
+export interface BoardFrameArt {
+  img: CanvasImageSource & { width: number; height: number }
+  border: number
+  inset: number
+}
+let frameArt: BoardFrameArt | null = null
+export const setBoardFrameArt = (art: BoardFrameArt | null): void => { frameArt = art }
+/** The skin the painted frame dresses. */
+export const PAINTED_FRAME_SKIN = 'wood'
+
+/**
+ * The painted frame around the board: corners at one scale, and each edge
+ * REPEATED at that scale (stretching it would pull the rivets and the grain
+ * into ovals: the board is far larger against the frame than in the
+ * painting). The centre is see-through.
+ */
+const drawPaintedFrame = (ctx: CanvasRenderingContext2D, art: BoardFrameArt, x: number, y: number, size: number, pad: number): void => {
+  const { img } = art
+  const sw = img.width
+  const sh = img.height
+  const bx = sw * art.border
+  const by = sh * art.border
+  // On screen the border is the pad outside the board plus the inset over it.
+  const t = pad / (1 - art.inset)
+  const ox = x - pad
+  const oy = y - pad
+  const o = size + pad * 2
+  const len = o - 2 * t
+  // Sample the middle of each painted edge (its ends carry the corner's
+  // mitre), and mirror every other copy so neighbours meet seamlessly.
+  const ex = (sw - 2 * bx) * 0.7
+  const ey = (sh - 2 * by) * 0.7
+  const sx0 = (sw - ex) / 2
+  const sy0 = (sh - ey) / 2
+  const nx = Math.max(1, Math.round(len / (ex * (t / by))))
+  const ny = Math.max(1, Math.round(len / (ey * (t / bx))))
+  const ov = 0.5 // overlap the repeats by half a pixel: no hairline seams
+  // corners
+  ctx.drawImage(img, 0, 0, bx, by, ox, oy, t, t)
+  ctx.drawImage(img, sw - bx, 0, bx, by, ox + o - t, oy, t, t)
+  ctx.drawImage(img, 0, sh - by, bx, by, ox, oy + o - t, t, t)
+  ctx.drawImage(img, sw - bx, sh - by, bx, by, ox + o - t, oy + o - t, t, t)
+  // top and bottom edges
+  const tw = len / nx
+  for (let i = 0; i < nx; i++) {
+    const dx = ox + t + i * tw
+    ctx.save()
+    if (i % 2) { ctx.translate(dx * 2 + tw, 0); ctx.scale(-1, 1) }
+    ctx.drawImage(img, sx0, 0, ex, by, dx, oy, tw + ov, t)
+    ctx.drawImage(img, sx0, sh - by, ex, by, dx, oy + o - t, tw + ov, t)
+    ctx.restore()
+  }
+  // left and right edges
+  const th = len / ny
+  for (let i = 0; i < ny; i++) {
+    const dy = oy + t + i * th
+    ctx.save()
+    if (i % 2) { ctx.translate(0, dy * 2 + th); ctx.scale(1, -1) }
+    ctx.drawImage(img, 0, sy0, bx, ey, ox, dy, t, th + ov)
+    ctx.drawImage(img, sw - bx, sy0, bx, ey, ox + o - t, dy, t, th + ov)
+    ctx.restore()
+  }
+}
+
 const drawBoard: Layer = (ctx, s) => {
   const skin = getBoardSkin(s.boardSkin)
   const { x, y, size, cell } = s.rect
   const units = s.units
   const pad = cell * 0.32
+  const painted = frameArt && s.boardSkin === PAINTED_FRAME_SKIN ? frameArt : null
   ctx.save()
   ctx.shadowColor = 'rgba(0,0,0,0.55)'
   ctx.shadowBlur = cell * 0.45
@@ -75,8 +147,12 @@ const drawBoard: Layer = (ctx, s) => {
   fg.addColorStop(0, skin.frameLight)
   fg.addColorStop(1, skin.frame)
   ctx.fillStyle = fg
-  roundRect(ctx, x - pad, y - pad, size + pad * 2, size + pad * 2, pad * 0.8)
-  ctx.fill()
+  // Under the painted frame only the shadow is needed: the board-sized fill casts it.
+  if (painted) ctx.fillRect(x - pad * 0.6, y - pad * 0.6, size + pad * 1.2, size + pad * 1.2)
+  else {
+    roundRect(ctx, x - pad, y - pad, size + pad * 2, size + pad * 2, pad * 0.8)
+    ctx.fill()
+  }
   ctx.restore()
 
   for (let r = 0; r < units; r++) {
@@ -103,6 +179,7 @@ const drawBoard: Layer = (ctx, s) => {
     ctx.fillStyle = g
     ctx.fillRect(x, y, size, size)
   }
+  if (painted) drawPaintedFrame(ctx, painted, x, y, size, pad)
 }
 
 const drawElements: Layer = (ctx, s) => {

@@ -76,6 +76,7 @@ import type { BlobEmotion } from '@/game/snap/blob'
 import type { SpecialPuckType } from '@/game/snap/types'
 import SnapAchievementsButton from '@/components/snap/SnapAchievementsButton.vue'
 import { shippedSrc } from '@/use/useArtOverrides'
+import { setBoardFrameArt } from '@/game/snap/render/boardRenderer'
 import { BUILT_WORLDS, campaignStageFor, isBossStage, lapOf, playFor, stageAfter } from '@/game/snap/stages/campaign'
 import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
 import { FIRST_WIN_GIFT, matchCoins, matchXp, multiKillBonus, multiKillOf } from '@/game/snap/economy'
@@ -910,6 +911,23 @@ const showLesson = computed(() => !!hint.value && !isDragging.value && !showRewa
 // The painted pull arrows orbit the suggested puck on an idle turn, world 1
 // only (#base-15); they make way for the drag lesson and any drag.
 const stageWorld = computed(() => { try { return getStage(stageId.value).world } catch { return 0 } })
+
+// The painted board frame (#base-114): the stage's world, world 1's in versus.
+// `border` / `inset` are measured on the cut (share of the picture's width).
+const BOARD_FRAMES: Record<number, { border: number; inset: number }> = {
+  1: { border: 0.15, inset: 0.27 },
+  2: { border: 0.15, inset: 0.27 }
+}
+const frameWorld = computed(() => (versus.value || online.value ? 1 : Math.max(1, Math.min(2, stageWorld.value || 1))))
+const frameSrc = computed(() => shippedSrc(`images/snap/ui/board-frame-w${frameWorld.value}.webp`))
+watch(frameSrc, (src) => {
+  if (!src) { setBoardFrameArt(null); return }
+  const img = new Image()
+  img.src = src
+  const cut = BOARD_FRAMES[frameWorld.value]!
+  // Keep the old frame until the new one has decoded: never a drawn frame in between.
+  img.decode().then(() => { if (frameSrc.value === src) setBoardFrameArt({ img, ...cut }) }).catch(() => undefined)
+}, { immediate: true })
 const showPullArrows = computed(() => phase.value === 'player_turn' && !versus.value && !isDragging.value && !showLesson.value
   && !showReward.value && stageWorld.value <= 1)
 const pullArrowPucks = computed(() => {
@@ -979,7 +997,8 @@ const decodeFirstScreenArt = (): Promise<void> => {
     ...SNAP_FIRST_SCREEN.parts.map((p) => runeKitSrc(p)),
     ...SNAP_FIRST_SCREEN.icons.map((n) => runeIconSrc(n)),
     runeKitSrc(stageWorld.value >= 2 ? 'stage-plate-w2' : 'stage-plate-w1'),
-    tableSrc.value
+    tableSrc.value,
+    frameSrc.value
   ].filter((s): s is string => !!s)
   const all = Promise.all(srcs.map((src) => {
     const img = new Image()

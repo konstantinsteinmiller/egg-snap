@@ -22,7 +22,7 @@
         v-if="$slots.ribbon"
         :class="{ '!mb-1 -mt-1 scale-90': isCompact, 'is-desktop': !isCompact && !isMobilePortrait }"
       )
-        div.ribbon-banner
+        div.ribbon-banner(:class="{ 'is-cloth': ribbonArt }")
           div.ribbon-content
             slot(name="ribbon")
               span.text-white.font-black.uppercase.italic.game-text {{ t('rewards') }}
@@ -53,6 +53,7 @@
 import { computed, useSlots, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isMobileLandscape, isMobilePortrait, isShortViewport } from '@/use/useUser'
+import { runeKitSrc } from '@/use/useRuneKit'
 
 // "Compact" layout = the short-viewport treatment: mobile landscape OR any
 // short embed (≤500px tall, e.g. a CG iframe on a Chromebook). In both cases
@@ -61,6 +62,8 @@ import { isMobileLandscape, isMobilePortrait, isShortViewport } from '@/use/useU
 // of floating absolutely at the bottom — where it otherwise overlapped the
 // reward button.
 const isCompact = computed(() => isMobileLandscape.value || isShortViewport.value)
+// The painted cloth ribbon (Snap kit, #base-112) over the title plaque when shipped.
+const ribbonArt = !!runeKitSrc('reward-ribbon')
 // Sink the reward overlay below the ad layer whenever an interstitial/rewarded
 // is on screen. GameMonetize (and several other portals) inject their ad
 // container at a z-index lower than this modal's z-[100], so without this the
@@ -175,6 +178,20 @@ onUnmounted(() => {
   justify-content: center
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5))
 
+// The cloth ribbon: a 3-slice (the swallow tails keep their shape, the band
+// stretches), the label lifted onto the band above the hanging tails.
+.ribbon-banner.is-cloth
+  --rb-h: clamp(3rem, 8.5vmin, 4rem)
+  min-height: 0
+  height: var(--rb-h)
+  border-width: 0 calc(var(--rb-h) * 0.82)
+  border-image: var(--rk-reward-ribbon) 0 23% fill / 0 calc(var(--rb-h) * 0.82) stretch
+  border-radius: 0
+  background: none
+  box-shadow: none
+  padding-bottom: calc(var(--rb-h) * 0.3)
+  .ribbon-content
+    padding: 0
 .ribbon-content
   position: relative
   display: flex

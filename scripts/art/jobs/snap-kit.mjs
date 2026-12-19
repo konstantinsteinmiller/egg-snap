@@ -52,7 +52,9 @@ const table = (id, aspect, scene) => ({
 // magenta (#D74CC3) that is keyed to pure magenta first.
 const RETURNS = {
   'snap-kit-frames': { ground: [215, 76, 195], clearRects: [[60, 400, 340, 450], [520, 246, 780, 290], [920, 286, 1190, 334], [0, 624, 1200, 674], [0, 830, 1200, 888]] },
-  'snap-kit-small': { ground: [215, 76, 195] }
+  'snap-kit-small': { ground: [215, 76, 195] },
+  // The sunburst is sixteen separate rays: one element.
+  'snap-kit-reward': { joinRects: [[50, 455, 475, 880]] }
 }
 
 export const jobs = [
@@ -132,6 +134,18 @@ export const jobs = [
     'TREASURE CHEST, CLOSED — a small chunky wooden treasure chest, honey wood planks with ochre-brass bands and a brass lock plate, lid closed, front view.',
     'TREASURE CHEST, OPEN — the same chest with its lid open, golden coins heaped inside and a soft warm glow over them.'
   ], KIT_STYLE, [ui('sq-teal'), ui('sq-ochre'), ui('sq-sage'), ui('sq-brick'), ui('sq-plum'), ui('stage-plate-w1'), ui('stage-plate-w2'), ui('icons/chest'), ui('icons/chest-open')], 384),
+  // #base-112/#base-113: the daily calendar pages, the result card's rays and ribbon.
+  job('snap-kit-reward', 2, 2, 'Paint a sprite sheet of four reward-screen pieces.', [
+    'DAY TILE — a calendar page card, a bit taller than wide, with rounded corners: plain cream paper face (#f3e3c0 to #e6cf9f) with a faint paper texture, a brick-red binding strip across its top edge with two small teal rings, a dark ink outline. The paper face is otherwise completely empty and evenly lit.',
+    'DAY TILE, GOLD — exactly the same calendar page card, but its paper is warm golden ochre (#ffd36b to #e6a640) and its binding strip is honey wood with two brass rings. Otherwise completely empty.',
+    'LIGHT RAYS — a round sunburst of sixteen solid, opaque, pointed cream-gold light rays (#fff1c4 to #f2c14e) radiating from an empty centre, every ray a crisp flat shape with a thin ink edge, the gaps between the rays flat pure magenta, no glow.',
+    'RIBBON — a wide horizontal cloth ribbon banner, four times as wide as tall: a brick-red painted cloth band (#c4553a to #8f3221) with a cream trim line along both long edges and a folded swallow-tail end on each side. Its centre band is plain and empty.'
+  ], KIT_STYLE, [ui('day-tile'), ui('day-tile-gold'), ui('reward-rays'), ui('reward-ribbon')], 512),
+  // #base-114: the board frame per world, on its own sheet so it is cut big.
+  job('snap-board-frames', 2, 1, 'Paint a sprite sheet of two square board frames.', [
+    'BOARD FRAME, HONEY WOOD — a thick square picture frame seen straight from the front, its border one eighth of its width: honey painted wood with grain, a thin cream inner trim along the inside edge, a small round brass cap on each of the four corners, a dark ink outline. The square inside the frame is EMPTY: flat pure magenta.',
+    'BOARD FRAME, STEEL — exactly the same thick square frame, but made of muted teal-grey painted steel with a row of small rivets along each side and darker steel corner plates. The square inside the frame is EMPTY: flat pure magenta.'
+  ], KIT_STYLE, [ui('board-frame-w1'), ui('board-frame-w2')], 640),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [

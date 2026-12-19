@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { cssUrl } from '@/utils/function'
-import { runeIconSrc } from '@/use/useRuneKit'
+import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
 /**
  * Daily rewards — a 7-day war-chest streak. Two ways to mount it:
  *   • default — its own HUD button + the modal;
@@ -92,6 +92,9 @@ const onCardClick = (event: MouseEvent, idx: number) => {
   if (idx !== state.value.currentDay) return
   claim(event.currentTarget as HTMLElement)
 }
+// The Snap calendar pages (#base-113): cream, gold for today; the stone tile without them.
+const dayPage = !!runeKitSrc('day-tile')
+const coinsArt = runeIconSrc('coins')
 // The painted tick on a claimed day (kit sheet 4).
 const checkArt = runeIconSrc('check')
 const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
@@ -142,6 +145,7 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
           :key="idx"
           class="daily-card relative px-1 py-2 flex flex-col items-center justify-center text-center"
           :class="{\
+            'is-page': dayPage,\
             'is-claimed': idx < state.currentDay,\
             'is-today': idx === state.currentDay && isCollectableToday,\
             'is-locked': idx > state.currentDay || (idx === state.currentDay && !isCollectableToday)\
@@ -150,6 +154,8 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
         )
           span.daily-card__day(class="text-[10px] sm:text-xs") {{ t('dailyRewards.day', { n: idx + 1 }) }}
           IconWarChest(v-if="warChest" class="w-6 h-6 sm:w-7 sm:h-7 my-1")
+          //- The streak's last, biggest day shows the painted coin stack.
+          img.daily-card__stack(v-else-if="idx === DAILY_REWARDS.length - 1 && coinsArt" :src="coinsArt" alt="" draggable="false")
           IconCoin(v-else class="w-5 h-5 sm:w-6 sm:h-6 text-yellow-300 my-1")
           span.daily-card__amount(class="text-[10px] sm:text-xs") +{{ reward }}
 </template>
@@ -213,6 +219,40 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
     .daily-card:last-child
       grid-column: span 3
 
+// A calendar page: its binding strip on top stays whole, the paper stretches.
+// Dark ink on the cream paper instead of the light-on-stone text.
+.daily-card.is-page
+  border-style: solid
+  border-color: transparent
+  border-width: 0.95em 0.32em 0.42em
+  border-image: var(--rk-day-tile) 26% 9% 12% fill / 0.95em 0.32em 0.42em stretch
+  border-radius: 0
+  background: none
+  box-shadow: none
+  padding: 0.15rem 0.2rem 0.25rem
+  &.is-today
+    border-image-source: var(--rk-day-tile-gold)
+    background: none
+    filter: drop-shadow(0 0 0.45rem rgba(255, 210, 90, 0.8))
+  // Claimed: the page and its painted tick stay bright, what was won fades.
+  &.is-claimed
+    opacity: 1
+    filter: none
+    > *
+      opacity: 0.4
+    &::after
+      filter: drop-shadow(0 0.1rem 0 rgba(43, 26, 16, 0.35))
+  .daily-card__day, .daily-card__amount
+    color: #3b2416
+    text-shadow: none
+    -webkit-text-stroke: 0
+.daily-card__stack
+  height: 1.6rem
+  width: auto
+  margin: 0.15rem 0
+  pointer-events: none
+  @media (min-width: 640px)
+    height: 1.8rem
 .daily-card__day
   +rk-display
   color: var(--rk-bronze-hi)

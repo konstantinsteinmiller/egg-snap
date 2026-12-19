@@ -57,7 +57,8 @@ export const RUNE_KIT_PARTS = [
   'evo-plate', 'rankup-chevron', 'form-socket', 'hero-streak',
   // Snap kit sheet snap-kit-hud (#base-108/#base-111): the square HUD button in five
   // tones (FHudSquare) and the stage badge plate per world (StageBadge)
-  'sq-teal', 'sq-ochre', 'sq-sage', 'sq-brick', 'sq-plum', 'stage-plate-w1', 'stage-plate-w2'
+  'sq-teal', 'sq-ochre', 'sq-sage', 'sq-brick', 'sq-plum', 'stage-plate-w1', 'stage-plate-w2',
+  'day-tile', 'day-tile-gold', 'reward-rays', 'reward-ribbon'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
 

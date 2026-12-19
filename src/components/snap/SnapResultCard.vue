@@ -21,7 +21,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FButton from '@/components/atoms/FButton.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
-import { runeIconSrc } from '@/use/useRuneKit'
+import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import type { SnapResult } from '@/game/snap/types'
@@ -53,6 +53,8 @@ const emit = defineEmits<{
 const { t } = useI18n()
 // The painted star (#base-112), the drawn ★ without the art.
 const starArt = runeIconSrc('star')
+// The painted light rays behind a win's stars; a drawn sunburst without them.
+const raysArt = runeKitSrc('reward-rays')
 const won = computed(() => props.result === 'win')
 
 const title = computed(() => won.value ? t('snap.youWin') : props.result === 'lose' ? t('snap.youLose') : t('snap.draw'))
@@ -96,6 +98,8 @@ defineExpose({ coinEl })
   div.result(:class="'is-' + result")
     div.result__title.game-text {{ title }}
     div.result__stars
+      //- A win shines (#base-112): light rays turn slowly behind the stars.
+      div.result__rays(v-if="won" aria-hidden="true" :class="{ 'is-art': !!raysArt }" :style="raysArt ? { backgroundImage: `url(${raysArt})` } : undefined")
       div.result-star(v-for="(g, i) in goals" :key="i" :class="{ 'is-on': g.on }" :style="{ '--d': (0.25 + i * 0.28) + 's' }")
         img.result-star__glyph.is-art(v-if="starArt" :src="starArt" alt="" draggable="false")
         span.result-star__glyph(v-else) ★
@@ -135,6 +139,8 @@ defineExpose({ coinEl })
 
 <style scoped lang="sass">
 .result
+  // Its own stacking context: the rays sit at -1, behind every row of the card.
+  isolation: isolate
   display: flex
   flex-direction: column
   align-items: center
@@ -152,10 +158,45 @@ defineExpose({ coinEl })
     color: #ff9a9a
 
 .result__stars
+  position: relative
   display: flex
   gap: 0.6rem
   align-items: flex-end
+// The rays sit behind the stars, centred on the middle star, and turn slowly
+// (paused with the other idle loops for reduced motion).
+.result__rays
+  position: absolute
+  left: 50%
+  top: 42%
+  width: clamp(11rem, 38vmin, 16rem)
+  aspect-ratio: 1
+  translate: -50% -50%
+  pointer-events: none
+  z-index: -1
+  border-radius: 50%
+  background: repeating-conic-gradient(from 0deg, rgba(255, 236, 170, 0.55) 0deg 9deg, rgba(255, 236, 170, 0) 9deg 22.5deg)
+  mask-image: radial-gradient(circle, transparent 14%, #000 26%, #000 46%, transparent 70%)
+  opacity: 0
+  animation: rays-in 0.6s 0.2s ease-out forwards, rays-turn 24s linear infinite
+  &.is-art
+    background-color: transparent
+    background-size: contain
+    background-position: center
+    background-repeat: no-repeat
+    border-radius: 0
+    mask-image: radial-gradient(circle, transparent 10%, #000 22%, #000 52%, transparent 72%)
+@keyframes rays-in
+  to
+    opacity: 0.55
+@keyframes rays-turn
+  to
+    rotate: 360deg
+@media (prefers-reduced-motion: reduce)
+  .result__rays
+    animation: rays-in 0.6s 0.2s ease-out forwards
 .result-star
+  position: relative
+  z-index: 1
   display: flex
   flex-direction: column
   align-items: center
