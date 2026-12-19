@@ -6,7 +6,7 @@
 import type { PuckOwner, SpecialPuckType } from '../types'
 import { createRng } from './rng'
 import { spentBomb } from './explosion'
-import { anyMoving, cloneWorld, launchPuck, livingOnBoard, stepWorld } from './world'
+import { anyMoving, cloneWorld, launchPuck, livingOnBoard, runTurnMotion, stepWorld } from './world'
 import type { World } from './world'
 
 const DT = 1 / 120
@@ -14,7 +14,7 @@ const MAX_SIM_S = 6
 
 /** One recorded moment of a ghost replay: every puck that has moved so far. */
 export interface GhostFrame {
-  pucks: { id: number; x: number; y: number; spin: number; falling: boolean; fallT: number; blasted?: boolean }[]
+  pucks: { id: number; x: number; y: number; spin: number; falling: boolean; fallT: number; blasted?: boolean; holed?: boolean }[]
 }
 
 export interface Playout {
@@ -22,6 +22,8 @@ export interface Playout {
   theirLost: number
   /** The shot touched an enemy puck. */
   hitEnemy: boolean
+  /** The shot damaged a crate (#worlds-2): on a blocked opening, the useful move. */
+  hitCrate: boolean
   /** Sim seconds until everything rested. */
   seconds: number
   /** Recorded frames (`trace`), one every `traceEvery` steps. */
@@ -50,7 +52,7 @@ export const playout = (
   const every = Math.max(1, opts.traceEvery ?? 2)
   const frames: GhostFrame[] = []
   const p = w.pucks.find((q) => q.id === puckId)
-  const empty = { ownLost: 0, theirLost: 0, hitEnemy: false, seconds: 0, frames, frameDt: every * DT }
+  const empty = { ownLost: 0, theirLost: 0, hitEnemy: false, hitCrate: false, seconds: 0, frames, frameDt: every * DT }
   if (!p) return empty
   const moved = new Set<number>([puckId])
   const start = new Map(w.pucks.map((q) => [q.id, { x: q.x, y: q.y }]))
@@ -63,13 +65,14 @@ export const playout = (
         moved.add(q.id)
       }
       if (!q.alive) continue
-      pucks.push({ id: q.id, x: q.x, y: q.y, spin: q.spin, falling: q.falling, fallT: q.fallT, blasted: q.blasted })
+      pucks.push({ id: q.id, x: q.x, y: q.y, spin: q.spin, falling: q.falling, fallT: q.fallT, blasted: q.blasted, holed: q.holed })
     }
     frames.push({ pucks })
   }
   launchPuck(w, p, vx, vy, side, opts.special)
   w.events.length = 0
   let hitEnemy = false
+  let hitCrate = false
   const steps = Math.round((opts.maxSeconds ?? MAX_SIM_S) / DT)
   let i = 0
   if (opts.trace) snap()
@@ -77,16 +80,21 @@ export const playout = (
     stepWorld(w, DT)
     for (const e of w.events) {
       if (e.kind === 'impact' && (e.a.owner === foe || e.b.owner === foe)) hitEnemy = true
+      else if (e.kind === 'crate') hitCrate = true
     }
     w.events.length = 0
     if (opts.trace && (i + 1) % every === 0) snap()
     if (!anyMoving(w)) break
   }
+  // The between-turn move (a conveyor, Clank's arm) is part of the outcome.
+  // Not traced: the ghost demo shows the shot itself.
+  runTurnMotion(w, side, DT)
   if (opts.trace) snap()
   return {
     ownLost: mineBefore - livingOnBoard(w, side).length - spentBomb(p),
     theirLost: foesBefore - livingOnBoard(w, foe).length,
     hitEnemy,
+    hitCrate,
     seconds: (i + 1) * DT,
     frames,
     frameDt: every * DT

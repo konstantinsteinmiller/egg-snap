@@ -13,7 +13,12 @@ export default {
       'w1_2': 'Bommen blazen alles weg!',
       'w1_3': 'Muren blokkeren. Mik eromheen!',
       'w1_4': 'Bumpers kaatsen sneller terug!',
-      'w1_5': 'Raak het reuzenei zijwaarts!'
+      'w1_5': 'Raak het reuzenei zijwaarts!',
+      'w2_1': 'Kisten breken na twee klappen!',
+      'w2_2': 'Gaten slokken elke schijf op!',
+      'w2_3': 'Lichte schijven vliegen ver!',
+      'w2_4': 'Banden schuiven elke beurt!',
+      'w2_5': 'De arm veegt elke beurt!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Revanche',
       'stages': 'Levels',
       'newBest': 'Nieuw record!',
-      'worldSoon': 'Wereld 2 komt eraan!'
+      'worldSoon': 'Wereld {n} komt eraan!'
     },
     'map': {
       'title': 'Levels',
       'world': 'Wereld {n}',
       'world1': 'Speelgoedtafel',
+      'world2': 'Werkplaats',
       'round': 'Ronde {n}',
       'play': 'Spelen',
       'soon': 'Binnenkort',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Korte lont',
       'w1_3': 'De scheidingswand',
       'w1_4': 'Flipperhoek',
-      'w1_5': 'Grote Dooier'
+      'w1_5': 'Grote Dooier',
+      'w2_1': 'Kisten',
+      'w2_2': 'Losse schroeven',
+      'w2_3': 'V-formatie',
+      'w2_4': 'Lopende band',
+      'w2_5': 'Klonk'
     },
     'pass': {
       'title': 'Duelpas',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Dooierbreker', 'desc': 'Versla de Grote Dooier.' },
       'streak3': { 'name': 'Hattrick', 'desc': 'Win 3 potjes op rij.' },
       'streak5': { 'name': 'Onstuitbaar', 'desc': 'Win 5 potjes op rij.' },
-      'world1': { 'name': 'Held van de tafel', 'desc': 'Haal alle 5 levels van wereld 1.' }
+      'world1': { 'name': 'Held van de tafel', 'desc': 'Haal alle 5 levels van wereld 1.' },
+      'boss2': { 'name': 'Baasbreker', 'desc': 'Win 2 baasgevechten.' },
+      'world2': { 'name': 'Held van de werkplaats', 'desc': 'Haal alle 10 levels tot en met wereld 2.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

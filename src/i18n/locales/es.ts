@@ -13,7 +13,12 @@ export default {
       'w1_2': '¡Las bombas lo vuelan todo!',
       'w1_3': 'Los muros bloquean. ¡Rodéalos!',
       'w1_4': '¡Los rebotadores devuelven más rápido!',
-      'w1_5': '¡Golpea al huevote de lado!'
+      'w1_5': '¡Golpea al huevote de lado!',
+      'w2_1': '¡Las cajas aguantan dos golpes!',
+      'w2_2': '¡Los agujeros se tragan fichas!',
+      'w2_3': '¡Las fichas ligeras vuelan lejos!',
+      'w2_4': '¡Las cintas avanzan cada turno!',
+      'w2_5': '¡El brazo barre cada turno!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Revancha',
       'stages': 'Niveles',
       'newBest': '¡Nuevo récord!',
-      'worldSoon': '¡El mundo 2 llega pronto!'
+      'worldSoon': '¡El mundo {n} llega pronto!'
     },
     'map': {
       'title': 'Niveles',
       'world': 'Mundo {n}',
       'world1': 'Mesa de juguetes',
+      'world2': 'Taller',
       'round': 'Ronda {n}',
       'play': 'Jugar',
       'soon': 'Próximamente',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Mecha corta',
       'w1_3': 'La división',
       'w1_4': 'Rincón pinball',
-      'w1_5': 'Gran Yema'
+      'w1_5': 'Gran Yema',
+      'w2_1': 'Cajas',
+      'w2_2': 'Tornillos sueltos',
+      'w2_3': 'Formación en V',
+      'w2_4': 'Cinta transportadora',
+      'w2_5': 'Clanc'
     },
     'pass': {
       'title': 'Pase de duelo',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Rompeyemas', 'desc': 'Vence a Gran Yema.' },
       'streak3': { 'name': 'Triplete', 'desc': 'Gana 3 partidas seguidas.' },
       'streak5': { 'name': 'Imparable', 'desc': 'Gana 5 partidas seguidas.' },
-      'world1': { 'name': 'Héroe de la mesa', 'desc': 'Supera los 5 niveles del mundo 1.' }
+      'world1': { 'name': 'Héroe de la mesa', 'desc': 'Supera los 5 niveles del mundo 1.' },
+      'boss2': { 'name': 'Rompejefes', 'desc': 'Gana 2 combates de jefe.' },
+      'world2': { 'name': 'Héroe del taller', 'desc': 'Supera los 10 niveles hasta el mundo 2.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

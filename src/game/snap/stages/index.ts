@@ -1,12 +1,14 @@
 // Stage loader. Campaign stages join this list as they are built
-// (world 1: #base-24..28); the classic board stays for the baseline.
+// (world 1: #base-24..28, world 2: #worlds-2..6); the classic board stays
+// for the baseline.
 import '../mechanics/index'
 import { classicStage } from './classic'
 import { WORLD1_STAGES } from './world1'
+import { WORLD2_STAGES } from './world2'
 import type { StageDef } from './types'
 import { validateStage } from './validate'
 
-const STAGES: StageDef[] = [classicStage(8), ...WORLD1_STAGES]
+const STAGES: StageDef[] = [classicStage(8), ...WORLD1_STAGES, ...WORLD2_STAGES]
 
 export const listStages = (): StageDef[] => STAGES.slice()
 

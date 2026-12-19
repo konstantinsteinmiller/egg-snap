@@ -24,6 +24,8 @@ const props = defineProps<{
   paused?: boolean
   /** The world's boss (Big Yolk) wears a crown. */
   boss?: boolean
+  /** The stage's world: world 2's egg wears a hard hat (#worlds-1). */
+  world?: number
 }>()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -74,7 +76,11 @@ const frame = (now: number): void => {
   const look = props.lookAt ? { x: props.lookAt.x - rect.left, y: props.lookAt.y - rect.top } : null
   const emotion = now < reactUntil && reactEmotion ? reactEmotion : props.emotion
   if (emotion !== shownEmotion) { shownEmotion = emotion; emotionSince = now }
-  const size = Math.min(cssH * 0.9, cssW * 0.9)
+  // Headwear stands above the egg: a hard hat (and a crown on top of it on
+  // Clank) needs headroom inside the canvas, so the egg is drawn smaller.
+  const hat = props.world === 2 ? 'hardhat' as const : null
+  const fit = hat && props.boss ? 0.74 : hat ? 0.82 : 0.9
+  const size = Math.min(cssH * fit, cssW * 0.9)
   drawBlob(ctx, {
     x: cssW / 2,
     baseY: cssH * 0.96,
@@ -84,7 +90,8 @@ const frame = (now: number): void => {
     lookAt: look,
     t: now / 1000,
     since: (now - emotionSince) / 1000,
-    crown: !!props.boss
+    crown: !!props.boss,
+    hat
   })
 }
 

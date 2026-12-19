@@ -13,7 +13,12 @@ export default {
       'w1_2': 'Bomby wysadzają wszystko wokół!',
       'w1_3': 'Ściany blokują. Celuj obok!',
       'w1_4': 'Odbijacze odbijają szybciej!',
-      'w1_5': 'Uderz wielkie jajo z boku!'
+      'w1_5': 'Uderz wielkie jajo z boku!',
+      'w2_1': 'Skrzynie pękają po dwóch ciosach!',
+      'w2_2': 'Dziury połykają pionki!',
+      'w2_3': 'Lekkie pionki lecą daleko!',
+      'w2_4': 'Taśmy przesuwają co turę!',
+      'w2_5': 'Ramię zamiata co turę!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Rewanż',
       'stages': 'Etapy',
       'newBest': 'Nowy rekord!',
-      'worldSoon': 'Świat 2 już wkrótce!'
+      'worldSoon': 'Świat {n} już wkrótce!'
     },
     'map': {
       'title': 'Etapy',
       'world': 'Świat {n}',
       'world1': 'Stół z zabawkami',
+      'world2': 'Warsztat',
       'round': 'Runda {n}',
       'play': 'Graj',
       'soon': 'Wkrótce',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Krótki lont',
       'w1_3': 'Przegroda',
       'w1_4': 'Kąt pinballa',
-      'w1_5': 'Wielkie Żółtko'
+      'w1_5': 'Wielkie Żółtko',
+      'w2_1': 'Skrzynie',
+      'w2_2': 'Luźne śruby',
+      'w2_3': 'Szyk V',
+      'w2_4': 'Taśmociąg',
+      'w2_5': 'Brzdęk'
     },
     'pass': {
       'title': 'Przepustka pojedynków',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Łamacz żółtek', 'desc': 'Pokonaj Wielkie Żółtko.' },
       'streak3': { 'name': 'Hat trick', 'desc': 'Wygraj 3 mecze z rzędu.' },
       'streak5': { 'name': 'Nie do zatrzymania', 'desc': 'Wygraj 5 meczów z rzędu.' },
-      'world1': { 'name': 'Bohater stołu', 'desc': 'Ukończ wszystkie 5 etapów świata 1.' }
+      'world1': { 'name': 'Bohater stołu', 'desc': 'Ukończ wszystkie 5 etapów świata 1.' },
+      'boss2': { 'name': 'Pogromca bossów', 'desc': 'Wygraj 2 walki z bossem.' },
+      'world2': { 'name': 'Bohater warsztatu', 'desc': 'Ukończ 10 etapów do świata 2.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

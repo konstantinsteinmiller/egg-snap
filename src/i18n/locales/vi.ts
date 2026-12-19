@@ -13,7 +13,12 @@ export default {
       'w1_2': 'Bom thổi bay mọi thứ quanh nó!',
       'w1_3': 'Tường chặn lối. Ngắm vòng qua!',
       'w1_4': 'Nấm bật nảy lại nhanh hơn!',
-      'w1_5': 'Đánh trứng khổng lồ từ bên hông!'
+      'w1_5': 'Đánh trứng khổng lồ từ bên hông!',
+      'w2_1': 'Thùng vỡ sau hai cú đánh!',
+      'w2_2': 'Lỗ nuốt mọi quân cờ!',
+      'w2_3': 'Quân nhẹ bay rất xa!',
+      'w2_4': 'Băng chuyền đẩy quân mỗi lượt!',
+      'w2_5': 'Cánh tay quét mỗi lượt!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Đấu lại',
       'stages': 'Màn chơi',
       'newBest': 'Kỷ lục mới!',
-      'worldSoon': 'Thế giới 2 sắp ra mắt!'
+      'worldSoon': 'Thế giới {n} sắp ra mắt!'
     },
     'map': {
       'title': 'Màn chơi',
       'world': 'Thế giới {n}',
       'world1': 'Bàn đồ chơi',
+      'world2': 'Xưởng mộc',
       'round': 'Vòng {n}',
       'play': 'Chơi',
       'soon': 'Sắp ra mắt',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Ngòi ngắn',
       'w1_3': 'Vách ngăn',
       'w1_4': 'Góc pinball',
-      'w1_5': 'Lòng Đỏ Khổng Lồ'
+      'w1_5': 'Lòng Đỏ Khổng Lồ',
+      'w2_1': 'Thùng gỗ',
+      'w2_2': 'Ốc lỏng',
+      'w2_3': 'Đội hình V',
+      'w2_4': 'Băng chuyền',
+      'w2_5': 'Leng Keng'
     },
     'pass': {
       'title': 'Vé đấu',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Kẻ phá lòng đỏ', 'desc': 'Đánh bại Lòng Đỏ Khổng Lồ.' },
       'streak3': { 'name': 'Hat-trick', 'desc': 'Thắng 3 trận liên tiếp.' },
       'streak5': { 'name': 'Không thể cản', 'desc': 'Thắng 5 trận liên tiếp.' },
-      'world1': { 'name': 'Anh hùng bàn đồ chơi', 'desc': 'Vượt cả 5 màn của thế giới 1.' }
+      'world1': { 'name': 'Anh hùng bàn đồ chơi', 'desc': 'Vượt cả 5 màn của thế giới 1.' },
+      'boss2': { 'name': 'Kẻ hạ trùm', 'desc': 'Thắng 2 trận đấu trùm.' },
+      'world2': { 'name': 'Anh hùng xưởng mộc', 'desc': 'Vượt hết 10 màn đến thế giới 2.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

@@ -107,6 +107,11 @@ describe('guide path (#base-13)', () => {
 })
 
 describe('the idle hint (#base-17)', () => {
+  // Openings blocked by design: every lane is shut until a crate breaks
+  // (Crates) or the arm turns (Clank). There the hint is a safe shot, on
+  // Crates one that cracks a crate (the stage's idea, played by the ghost).
+  const BLOCKED_OPENINGS: Record<string, 'crate' | 'safe'> = { 'w2-1': 'crate', 'w2-5': 'safe' }
+
   it('following the hint hits an enemy on the opening board of every stage', () => {
     for (const s of listStages()) {
       const w = createWorld(s, { rng: createRng(7) })
@@ -114,7 +119,9 @@ describe('the idle hint (#base-17)', () => {
       expect(plan, s.id).not.toBeNull()
       const speed = plan!.power * 27
       const out = playout(w, 'player', plan!.puckId, Math.cos(plan!.angle) * speed, Math.sin(plan!.angle) * speed)
-      expect(out.hitEnemy, s.id).toBe(true)
+      const blocked = BLOCKED_OPENINGS[s.id]
+      if (!blocked) expect(out.hitEnemy, s.id).toBe(true)
+      else if (blocked === 'crate') expect(out.hitCrate || out.hitEnemy, s.id).toBe(true)
       expect(out.ownLost, s.id).toBe(0)
       // The ghost demo has frames to play.
       expect(plan!.play.frames.length).toBeGreaterThan(10)

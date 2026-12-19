@@ -13,7 +13,12 @@ export default {
       'w1_2': 'Bomben sprengen alles ringsum!',
       'w1_3': 'Wände blocken. Ziel vorbei!',
       'w1_4': 'Bumper schleudern schneller zurück!',
-      'w1_5': 'Triff das Riesenei seitlich!'
+      'w1_5': 'Triff das Riesenei seitlich!',
+      'w2_1': 'Kisten brechen nach zwei Treffern!',
+      'w2_2': 'Löcher schlucken jeden Stein!',
+      'w2_3': 'Leichte Steine fliegen weit!',
+      'w2_4': 'Bänder tragen Steine jede Runde!',
+      'w2_5': 'Der Arm fegt jede Runde!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Revanche',
       'stages': 'Etappen',
       'newBest': 'Neuer Rekord!',
-      'worldSoon': 'Welt 2 kommt bald!'
+      'worldSoon': 'Welt {n} kommt bald!'
     },
     'map': {
       'title': 'Etappen',
       'world': 'Welt {n}',
       'world1': 'Spielzeugtisch',
+      'world2': 'Werkstatt',
       'round': 'Runde {n}',
       'play': 'Spielen',
       'soon': 'Bald verfügbar',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Kurze Lunte',
       'w1_3': 'Die Trennwand',
       'w1_4': 'Flipper-Ecke',
-      'w1_5': 'Großer Dotter'
+      'w1_5': 'Großer Dotter',
+      'w2_1': 'Kisten',
+      'w2_2': 'Lose Schrauben',
+      'w2_3': 'V-Formation',
+      'w2_4': 'Förderband',
+      'w2_5': 'Klonk'
     },
     'pass': {
       'title': 'Duell-Pass',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Dotterbrecher', 'desc': 'Besiege den Großen Dotter.' },
       'streak3': { 'name': 'Hattrick', 'desc': 'Gewinne 3 Matches in Folge.' },
       'streak5': { 'name': 'Unaufhaltsam', 'desc': 'Gewinne 5 Matches in Folge.' },
-      'world1': { 'name': 'Held des Spielzeugtischs', 'desc': 'Schaffe alle 5 Etappen von Welt 1.' }
+      'world1': { 'name': 'Held des Spielzeugtischs', 'desc': 'Schaffe alle 5 Etappen von Welt 1.' },
+      'boss2': { 'name': 'Bossbrecher', 'desc': 'Gewinne 2 Bosskämpfe.' },
+      'world2': { 'name': 'Held der Werkstatt', 'desc': 'Schaffe alle 10 Etappen bis Welt 2.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

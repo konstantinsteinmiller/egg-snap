@@ -13,7 +13,12 @@ export default {
       'w1_2': 'Bom meledakkan semua di dekatnya!',
       'w1_3': 'Dinding menghalangi. Bidik memutar!',
       'w1_4': 'Bumper memantul lebih cepat!',
-      'w1_5': 'Pukul telur raksasa dari samping!'
+      'w1_5': 'Pukul telur raksasa dari samping!',
+      'w2_1': 'Peti pecah setelah dua pukulan!',
+      'w2_2': 'Lubang menelan keping apa pun!',
+      'w2_3': 'Keping ringan melesat jauh!',
+      'w2_4': 'Sabuk menggeser keping tiap giliran!',
+      'w2_5': 'Lengan menyapu tiap giliran!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Tanding ulang',
       'stages': 'Tahap',
       'newBest': 'Rekor baru!',
-      'worldSoon': 'Dunia 2 segera hadir!'
+      'worldSoon': 'Dunia {n} segera hadir!'
     },
     'map': {
       'title': 'Tahap',
       'world': 'Dunia {n}',
       'world1': 'Meja Mainan',
+      'world2': 'Bengkel',
       'round': 'Putaran {n}',
       'play': 'Main',
       'soon': 'Segera hadir',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Sumbu Pendek',
       'w1_3': 'Sekat',
       'w1_4': 'Pojok Pinball',
-      'w1_5': 'Kuning Telur Raksasa'
+      'w1_5': 'Kuning Telur Raksasa',
+      'w2_1': 'Peti',
+      'w2_2': 'Sekrup Longgar',
+      'w2_3': 'Formasi V',
+      'w2_4': 'Ban Berjalan',
+      'w2_5': 'Klontang'
     },
     'pass': {
       'title': 'Pass Duel',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Pemecah Kuning Telur', 'desc': 'Kalahkan Kuning Telur Raksasa.' },
       'streak3': { 'name': 'Hattrick', 'desc': 'Menang 3 kali berturut-turut.' },
       'streak5': { 'name': 'Tak Terbendung', 'desc': 'Menang 5 kali berturut-turut.' },
-      'world1': { 'name': 'Pahlawan Meja Mainan', 'desc': 'Selesaikan 5 tahap dunia 1.' }
+      'world1': { 'name': 'Pahlawan Meja Mainan', 'desc': 'Selesaikan 5 tahap dunia 1.' },
+      'boss2': { 'name': 'Penghancur Bos', 'desc': 'Menangi 2 laga bos.' },
+      'world2': { 'name': 'Pahlawan Bengkel', 'desc': 'Selesaikan 10 tahap hingga dunia 2.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

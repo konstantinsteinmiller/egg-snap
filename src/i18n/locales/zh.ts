@@ -13,7 +13,12 @@ export default {
       'w1_2': '炸弹会炸飞周围一切！',
       'w1_3': '墙会挡路，绕开瞄准！',
       'w1_4': '弹板会更快地弹回！',
-      'w1_5': '从侧面撞大蛋！'
+      'w1_5': '从侧面撞大蛋！',
+      'w2_1': '木箱挨两下就碎！',
+      'w2_2': '洞会吞掉棋子！',
+      'w2_3': '轻棋子飞得远！',
+      'w2_4': '传送带每回合移动！',
+      'w2_5': '机械臂每回合横扫！'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': '再战',
       'stages': '关卡',
       'newBest': '新纪录!',
-      'worldSoon': '世界2即将推出!'
+      'worldSoon': '世界{n}即将推出!'
     },
     'map': {
       'title': '关卡',
       'world': '世界{n}',
       'world1': '玩具桌',
+      'world2': '工坊',
       'round': '第{n}轮',
       'play': '开始',
       'soon': '敬请期待',
@@ -44,7 +50,12 @@ export default {
       'w1_2': '短引信',
       'w1_3': '隔板',
       'w1_4': '弹球角',
-      'w1_5': '大蛋黄'
+      'w1_5': '大蛋黄',
+      'w2_1': '木箱',
+      'w2_2': '松动螺丝',
+      'w2_3': 'V字阵',
+      'w2_4': '传送带',
+      'w2_5': '哐当'
     },
     'pass': {
       'title': '对决通行证',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': '蛋黄粉碎者', 'desc': '击败大蛋黄。' },
       'streak3': { 'name': '帽子戏法', 'desc': '连赢3场。' },
       'streak5': { 'name': '势不可挡', 'desc': '连赢5场。' },
-      'world1': { 'name': '玩具桌英雄', 'desc': '通过世界1的全部5关。' }
+      'world1': { 'name': '玩具桌英雄', 'desc': '通过世界1的全部5关。' },
+      'boss2': { 'name': '首领克星', 'desc': '赢得2场首领战。' },
+      'world2': { 'name': '工坊英雄', 'desc': '通关第2世界前的全部10关。' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

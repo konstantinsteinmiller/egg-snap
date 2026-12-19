@@ -13,7 +13,12 @@ export default {
       'w1_2': 'Bombalar etrafı havaya uçurur!',
       'w1_3': 'Duvarlar engeller. Etrafından nişan al!',
       'w1_4': 'Tamponlar daha hızlı sektirir!',
-      'w1_5': 'Dev yumurtaya yandan vur!'
+      'w1_5': 'Dev yumurtaya yandan vur!',
+      'w2_1': 'Sandıklar iki vuruşta kırılır!',
+      'w2_2': 'Delikler her taşı yutar!',
+      'w2_3': 'Hafif taşlar uzağa uçar!',
+      'w2_4': 'Bantlar her tur taşları taşır!',
+      'w2_5': 'Kol her tur süpürür!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Rövanş',
       'stages': 'Bölümler',
       'newBest': 'Yeni rekor!',
-      'worldSoon': 'Dünya 2 yakında geliyor!'
+      'worldSoon': 'Dünya {n} yakında geliyor!'
     },
     'map': {
       'title': 'Bölümler',
       'world': 'Dünya {n}',
       'world1': 'Oyuncak Masası',
+      'world2': 'Atölye',
       'round': 'Tur {n}',
       'play': 'Oyna',
       'soon': 'Yakında',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Kısa Fitil',
       'w1_3': 'Bölme',
       'w1_4': 'Langırt Köşesi',
-      'w1_5': 'Koca Sarı'
+      'w1_5': 'Koca Sarı',
+      'w2_1': 'Sandıklar',
+      'w2_2': 'Gevşek Vidalar',
+      'w2_3': 'V Düzeni',
+      'w2_4': 'Konveyör',
+      'w2_5': 'Takırtı'
     },
     'pass': {
       'title': 'Düello Bileti',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Sarı Kırıcı', 'desc': 'Koca Sarı’yı yen.' },
       'streak3': { 'name': 'Üçleme', 'desc': 'Üst üste 3 maç kazan.' },
       'streak5': { 'name': 'Durdurulamaz', 'desc': 'Üst üste 5 maç kazan.' },
-      'world1': { 'name': 'Masa Kahramanı', 'desc': 'Dünya 1’in 5 bölümünün hepsini geç.' }
+      'world1': { 'name': 'Masa Kahramanı', 'desc': 'Dünya 1’in 5 bölümünün hepsini geç.' },
+      'boss2': { 'name': 'Patron Kıran', 'desc': '2 patron maçı kazan.' },
+      'world2': { 'name': 'Atölye Kahramanı', 'desc': 'Dünya 2\'ye kadar 10 bölümün hepsini geç.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

@@ -43,6 +43,10 @@ export type SimEvent =
   | { kind: 'glued'; puck: Puck }
   /** An orbit puck started its curve (#base-46). */
   | { kind: 'orbit'; puck: Puck }
+  /** A crate was hit (#worlds-2); `broken` when that hit took its last point. */
+  | { kind: 'crate'; x: number; y: number; impact: number; broken: boolean }
+  /** A between-turn move started (#worlds-5 conveyor, #worlds-6 Clank's arm). */
+  | { kind: 'machine'; id: string }
 
 export interface ShotInfo {
   puckId: number
@@ -143,7 +147,30 @@ export const launchable = (w: World, owner: PuckOwner): Puck[] =>
   w.pucks.filter((p) => p.owner === owner && p.alive && !p.falling && canLaunch(p))
 
 export const anyMoving = (w: World): boolean =>
-  w.blasts.length > 0 || w.pucks.some((p) => p.alive && (p.falling || p.vx !== 0 || p.vy !== 0))
+  w.blasts.length > 0 || w.pucks.some((p) => p.alive && (p.falling || p.vx !== 0 || p.vy !== 0)) ||
+  w.mechanics.some((m) => !!m.def.busy && m.def.busy(ctxOf(w, m)))
+
+/** Start every element's between-turn move. True when something moves. */
+export const startTurnMotion = (w: World, shooter: PuckOwner): boolean => {
+  let moves = false
+  for (const m of w.mechanics) {
+    if (m.def.turnMotion?.(ctxOf(w, m), shooter)) {
+      moves = true
+      emit(w, { kind: 'machine', id: m.def.id })
+    }
+  }
+  return moves
+}
+
+/** Lookahead copies (playout, planner): run the between-turn move to rest. */
+export const runTurnMotion = (w: World, shooter: PuckOwner, dt: number, maxSeconds = 4): void => {
+  if (!startTurnMotion(w, shooter)) return
+  const steps = Math.round(maxSeconds / dt)
+  for (let i = 0; i < steps; i++) {
+    stepWorld(w, dt)
+    if (!anyMoving(w)) break
+  }
+}
 
 export const nearestEdge = (x: number, y: number, units: number): { dist: number; nx: number; ny: number } => {
   const dl = x, dr = units - x, dt = y, db = units - y
@@ -181,8 +208,10 @@ export const stepWorld = (w: World, dt: number): void => {
   for (const p of pucks) {
     if (!p.alive) continue
     if (p.falling) {
-      if (p.blasted) {
-        // A destroyed unit pops in place, a little faster than a fall.
+      if (p.blasted || p.holed) {
+        // A destroyed unit pops in place, a little faster than a fall; a
+        // holed one slides to the hole's middle as it drops in.
+        if (p.holed) { p.x += p.fallDirX * dt; p.y += p.fallDirY * dt }
         p.fallT += dt / (FALL_TIME * 0.6)
         p.spin += p.spinVel * dt
         if (p.fallT >= 1) {

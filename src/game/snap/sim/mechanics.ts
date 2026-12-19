@@ -37,6 +37,17 @@ export interface MechanicDef<S = unknown> {
   onFirstImpact?: (ctx: MechanicContext<S>, shot: Puck, other: Puck, impact: number) => void
   /** A shot has settled, before the outcome is checked and the turn passes. */
   onTurnEnd?: (ctx: MechanicContext<S>, shooter: PuckOwner) => void
+  /** The shot has come to rest: start this element's between-turn move (a
+   *  conveyor carrying pucks, Clank's arm turning). Return true when
+   *  something moves; the match keeps stepping until `busy` is false and the
+   *  pucks rest again, then the turn ends. */
+  turnMotion?: (ctx: MechanicContext<S>, shooter: PuckOwner) => boolean
+  /** Still moving on its own (counts as "something moves" for the settle check). */
+  busy?: (ctx: MechanicContext<S>) => boolean
+  /** A bomb went off at (x, y) with radius r (breakable crates crumble). */
+  onBlast?: (ctx: MechanicContext<S>, x: number, y: number, r: number) => void
+  /** The element swallows a puck (a hole): the aim preview ends there as a fall. */
+  fallsInto?: boolean
   /** Aim preview: distance along the unit ray (ox, oy) → (nx, ny) at which a
    *  puck of `radius` first touches this element, or null if never. The guide
    *  dots stop there (walls, bumpers). */

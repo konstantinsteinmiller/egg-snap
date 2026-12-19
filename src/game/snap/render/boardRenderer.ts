@@ -126,7 +126,11 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   let scale = 1
   let alpha = 1
   let dropY = 0
-  if (p.falling && p.blasted) {
+  if (p.falling && p.holed) {
+    // Into a hole: it shrinks into the dark where it is, no tumble.
+    scale = 1 - p.fallT * 0.85
+    alpha = 1 - p.fallT * p.fallT
+  } else if (p.falling && p.blasted) {
     // Destroyed by a blast: it puffs up and fades where it stood.
     scale = 1 + p.fallT * 0.5
     alpha = 1 - p.fallT
@@ -195,6 +199,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   const special = p.special !== 'normal' ? p.special : !ghost && p.id === s.selectedId && s.armed ? s.armed : 'normal'
   if (p.unit === 'bomb' || special === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
   else if (p.unit === 'heavy') drawEggFace(ctx, r, p.owner === 'npc')
+  else if (p.unit === 'light') drawLightMark(ctx, r)
   else if (special === 'glue') drawGlueMark(ctx, r)
   else if (special === 'orbit') drawOrbitMark(ctx, r, s.time, (p.orbitT ?? 0) > 0)
   if (p.blasted && p.fallT < 0.35) {
@@ -214,6 +219,23 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.arc(0, 0, r * 1.14, 0, Math.PI * 2)
     ctx.stroke()
     ctx.setLineDash([])
+  }
+  ctx.restore()
+}
+
+/** Light unit (#worlds-4): two speed chevrons, it is the quick one. */
+const drawLightMark = (ctx: CanvasRenderingContext2D, r: number): void => {
+  ctx.save()
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'
+  ctx.lineWidth = r * 0.17
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const dx of [-0.24, 0.2]) {
+    ctx.beginPath()
+    ctx.moveTo((dx - 0.16) * r, -0.32 * r)
+    ctx.lineTo((dx + 0.14) * r, 0)
+    ctx.lineTo((dx - 0.16) * r, 0.32 * r)
+    ctx.stroke()
   }
   ctx.restore()
 }
@@ -478,7 +500,7 @@ const drawGhost: Layer = (ctx, s) => {
     if (!real) continue
     ctx.save()
     ctx.globalAlpha = alpha
-    drawPuck(ctx, s, { ...real, x: gp.x, y: gp.y, spin: gp.spin, falling: gp.falling, fallT: gp.fallT, blasted: gp.blasted }, true)
+    drawPuck(ctx, s, { ...real, x: gp.x, y: gp.y, spin: gp.spin, falling: gp.falling, fallT: gp.fallT, blasted: gp.blasted, holed: gp.holed }, true)
     ctx.restore()
   }
 }

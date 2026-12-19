@@ -37,6 +37,8 @@ export interface DrawBlobOptions {
   alpha?: number
   /** A boss wears a crown (#base-74, Big Yolk). */
   crown?: boolean
+  /** The world's headwear (#worlds-1): world 2's egg works in the Workshop. */
+  hat?: 'hardhat' | null
   /** Seconds since the current emotion began (drives one-shot moves). */
   since?: number
 }
@@ -68,6 +70,7 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     antennae = false,
     alpha = 1,
     crown = false,
+    hat = null,
     since = 99
   } = opts
 
@@ -339,9 +342,48 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.stroke()
   }
 
+  // ── Workshop hard hat (world 2): a yellow dome with a brim and a ridge ──
+  let hatLift = 0
+  if (hat === 'hardhat') {
+    const top = cy - bh * 0.5
+    const hw = bw * 0.62
+    const hh = bh * 0.2
+    hatLift = hh * 0.7
+    ctx.save()
+    ctx.translate(cx - bw * 0.02, top + hh * 0.45)
+    ctx.rotate(-0.08 + (emotion === 'hit' ? 0.25 * Math.max(0, 1 - since / 0.45) : 0))
+    const g = ctx.createLinearGradient(0, -hh, 0, hh * 0.3)
+    g.addColorStop(0, '#ffe58a')
+    g.addColorStop(0.55, '#f2b23a')
+    g.addColorStop(1, '#b8741e')
+    ctx.fillStyle = g
+    ctx.strokeStyle = '#2b1a10'
+    ctx.lineWidth = Math.max(1.2, size * 0.02)
+    ctx.lineJoin = 'round'
+    ctx.beginPath()
+    ctx.ellipse(0, 0, hw * 0.42, hh * 0.85, 0, Math.PI, 0)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.ellipse(0, hh * 0.02, hw * 0.56, hh * 0.18, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(43,26,16,0.55)'
+    ctx.beginPath()
+    ctx.moveTo(0, -hh * 0.82)
+    ctx.lineTo(0, -hh * 0.05)
+    ctx.stroke()
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'
+    ctx.beginPath()
+    ctx.ellipse(-hw * 0.17, -hh * 0.5, hw * 0.09, hh * 0.16, -0.5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+
   // ── Boss crown, tipped a little, bobbing with the body ──
   if (crown) {
-    const top = cy - bh * 0.5
+    const top = cy - bh * 0.5 - hatLift
     const cw = bw * 0.46
     const ch = bh * 0.2
     ctx.save()

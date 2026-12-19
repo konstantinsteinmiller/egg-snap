@@ -13,7 +13,12 @@ export default {
       'w1_2': 'Bombas explodem tudo por perto!',
       'w1_3': 'Muros bloqueiam. Contorne-os!',
       'w1_4': 'Bumpers devolvem mais rápido!',
-      'w1_5': 'Acerte o ovão de lado!'
+      'w1_5': 'Acerte o ovão de lado!',
+      'w2_1': 'Caixas quebram com dois golpes!',
+      'w2_2': 'Buracos engolem qualquer peça!',
+      'w2_3': 'Peças leves voam longe!',
+      'w2_4': 'Esteiras movem peças todo turno!',
+      'w2_5': 'O braço varre todo turno!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Revanche',
       'stages': 'Fases',
       'newBest': 'Novo recorde!',
-      'worldSoon': 'O mundo 2 chega em breve!'
+      'worldSoon': 'O mundo {n} chega em breve!'
     },
     'map': {
       'title': 'Fases',
       'world': 'Mundo {n}',
       'world1': 'Mesa de brinquedos',
+      'world2': 'Oficina',
       'round': 'Rodada {n}',
       'play': 'Jogar',
       'soon': 'Em breve',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Pavio curto',
       'w1_3': 'A divisória',
       'w1_4': 'Canto do pinball',
-      'w1_5': 'Grande Gema'
+      'w1_5': 'Grande Gema',
+      'w2_1': 'Caixas',
+      'w2_2': 'Parafusos soltos',
+      'w2_3': 'Formação em V',
+      'w2_4': 'Esteira',
+      'w2_5': 'Clanc'
     },
     'pass': {
       'title': 'Passe de duelo',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Quebra-gemas', 'desc': 'Derrote a Grande Gema.' },
       'streak3': { 'name': 'Três seguidas', 'desc': 'Vença 3 partidas seguidas.' },
       'streak5': { 'name': 'Imparável', 'desc': 'Vença 5 partidas seguidas.' },
-      'world1': { 'name': 'Herói da mesa', 'desc': 'Conclua as 5 fases do mundo 1.' }
+      'world1': { 'name': 'Herói da mesa', 'desc': 'Conclua as 5 fases do mundo 1.' },
+      'boss2': { 'name': 'Quebra-chefes', 'desc': 'Vença 2 lutas de chefe.' },
+      'world2': { 'name': 'Herói da oficina', 'desc': 'Conclua as 10 fases até o mundo 2.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

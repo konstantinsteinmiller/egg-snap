@@ -13,7 +13,12 @@ export default {
       'w1_2': 'Le bombe fanno saltare tutto!',
       'w1_3': 'I muri bloccano. Aggirali!',
       'w1_4': 'I respingenti rimbalzano più veloci!',
-      'w1_5': 'Colpisci l\'uovo gigante di lato!'
+      'w1_5': 'Colpisci l\'uovo gigante di lato!',
+      'w2_1': 'Le casse cedono dopo due colpi!',
+      'w2_2': 'I buchi inghiottono le pedine!',
+      'w2_3': 'Le pedine leggere volano lontano!',
+      'w2_4': 'I nastri spostano a ogni turno!',
+      'w2_5': 'Il braccio spazza a ogni turno!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Rivincita',
       'stages': 'Livelli',
       'newBest': 'Nuovo record!',
-      'worldSoon': 'Il mondo 2 arriva presto!'
+      'worldSoon': 'Il mondo {n} arriva presto!'
     },
     'map': {
       'title': 'Livelli',
       'world': 'Mondo {n}',
       'world1': 'Tavolo dei giocattoli',
+      'world2': 'Officina',
       'round': 'Giro {n}',
       'play': 'Gioca',
       'soon': 'In arrivo',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Miccia corta',
       'w1_3': 'Il divisorio',
       'w1_4': 'Angolo flipper',
-      'w1_5': 'Grande Tuorlo'
+      'w1_5': 'Grande Tuorlo',
+      'w2_1': 'Casse',
+      'w2_2': 'Viti allentate',
+      'w2_3': 'Formazione a V',
+      'w2_4': 'Nastro trasportatore',
+      'w2_5': 'Clang'
     },
     'pass': {
       'title': 'Pass duello',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Spaccatuorli', 'desc': 'Sconfiggi il Grande Tuorlo.' },
       'streak3': { 'name': 'Tripletta', 'desc': 'Vinci 3 partite di fila.' },
       'streak5': { 'name': 'Inarrestabile', 'desc': 'Vinci 5 partite di fila.' },
-      'world1': { 'name': 'Eroe del tavolo', 'desc': 'Completa tutti i 5 livelli del mondo 1.' }
+      'world1': { 'name': 'Eroe del tavolo', 'desc': 'Completa tutti i 5 livelli del mondo 1.' },
+      'boss2': { 'name': 'Spaccaboss', 'desc': 'Vinci 2 sfide contro i boss.' },
+      'world2': { 'name': 'Eroe dell\'officina', 'desc': 'Completa i 10 livelli fino al mondo 2.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

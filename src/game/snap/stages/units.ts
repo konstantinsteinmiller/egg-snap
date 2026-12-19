@@ -8,6 +8,8 @@
 //           flicked itself it rolls about 2.3 cells. A blast only shoves it.
 //           Mass tuned by `pnpm balance w1-5` (5: straight bot 27 %, 5.5:
 //           lookahead 58 %; 5.25: 22.6 % / 61.8 % over 1200 matches each).
+//   light   world 2 (#worlds-4): a small, light puck on low friction. Flicked
+//           it slides about 1.4× as far; struck it flies off much faster.
 import { PUCK_RADIUS } from '../physics'
 import type { UnitTypeId } from './types'
 
@@ -27,7 +29,8 @@ export interface UnitType {
 export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
   normal: { radius: PUCK_RADIUS, mass: 1, friction: 1 },
   bomb: { radius: PUCK_RADIUS, mass: 1, friction: 1, blast: 1.25 },
-  heavy: { radius: PUCK_RADIUS * 2, mass: 5.25, friction: 2.6, blastProof: true, launch: 0.35 }
+  heavy: { radius: PUCK_RADIUS * 2, mass: 5.25, friction: 2.6, blastProof: true, launch: 0.35 },
+  light: { radius: PUCK_RADIUS * 0.78, mass: 0.55, friction: 0.7 }
 }
 
 export const unitType = (id: UnitTypeId | undefined): UnitType => UNIT_TYPES[id ?? 'normal'] ?? UNIT_TYPES.normal

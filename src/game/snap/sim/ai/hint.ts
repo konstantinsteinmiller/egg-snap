@@ -57,6 +57,9 @@ export const finishHint = (job: HintJob): HintPlan | null => {
   const safe = job.done.filter((e) => e.ownLost === 0)
   const pool = (safe.length ? safe : job.done).slice().sort((a, b) => b.score - a.score || a.power - b.power)
   let fallback: HintPlan | null = null
+  // A blocked opening (crates, Clank's arm, #worlds-2/6): no safe shot reaches
+  // an enemy, so the hint shows the move that opens a lane, a crate hit.
+  let opener: HintPlan | null = null
   for (const c of pool.slice(0, MAX_CONFIRM)) {
     const p = job.world.pucks.find((q) => q.id === c.puckId)
     if (!p) continue
@@ -64,7 +67,17 @@ export const finishHint = (job: HintJob): HintPlan | null => {
     const play = playout(job.world, job.side, c.puckId, Math.cos(c.angle) * speed, Math.sin(c.angle) * speed, { trace: true })
     const plan: HintPlan = { puckId: c.puckId, x: p.x, y: p.y, angle: c.angle, power: c.power, play }
     if (play.hitEnemy && play.ownLost === 0) return plan
+    if (play.hitCrate && play.ownLost === 0) opener ??= plan
     fallback ??= plan
+  }
+  if (opener) return opener
+  // Look further for a crate hit before settling for the plain fallback.
+  for (const c of pool.slice(MAX_CONFIRM, MAX_CONFIRM * 3)) {
+    const p = job.world.pucks.find((q) => q.id === c.puckId)
+    if (!p) continue
+    const speed = c.power * MAX_LAUNCH_SPEED
+    const play = playout(job.world, job.side, c.puckId, Math.cos(c.angle) * speed, Math.sin(c.angle) * speed, { trace: true })
+    if ((play.hitEnemy || play.hitCrate) && play.ownLost === 0) return { puckId: c.puckId, x: p.x, y: p.y, angle: c.angle, power: c.power, play }
   }
   return fallback
 }

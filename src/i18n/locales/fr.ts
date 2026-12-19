@@ -13,7 +13,12 @@ export default {
       'w1_2': 'Les bombes soufflent tout !',
       'w1_3': 'Les murs bloquent. Contourne-les !',
       'w1_4': 'Les bumpers renvoient plus vite !',
-      'w1_5': 'Frappe l\'œuf géant de côté !'
+      'w1_5': 'Frappe l\'œuf géant de côté !',
+      'w2_1': 'Les caisses cèdent en deux coups !',
+      'w2_2': 'Les trous avalent les palets !',
+      'w2_3': 'Les palets légers volent loin !',
+      'w2_4': 'Les tapis avancent à chaque tour !',
+      'w2_5': 'Le bras balaie à chaque tour !'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Revanche',
       'stages': 'Niveaux',
       'newBest': 'Nouveau record !',
-      'worldSoon': 'Le monde 2 arrive bientôt !'
+      'worldSoon': 'Le monde {n} arrive bientôt !'
     },
     'map': {
       'title': 'Niveaux',
       'world': 'Monde {n}',
       'world1': 'Table à jouets',
+      'world2': 'Atelier',
       'round': 'Manche {n}',
       'play': 'Jouer',
       'soon': 'Bientôt',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Mèche courte',
       'w1_3': 'La cloison',
       'w1_4': 'Coin flipper',
-      'w1_5': 'Gros Jaune'
+      'w1_5': 'Gros Jaune',
+      'w2_1': 'Caisses',
+      'w2_2': 'Vis desserrées',
+      'w2_3': 'Formation en V',
+      'w2_4': 'Tapis roulant',
+      'w2_5': 'Clang'
     },
     'pass': {
       'title': 'Pass de duel',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Briseur de jaune', 'desc': 'Bats Gros Jaune.' },
       'streak3': { 'name': 'Coup du chapeau', 'desc': 'Gagne 3 matchs d’affilée.' },
       'streak5': { 'name': 'Inarrêtable', 'desc': 'Gagne 5 matchs d’affilée.' },
-      'world1': { 'name': 'Héros de la table', 'desc': 'Termine les 5 niveaux du monde 1.' }
+      'world1': { 'name': 'Héros de la table', 'desc': 'Termine les 5 niveaux du monde 1.' },
+      'boss2': { 'name': 'Briseur de boss', 'desc': 'Gagne 2 combats de boss.' },
+      'world2': { 'name': 'Héros de l\'atelier', 'desc': 'Termine les 10 niveaux jusqu\'au monde 2.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

@@ -29,7 +29,10 @@ export const SNAP_ACHIEVEMENTS: readonly SnapAchievementDef[] = [
   { id: 'boss1', metric: 'bossWins', target: 1, reward: 100 },
   { id: 'streak3', metric: 'bestStreak', target: 3, reward: 40 },
   { id: 'streak5', metric: 'bestStreak', target: 5, reward: 100 },
-  { id: 'world1', metric: 'cleared', target: 5, reward: 150 }
+  { id: 'world1', metric: 'cleared', target: 5, reward: 150 },
+  // World 2 "Workshop" (#worlds-1): a second boss and all ten stages.
+  { id: 'boss2', metric: 'bossWins', target: 2, reward: 150 },
+  { id: 'world2', metric: 'cleared', target: 10, reward: 250 }
 ]
 
 export const snapMetric = (p: SnapProgress, m: SnapAchievementMetric): number => {

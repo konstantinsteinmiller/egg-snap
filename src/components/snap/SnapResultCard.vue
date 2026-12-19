@@ -15,6 +15,7 @@
  * it, with the film badge, under the same press guard. Keys never press it:
  * a video is always a deliberate tap.
  */
+import { BUILT_WORLDS } from '@/game/snap/stages/campaign'
 import { isAnyModalOpen } from '@/use/useModalState'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -105,7 +106,7 @@ defineExpose({ coinEl })
         SnapIdeaIcon.result__icon(:idea="next.idea")
         span.result__name {{ t('snap.stageName.' + next.idea) }}
         span.result__new(v-if="next.isNew") {{ t('snap.idea.new') }}
-      span(v-else) {{ t('snap.result.worldSoon') }}
+      span(v-else) {{ t('snap.result.worldSoon', { n: BUILT_WORLDS + 1 }) }}
     div.result__offer(v-if="offer" @pointerdown.capture="onPress('ad')")
       FButton(
         size="sm"

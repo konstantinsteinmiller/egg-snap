@@ -11,7 +11,7 @@ import type { Puck, PuckOwner, SnapPhase, SnapResult, SpecialPuckType } from '..
 import type { StageDef } from '../stages/types'
 import { ctxOf } from './mechanics'
 import type { Brain } from './ai/types'
-import { anyMoving, createWorld, launchPuck, livingOnBoard, stepWorld, sweepDead } from './world'
+import { anyMoving, createWorld, launchPuck, livingOnBoard, startTurnMotion, stepWorld, sweepDead } from './world'
 import type { World, WorldOptions } from './world'
 import { applySnapshot, hashSnapshot, takeSnapshot } from '../net/snapshot'
 import type { BoardSnapshot } from '../net/snapshot'
@@ -76,6 +76,8 @@ export class SnapMatch {
   private tasks: Task[] = []
   private resolving = false
   private settleTimer = 0
+  /** The between-turn move of this shot has run (conveyors, Clank's arm). */
+  private motionDone = false
 
   constructor(opts: MatchOptions) {
     this.world = createWorld(opts.stage, opts)
@@ -103,6 +105,7 @@ export class SnapMatch {
     this.shots[shooter] += 1
     this.resolving = true
     this.settleTimer = 0
+    this.motionDone = false
     this.phase = shooter === 'player' ? 'player_launched' : 'npc_launched'
   }
 
@@ -218,6 +221,15 @@ export class SnapMatch {
 
   private onShotResolved(shooter: PuckOwner): void {
     this.resolving = false
+    if (!this.motionDone) {
+      // The shot rests: the board's machines move (#worlds-5/6), then settle again.
+      this.motionDone = true
+      if (startTurnMotion(this.world, shooter)) {
+        this.resolving = true
+        this.settleTimer = 0
+        return
+      }
+    }
     if (shooter === this.remoteSide) {
       // The shooter's own board decides (#base-68): wait for it.
       const early = this.earlySettle

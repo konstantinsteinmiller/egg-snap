@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnBlast, setOnBump, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { snapLayout } from '@/game/snap/layout'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
@@ -73,7 +73,8 @@ import type { VersusSeries } from '@/game/snap/versusSeries'
 import type { BlobEmotion } from '@/game/snap/blob'
 import type { SpecialPuckType } from '@/game/snap/types'
 import SnapAchievementsButton from '@/components/snap/SnapAchievementsButton.vue'
-import { campaignStageFor, isBossStage, lapOf, playFor, stageAfter } from '@/game/snap/stages/campaign'
+import { shippedSrc } from '@/use/useArtOverrides'
+import { BUILT_WORLDS, campaignStageFor, isBossStage, lapOf, playFor, stageAfter } from '@/game/snap/stages/campaign'
 import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
 import { FIRST_WIN_GIFT, matchCoins, matchXp, multiKillBonus, multiKillOf } from '@/game/snap/economy'
 import type { MultiKill } from '@/game/snap/economy'
@@ -177,9 +178,17 @@ const bottomInset = computed(() => androidNavBarPx.value > 0
   ? `max(env(safe-area-inset-bottom, 0px), ${androidNavBarPx.value}px)`
   : 'env(safe-area-inset-bottom, 0px)')
 
+// The world's painted table (#base-114, Storybook Gouache), under a lamp-light
+// shade so the board and the pucks stay the brightest thing on screen. The
+// board skin's felt colour shows until the painting is in (and without one).
 const feltStyle = computed(() => {
   const felt = getBoardSkin(snap.equippedBoardSkin.value).felt
-  return { background: `radial-gradient(ellipse at 50% 42%, ${felt} 0%, color-mix(in srgb, ${felt} 55%, #000) 100%)` }
+  const drawn = `radial-gradient(ellipse at 50% 42%, ${felt} 0%, color-mix(in srgb, ${felt} 55%, #000) 100%)`
+  const world = Math.max(1, Math.min(BUILT_WORLDS, stageWorld.value || 1))
+  const table = shippedSrc(`images/snap/table/w${world}-${landscape.value ? 'land' : 'port'}.webp`)
+  if (!table) return { background: drawn }
+  const shade = 'radial-gradient(ellipse at 50% 45%, rgba(24, 14, 6, 0.18) 0%, rgba(14, 8, 3, 0.58) 100%)'
+  return { background: `${shade}, url("${table}") center / cover no-repeat, ${felt}` }
 })
 
 const sizeCanvas = (): void => {
@@ -919,7 +928,9 @@ const isOpponentTurn = computed(() => phase.value === 'npc_turn' || phase.value 
 // red triangle with a skull) over the egg whenever the boss aims, and the
 // defeat: a gold burst on the board (engine), the crown flying off and a
 // callout. All DOM + CSS, pointer-events none.
-const bossName = computed(() => t('snap.stageName.w1_5'))
+const bossName = computed(() => {
+  try { return t('snap.stageName.' + (getStage(stageId.value).newIdea ?? 'w1_5')) } catch { return t('snap.stageName.w1_5') }
+})
 const bossIntro = ref(0)
 let bossIntroTimer: number | null = null
 watch(phase, (now, before) => {
@@ -996,6 +1007,12 @@ onMounted(() => {
   })
   setOnBump((strength) => playSound('merge-pop', 0.025 + strength * 0.03, 1.2))
   setOnWall((strength) => playSound('obstacle-hit', 0.02 + strength * 0.03))
+  setOnCrate((broken, strength) => {
+    if (!broken) return
+    playSound('chest-open', 0.03 + strength * 0.02, 1.3)
+    triggerShake('small')
+  })
+  setOnMachine((id) => playSound(id === 'arm' ? 'level-up' : 'ui-tap', 0.025, id === 'arm' ? 0.6 : 0.7))
   setOnFall((owner) => {
     if (owner === 'player' && phase.value === 'player_launched') campaignStats()?.selfKo()
     playSound('explosion-1', 0.035)
@@ -1150,6 +1167,7 @@ onBeforeUnmount(() => {
           :fall="lastFall"
           :react="eggReact"
           :boss="isBossMatch"
+          :world="versus ? 0 : stageWorld"
           :paused="isGamePaused"
         )
 

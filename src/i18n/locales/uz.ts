@@ -13,7 +13,12 @@ export default {
       'w1_2': 'Bombalar atrofni portlatadi!',
       'w1_3': 'Devorlar to\'sadi. Aylanib nishonga ol!',
       'w1_4': 'Bamperlar tezroq qaytaradi!',
-      'w1_5': 'Ulkan tuxumni yon tomondan ur!'
+      'w1_5': 'Ulkan tuxumni yon tomondan ur!',
+      'w2_1': 'Qutilar ikki zarbada sinadi!',
+      'w2_2': 'Teshiklar toshni yutadi!',
+      'w2_3': 'Yengil toshlar uzoqqa uchadi!',
+      'w2_4': 'Lentalar har navbatda suradi!',
+      'w2_5': 'Richag har navbatda supuradi!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': 'Qayta o‘ynash',
       'stages': 'Bosqichlar',
       'newBest': 'Yangi rekord!',
-      'worldSoon': '2-dunyo tez orada!'
+      'worldSoon': '{n}-dunyo tez orada!'
     },
     'map': {
       'title': 'Bosqichlar',
       'world': '{n}-dunyo',
       'world1': 'O‘yinchoq stoli',
+      'world2': 'Ustaxona',
       'round': '{n}-davra',
       'play': 'O‘ynash',
       'soon': 'Tez orada',
@@ -44,7 +50,12 @@ export default {
       'w1_2': 'Qisqa pilik',
       'w1_3': 'To‘siq',
       'w1_4': 'Pinbol burchagi',
-      'w1_5': 'Katta Sarig‘'
+      'w1_5': 'Katta Sarig‘',
+      'w2_1': 'Qutilar',
+      'w2_2': 'Bo\'sh vintlar',
+      'w2_3': 'V-saf',
+      'w2_4': 'Konveyer',
+      'w2_5': 'Taraq'
     },
     'pass': {
       'title': 'Duel chiptasi',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': 'Sarig‘ sindiruvchi', 'desc': 'Katta Sarig‘ni yeng.' },
       'streak3': { 'name': 'Xet-trik', 'desc': 'Ketma-ket 3 ta o‘yin yut.' },
       'streak5': { 'name': 'To‘xtatib bo‘lmas', 'desc': 'Ketma-ket 5 ta o‘yin yut.' },
-      'world1': { 'name': 'Stol qahramoni', 'desc': '1-dunyoning 5 bosqichini o‘t.' }
+      'world1': { 'name': 'Stol qahramoni', 'desc': '1-dunyoning 5 bosqichini o‘t.' },
+      'boss2': { 'name': 'Boss yengari', 'desc': '2 ta boss jangida g\'olib bo\'l.' },
+      'world2': { 'name': 'Ustaxona qahramoni', 'desc': '2-dunyogacha 10 bosqichning hammasini o\'t.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

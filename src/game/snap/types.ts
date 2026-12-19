@@ -55,6 +55,8 @@ export interface Puck {
   lit?: boolean
   /** Destroyed by a blast: it pops instead of falling off. */
   blasted?: boolean
+  /** Dropped into a hole (#worlds-3): it sinks in place instead of falling off. */
+  holed?: boolean
   /** Orbit puck (#base-46): seconds of curving left, and the turn direction (±1). */
   orbitT?: number
   orbitDir?: number

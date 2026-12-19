@@ -22,7 +22,7 @@ import type { PuckOwner } from '../../types'
 import { createRng, triNoise } from '../rng'
 import { spentBomb } from '../explosion'
 import type { Rng } from '../rng'
-import { anyMoving, cloneWorld, launchPuck, launchable, livingOnBoard, nearestEdge, stepWorld } from '../world'
+import { anyMoving, cloneWorld, launchPuck, launchable, livingOnBoard, nearestEdge, runTurnMotion, stepWorld } from '../world'
 import type { World } from '../world'
 import type { Brain, Shot } from './types'
 
@@ -114,6 +114,7 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
     stepWorld(w, DT)
     if (!anyMoving(w)) break
   }
+  runTurnMotion(w, side, DT)
   const mineAfter = livingOnBoard(w, side)
   const foesAfter = livingOnBoard(w, foeSide)
   const theirLost = foesBefore - foesAfter.length

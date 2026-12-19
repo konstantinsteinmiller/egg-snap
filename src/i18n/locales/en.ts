@@ -17,7 +17,12 @@ export default {
       'w1_2': 'Bombs blast everything nearby!',
       'w1_3': 'Walls block. Aim around them!',
       'w1_4': 'Bumpers bounce back faster!',
-      'w1_5': 'Hit the big egg sideways!'
+      'w1_5': 'Hit the big egg sideways!',
+      'w2_1': 'Crates break after two hits!',
+      'w2_2': 'Holes swallow any puck!',
+      'w2_3': 'Light pucks fly far!',
+      'w2_4': 'Belts carry pucks every turn!',
+      'w2_5': 'The arm sweeps every turn!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -31,12 +36,13 @@ export default {
       'rematch': 'Rematch',
       'stages': 'Stages',
       'newBest': 'New best!',
-      'worldSoon': 'World 2 is coming soon!'
+      'worldSoon': 'World {n} is coming soon!'
     },
     'map': {
       'title': 'Stages',
       'world': 'World {n}',
       'world1': 'Toy Table',
+      'world2': 'Workshop',
       'round': 'Round {n}',
       'play': 'Play',
       'soon': 'Coming soon',
@@ -48,7 +54,12 @@ export default {
       'w1_2': 'Short Fuse',
       'w1_3': 'The Divider',
       'w1_4': 'Pinball Corner',
-      'w1_5': 'Big Yolk'
+      'w1_5': 'Big Yolk',
+      'w2_1': 'Crates',
+      'w2_2': 'Loose Screws',
+      'w2_3': 'V-Formation',
+      'w2_4': 'Conveyor',
+      'w2_5': 'Clank'
     },
     'pass': {
       'title': 'Duel Pass',
@@ -72,7 +83,9 @@ export default {
       'boss1': { 'name': 'Yolk Breaker', 'desc': 'Beat Big Yolk.' },
       'streak3': { 'name': 'Hat Trick', 'desc': 'Win 3 matches in a row.' },
       'streak5': { 'name': 'Unstoppable', 'desc': 'Win 5 matches in a row.' },
-      'world1': { 'name': 'Toy Table Hero', 'desc': 'Clear all 5 stages of world 1.' }
+      'world1': { 'name': 'Toy Table Hero', 'desc': 'Clear all 5 stages of world 1.' },
+      'boss2': { 'name': 'Boss Breaker', 'desc': 'Win 2 boss matches.' },
+      'world2': { 'name': 'Workshop Hero', 'desc': 'Clear all 10 stages up to world 2.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

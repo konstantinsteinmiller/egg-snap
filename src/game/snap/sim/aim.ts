@@ -107,7 +107,7 @@ export const castShot = (world: World, p: Puck, nx: number, ny: number, power: n
 
   for (const m of world.mechanics) {
     const hit = m.def.castRay?.(ctxOf(world, m), p.x, p.y, nx, ny, p.radius)
-    if (hit != null && hit >= 0 && hit < d) { d = hit; end = 'element'; owner = undefined; hitId = undefined }
+    if (hit != null && hit >= 0 && hit < d) { d = hit; end = m.def.fallsInto ? 'edge' : 'element'; owner = undefined; hitId = undefined }
   }
 
   return { d, end, x: p.x + nx * d, y: p.y + ny * d, owner, hitId }

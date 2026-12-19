@@ -1,16 +1,20 @@
 // Campaign order and the world map (#base-31).
 //
 // `level` is the campaign FRONTIER: progress level N plays stage N. Until
-// worlds 2-6 land (#worlds), levels past the last built stage replay world 1
-// with a tougher NPC (+1 level per lap, a "round").
+// worlds 3-6 land (#worlds), levels past the last built stage replay the
+// campaign from stage 1 with a tougher NPC (+1 level per lap, a "round").
+// Worlds follow each other: beating a world's boss opens the next world.
 //
 // The map lets a player replay any unlocked stage. A replay plays at the
 // stage's own NPC level and never moves the frontier; only a win on the
 // frontier stage does.
 import type { StageDef } from './types'
 import { WORLD1_STAGES } from './world1'
+import { WORLD2_STAGES } from './world2'
 
-export const CAMPAIGN: readonly StageDef[] = WORLD1_STAGES
+export const CAMPAIGN: readonly StageDef[] = [...WORLD1_STAGES, ...WORLD2_STAGES]
+/** Worlds with stages built so far (1..BUILT_WORLDS). */
+export const BUILT_WORLDS = Math.max(...CAMPAIGN.map((s) => s.world))
 /** Stages per world; the last one of each world is its boss. */
 export const WORLD_SIZE = 5
 
@@ -63,10 +67,22 @@ export const playFor = (stageId: string, level: number): { stage: StageDef; npcL
   return { stage, npcLevel: stage.ai.level, frontier: false }
 }
 
-/** The stage after this one in its world, or null after the boss. */
+/** The stage after this one: the next in its world, after a boss the next
+ *  world's first stage; null after the last built boss. */
 export const stageAfter = (stageId: string): StageDef | null => {
   const i = CAMPAIGN.findIndex((s) => s.id === stageId)
   if (i < 0) return null
-  const next = CAMPAIGN[i + 1]
-  return next && next.world === CAMPAIGN[i]!.world ? next : null
+  return CAMPAIGN[i + 1] ?? null
+}
+
+/** The map's worlds, in order, each with its nodes. */
+export const mapWorlds = (level: number, stars: Readonly<Record<string, number>>): { world: number; nodes: MapNode[] }[] => {
+  const nodes = mapNodes(level, stars)
+  const out: { world: number; nodes: MapNode[] }[] = []
+  for (const n of nodes) {
+    const last = out[out.length - 1]
+    if (last && last.world === n.stage.world) last.nodes.push(n)
+    else out.push({ world: n.stage.world, nodes: [n] })
+  }
+  return out
 }

@@ -3,7 +3,7 @@
 // first-win gift (#base-39), achievements (#base-37) and shop memory (#base-34).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { starsFor } from '@/game/snap/stages/stars'
-import { CAMPAIGN, mapNodes, playFor, stageAfter, campaignStageFor, isBossStage } from '@/game/snap/stages/campaign'
+import { CAMPAIGN, mapNodes, mapWorlds, playFor, stageAfter, campaignStageFor, isBossStage } from '@/game/snap/stages/campaign'
 import { validateStage } from '@/game/snap/stages/validate'
 import { getStage } from '@/game/snap/stages'
 import { SNAP_ACHIEVEMENTS } from '@/game/snap/achievements'
@@ -35,30 +35,42 @@ describe('stars (#base-32)', () => {
 
 describe('world map (#base-31)', () => {
   it('a new player has stage 1 open and the rest locked; a cleared stage opens the next', () => {
+    const locked = (n: number): boolean[] => Array(n).fill(false)
     let nodes = mapNodes(1, {})
-    expect(nodes.map((n) => n.unlocked)).toEqual([true, false, false, false, false])
+    expect(nodes.map((n) => n.unlocked)).toEqual([true, ...locked(9)])
     expect(nodes[0]!.frontier).toBe(true)
-    expect(nodes.filter((n) => n.boss).map((n) => n.stage.id)).toEqual(['w1-5'])
+    expect(nodes.filter((n) => n.boss).map((n) => n.stage.id)).toEqual(['w1-5', 'w2-5'])
     nodes = mapNodes(2, { 'w1-1': 2 })
-    expect(nodes.map((n) => n.unlocked)).toEqual([true, true, false, false, false])
-    expect(nodes.map((n) => n.stars)).toEqual([2, 0, 0, 0, 0])
+    expect(nodes.map((n) => n.unlocked)).toEqual([true, true, ...locked(8)])
+    expect(nodes.map((n) => n.stars)).toEqual([2, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     expect(nodes[1]!.frontier).toBe(true)
   })
+  it('beating a world\'s boss opens the next world (#worlds-1)', () => {
+    const stars = { 'w1-1': 1, 'w1-2': 1, 'w1-3': 1, 'w1-4': 1 }
+    expect(mapNodes(5, stars)[5]!.unlocked).toBe(false)
+    const nodes = mapNodes(6, { ...stars, 'w1-5': 1 })
+    expect(nodes[5]).toMatchObject({ unlocked: true, frontier: true })
+    expect(nodes[5]!.stage.id).toBe('w2-1')
+    expect(mapWorlds(6, {}).map((w) => [w.world, w.nodes.length])).toEqual([[1, 5], [2, 5]])
+  })
   it('a save from before the map (a level, no stars) keeps every stage it reached', () => {
-    expect(mapNodes(4, {}).map((n) => n.unlocked)).toEqual([true, true, true, true, false])
-    expect(mapNodes(9, {}).every((n) => n.unlocked)).toBe(true)
+    expect(mapNodes(4, {}).map((n) => n.unlocked)).toEqual([true, true, true, true, ...Array(6).fill(false)])
+    expect(mapNodes(14, {}).every((n) => n.unlocked)).toBe(true)
   })
   it('the frontier plays at the campaign level, a replay at the stage\'s own', () => {
-    // Level 7: round 2, stage 2, NPC one level up.
-    expect(playFor('w1-2', 7)).toMatchObject({ frontier: true, npcLevel: getStage('w1-2').ai.level + 1 })
-    expect(playFor('w1-4', 7)).toMatchObject({ frontier: false, npcLevel: getStage('w1-4').ai.level })
-    expect(campaignStageFor(7).stage.id).toBe('w1-2')
+    // Level 12: round 2, stage 2, NPC one level up.
+    expect(playFor('w1-2', 12)).toMatchObject({ frontier: true, npcLevel: getStage('w1-2').ai.level + 1 })
+    expect(playFor('w1-4', 12)).toMatchObject({ frontier: false, npcLevel: getStage('w1-4').ai.level })
+    expect(campaignStageFor(12).stage.id).toBe('w1-2')
+    expect(campaignStageFor(7).stage.id).toBe('w2-2')
   })
-  it('Next goes to the following stage and stops after the boss', () => {
+  it('Next goes to the following stage, from a boss into the next world, and stops after the last boss', () => {
     expect(stageAfter('w1-1')?.id).toBe('w1-2')
     expect(stageAfter('w1-4')?.id).toBe('w1-5')
-    expect(stageAfter('w1-5')).toBeNull()
+    expect(stageAfter('w1-5')?.id).toBe('w2-1')
+    expect(stageAfter('w2-5')).toBeNull()
     expect(isBossStage(getStage('w1-5'))).toBe(true)
+    expect(isBossStage(getStage('w2-5'))).toBe(true)
     expect(isBossStage(getStage('w1-4'))).toBe(false)
   })
 })

@@ -3,7 +3,9 @@
  * "New!" card (#base-29): on a stage's first visit, its one new idea in
  * motion for about two seconds, with at most five words. A tiny CSS-animated
  * board shows the element doing its thing (a bomb going off, a bank around a
- * wall, a bumper throwing a puck back, the side hit on Big Yolk).
+ * wall, a bumper throwing a puck back, the side hit on Big Yolk; world 2: a
+ * crate breaking on its second hit, a puck sinking into a screw hole, a light
+ * puck flying off, a belt carrying a puck off the edge, Clank's arm sweeping).
  *
  * Skippable: a fresh press or a key, after a short arm delay so the gesture
  * that started the match cannot skip it by accident. Holds while the game is
@@ -106,6 +108,31 @@ const caption = computed(() => t(`snap.idea.${props.idea}`))
           div.pk.is-foe.is-egg.a5-egg
           div.pk.is-own.a5-miss
           div.pk.is-own.a5-own
+        //- Stage 6: the first hit cracks the crate, the second breaks it open.
+        template(v-else-if="idea === 'w2_1'")
+          div.crate.a6-crate
+          div.pk.is-foe.a6-foe
+          div.pk.is-own.a6-first
+          div.pk.is-own.a6-own
+        //- Stage 7: knocked into the screw hole, the puck sinks.
+        template(v-else-if="idea === 'w2_2'")
+          div.hole
+          div.pk.is-foe.a7-foe
+          div.pk.is-own.a7-own
+        //- Stage 8: a light puck flies off from a gentle hit.
+        template(v-else-if="idea === 'w2_3'")
+          div.pk.is-foe.is-light.a8-foe
+          div.pk.is-own.a8-own
+        //- Stage 9: the belt carries a resting puck off the edge.
+        template(v-else-if="idea === 'w2_4'")
+          div.belt
+          div.pk.is-foe.a9-foe
+        //- Stage 10: Clank's arm turns and sweeps a puck off.
+        template(v-else-if="idea === 'w2_5'")
+          div.arm-ghost
+          div.arm.a10-arm
+          div.hub
+          div.pk.is-foe.a10-foe
       div.idea-caption.game-text {{ caption }}
 </template>
 
@@ -452,4 +479,266 @@ $dur: 2.4s
 
 .idea-overlay.is-paused, .idea-overlay.is-paused *
   animation-play-state: paused !important
+
+// ── World 2 (#worlds-1) ──
+.pk.is-light
+  width: 10%
+  margin: -5% 0 0 -5%
+  &::after
+    content: '»'
+    position: absolute
+    inset: 0
+    display: flex
+    align-items: center
+    justify-content: center
+    font: 900 0.9em/1 sans-serif
+    color: #c8cde0
+
+.crate
+  position: absolute
+  left: 50%
+  top: 45%
+  width: 26%
+  height: 18%
+  margin: -9% 0 0 -13%
+  border-radius: 0.25rem
+  border: 0.14rem solid #2b1a10
+  background: linear-gradient(20deg, transparent 45%, #8a5228 45% 55%, transparent 55%), linear-gradient(180deg, #e9b878, #c98a4b 55%, #8a5228)
+  &::after
+    // The crack after the first hit.
+    content: ''
+    position: absolute
+    left: 30%
+    top: 0
+    width: 0.16rem
+    height: 100%
+    background: #2b1a10
+    transform: skewX(-20deg)
+    opacity: 0
+    animation: a6-crack $dur linear both
+.a6-crate
+  animation: a6-crate $dur linear both
+.a6-first
+  animation-name: a6-first
+.a6-own
+  animation-name: a6-own
+.a6-foe
+  animation-name: a6-foe
+@keyframes a6-crack
+  0%, 18%
+    opacity: 0
+  20%, 100%
+    opacity: 1
+@keyframes a6-crate
+  0%, 18%
+    transform: none
+    opacity: 1
+  20%
+    transform: translateX(4%)
+  22%
+    transform: translateX(-4%)
+  24%, 58%
+    transform: none
+    opacity: 1
+  64%, 100%
+    transform: scale(1.4)
+    opacity: 0
+@keyframes a6-first
+  0%, 4%
+    left: 36%
+    top: 86%
+    opacity: 1
+  20%
+    left: 42%
+    top: 58%
+  34%
+    left: 36%
+    top: 88%
+    opacity: 1
+  38%, 100%
+    left: 36%
+    top: 88%
+    opacity: 0
+@keyframes a6-own
+  0%, 38%
+    left: 50%
+    top: 86%
+    opacity: 0
+  40%
+    opacity: 1
+  58%
+    left: 50%
+    top: 58%
+  76%
+    left: 50%
+    top: 22%
+  100%
+    left: 50%
+    top: 26%
+    opacity: 1
+@keyframes a6-foe
+  0%, 74%
+    left: 50%
+    top: 14%
+    opacity: 1
+    transform: scale(1)
+  92%, 100%
+    left: 50%
+    top: -14%
+    opacity: 0
+    transform: scale(0.5)
+
+.hole
+  position: absolute
+  left: 62%
+  top: 42%
+  width: 16%
+  aspect-ratio: 1
+  margin: -8% 0 0 -8%
+  border-radius: 50%
+  border: 0.22rem solid #c39a45
+  box-shadow: 0 0 0 0.12rem #2b1a10
+  background: radial-gradient(circle at 55% 60%, #000 55%, #2a1a0e)
+.a7-own
+  animation-name: a7-own
+.a7-foe
+  animation-name: a7-foe
+@keyframes a7-own
+  0%, 8%
+    left: 16%
+    top: 78%
+  34%
+    left: 32%
+    top: 50%
+  100%
+    left: 26%
+    top: 58%
+@keyframes a7-foe
+  0%, 34%
+    left: 40%
+    top: 42%
+    opacity: 1
+    transform: scale(1)
+  56%
+    left: 62%
+    top: 42%
+    opacity: 1
+    transform: scale(1)
+  76%, 100%
+    left: 62%
+    top: 42%
+    opacity: 0
+    transform: scale(0.2)
+
+.a8-own
+  animation-name: a8-own
+.a8-foe
+  animation-name: a8-foe
+@keyframes a8-own
+  0%, 10%
+    left: 50%
+    top: 86%
+  40%
+    left: 50%
+    top: 50%
+  100%
+    left: 50%
+    top: 54%
+@keyframes a8-foe
+  0%, 40%
+    left: 50%
+    top: 38%
+    opacity: 1
+    transform: scale(1)
+  // Much faster off the edge than the hit that sent it.
+  56%, 100%
+    left: 50%
+    top: -14%
+    opacity: 0
+    transform: scale(0.6)
+
+.belt
+  position: absolute
+  left: 0
+  top: 38%
+  width: 100%
+  height: 24%
+  border-top: 0.2rem solid #9aa0a6
+  border-bottom: 0.2rem solid #9aa0a6
+  background: repeating-linear-gradient(90deg, #2e2a27 0 0.9rem, #f2b23a 0.9rem 1.2rem, #2e2a27 1.2rem 1.6rem)
+  background-size: 1.6rem 100%
+  animation: a9-belt $dur linear both
+.a9-foe
+  animation-name: a9-foe
+@keyframes a9-belt
+  0%, 20%
+    background-position: 0 0
+  80%, 100%
+    background-position: 4.8rem 0
+@keyframes a9-foe
+  0%, 20%
+    left: 60%
+    top: 50%
+    opacity: 1
+    transform: scale(1)
+  80%
+    left: 104%
+    top: 50%
+    opacity: 1
+    transform: scale(1)
+  92%, 100%
+    left: 110%
+    top: 54%
+    opacity: 0
+    transform: scale(0.5)
+
+.arm, .arm-ghost
+  position: absolute
+  left: 14%
+  top: 50%
+  width: 72%
+  height: 9%
+  margin-top: -4.5%
+  border-radius: 1rem
+  transform-origin: 50% 50%
+.arm
+  border: 0.14rem solid #2b1a10
+  background: linear-gradient(180deg, #d9dde2, #8d959e 50%, #4b5158)
+.arm-ghost
+  border: 0.16rem dashed rgba(232, 72, 52, 0.85)
+  transform: rotate(45deg)
+.hub
+  position: absolute
+  left: 50%
+  top: 50%
+  width: 12%
+  aspect-ratio: 1
+  margin: -6% 0 0 -6%
+  border-radius: 50%
+  border: 0.14rem solid #2b1a10
+  background: radial-gradient(circle at 35% 35%, #f1d48a, #8a6320)
+.a10-arm
+  animation: a10-arm $dur ease-in-out both
+.a10-foe
+  animation-name: a10-foe
+@keyframes a10-arm
+  0%, 30%
+    transform: rotate(0deg)
+  70%, 100%
+    transform: rotate(45deg)
+@keyframes a10-foe
+  0%, 44%
+    left: 76%
+    top: 64%
+    opacity: 1
+    transform: scale(1)
+  66%
+    left: 70%
+    top: 92%
+    opacity: 1
+  80%, 100%
+    left: 68%
+    top: 112%
+    opacity: 0
+    transform: scale(0.5)
 </style>

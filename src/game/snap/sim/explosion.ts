@@ -74,6 +74,7 @@ const destroy = (w: World, p: Puck): void => {
 
 const goOff = (w: World, b: PendingBlast): void => {
   if (w.record) w.events.push({ kind: 'explode', x: b.x, y: b.y, r: b.r, owner: b.owner })
+  for (const m of w.mechanics) m.def.onBlast?.({ world: w, state: m.state, params: m.params }, b.x, b.y, b.r)
   for (const p of w.pucks) {
     if (!p.alive || p.falling) continue
     const dx = p.x - b.x

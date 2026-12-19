@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * World map (#base-31): world 1's five stages on a path, the boss at its end,
- * then a "world 2 coming" teaser. A node shows its stage number, its idea as
+ * World map (#base-31, #worlds-1): each built world's five stages on a path,
+ * the boss at its end, then a teaser for the next world. A node shows its stage number, its idea as
  * a glyph, its best stars and its name; the frontier node pulses. The first
  * locked node previews its new idea (glyph + "New!"); the ones after it show a
  * lock. Tapping an unlocked node plays it; a locked one shakes.
@@ -11,7 +11,7 @@ import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import FButton from '@/components/atoms/FButton.vue'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
-import { lapOf, mapNodes } from '@/game/snap/stages/campaign'
+import { BUILT_WORLDS, lapOf, mapNodes, mapWorlds } from '@/game/snap/stages/campaign'
 import useSounds from '@/use/useSound'
 
 const props = defineProps<{
@@ -29,6 +29,8 @@ const { playSound } = useSounds()
 
 const open = computed({ get: () => props.modelValue, set: (v) => emit('update:modelValue', v) })
 const nodes = computed(() => mapNodes(props.level, props.stars))
+const worlds = computed(() => mapWorlds(props.level, props.stars))
+const nextWorld = BUILT_WORLDS + 1
 const lap = computed(() => lapOf(props.level))
 /** The first locked node previews its idea; later ones only show a lock. */
 const previewId = computed(() => nodes.value.find((n) => !n.unlocked)?.stage.id ?? null)
@@ -49,34 +51,36 @@ const pick = (id: string, unlocked: boolean): void => {
 <template lang="pug">
   FModal(v-model="open" :title="t('snap.map.title')")
     div.map
-      div.map__head.game-text
-        span.map__world {{ t('snap.map.world', { n: 1 }) }}
-        span.map__name {{ t('snap.map.world1') }}
-        span.map__round(v-if="lap > 0") {{ t('snap.map.round', { n: lap + 1 }) }}
-      ol.map__path
-        li.map-node(
-          v-for="(n, i) in nodes"
-          :key="n.stage.id"
-          :class="{ 'is-locked': !n.unlocked, 'is-preview': n.stage.id === previewId, 'is-cleared': n.cleared, 'is-frontier': n.frontier, 'is-boss': n.boss, 'is-denied': shake === n.stage.id }"
-        )
-          button.map-node__btn(
-            type="button"
-            :aria-label="t('snap.map.stage', { n: i + 1 }) + ' · ' + t('snap.stageName.' + n.stage.newIdea)"
-            @click="pick(n.stage.id, n.unlocked)"
+      div.map__round-row.game-text(v-if="lap > 0")
+        span.map__round {{ t('snap.map.round', { n: lap + 1 }) }}
+      section.map__world-block(v-for="w in worlds" :key="w.world" :class="`is-world-${w.world}`")
+        div.map__head.game-text
+          span.map__world {{ t('snap.map.world', { n: w.world }) }}
+          span.map__name {{ t('snap.map.world' + w.world) }}
+        ol.map__path
+          li.map-node(
+            v-for="n in w.nodes"
+            :key="n.stage.id"
+            :class="{ 'is-locked': !n.unlocked, 'is-preview': n.stage.id === previewId, 'is-cleared': n.cleared, 'is-frontier': n.frontier, 'is-boss': n.boss, 'is-denied': shake === n.stage.id }"
           )
-            span.map-node__disc
-              SnapIdeaIcon.map-node__icon(v-if="n.unlocked || n.stage.id === previewId" :idea="n.stage.newIdea ?? ''")
-              span.map-node__lock(v-else)
-              span.map-node__num.game-text {{ i + 1 }}
-            span.map-node__new.game-text(v-if="n.stage.id === previewId") {{ t('snap.idea.new') }}
-            span.map-node__stars(v-if="n.unlocked")
-              span.map-star(v-for="k in 3" :key="k" :class="{ 'is-on': n.stars >= k }") ★
-            span.map-node__name.game-text {{ n.boss ? t('snap.map.boss') : t('snap.stageName.' + n.stage.newIdea) }}
-        li.map-node.is-teaser
-          div.map-node__btn
-            span.map-node__disc
-              span.map-node__q.game-text 2
-            span.map-node__name.game-text {{ t('snap.map.soon') }}
+            button.map-node__btn(
+              type="button"
+              :aria-label="t('snap.map.stage', { n: n.stage.index }) + ' · ' + t('snap.stageName.' + n.stage.newIdea)"
+              @click="pick(n.stage.id, n.unlocked)"
+            )
+              span.map-node__disc
+                SnapIdeaIcon.map-node__icon(v-if="n.unlocked || n.stage.id === previewId" :idea="n.stage.newIdea ?? ''")
+                span.map-node__lock(v-else)
+                span.map-node__num.game-text {{ n.stage.index }}
+              span.map-node__new.game-text(v-if="n.stage.id === previewId") {{ t('snap.idea.new') }}
+              span.map-node__stars(v-if="n.unlocked")
+                span.map-star(v-for="k in 3" :key="k" :class="{ 'is-on': n.stars >= k }") ★
+              span.map-node__name.game-text {{ n.boss ? t('snap.map.boss') : t('snap.stageName.' + n.stage.newIdea) }}
+          li.map-node.is-teaser(v-if="w.world === worlds[worlds.length - 1]?.world")
+            div.map-node__btn
+              span.map-node__disc
+                span.map-node__q.game-text {{ nextWorld }}
+              span.map-node__name.game-text {{ t('snap.map.soon') }}
     template(#footer)
       div.flex.justify-center
         FButton(size="lg" @click="emit('play', frontier.stage.id)") {{ t('snap.map.play') }}
@@ -103,6 +107,16 @@ const pick = (id: string, unlocked: boolean): void => {
   font-size: 1.15rem
   font-weight: 900
   color: #ffd76a
+.map__round-row
+  display: flex
+  justify-content: center
+.map__world-block
+  display: flex
+  flex-direction: column
+  gap: 0.4rem
+  & + &
+    padding-top: 0.5rem
+    border-top: 0.12rem dashed rgba(255, 215, 120, 0.25)
 .map__round
   font-size: 0.75rem
   font-weight: 900

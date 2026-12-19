@@ -13,7 +13,12 @@ export default {
       'w1_2': '폭탄은 주변을 모두 날려요!',
       'w1_3': '벽이 막아요. 돌아서 노려요!',
       'w1_4': '범퍼는 더 빠르게 튕겨요!',
-      'w1_5': '거대 알은 옆에서 쳐요!'
+      'w1_5': '거대 알은 옆에서 쳐요!',
+      'w2_1': '상자는 두 번 치면 부서져요!',
+      'w2_2': '구멍은 말을 삼켜요!',
+      'w2_3': '가벼운 말은 멀리 날아가요!',
+      'w2_4': '벨트가 매 턴 말을 옮겨요!',
+      'w2_5': '팔이 매 턴 휩쓸어요!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -27,12 +32,13 @@ export default {
       'rematch': '재대결',
       'stages': '스테이지',
       'newBest': '최고 기록!',
-      'worldSoon': '월드 2가 곧 나옵니다!'
+      'worldSoon': '월드 {n} 곧 공개!'
     },
     'map': {
       'title': '스테이지',
       'world': '월드 {n}',
       'world1': '장난감 테이블',
+      'world2': '작업장',
       'round': '{n}회차',
       'play': '플레이',
       'soon': '곧 공개',
@@ -44,7 +50,12 @@ export default {
       'w1_2': '짧은 도화선',
       'w1_3': '칸막이',
       'w1_4': '핀볼 코너',
-      'w1_5': '빅 요크'
+      'w1_5': '빅 요크',
+      'w2_1': '상자',
+      'w2_2': '헐거운 나사',
+      'w2_3': 'V자 대형',
+      'w2_4': '컨베이어',
+      'w2_5': '쾅쾅이'
     },
     'pass': {
       'title': '듀얼 패스',
@@ -68,7 +79,9 @@ export default {
       'boss1': { 'name': '노른자 파괴자', 'desc': '빅 요크를 물리치세요.' },
       'streak3': { 'name': '해트트릭', 'desc': '3연승하세요.' },
       'streak5': { 'name': '막을 수 없는', 'desc': '5연승하세요.' },
-      'world1': { 'name': '장난감 테이블 영웅', 'desc': '월드 1의 5개 스테이지를 모두 깨세요.' }
+      'world1': { 'name': '장난감 테이블 영웅', 'desc': '월드 1의 5개 스테이지를 모두 깨세요.' },
+      'boss2': { 'name': '보스 브레이커', 'desc': '보스전에서 2번 이기세요.' },
+      'world2': { 'name': '작업장 영웅', 'desc': '월드 2까지 10개 스테이지를 모두 깨세요.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

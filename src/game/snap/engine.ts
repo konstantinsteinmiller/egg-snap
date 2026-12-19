@@ -237,6 +237,12 @@ export const setOnSpecial = (cb: SpecialCb | null): void => { onSpecialCb = cb }
 export const setOnBlast = (cb: ((x: number, y: number) => void) | null): void => { onBlastCb = cb }
 /** A bumper threw a puck back (#base-23): the sound hook. */
 export const setOnBump = (cb: ((strength: number) => void) | null): void => { onBumpCb = cb }
+let onCrateCb: ((broken: boolean, strength: number) => void) | null = null
+let onMachineCb: ((id: string) => void) | null = null
+/** A crate was hit or broke (#worlds-2). */
+export const setOnCrate = (cb: ((broken: boolean, strength: number) => void) | null): void => { onCrateCb = cb }
+/** A board machine started its between-turn move (#worlds-5 belts, #worlds-6 Clank's arm). */
+export const setOnMachine = (cb: ((id: string) => void) | null): void => { onMachineCb = cb }
 /** A puck hit a wall (#base-22). */
 export const setOnWall = (cb: ((strength: number) => void) | null): void => { onWallCb = cb }
 export const setOnLaunch = (cb: OwnerCb | null): void => { onLaunchCb = cb }
@@ -418,6 +424,12 @@ const drainEvents = (): void => {
     } else if (e.kind === 'bump') {
       spawnImpactVfx(vfx, e.x, e.y, Math.min(14, e.impact * 0.8), '#ff7aa2')
       onBumpCb?.(Math.min(1, e.impact / 18))
+    } else if (e.kind === 'crate') {
+      spawnImpactVfx(vfx, e.x, e.y, e.broken ? 16 : Math.min(10, e.impact * 0.7), '#c98a4b')
+      if (e.broken) beatHitStop(HITSTOP_HIT)
+      onCrateCb?.(e.broken, Math.min(1, e.impact / 18))
+    } else if (e.kind === 'machine') {
+      onMachineCb?.(e.id)
     }
   }
   w.events.length = 0
