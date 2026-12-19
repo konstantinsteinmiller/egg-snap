@@ -1,0 +1,106 @@
+// Phase K (#base-108, #base-114): the frame kit and the world tables, repainted
+// in the owner's #base-71 pick, "Storybook Gouache". Painted from words on a
+// magenta ground (the desk's Gemini account refuses attachments), cut into
+// `public/images/snap/ui/` — the Snap layer `useRuneKit` prefers over the
+// Merge Legions parts, which stay untouched.
+//
+//   node scripts/art/art-concepts.mjs scripts/art/jobs/snap-kit.mjs [--only id] [--force]
+//   node scripts/art/cut-magenta.mjs scripts/art/jobs/snap-kit.mjs [--only id] [--dry]
+//
+// Each part keeps the proportions of the Merge Legions part it replaces, so
+// the 9-slice CSS (`+rk-art(part, slice, width)`) fits without changes. Look
+// at every return before cutting: re-roll any with letters on it.
+
+export const outDir = 'art-sheets/painted/snap-kit'
+
+const GROUND = `BACKGROUND: one flat, pure magenta (#FF00FF) everywhere around the elements — no gradient, no vignette, no paper texture and no shadow on the ground, no frame or border around the picture. Every element stands alone, well apart from the others and from the picture edges, with wide magenta gaps between them. Nothing glows or fades into the magenta: every edge is crisp. NO text, NO letters, NO numbers, NO captions anywhere — every symbol is a drawn shape, never a letter.`
+
+const KIT_STYLE = `STYLE — "Storybook Gouache" interface kit for a cozy tabletop puck-flicking board game: hand-painted gouache with visible brush texture, loose confident dark-brown ink outlines (#2b1a10), frames of honey-coloured painted wood (highlights #f0c27a, shadows #7a4520) with a thin cream inner trim (#f3e3c0), small round brick-red (#b5462e) and muted teal (#3f7f7a) painted studs as accents, soft warm lamp-lit highlights from the top left. Faces that hold text are deep warm walnut brown (#3b2416 to #2a180e), evenly lit and plain (they get stretched and carry light text). Flat front view, no perspective, no drop shadow.`
+
+const ICON_STYLE = `STYLE — one consistent ICON SET in "Storybook Gouache": hand-painted gouache with visible brush texture, loose confident dark-brown ink outlines (#2b1a10), a muted warm palette (ochre #d79a3a, teal #3f7f7a, brick red #b5462e, cream #f3e3c0), one soft warm highlight, chunky and readable at 24 px, every icon the same size and line weight, no background disc or frame behind any icon.`
+
+const layout = (cols, rows) => `LAYOUT: exactly ${cols} columns × ${rows} rows = ${cols * rows} elements, each centred in its own invisible cell. Every element is DIFFERENT — never paint any element twice, never add extra elements. Reading order: top row left to right, then the next row:`
+
+const out = (n) => `OUTPUT: one image, 4:3 landscape, exactly ${n} separate elements, no more.`
+
+const job = (id, cols, rows, intro, items, style, targets, maxPx = 512) => ({
+  id,
+  textOnly: true,
+  prompt: [intro, '', layout(cols, rows), ...items.map((t, i) => `${i + 1}. ${t}`), '', style, '', GROUND, '', out(cols * rows)].join('\n'),
+  cut: { count: cols * rows, maxPx, targets }
+})
+
+const ui = (n) => `images/snap/ui/${n}`
+
+/** A full-bleed table painting (no cut): the felt behind the board (#base-114). */
+const table = (id, aspect, scene) => ({
+  id,
+  textOnly: true,
+  prompt: [
+    `Paint a ${aspect} background painting for a cozy tabletop puck-flicking board game, seen straight from above: ${scene}`,
+    '',
+    'COMPOSITION: the middle 60 % of the picture is a calm, evenly lit, mostly empty tabletop surface (a square game board is placed on top of it later and covers it), slightly darker towards the picture edges like a soft lamp vignette. Small details only near the edges and corners. No game board, no chessboard, no checker pattern, no pucks, no people, no hands.',
+    '',
+    'STYLE — "Storybook Gouache": a hand-painted gouache storybook illustration, visible brush texture on warm paper grain, loose confident ink linework, a muted warm palette (ochre, teal, brick red, cream), warm lamp light. Muted and low in contrast overall so pieces placed on top stand out.',
+    '',
+    'NO text, NO letters, NO numbers, NO signature, NO watermark, NO frame or border around the picture.'
+  ].join('\n')
+})
+
+// The returns as painted on 2026-12-19: the frames sheet came back with a
+// caption under every part (blanked before keying), and two sheets on a dull
+// magenta (#D74CC3) that is keyed to pure magenta first.
+const RETURNS = {
+  'snap-kit-frames': { ground: [215, 76, 195], clearRects: [[60, 400, 340, 450], [520, 246, 780, 290], [920, 286, 1190, 334], [0, 624, 1200, 674], [0, 830, 1200, 888]] },
+  'snap-kit-small': { ground: [215, 76, 195] }
+}
+
+export const jobs = [
+  job('snap-kit-frames', 3, 3, 'Paint a sprite sheet of game-interface frames and controls.', [
+    'WINDOW FRAME — a large empty square window frame: a thick honey painted-wood border about 7 % of its width, a small rounded wooden crest bump at the top centre, a round brick-red stud in each corner, a thin cream trim line inside the border; plain evenly lit deep walnut-brown interior, no pattern (it will be stretched).',
+    'TITLE PLAQUE — a wide banner plaque, three and a half times as wide as tall: deep walnut-brown face inside a honey wood rim, rounded scroll-like end caps with a small teal stud in each. Empty.',
+    'CLOSE BUTTON — a round brick-red painted wooden button in a thick honey wood ring, a chunky cream X-shaped cross in the middle.',
+    'TAB, IDLE — a tab two and a half times as wide as tall with rounded top corners and a straight bottom edge: dull dark walnut face inside a slim honey wood rim. Empty.',
+    'TAB, ACTIVE — exactly the same tab shape, but bright: a warm ochre-yellow painted face inside a lighter honey wood rim with a cream highlight. Empty.',
+    'LIST ROW — a long row plate, five times as wide as tall, slightly rounded corners: plain walnut-brown face, slim honey wood rim, a tiny teal stud at each end. Empty.',
+    'BAR WELL — a long thin sunken track, five times as wide as tall, fully rounded ends: a dark hollow groove inside a slim honey wood rim. Empty.',
+    'SLIDER KNOB — a round honey wooden knob with a brick-red painted centre dot and a cream highlight.',
+    'DROPDOWN PLATE — a wide plate four times as wide as tall: walnut-brown face in a honey wood rim, a small cream downward chevron near the right end. Otherwise empty.'
+  ], KIT_STYLE, [ui('modal'), ui('title-plaque'), ui('btn-close'), ui('tab'), ui('tab-on'), ui('row'), ui('bar-well'), ui('knob'), ui('dropdown')], 640),
+
+  job('snap-kit-buttons', 3, 3, 'Paint a sprite sheet of game-interface buttons and plates.', [
+    'PRIMARY BUTTON — big, a little less than twice as wide as tall: a rounded rectangle of glossy warm ochre-yellow paint (bright #ffd36b in the centre to deep orange #d9822b at the edges) inside a thick honey wood rim with a dark ink outline, a soft cream gloss streak along its upper part. Empty.',
+    'PRIMARY BUTTON, OFF — exactly the same shape and wood rim, but the face is dull greyish brown with no gloss (the disabled state). Empty.',
+    'SECONDARY BUTTON — a little less than twice as wide as tall, a rounded rectangle of muted teal paint (#4f8f88 to #2f615c) in a slim honey wood rim, a soft cream gloss. Empty.',
+    'ROUND BUTTON — a circular muted teal painted wooden button in a honey wood ring. Empty.',
+    'CHIP PLATE — a small pill-shaped plate, a bit more than twice as wide as tall, fully rounded ends: plain walnut-brown face inside a slim honey wood rim. Empty.',
+    'HUD PLATE — a wide horizontal plate, three times as wide as tall, rounded rectangle: plain walnut-brown face inside a slim honey wood rim with a tiny brick-red stud at each end. Empty.',
+    'HUD CHIP — a short rounded walnut-brown plate, two and a half times as wide as tall, honey wood rim, a round empty cream socket at its left end. Otherwise empty.',
+    'PANEL FRAME — a large empty square panel: a honey painted-wood border about 8 % of its width, a round teal stud in each corner, a thin cream trim line inside the border; plain evenly lit walnut-brown interior (it will be stretched).',
+    'INSET PANEL — a wide panel, twice as wide as tall, slightly rounded corners: a sunken darker walnut face inside a slim honey wood rim. Empty.'
+  ], KIT_STYLE, [ui('btn-primary'), ui('btn-primary-off'), ui('btn-secondary'), ui('btn-round'), ui('chip'), ui('hud-plate'), ui('hud-chip'), ui('panel'), ui('inset-panel')], 640),
+
+  job('snap-kit-small', 3, 3, 'Paint a sprite sheet of small game-interface parts.', [
+    'NOTIFICATION BADGE — a small round brick-red painted dot in a thin cream ring. Empty.',
+    'RIBBON TAG — a small brick-red cloth ribbon banner with forked ends and a cream edge stitch. Empty.',
+    'REWARD TILE — a square tile: walnut-brown face, honey wood rim, a tiny teal stud in each corner. Empty.',
+    'SEAL — a round brick-red wax seal with a simple embossed star shape.',
+    'PROGRESS FILL — a long thin glossy ochre-yellow painted bar, six times as wide as tall, fully rounded ends, a cream gloss along its top.',
+    'SELL PANEL — a wide plate twice as wide as tall: walnut-brown face, honey wood rim, rounded corners. Empty.',
+    'TIP PLATE — a speech plate a little over twice as wide as tall, rounded corners: cream paper face inside a slim honey wood rim. Empty.',
+    'TIP POINTER — a small downward-pointing wedge of the same cream paper with a honey wood edge (the pointer under a speech plate).',
+    'RANK PLATE — a wide plate two and a half times as wide as tall with pointed end caps: walnut-brown face in a honey wood rim, a teal stud on each cap. Empty.'
+  ], KIT_STYLE, [ui('badge-dot'), ui('ribbon'), ui('reward-tile'), ui('seal'), ui('bar-fill'), ui('sell-panel'), ui('tip-plate'), ui('tip-arrow'), ui('rank-plate')], 512),
+
+].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
+
+export const tables = [
+  // #base-114: one table per world, landscape and portrait (cover-fitted behind the board).
+  table('table-w1-land', '16:9 landscape', 'world 1 "Toy Table" — a warm honey-wood children\'s play table under a lamp, a few toy building blocks, a crayon and a spinning top resting near the corners.'),
+  table('table-w1-port', '9:16 portrait', 'world 1 "Toy Table" — a warm honey-wood children\'s play table under a lamp, a few toy building blocks, a crayon and a spinning top resting near the top and bottom corners.'),
+  table('table-w2-land', '16:9 landscape', 'world 2 "Workshop" — a worn dark-oak workbench under a hanging lamp, sawdust, a few screws, a small wrench and wood shavings near the corners.'),
+  table('table-w2-port', '9:16 portrait', 'world 2 "Workshop" — a worn dark-oak workbench under a hanging lamp, sawdust, a few screws, a small wrench and wood shavings near the top and bottom corners.')
+]
+jobs.push(...tables)
+
+export const icons = { ICON_STYLE }

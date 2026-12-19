@@ -171,7 +171,9 @@ const absolute = (src: string): string => {
 
 /** URL of one painted kit part, or null when this build does not ship it. */
 export const runeKitSrc = (part: RuneKitPart): string | null => {
-  const src = shippedSrc(`images/legion/ui/${part}.webp`)
+  // Snap's own repaint (#base-108, Storybook Gouache) wins over the Merge
+  // Legions part, which stays on disk for the dormant Legion screens.
+  const src = shippedSrc(`images/snap/ui/${part}.webp`) ?? shippedSrc(`images/legion/ui/${part}.webp`)
   return src ? absolute(src) : null
 }
 
@@ -243,7 +245,7 @@ export const runeKitVars = (): Record<string, string> => {
 /** Painted kit icons (`public/images/legion/ui/icons/`, sheets 4–7) that
  *  have no earlier painting to replace. */
 export const runeIconSrc = (name: string): string | null => {
-  const src = shippedSrc(`images/legion/ui/icons/${name}.webp`)
+  const src = shippedSrc(`images/snap/ui/icons/${name}.webp`) ?? shippedSrc(`images/legion/ui/icons/${name}.webp`)
   return src ? absolute(src) : null
 }
 
