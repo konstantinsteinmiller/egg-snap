@@ -14,8 +14,19 @@ export const SNAP_LATE_KIT: LateKitSpec = {
     'tip-arrow', 'marker-arrow', 'marker-corner', 'sell-panel', 'rank-plate', 'rank-gem',
     'rank-gem-ring', 'rankup-chevron', 'evo-plate', 'form-socket'
   ],
-  icons: ['check', 'film'],
+  icons: ['check', 'film', 'coins', 'lock', 'star', 'gift', 'crown', 'hourglass', 'chest-open'],
   dirs: ['images/icons/']
+}
+
+/**
+ * The painted art the first match screen wears (#base-108..111, #base-113):
+ * the square HUD buttons, their icons, the world plate and the chest. The
+ * scene decodes these (capped) before it tells the loader it is ready, so the
+ * HUD appears dressed instead of popping from the drawn look to the painted.
+ */
+export const SNAP_FIRST_SCREEN = {
+  parts: ['sq-teal', 'sq-ochre', 'sq-sage', 'sq-plum', 'btn-round', 'hud-chip'] as const,
+  icons: ['gear', 'sound', 'map', 'modes', 'trophy', 'pass', 'calendar', 'movie', 'bag', 'chest']
 }
 
 /** Sounds decoded in the background once the first screen is up. */

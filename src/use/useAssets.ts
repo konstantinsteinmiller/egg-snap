@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { whenLoaderGone } from '@/use/useLoaderGone'
 import { prependBaseUrl } from '@/utils/function'
+import { coinArtPath } from '@/use/useCoinArt'
 
 // merge-legions draws all gameplay art programmatically (via Canvas 2D)
 // and uses inline SVG for HUD icons, so the asset preloader is intentionally
@@ -225,8 +226,8 @@ export const loadAudioBuffer = async (src: string, priority: AudioFetchPriority 
 // a vector fallback until its bitmap is confirmed), so this list stays tiny.
 const CRITICAL_IMAGE_SRCS: ReadonlyArray<string> = [
   // Coin sprite — the wallet badge (IconCoin) and coin-fly VFX (useCoinExplosion)
-  // paint it immediately.
-  '/images/props/coin_128x128.webp',
+  // paint it immediately: the painted Snap coin where it ships (#base-109).
+  coinArtPath(),
   // Splash logo — decoded before the splash mounts so the FLogoProgress
   // <img> never paints a blank box on first frame.
   '/images/logo/logo_256x256.webp'

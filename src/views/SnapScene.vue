@@ -36,7 +36,8 @@ import { loaderGone, whenLoaderGone } from '@/use/useLoaderGone'
 import { startPlayClock } from '@/use/usePlayClock'
 import { declareLateUi, lateComponent, loadOptionsModal, loadDailyRewards, loadBattlePass } from '@/use/useLateUi'
 import { lowFx, noteBattleFrame } from '@/use/useQuality'
-import { SNAP_LATE_KIT, SNAP_SFX } from '@/game/snap/assets'
+import { SNAP_FIRST_SCREEN, SNAP_LATE_KIT, SNAP_SFX } from '@/game/snap/assets'
+import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
 import { isBreakAdDue, noteExternalInterstitial, playCountdownInterstitial, tickBreakInterstitial } from '@/use/useBreakInterstitial'
 import { isRewardedReady, showRewardedAd } from '@/use/useAds'
 import { adGraceOver } from '@/use/useAdGrace'
@@ -53,6 +54,7 @@ import TreasureChest from '@/components/organisms/TreasureChest.vue'
 import AdRewardButton from '@/components/organisms/AdRewardButton.vue'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import FIconButton from '@/components/atoms/FIconButton.vue'
+import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import FReward from '@/components/atoms/FReward.vue'
 import SnapShop from '@/components/snap/SnapShop.vue'
 import SnapOpponent from '@/components/snap/SnapOpponent.vue'
@@ -181,11 +183,14 @@ const bottomInset = computed(() => androidNavBarPx.value > 0
 // The world's painted table (#base-114, Storybook Gouache), under a lamp-light
 // shade so the board and the pucks stay the brightest thing on screen. The
 // board skin's felt colour shows until the painting is in (and without one).
+const tableSrc = computed(() => {
+  const world = Math.max(1, Math.min(BUILT_WORLDS, stageWorld.value || 1))
+  return shippedSrc(`images/snap/table/w${world}-${landscape.value ? 'land' : 'port'}.webp`)
+})
 const feltStyle = computed(() => {
   const felt = getBoardSkin(snap.equippedBoardSkin.value).felt
   const drawn = `radial-gradient(ellipse at 50% 42%, ${felt} 0%, color-mix(in srgb, ${felt} 55%, #000) 100%)`
-  const world = Math.max(1, Math.min(BUILT_WORLDS, stageWorld.value || 1))
-  const table = shippedSrc(`images/snap/table/w${world}-${landscape.value ? 'land' : 'port'}.webp`)
+  const table = tableSrc.value
   if (!table) return { background: drawn }
   const shade = 'radial-gradient(ellipse at 50% 45%, rgba(24, 14, 6, 0.18) 0%, rgba(14, 8, 3, 0.58) 100%)'
   return { background: `${shade}, url("${table}") center / cover no-repeat, ${felt}` }
@@ -965,7 +970,27 @@ let ro: ResizeObserver | null = null
 
 const afterFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()))
 
+/** Decode the painted first-screen art (HUD squares, icons, the world plate,
+ *  the table) before the loader leaves, capped so a slow link never holds the
+ *  splash for it: the HUD then appears dressed, not drawn-then-painted. */
+const FIRST_ART_CAP_MS = 1500
+const decodeFirstScreenArt = (): Promise<void> => {
+  const srcs = [
+    ...SNAP_FIRST_SCREEN.parts.map((p) => runeKitSrc(p)),
+    ...SNAP_FIRST_SCREEN.icons.map((n) => runeIconSrc(n)),
+    runeKitSrc(stageWorld.value >= 2 ? 'stage-plate-w2' : 'stage-plate-w1'),
+    tableSrc.value
+  ].filter((s): s is string => !!s)
+  const all = Promise.all(srcs.map((src) => {
+    const img = new Image()
+    img.src = src
+    return img.decode().catch(() => undefined)
+  })).then(() => undefined)
+  return Promise.race([all, new Promise<void>((r) => window.setTimeout(r, FIRST_ART_CAP_MS))])
+}
+
 const releaseWhenPainted = async (): Promise<void> => {
+  await decodeFirstScreenArt()
   await nextTick()
   await afterFrame()
   await afterFrame()
@@ -1224,7 +1249,7 @@ onBeforeUnmount(() => {
     div.snap-hud(:style="{ paddingTop: 'calc(6px + env(safe-area-inset-top, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))' }")
       div.hud-left
         button.stage-btn(v-if="!versus" type="button" :aria-label="t('snap.map.title')" @click="openMap")
-          StageBadge(:stage-id="stageNumber" :cleared="enemyKnockedOff" :target="startCounts.npc")
+          StageBadge(:stage-id="stageNumber" :world="stageWorld" :cleared="enemyKnockedOff" :target="startCounts.npc")
         SnapPips(
           v-if="inMatch || phase === 'game_over'"
           :player="engine.livePucks.value.player"
@@ -1241,20 +1266,20 @@ onBeforeUnmount(() => {
 
     div.snap-corner.is-left(:style="{ bottom: `calc(8px + ${bottomInset})`, left: 'calc(8px + env(safe-area-inset-left, 0px))' }")
       FMuteButton(v-if="!isCrazyWeb")
+      //- The square HUD buttons (#base-108/#base-110): painted face and icon,
+      //- drawn in the same tone with the drawn icon until the art ships.
       button.map-btn(type="button" :aria-label="t('snap.map.title')" @click="openMap")
-        span.map-btn__base
-        span.map-btn__face
+        FHudSquare(tone="sage" icon="map")
           svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true")
             path(d="M3 6 l6 -2 l6 2 l6 -2 v14 l-6 2 l-6 -2 l-6 2 Z" fill="rgba(255,255,255,0.18)")
             path(d="M9 4 v14 M15 6 v14")
       //- Mode select (#base-57): campaign, 2 players, play a friend.
-      button.map-btn.mode-btn(type="button" :aria-label="t('snap.versus.title')" @click="openModes()")
-        span.map-btn__base
-        span.map-btn__face
+      button.map-btn(type="button" :aria-label="t('snap.versus.title')" @click="openModes()")
+        FHudSquare(tone="teal" icon="modes")
           svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" aria-hidden="true")
             circle(cx="8" cy="15" r="5" fill="rgba(255,255,255,0.85)")
             circle(cx="16" cy="9" r="5" fill="rgba(20,20,30,0.85)")
-      FIconButton(type="secondary" size="md" :img-src="settingsIcon" :aria-label="t('options.title')" @click="showOptions = true")
+      FIconButton(type="secondary" size="md" painted-icon="gear" :img-src="settingsIcon" :aria-label="t('options.title')" @click="showOptions = true")
 
     div.snap-corner.is-right(
       :style="{ bottom: `calc(8px + ${bottomInset})`, right: 'calc(8px + env(safe-area-inset-right, 0px))' }"
@@ -1266,9 +1291,8 @@ onBeforeUnmount(() => {
           template(v-if="!pvp.chatDisabled.value")
             button.emote-chip.game-text(v-for="id in EMOTES" :key="id" type="button" @click="sendEmote(id)") {{ t('snap.online.emote.' + id) }}
           button.emote-chip.is-giveup.game-text(type="button" @click="giveUp") {{ giveUpAsk ? t('snap.online.surrenderAsk') : t('snap.online.surrender') }}
-        button.map-btn.emote-btn(type="button" :aria-label="t('snap.online.emotes')" :aria-expanded="emoteTray" @click="emoteTray = !emoteTray; giveUpAsk = false")
-          span.map-btn__base
-          span.map-btn__face
+        button.map-btn(type="button" :aria-label="t('snap.online.emotes')" :aria-expanded="emoteTray" @click="emoteTray = !emoteTray; giveUpAsk = false")
+          FHudSquare(tone="ochre" icon="emote")
             svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" aria-hidden="true")
               path(d="M4 5 h16 v10 h-9 l-4 4 v-4 h-3 Z" fill="rgba(255,255,255,0.18)")
               circle(cx="9" cy="10" r="1" fill="white")
@@ -1544,32 +1568,10 @@ onBeforeUnmount(() => {
   transition: transform 0.12s ease
   &:active
     transform: scale(0.92)
-.map-btn__base
-  position: absolute
-  inset: 0
-  transform: translateY(3px)
-  border-radius: 0.55rem
-  background: #0f4a2c
-.map-btn__face
-  position: absolute
-  inset: 0
-  display: flex
-  align-items: center
-  justify-content: center
-  border-radius: 0.55rem
-  border: 2px solid #0f1a30
-  background: linear-gradient(180deg, #4ade80, #16a34a)
-  svg
-    width: 62%
-    height: 62%
 @media (min-width: 640px)
   .map-btn
     width: 3rem
     height: 3rem
-.mode-btn .map-btn__base
-  background: #1b2763
-.mode-btn .map-btn__face
-  background: linear-gradient(180deg, #6b8cff, #3b5bdb)
 
 .vs-seat
   position: absolute
@@ -1664,10 +1666,6 @@ onBeforeUnmount(() => {
   &.is-giveup
     background: #e5484d
     color: #fff
-.emote-btn .map-btn__base
-  background: #6b3a00
-.emote-btn .map-btn__face
-  background: linear-gradient(180deg, #ffb347, #f08c00)
 @keyframes emote-pop
   from
     transform: translateX(-50%) scale(0.5)

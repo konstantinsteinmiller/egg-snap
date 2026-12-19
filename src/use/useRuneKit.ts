@@ -54,7 +54,10 @@ export const RUNE_KIT_PARTS = [
   'marker-arrow', 'marker-corner',
   // kit 21 (reports/smash-b/kit21-rank.mjs): the rank-up row's plate and chevron (also the #17 evolution
   // strip and the twin badge's tag), the round form socket, and the #18 hero streak (used as a mask)
-  'evo-plate', 'rankup-chevron', 'form-socket', 'hero-streak'
+  'evo-plate', 'rankup-chevron', 'form-socket', 'hero-streak',
+  // Snap kit sheet snap-kit-hud (#base-108/#base-111): the square HUD button in five
+  // tones (FHudSquare) and the stage badge plate per world (StageBadge)
+  'sq-teal', 'sq-ochre', 'sq-sage', 'sq-brick', 'sq-plum', 'stage-plate-w1', 'stage-plate-w2'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
 

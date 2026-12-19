@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import IconMovie from '@/components/icons/IconMovie.vue'
+import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import { isRewardedReady, showRewardedAd } from '@/use/useAds'
 import { adGraceOver } from '@/use/useAdGrace'
 import { buffsCostCoins } from '@/use/useUser'
@@ -73,16 +74,14 @@ const triggerAdReward = async () => {
   button.adReward.cursor-pointer.pointer-events-auto.transition-transform(
     ref="rootEl"
     v-if="isVisible"
-    class="active:scale-95 hover:scale-[103%] scale-80 sm:scale-100"
+    class="active:scale-95 hover:scale-[103%]"
     @click="triggerAdReward"
   )
     div.relative
-      div.absolute.inset-0.translate-y-1.rounded-lg(class="bg-[#1a2b4b]")
-      div.relative.rounded-lg.border-2.flex.items-center.justify-center.p-2(
-        class="bg-gradient-to-b from-[#ffcd00] to-[#f7a000] border-[#0f1a30]"
-      )
+      //- The painted square (ochre) with the painted clapper (#base-110).
+      FHudSquare(tone="ochre" icon="movie")
         //- Shared "play / movie" icon — sized like the gear / trophy siblings.
-        IconMovie(class="w-7 h-7")
+        IconMovie
       //- Reward badge — small pill at the top-right corner. Matches the
       //- `pendingClaimCount` and "is-collectable" indicators on the other
       //- bottom-row buttons so the visual language stays consistent.

@@ -92,6 +92,46 @@ export const jobs = [
     'RANK PLATE — a wide plate two and a half times as wide as tall with pointed end caps: walnut-brown face in a honey wood rim, a teal stud on each cap. Empty.'
   ], KIT_STYLE, [ui('badge-dot'), ui('ribbon'), ui('reward-tile'), ui('seal'), ui('bar-fill'), ui('sell-panel'), ui('tip-plate'), ui('tip-arrow'), ui('rank-plate')], 512),
 
+  // #base-110: the HUD icon set (one painter, one line weight), drawn on the
+  // painted square buttons below. `images/snap/ui/icons/<name>` (runeIconSrc).
+  job('snap-icons-hud', 3, 3, 'Paint a sprite sheet of game-interface icons.', [
+    'GEAR — a chunky cog wheel with eight rounded teeth and a round hole in the middle, cream with ochre shading.',
+    'SPEAKER — a loudspeaker horn pointing right with two curved sound waves beside it, cream with ochre shading.',
+    'MAP — a folded paper map in three panels, slightly zig-zag, cream paper with a dotted brick-red path and a small teal pond on it.',
+    'TWO PUCKS — two round flat game pucks overlapping a little: a white-cream one in front at the lower left, a dark charcoal one behind at the upper right.',
+    'TROPHY — a stout golden ochre trophy cup with two round handles on a short dark-wood base.',
+    'RANK CHEVRONS — three stacked upward-pointing chevrons, ochre with cream edges, a small cream star above the top one.',
+    'CALENDAR — a small cream paper calendar page with two brick-red rings on top and a grid of six round dots, no numbers.',
+    'FILM CLAPPER — a movie clapperboard with charcoal and cream diagonal stripes on its open top arm and a small ochre play triangle on its body.',
+    'SPEECH BUBBLE — a round cream speech bubble with a short tail at the lower left and two small dark dots inside like eyes.'
+  ], ICON_STYLE, ['gear', 'sound', 'map', 'modes', 'trophy', 'pass', 'calendar', 'movie', 'emote'].map((n) => ui(`icons/${n}`)), 256),
+
+  // #base-109 / #base-113 / #base-110: the coin, reward and small status icons.
+  job('snap-icons-reward', 3, 3, 'Paint a sprite sheet of game reward icons.', [
+    'COIN — one round golden coin seen from the front, a thick ochre rim and an embossed five-pointed star in the middle, a cream shine at the upper left.',
+    'COIN PILE — a small pile of five golden coins, two of them standing on edge.',
+    'CHECK MARK — a chunky sage-green check mark with a cream highlight along its top edge.',
+    'DRAWSTRING BAG — a plump plum-purple cloth pouch tied at the neck with an ochre cord, the cloth bunched above the knot.',
+    'PADLOCK — a closed ochre-brass padlock with a cream shackle and a dark keyhole.',
+    'STAR — a plump five-pointed golden ochre star with rounded points and a cream shine.',
+    'GIFT BOX — a teal gift box with a brick-red ribbon cross and a bow on top.',
+    'CROWN — a small golden ochre crown with three rounded points and a brick-red dot gem in the middle.',
+    'HOURGLASS — an hourglass with a dark-wood frame and cream sand, most of the sand in the lower bulb.'
+  ], ICON_STYLE, ['coin', 'coins', 'check', 'bag', 'lock', 'star', 'gift', 'crown', 'hourglass'].map((n) => ui(`icons/${n}`)), 256),
+
+  // #base-108 (FIconButton and the square HUD buttons), #base-111 (the stage
+  // badge per world), #base-113 (the treasure chest).
+  job('snap-kit-hud', 3, 3, 'Paint a sprite sheet of square game buttons, plates and two treasure chests.', [
+    'SQUARE BUTTON, TEAL — an empty square button with rounded corners: a glossy muted teal painted face (#5a9e96 to #2f615c) inside a thick honey wood rim with a dark ink outline, a soft cream gloss along its upper part. Empty face.',
+    'SQUARE BUTTON, OCHRE — exactly the same square button, but the face is glossy warm ochre-yellow (#ffd36b to #d9822b). Empty face.',
+    'SQUARE BUTTON, SAGE — exactly the same square button, but the face is glossy sage green (#8fbf6a to #4f7f3a). Empty face.',
+    'SQUARE BUTTON, BRICK — exactly the same square button, but the face is glossy brick red (#d9694e to #8f3221). Empty face.',
+    'SQUARE BUTTON, PLUM — exactly the same square button, but the face is glossy plum purple (#a77bc2 to #5e3778). Empty face.',
+    'STAGE PLATE, HONEY — a wide plate three times as wide as tall with rounded corners: a warm ochre-honey painted face inside a darker wood rim, a round deep walnut socket at its left end. Otherwise empty.',
+    'STAGE PLATE, STEEL — exactly the same plate shape, but the face is muted teal-grey painted steel with two tiny rivets, and the socket at its left end is dark charcoal. Otherwise empty.',
+    'TREASURE CHEST, CLOSED — a small chunky wooden treasure chest, honey wood planks with ochre-brass bands and a brass lock plate, lid closed, front view.',
+    'TREASURE CHEST, OPEN — the same chest with its lid open, golden coins heaped inside and a soft warm glow over them.'
+  ], KIT_STYLE, [ui('sq-teal'), ui('sq-ochre'), ui('sq-sage'), ui('sq-brick'), ui('sq-plum'), ui('stage-plate-w1'), ui('stage-plate-w2'), ui('icons/chest'), ui('icons/chest-open')], 384),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [

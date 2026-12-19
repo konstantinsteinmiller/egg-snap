@@ -11,6 +11,7 @@ import { runeIconSrc } from '@/use/useRuneKit'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
+import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import IconWarChest from '@/components/icons/IconWarChest.vue'
 import CoinBadge from '@/components/organisms/CoinBadge.vue'
@@ -101,17 +102,15 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
     v-if="!buttonless"
     ref="dailyBtnRef"
     :aria-label="t('dailyRewards.title')"
-    class="cursor-pointer pointer-events-auto active:scale-95 transition-transform scale-80 sm:scale-100"
+    class="cursor-pointer pointer-events-auto active:scale-95 transition-transform"
     :class="{ 'pulse-collect': isCollectableToday }"
     @click="onOpen"
   )
     div.relative
-      div.absolute.inset-0.translate-y-1.rounded-lg(class="bg-[#102e7a]")
-      div.relative.rounded-lg.border-2.flex.items-center.justify-center.p-2(
-        class="bg-gradient-to-b from-[#50aaff] to-[#2266ff] border-[#0f1a30]"
-      )
-        //- Calendar icon
-        svg(viewBox="0 0 24 24" class="w-7 h-7 text-white" fill="currentColor")
+      //- The painted square (teal) with the painted calendar (#base-110).
+      FHudSquare(tone="teal" icon="calendar")
+        //- Calendar icon (drawn, until the painted one ships)
+        svg(viewBox="0 0 24 24" class="text-white" fill="currentColor")
           rect(x="3" y="5" width="18" height="16" rx="2" fill="rgba(255,255,255,0.15)" stroke="currentColor" stroke-width="1.5")
           rect(x="3" y="5" width="18" height="4" fill="currentColor")
           rect(x="6" y="2" width="2" height="5" rx="0.5")
@@ -121,7 +120,8 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
           circle(cx="16" cy="13" r="1.2")
           circle(cx="8" cy="17" r="1.2")
           circle(cx="12" cy="17" r="1.2")
-        span.absolute.font-black.game-text.text-white(class="text-[9px] bottom-0.5") {{ t('dailyRewards.dayShort', { n: buttonDay }) }}
+      //- The day under the calendar, outside the face so it stays with the painted icon too.
+      span.daily-day.absolute.font-black.game-text.text-white(class="text-[9px] bottom-0.5 left-1/2 -translate-x-1/2 whitespace-nowrap pointer-events-none") {{ t('dailyRewards.dayShort', { n: buttonDay }) }}
       //- Notification dot
       div.absolute.top-0.right-0.w-3.h-3.rounded-full.border-2(
         v-if="isCollectableToday"

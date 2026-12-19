@@ -4,6 +4,7 @@ import useEpicConfig from '@/use/useEpicConfig'
 import useSounds from '@/use/useSound.ts'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import IconCoin from '@/components/icons/IconCoin.vue'
+import { runeIconSrc } from '@/use/useRuneKit'
 // Persist through the unified `snap-duel-masters_state` blob — getState/setState write
 // the chest's collected-at key into the single in-memory record that the
 // SaveManager mirrors to localStorage AND the active platform SDK's cloud save.
@@ -35,6 +36,11 @@ const readStoredAt = () => {
   return Number.isFinite(n) ? n : 0
 }
 
+// The painted chest (#base-113, Storybook Gouache): closed while it fills,
+// open with its coins once the big reward is ready. The drawn SVG stays the
+// fallback on a build without the art.
+const chestArt = runeIconSrc('chest')
+const chestOpenArt = runeIconSrc('chest-open')
 const lastCollectedAt = ref(readStoredAt())
 const tickNow = ref(Date.now())
 let tickIntervalId: number | null = null
@@ -109,7 +115,16 @@ onUnmounted(() => {
     //- same SVG so a clipPath built from the chest body + lid can mask it
     //- to the icon's silhouette — the overlay shrinks within the chest
     //- outline rather than as a separate ring around it.
+    div.chest-art.chest-svg(v-if="chestArt" :style="{ '--chest-mask': `url(${chestArt})` }")
+      img(:src="phase === 'big' && chestOpenArt ? chestOpenArt : chestArt" alt="" draggable="false")
+      //- Cooldown: the same half-black drain as the drawn chest, masked to the
+      //- painted chest's own outline.
+      div.chest-art__drain(
+        v-if="phase === 'cooldown'"
+        :style="{ background: `linear-gradient(to top, rgba(0,0,0,0.5) ${cooldownRingPct * 100}%, transparent ${cooldownRingPct * 100}%)` }"
+      )
     svg(
+      v-else
       viewBox="0 0 64 64"
       class="block w-12 h-12 sm:w-14 sm:h-14 chest-svg"
     )
@@ -172,6 +187,23 @@ onUnmounted(() => {
 
 .chest-svg
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6))
+
+.chest-art
+  position: relative
+  width: 100%
+  height: 100%
+  img
+    width: 100%
+    height: 100%
+    object-fit: contain
+    display: block
+    -webkit-user-drag: none
+.chest-art__drain
+  position: absolute
+  inset: 0
+  -webkit-mask: var(--chest-mask) center / contain no-repeat
+  mask: var(--chest-mask) center / contain no-repeat
+  transition: background 0.3s linear
 
 .is-ready .chest-svg
   animation: chest-bob 1s ease-in-out infinite alternate

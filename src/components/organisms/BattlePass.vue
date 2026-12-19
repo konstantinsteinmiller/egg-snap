@@ -14,6 +14,7 @@ import { runeIconSrc } from '@/use/useRuneKit'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
+import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import IconWarChest from '@/components/icons/IconWarChest.vue'
 import CoinBadge from '@/components/organisms/CoinBadge.vue'
@@ -114,6 +115,8 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
 }
 // The painted tick on a claimed tier (kit sheet 4); without it the tile just dims.
 const checkArt = runeIconSrc('check')
+// The painted chest on a chest tier (#base-113), the drawn one without the art.
+const chestArt = runeIconSrc('chest')
 const checkStyle = checkArt ? { '--bp-check': cssUrl(checkArt) } : undefined
 </script>
 
@@ -126,11 +129,9 @@ const checkStyle = checkArt ? { '--bp-check': cssUrl(checkArt) } : undefined
     @click="isModalOpen = true"
   )
     div.relative
-      div.absolute.inset-0.translate-y-1.rounded-lg(class="bg-[#5a1212]")
-      div.relative.rounded-lg.border-2.flex.items-center.justify-center(
-        class="p-1.5 sm:p-2 bg-gradient-to-b from-[#a855f7] to-[#6b21a8] border-[#0f1a30]"
-      )
-        svg(viewBox="0 0 24 24" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true")
+      //- The painted square (plum) with the painted chevrons (#base-110).
+      FHudSquare(tone="plum" icon="pass")
+        svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true")
           path(d="M5 9 L12 4 L19 9")
           path(d="M5 14 L12 9 L19 14")
           path(d="M5 19 L12 14 L19 19" fill="rgba(255,255,255,0.35)")
@@ -185,6 +186,7 @@ const checkStyle = checkArt ? { '--bp-check': cssUrl(checkArt) } : undefined
           //- Legions (`warChest`): every tier pays the war chest — a small chest,
           //- and a big glowing one on every 5th tier.
           IconWarChest.bp-chest-big(v-if="warChest && card.reward.chest" class="w-8 h-7 sm:w-9 sm:h-8 my-0.5")
+          img.bp-chest-art(v-else-if="card.reward.chest && chestArt" :src="chestArt" alt="" draggable="false" class="w-7 h-6 sm:w-8 sm:h-7 my-0.5")
           svg.bp-chest(v-else-if="card.reward.chest" viewBox="0 0 32 28" class="w-6 h-5 sm:w-7 sm:h-6 my-0.5" aria-hidden="true")
             path(d="M3 12 h26 v12 a2 2 0 0 1 -2 2 h-22 a2 2 0 0 1 -2 -2 Z" fill="#8a4b1c" stroke="#2b1405" stroke-width="1.6")
             path(d="M3 12 C3 5 8 3 16 3 C24 3 29 5 29 12 Z" fill="#b8652a" stroke="#2b1405" stroke-width="1.6")

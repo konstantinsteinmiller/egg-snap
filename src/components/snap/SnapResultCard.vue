@@ -21,6 +21,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FButton from '@/components/atoms/FButton.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
+import { runeIconSrc } from '@/use/useRuneKit'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import type { SnapResult } from '@/game/snap/types'
@@ -50,6 +51,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+// The painted star (#base-112), the drawn ★ without the art.
+const starArt = runeIconSrc('star')
 const won = computed(() => props.result === 'win')
 
 const title = computed(() => won.value ? t('snap.youWin') : props.result === 'lose' ? t('snap.youLose') : t('snap.draw'))
@@ -94,7 +97,8 @@ defineExpose({ coinEl })
     div.result__title.game-text {{ title }}
     div.result__stars
       div.result-star(v-for="(g, i) in goals" :key="i" :class="{ 'is-on': g.on }" :style="{ '--d': (0.25 + i * 0.28) + 's' }")
-        span.result-star__glyph ★
+        img.result-star__glyph.is-art(v-if="starArt" :src="starArt" alt="" draggable="false")
+        span.result-star__glyph(v-else) ★
         span.result-star__goal.game-text {{ g.label }}
     div.result__best.game-text(v-if="newBest") {{ t('snap.result.newBest') }}
     div.result__coins(ref="coinEl")
@@ -169,6 +173,21 @@ defineExpose({ coinEl })
     text-shadow: 0 0 0.8rem rgba(255, 190, 40, 0.75)
     animation: star-pop 0.45s cubic-bezier(.2, 1.6, .4, 1) both
     animation-delay: var(--d)
+// The painted star (#base-112): dim and grey until earned.
+.result-star__glyph.is-art
+  width: 2.7rem
+  height: 2.7rem
+  object-fit: contain
+  -webkit-text-stroke: 0
+  filter: grayscale(1) brightness(0.5)
+  opacity: 0.45
+  pointer-events: none
+  .result-star:nth-child(2) &
+    width: 3.4rem
+    height: 3.4rem
+  .is-on &
+    filter: drop-shadow(0 0 0.5rem rgba(255, 190, 40, 0.7))
+    opacity: 1
 .result-star__goal
   font-size: 0.7rem
   font-weight: 800

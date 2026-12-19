@@ -12,7 +12,7 @@
  *                      Garrison, Armory) — never the coin (art-style §4).
  */
 
-import { prependBaseUrl } from '@/utils/function'
+import { coinArtSrc } from '@/use/useCoinArt'
 import { shippedSrc } from '@/use/useArtOverrides'
 import { SHIPPED_ICON } from '@/game/legionArtKeys'
 import useSounds from '@/use/useSound'
@@ -20,11 +20,11 @@ import useSounds from '@/use/useSound'
 const { playSound } = useSounds()
 
 // Bitmap coin sprite — same 20×20 footprint as the previous SVG so the
-// burst geometry and badge fly-in math don't change. `prependBaseUrl`
-// keeps the src valid on builds shipped under a non-root base path
-// (wavedash CDN, itch-zip, …).
+// burst geometry and badge fly-in math don't change. Snap's painted coin
+// where it ships (#base-109); the base-prefixed path keeps the src valid on
+// builds shipped under a non-root base path (wavedash CDN, itch-zip, …).
 const COIN_HTML =
-  `<img src="${prependBaseUrl('images/props/coin_128x128.webp')}" alt="" draggable="false" ` +
+  `<img src="${coinArtSrc()}" alt="" draggable="false" ` +
   'style="width:20px;height:20px;display:block;user-select:none;" />'
 
 /** A faceted royal-violet gem with a gold glint — the war chest's loot (same

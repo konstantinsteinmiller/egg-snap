@@ -13,7 +13,10 @@ import { shippedSrc } from '@/use/useArtOverrides'
  * emoji (and so does the HUD on a build without the bitmap).
  */
 const props = withDefaults(defineProps<{ painted?: boolean }>(), { painted: false })
-const soundArt = props.painted ? shippedSrc('images/icons/sound-icon_128x128.webp') : null
+// Snap's painted speaker (#base-110, `images/snap/ui/icons/sound`) wherever it
+// ships; otherwise the horn for the painted Legion HUD, else the emoji.
+const snapSound = shippedSrc('images/snap/ui/icons/sound.webp')
+const soundArt = snapSound ?? (props.painted ? shippedSrc('images/icons/sound-icon_128x128.webp') : null)
 // Muted = the SAME horn, drained, with a slate bar across it: one image for
 // both states, so the horn never jumps (the painted horn-off.webp is cropped
 // differently and moved the horn on every toggle).

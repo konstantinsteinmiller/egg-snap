@@ -14,6 +14,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
+import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { vFitText } from '@/directives/fitText'
 import useSnapState from '@/use/useSnapState'
@@ -116,8 +117,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
       :class="{ 'is-deal': hasAffordable }"
       @click="open = true"
     )
-      span.shop-btn__base
-      span.shop-btn__face
+      FHudSquare(tone="ochre" icon="bag")
         img.shop-btn__bag(:src="bagUrl" alt="" draggable="false")
       span.shop-btn__dot(v-if="hasAffordable || anyUnseen")
 
@@ -183,32 +183,13 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
 <style scoped lang="sass">
 .shop-btn
   display: block
-  width: 3.1rem
-  height: 3.1rem
+  --sq-size: 3.1rem
+  --sq-size-sm: 3.4rem
   transition: transform 0.12s ease
   &:active
     transform: scale(0.9)
   &.is-deal
     animation: shop-bounce 1.6s ease-in-out infinite
-.shop-btn__base
-  position: absolute
-  inset: 0
-  transform: translateY(4px)
-  border-radius: 0.6rem
-  background: #1a2b4b
-.shop-btn__face
-  position: absolute
-  inset: 0
-  display: flex
-  align-items: center
-  justify-content: center
-  border-radius: 0.6rem
-  border: 2px solid #0f1a30
-  background: linear-gradient(180deg, #ffcd00, #f7a000)
-.shop-btn__bag
-  width: 72%
-  height: 72%
-  object-fit: contain
 .shop-btn__dot
   position: absolute
   top: -0.2rem

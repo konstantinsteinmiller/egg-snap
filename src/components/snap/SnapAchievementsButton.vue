@@ -7,6 +7,7 @@
 import { ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lateComponent, loadAchievementsModal } from '@/use/useLateUi'
+import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import useSnapAchievements from '@/use/useSnapAchievements'
 import type { AchievementView } from '@/use/useAchievements'
 
@@ -35,8 +36,7 @@ const source = {
     :aria-label="t('achievements.title')"
     @click="open = true"
   )
-    span.snap-ach-btn__base
-    span.snap-ach-btn__face
+    FHudSquare.snap-ach-btn__face(tone="ochre" icon="trophy")
       svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
         path(d="M7 4 h10 v3 a5 5 0 0 1 -10 0 Z")
         path(d="M7 5 H4 v1 a3 3 0 0 0 3 3")
@@ -61,25 +61,8 @@ const source = {
   &:active
     transform: scale(0.92)
   &.is-pending .snap-ach-btn__face
+    border-radius: 0.55rem
     animation: ach-glow 1.6s ease-in-out infinite
-.snap-ach-btn__base
-  position: absolute
-  inset: 0
-  transform: translateY(3px)
-  border-radius: 0.55rem
-  background: #7a5a12
-.snap-ach-btn__face
-  position: absolute
-  inset: 0
-  display: flex
-  align-items: center
-  justify-content: center
-  border-radius: 0.55rem
-  border: 2px solid #0f1a30
-  background: linear-gradient(180deg, #ffcd00, #f7a000)
-  svg
-    width: 62%
-    height: 62%
 .snap-ach-btn__count
   position: absolute
   top: -0.3rem

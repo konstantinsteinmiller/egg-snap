@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { prependBaseUrl } from '@/utils/function'
+import { coinArtSrc } from '@/use/useCoinArt'
 
-// The art lives at `images/props/coin_128x128.webp`. The base-prefix
-// helper routes the path through Vite's BASE_URL so the icon resolves
-// on builds that ship from a non-root path (wavedash CDN, etc.).
-const coinSrc = prependBaseUrl('images/props/coin_128x128.webp')
+// Snap's painted coin (#base-109) where it ships, else the frame's coin.
+const coinSrc = coinArtSrc()
 </script>
 
 <template lang="pug">

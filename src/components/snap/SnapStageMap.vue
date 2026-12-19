@@ -13,6 +13,7 @@ import FButton from '@/components/atoms/FButton.vue'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
 import { BUILT_WORLDS, lapOf, mapNodes, mapWorlds } from '@/game/snap/stages/campaign'
 import useSounds from '@/use/useSound'
+import { runeIconSrc } from '@/use/useRuneKit'
 
 const props = defineProps<{
   modelValue: boolean
@@ -25,6 +26,9 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+// Painted lock and star (Storybook Gouache icon set), drawn ones without.
+const lockArt = runeIconSrc('lock')
+const starArt = runeIconSrc('star')
 const { playSound } = useSounds()
 
 const open = computed({ get: () => props.modelValue, set: (v) => emit('update:modelValue', v) })
@@ -70,11 +74,15 @@ const pick = (id: string, unlocked: boolean): void => {
             )
               span.map-node__disc
                 SnapIdeaIcon.map-node__icon(v-if="n.unlocked || n.stage.id === previewId" :idea="n.stage.newIdea ?? ''")
+                img.map-node__lock-art(v-else-if="lockArt" :src="lockArt" alt="" draggable="false")
                 span.map-node__lock(v-else)
                 span.map-node__num.game-text {{ n.stage.index }}
               span.map-node__new.game-text(v-if="n.stage.id === previewId") {{ t('snap.idea.new') }}
               span.map-node__stars(v-if="n.unlocked")
-                span.map-star(v-for="k in 3" :key="k" :class="{ 'is-on': n.stars >= k }") ★
+                template(v-if="starArt")
+                  img.map-star-art(v-for="k in 3" :key="k" :src="starArt" :class="{ 'is-on': n.stars >= k }" alt="" draggable="false")
+                template(v-else)
+                  span.map-star(v-for="k in 3" :key="k" :class="{ 'is-on': n.stars >= k }") ★
               span.map-node__name.game-text {{ n.boss ? t('snap.map.boss') : t('snap.stageName.' + n.stage.newIdea) }}
           li.map-node.is-teaser(v-if="w.world === worlds[worlds.length - 1]?.world")
             div.map-node__btn
@@ -217,6 +225,23 @@ const pick = (id: string, unlocked: boolean): void => {
   display: flex
   align-items: center
   justify-content: center
+// Painted lock and stars (#base-110/#base-112), drawn ones without the art.
+.map-node__lock-art
+  width: 1.25rem
+  height: 1.25rem
+  margin-top: 0.2rem
+  object-fit: contain
+  pointer-events: none
+.map-star-art
+  width: 0.85em
+  height: 0.85em
+  object-fit: contain
+  pointer-events: none
+  filter: grayscale(1) brightness(0.55)
+  opacity: 0.5
+  &.is-on
+    filter: drop-shadow(0 0 0.2rem rgba(255, 190, 40, 0.6))
+    opacity: 1
 .map-node__lock
   width: 1.1rem
   height: 0.85rem
