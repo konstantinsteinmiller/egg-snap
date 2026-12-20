@@ -110,6 +110,9 @@ export interface SnapInitOptions {
   /** Board theme id. */
   boardSkin?: string
   /** NPC difficulty tier (1 = easiest; defaults to the stage's level). */
+  /** Rubber-banding after the player's losses (stages/rubberBand.ts): the
+   *  egg's extra aim error and full-power habit. */
+  npcHandicap?: { aimError: number; fullPower: number } | null
   npcLevel?: number
   /** Skip the tap-to-start screen and go straight into the first turn. */
   autoStart?: boolean

@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Pionek-klej', 'desc': 'Przykleja się tam, gdzie stanie. Nic go nie zepchnie.' },
       'orbit': { 'name': 'Pionek-orbita', 'desc': 'Po pierwszym uderzeniu skręca i zmiata grupę.' }
     },
+    'unit': {
+      'light': { 'name': 'Pionek-piórko', 'desc': 'Mały i lekki: sunie daleko, a po trafieniu odlatuje.' },
+      'freezer': { 'name': 'Mroźny pionek', 'desc': 'Każdy pionek, który mocno trafi, zamarza i traci turę.' },
+      'splitter': { 'name': 'Twardy cukierek', 'desc': 'Mocne trafienie łamie go na dwa małe odłamki.' },
+      'shard': { 'name': 'Odłamek', 'desc': 'Mała połówka: lekka i szybko się zatrzymuje.' },
+      'magnet': { 'name': 'Pionek-magnes', 'desc': 'Gdy się toczy, ciągnie za sobą pionki obok.' },
+      'heavy': { 'name': 'Wielkie Żółtko', 'desc': 'Ogromne i ciężkie. Uderz mocno, najlepiej z boku. Bomby tylko je przesuwają.' },
+      'king': { 'name': 'Król Żelek', 'desc': 'Ciężki i odporny na bomby. Co kilka tur wzywa pomocnika.' },
+      'ohm': { 'name': 'Dr Ohm', 'desc': 'Ciężki, odporny na bomby i sam jest magnesem. Co turę odwraca wszystkie magnesy.' }
+    },
     'board': { 'title': 'Ranking', 'empty': 'Ranking wczyta się przy następnym połączeniu.', 'you': 'Ty', 'wins': '{n} wygranych' },
     'specials': { 'title': 'Pionki specjalne', 'tryIt': 'Wypróbuj!', 'have': 'Masz: {n}', 'packWhat': 'Co znaczy ×{n}?', 'packHelp': 'Jeden zakup daje {n} × {name}. W meczu dotknij go, a potem jednego ze swoich krążków.' },
     'multi': { 'double': 'Podwójne!', 'triple': 'Potrójne!', 'mega': 'Mega!' },

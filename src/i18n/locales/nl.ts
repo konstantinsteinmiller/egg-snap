@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Lijmschijf', 'desc': 'Plakt waar hij stopt. Niets duwt hem weg.' },
       'orbit': { 'name': 'Baanschijf', 'desc': 'Draait na de eerste botsing een bocht en veegt de groep weg.' }
     },
+    'unit': {
+      'light': { 'name': 'Veerschijf', 'desc': 'Klein en licht: glijdt ver en vliegt weg bij een tik.' },
+      'freezer': { 'name': 'Vriesschijf', 'desc': 'Elke schijf die hij hard raakt, bevriest en slaat een beurt over.' },
+      'splitter': { 'name': 'Toverbal', 'desc': 'Een harde klap breekt hem in twee kleine scherven.' },
+      'shard': { 'name': 'Scherf', 'desc': 'Een kleine helft: licht, en hij stopt snel.' },
+      'magnet': { 'name': 'Magneetschijf', 'desc': 'Terwijl hij rolt, sleurt hij schijven in de buurt mee.' },
+      'heavy': { 'name': 'Grote Dooier', 'desc': 'Enorm en zwaar. Raak hem hard, het liefst van opzij. Bommen duwen hem alleen.' },
+      'king': { 'name': 'Koning Gummy', 'desc': 'Zwaar en bombestendig. Roept om de paar beurten een handlanger.' },
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Zwaar, bombestendig en zelf een magneet. Draait elke beurt alle magneten om.' }
+    },
     'board': { 'title': 'Ranglijst', 'empty': 'De ranglijst laadt bij de volgende verbinding.', 'you': 'Jij', 'wins': '{n} overwinningen' },
     'specials': { 'title': 'Speciale schijven', 'tryIt': 'Probeer het!', 'have': 'Je hebt er {n}', 'packWhat': 'Wat betekent ×{n}?', 'packHelp': 'Eén aankoop geeft je {n} × {name}. Tik hem in een potje aan en daarna een van je stenen.' },
     'multi': { 'double': 'Dubbel!', 'triple': 'Driedubbel!', 'mega': 'Mega!' },

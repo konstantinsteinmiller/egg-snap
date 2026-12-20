@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Quân keo', 'desc': 'Dính chặt nơi nó dừng. Không gì đẩy được nó.' },
       'orbit': { 'name': 'Quân quỹ đạo', 'desc': 'Sau cú va chạm đầu tiên, nó lượn vòng và quét cả nhóm.' }
     },
+    'unit': {
+      'light': { 'name': 'Quân lông vũ', 'desc': 'Nhỏ và nhẹ: trượt xa, bị đánh là bay đi.' },
+      'freezer': { 'name': 'Quân băng giá', 'desc': 'Quân nào bị nó đánh mạnh sẽ đông cứng và mất một lượt.' },
+      'splitter': { 'name': 'Kẹo cứng', 'desc': 'Cú đánh mạnh làm nó vỡ thành hai mảnh nhỏ.' },
+      'shard': { 'name': 'Mảnh vỡ', 'desc': 'Một nửa nhỏ: nhẹ và dừng lại nhanh.' },
+      'magnet': { 'name': 'Quân nam châm', 'desc': 'Khi lăn, nó kéo theo các quân ở gần.' },
+      'heavy': { 'name': 'Lòng Đỏ Khổng Lồ', 'desc': 'To và nặng. Đánh thật mạnh, tốt nhất là từ bên hông. Bom chỉ đẩy được nó.' },
+      'king': { 'name': 'Vua Kẹo Dẻo', 'desc': 'Nặng và miễn nhiễm bom. Cứ vài lượt lại gọi một tay sai.' },
+      'ohm': { 'name': 'Tiến sĩ Ohm', 'desc': 'Nặng, miễn nhiễm bom và chính là nam châm. Mỗi lượt đảo cực mọi nam châm.' }
+    },
     'board': { 'title': 'Bảng xếp hạng', 'empty': 'Bảng xếp hạng sẽ tải ở lần kết nối tới.', 'you': 'Bạn', 'wins': '{n} trận thắng' },
     'specials': { 'title': 'Quân đặc biệt', 'tryIt': 'Thử ngay!', 'have': 'Bạn có {n}', 'packWhat': '×{n} nghĩa là gì?', 'packHelp': 'Mua một lần được {n} × {name}. Trong trận, chạm vào nó rồi chạm một quân của bạn.' },
     'multi': { 'double': 'Đôi!', 'triple': 'Ba!', 'mega': 'Siêu!' },

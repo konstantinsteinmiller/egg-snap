@@ -24,8 +24,9 @@ import { spentBomb } from '../explosion'
 import type { Rng } from '../rng'
 import { anyMoving, cloneWorld, launchPuck, launchable, livingOnBoard, nearestEdge, runTurnMotion, stepWorld } from '../world'
 import type { World } from '../world'
-import type { Brain, Shot } from './types'
+import type { Brain, NpcHandicap, Shot } from './types'
 import type { NpcSpecialId } from '../../stages/types'
+import { unitType } from '../../stages/units'
 
 const DT = 1 / 120
 /** Longest lookahead per candidate (s of sim time). */
@@ -147,9 +148,20 @@ export const choosePlan = (
   evaluated: Evaluated[],
   level: number,
   rng: Rng,
-  opts: { opener?: boolean; avoidKey?: string | null; scoreNoise?: boolean } = {}
+  opts: { opener?: boolean; avoidKey?: string | null; scoreNoise?: boolean; handicap?: NpcHandicap; swingIds?: ReadonlySet<number> } = {}
 ): Evaluated | null => {
   if (!evaluated.length) return null
+  // Rubber-banding: on a losing run the egg mostly swings at full power
+  // (owner 2026-12-20). Picked among full-power plans only, before the safety
+  // filter, so its line still makes sense; the aim error does the rest.
+  // Only plain pucks swing (`swingIds`): a full-power shove is a heavy
+  // boss's BEST shot, so on Big Yolk's stage the habit made it stronger
+  // (measured: a straight-shot player won 10 % → 4 %).
+  const fp = opts.handicap?.fullPower ?? 0
+  if (fp > 0 && rng() < fp) {
+    const full = evaluated.filter((e) => e.power >= 0.999 && (!opts.swingIds || opts.swingIds.has(e.puckId)))
+    if (full.length) evaluated = full
+  }
   // Never a self-kill on purpose while a shot without one exists.
   const safe = evaluated.filter((e) => e.ownLost === 0)
   let pool = safe.length ? safe : evaluated.filter((e) => e.ownLost === Math.min(...evaluated.map((x) => x.ownLost)))
@@ -178,9 +190,14 @@ export const choosePlan = (
 const OPENER_WINDOW = 6
 
 /** Turn a plan into a launch with level-scaled aim and power error. */
-export const executePlan = (plan: Candidate, level: number, rng: Rng, noise = true): Shot => {
+export const executePlan = (plan: Candidate, level: number, rng: Rng, noise = true, handicap?: NpcHandicap): Shot => {
   const lvl = Math.max(1, level)
-  const ang = plan.angle + (noise ? triNoise(rng) * (0.22 / Math.sqrt(lvl)) : 0)
+  let ang = plan.angle + (noise ? triNoise(rng) * (0.22 / Math.sqrt(lvl)) : 0)
+  // Rubber-banding: a real miss to one side, 60-100 % of the stated error.
+  if (handicap && handicap.aimError > 0) {
+    const off = Math.atan(handicap.aimError) * (0.6 + 0.4 * rng())
+    ang += rng() < 0.5 ? -off : off
+  }
   const power = Math.max(0.3, Math.min(1, plan.power + (noise ? triNoise(rng) * (0.1 / Math.sqrt(lvl)) : 0)))
   const speed = power * MAX_LAUNCH_SPEED
   return { puckId: plan.puckId, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, ...(plan.special ? { special: plan.special } : {}) }
@@ -210,7 +227,7 @@ let lastOpenerKey: string | null = null
 export const __resetOpenerMemory = (): void => { lastOpenerKey = null }
 export const __lastOpenerKey = (): string | null => lastOpenerKey
 
-export const plannerBrain = (): Brain => {
+export const plannerBrain = (handicap?: NpcHandicap): Brain => {
   let queue: { world: World; cands: Candidate[]; done: Evaluated[]; side: PuckOwner } | null = null
   let shotsTaken = 0
   return {
@@ -230,11 +247,12 @@ export const plannerBrain = (): Brain => {
       for (const c of specialCandidates(world, side, q.done)) q.done.push(evaluateCandidate(world, side, c))
       queue = null
       const opener = shotsTaken === 0
-      const plan = choosePlan(q.done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null })
+      const swingIds = handicap ? new Set(world.pucks.filter((p) => p.owner === side && (unitType(p.unit).launch ?? 1) >= 1).map((p) => p.id)) : undefined
+      const plan = choosePlan(q.done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null, handicap, swingIds })
       if (!plan) return null
       if (opener) lastOpenerKey = plan.key
       shotsTaken++
-      return executePlan(plan, level, world.rng)
+      return executePlan(plan, level, world.rng, true, handicap)
     }
   }
 }

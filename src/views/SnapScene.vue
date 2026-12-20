@@ -67,6 +67,7 @@ import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
 import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
 import SnapMultiKill from '@/components/snap/SnapMultiKill.vue'
 import SnapPips from '@/components/snap/SnapPips.vue'
+import SnapPuckTip from '@/components/snap/SnapPuckTip.vue'
 import { unlockedArenas, versusArena } from '@/game/snap/stages/versus'
 import useSnapPvp, { pendingInvite, setPvpHandlers, setPvpProfile, startCrazyFriends } from '@/use/useSnapPvp'
 import { EMOTES } from '@/game/snap/net/protocol'
@@ -364,6 +365,9 @@ const buildMatch = (autoStart: boolean): void => {
   shotBonus = 0
   multiCall.value = null
   const play = playFor(currentStage.value, snap.level.value)
+  // Rubber-banding (owner 2026-12-20): after a loss the player opens and the
+  // egg aims worse; two in a row and it swings at full power.
+  const band = snap.nextCampaignBand.value
   let index = 0
   try { index = getStage(currentStage.value).index } catch { index = 0 }
   matchCtx = {
@@ -372,7 +376,7 @@ const buildMatch = (autoStart: boolean): void => {
     lap: !stageOverride.value && play.frontier ? lapOf(snap.level.value) : 0,
     index,
     boss: isBossStage({ index }),
-    opener: snap.nextCampaignOpener.value
+    opener: band.opener
   }
   engine.initGame({
     stage: currentStage.value,
@@ -386,6 +390,7 @@ const buildMatch = (autoStart: boolean): void => {
     npcSkin: eggPuckSkin(currentStage.value, matchCtx.boss),
     boardSkin: snap.equippedBoardSkin.value,
     npcLevel: stageOverride.value ? undefined : play.npcLevel,
+    npcHandicap: band.handicap,
     autoStart: false
   })
   // The second match ever brings a free Bomb Puck to try (#base-47).
@@ -963,6 +968,47 @@ const toBoard = (e: PointerEvent): { x: number; y: number } => {
   return engine.pixelToBoard(e.clientX - r.left - bleed.value, e.clientY - r.top - bleed.value)
 }
 const inputEl = ref<HTMLElement | null>(null)
+
+// ─── Puck tooltip (owner 2026-12-20) ─────────────────────────────────────────
+// A tap (press and release without a pull) on a special puck, either side's,
+// explains it. It closes 4 s after a touch, 5 s after a click, on any press
+// outside it, or when a pull starts.
+interface PuckTipState { id: number; kind: string; x: number; y: number; r: number; w: number }
+const puckTip = ref<PuckTipState | null>(null)
+let puckTipTimer: ReturnType<typeof setTimeout> | null = null
+let tapStart: { cx: number; cy: number; t: number; closed: number } | null = null
+const TAP_SLOP_PX = 10
+const TAP_MAX_MS = 600
+let tipClosedId = -1
+const closePuckTip = (): void => {
+  if (puckTipTimer) { clearTimeout(puckTipTimer); puckTipTimer = null }
+  puckTip.value = null
+  window.removeEventListener('pointerdown', onTipOutside, true)
+}
+/** Any press outside the tooltip closes it, HUD buttons included (capture
+ *  phase, before the board's own handler sees the press). */
+function onTipOutside (e: PointerEvent): void {
+  if ((e.target as Element | null)?.closest?.('.puck-tip')) return
+  tipClosedId = puckTip.value?.id ?? -1
+  setTimeout(() => { tipClosedId = -1 }, 0) // only for this one press
+  closePuckTip()
+}
+const openPuckTipAt = (e: PointerEvent, closedId: number): void => {
+  const c = toBoard(e)
+  const info = engine.puckInfoAt(c.x, c.y)
+  if (!info || info.id === closedId) return
+  const cr = canvasRef.value?.getBoundingClientRect()
+  const sr = stageEl.value?.getBoundingClientRect()
+  if (!cr || !sr) return
+  const ox = cr.left - sr.left + bleed.value
+  const oy = cr.top - sr.top + bleed.value
+  puckTip.value = { id: info.id, kind: info.kind, x: ox + info.px, y: oy + info.py, r: info.r, w: sr.width }
+  puckTipTimer = setTimeout(closePuckTip, e.pointerType === 'touch' ? 4000 : 5000)
+  window.addEventListener('pointerdown', onTipOutside, true)
+}
+watch(isDragging, (d) => { if (d) closePuckTip() })
+watch(phase, (p) => { if (p === 'game_over' || p === 'tap_to_start') closePuckTip() })
+
 let musicStarted = false
 const onPointerDown = (e: PointerEvent): void => {
   if (!musicStarted) { musicStarted = true; startBattleMusic() }
@@ -970,6 +1016,10 @@ const onPointerDown = (e: PointerEvent): void => {
   if (showIdea.value) return
   if (showLobby.value || showModes.value) return
   if (phase.value === 'tap_to_start') { if (!showMap.value) beginMatch(); return }
+  // A press closed the tooltip already (onTipOutside); a tap on the same puck keeps it shut.
+  const closed = tipClosedId
+  tipClosedId = -1
+  tapStart = { cx: e.clientX, cy: e.clientY, t: performance.now(), closed }
   if (!engine.activeSide.value) return
   if (online.value && pvp.status.value !== 'playing') return
   emoteTray.value = false
@@ -987,7 +1037,12 @@ const onPointerMove = (e: PointerEvent): void => {
   engine.updateDrag(c.x, c.y)
 }
 const onPointerLeave = (): void => { engine.hoverAt(-99, -99) }
-const onPointerUp = (): void => { if (isDragging.value) engine.releaseDrag() }
+const onPointerUp = (e: PointerEvent): void => {
+  if (isDragging.value) engine.releaseDrag()
+  const s = tapStart
+  tapStart = null
+  if (s && Math.hypot(e.clientX - s.cx, e.clientY - s.cy) < TAP_SLOP_PX && performance.now() - s.t < TAP_MAX_MS) openPuckTipAt(e, s.closed)
+}
 const onPointerCancel = (): void => { if (isDragging.value) engine.forceRelease() }
 
 // ─── Drag lesson + opponent egg ──────────────────────────────────────────────
@@ -1036,7 +1091,7 @@ const npcPalette = computed(() => getPuckSkin('classic').npc)
 const isBossMatch = computed(() => { void stageId.value; return !versus.value && matchCtx.boss })
 // Boss stages play the boss loop, every other match the gameplay loop (#base-78).
 watch(isBossMatch, (on) => setBossMusic(on), { immediate: true })
-onBeforeUnmount(() => setBossMusic(false))
+onBeforeUnmount(() => { setBossMusic(false); closePuckTip() })
 const playerPipColor = computed(() => getPuckSkin(snap.equippedPuckSkin.value).player.base)
 const eggLook = ref<{ x: number; y: number } | null>(null)
 const onStageMove = (e: PointerEvent): void => { eggLook.value = { x: e.clientX, y: e.clientY } }
@@ -1313,6 +1368,8 @@ onBeforeUnmount(() => {
       @pointercancel="onPointerCancel"
       @pointerleave="onPointerLeave"
     )
+
+    SnapPuckTip(v-if="puckTip" :key="puckTip.id" :kind="puckTip.kind" :x="puckTip.x" :y="puckTip.y" :r="puckTip.r" :stage-w="puckTip.w")
 
     div.snap-shake(:style="shakeStyle" :class="{ 'is-slowmo': slowMotion }")
       canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true")

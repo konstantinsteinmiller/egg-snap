@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Yelim tosh', 'desc': 'To‘xtagan joyiga yopishadi. Uni hech narsa surolmaydi.' },
       'orbit': { 'name': 'Orbita tosh', 'desc': 'Birinchi zarbadan keyin burilib, guruhni supurib ketadi.' }
     },
+    'unit': {
+      'light': { 'name': 'Pat tosh', 'desc': 'Kichik va yengil: uzoqqa sirpanadi, zarbadan uchib ketadi.' },
+      'freezer': { 'name': 'Ayoz tosh', 'desc': 'Qattiq urgan har bir toshni muzlatadi, u bir navbatni o\'tkazib yuboradi.' },
+      'splitter': { 'name': 'Qattiq konfet', 'desc': 'Kuchli zarba uni ikki kichik bo\'lakka ajratadi.' },
+      'shard': { 'name': 'Bo\'lak', 'desc': 'Kichik yarim: yengil va tez to\'xtaydi.' },
+      'magnet': { 'name': 'Magnit tosh', 'desc': 'Harakatlanayotganda yonidagi toshlarni ham sudrab ketadi.' },
+      'heavy': { 'name': 'Katta Sarig‘', 'desc': 'Ulkan va og\'ir. Qattiq ur, yaxshisi yonidan. Bombalar uni faqat suradi.' },
+      'king': { 'name': 'Jele qirol', 'desc': 'Og\'ir va bombaga chidamli. Har necha navbatda yordamchi chaqiradi.' },
+      'ohm': { 'name': 'Dr. Om', 'desc': 'Og\'ir, bombaga chidamli va o\'zi ham magnit. Har navbat barcha magnitlarni teskari qiladi.' }
+    },
     'board': { 'title': 'Peshqadamlar jadvali', 'empty': 'Jadval keyingi ulanishda yuklanadi.', 'you': 'Siz', 'wins': '{n} g‘alaba' },
     'specials': { 'title': 'Maxsus toshlar', 'tryIt': 'Sinab ko‘r!', 'have': 'Senda: {n}', 'packWhat': '×{n} nimani anglatadi?', 'packHelp': 'Bir xarid {n} × {name} beradi. O‘yinda unga, keyin o‘z toshingga bosing.' },
     'multi': { 'double': 'Ikkitalik!', 'triple': 'Uchtalik!', 'mega': 'Mega!' },

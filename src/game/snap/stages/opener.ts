@@ -11,6 +11,9 @@
 // pull yet); an NPC opening there could knock pucks off before they touched
 // anything, the worst first minute in the #base-20 playtest.
 //
+// Rubber-banding (owner 2026-12-20, stages/rubberBand.ts): after a campaign
+// loss the player opens the next match whatever the alternation says.
+//
 // Versus play (local or online, Phase G/H) alternates by round.
 
 import type { PuckOwner } from '../types'

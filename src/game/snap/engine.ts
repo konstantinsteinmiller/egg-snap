@@ -535,7 +535,7 @@ const initGame = (opts: SnapInitOptions = {}): void => {
     stage,
     playerFirst: opts.playerFirst ?? (stage.opener ? stage.opener === 'player' : true),
     npcLevel: opts.npcLevel ?? stage.ai.level,
-    brain: brainFor(stage.ai.profile),
+    brain: brainFor(stage.ai.profile, opts.npcHandicap),
     humanNpc: hotSeat.value,
     remoteSide: online ? (online.localSide === 'player' ? 'npc' : 'player') : undefined,
     rng: online ? createRng(online.seed) : opts.rng,
@@ -961,6 +961,27 @@ const playerPuckUnits = (): { x: number; y: number; r: number }[] =>
 const sidePuckUnits = (side: PuckOwner): { x: number; y: number; r: number }[] =>
   match ? livingOnBoard(match.world, side).map((p) => ({ x: p.x, y: p.y, r: p.radius })) : []
 
+/** What a tap on the board touched (owner 2026-12-20: a tap on a special
+ *  puck explains it): the puck under the point, its special or unit kind,
+ *  and its centre and radius in canvas css px. Null for an empty spot or a
+ *  plain puck. */
+export interface PuckInfo { id: number; kind: string; owner: PuckOwner; px: number; py: number; r: number }
+const puckInfoAt = (ux: number, uy: number): PuckInfo | null => {
+  if (!match) return null
+  let best: { p: Puck; d: number } | null = null
+  for (const p of match.world.pucks) {
+    if (!p.alive || p.falling) continue
+    const d = Math.hypot(ux - p.x, uy - p.y)
+    if (d < p.radius * 1.15 && (!best || d < best.d)) best = { p, d }
+  }
+  if (!best) return null
+  const p = best.p
+  const kind = p.special && p.special !== 'normal' ? p.special : p.unit && p.unit !== 'normal' ? p.unit : null
+  if (!kind) return null
+  const c = boardToPixel(p.x, p.y)
+  return { id: p.id, kind, owner: p.owner, px: c.x, py: c.y, r: p.radius * boardRect.cell }
+}
+
 /** Board rect inside the canvas, in CSS px (for DOM overlays). */
 const getBoardRect = (): BoardRect => ({ ...boardRect })
 
@@ -1028,6 +1049,7 @@ const useSnapEngine = () => ({
   getBoardRect,
   playerPuckUnits,
   sidePuckUnits,
+  puckInfoAt,
   render
 })
 

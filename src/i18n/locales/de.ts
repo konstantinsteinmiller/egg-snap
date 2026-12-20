@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Kleber-Stein', 'desc': 'Bleibt kleben, wo er stoppt. Nichts schiebt ihn weg.' },
       'orbit': { 'name': 'Orbit-Stein', 'desc': 'Dreht nach dem ersten Treffer eine Kurve und fegt die Gruppe weg.' }
     },
+    'unit': {
+      'light': { 'name': 'Feder-Stein', 'desc': 'Klein und leicht: rutscht weit und fliegt bei einem Treffer davon.' },
+      'freezer': { 'name': 'Frost-Stein', 'desc': 'Jeder Stein, den er hart trifft, friert ein und setzt eine Runde aus.' },
+      'splitter': { 'name': 'Zahnbrecher', 'desc': 'Ein harter Treffer bricht ihn in zwei kleine Splitter.' },
+      'shard': { 'name': 'Splitter', 'desc': 'Eine kleine Hälfte: leicht, und sie bremst schnell.' },
+      'magnet': { 'name': 'Magnet-Stein', 'desc': 'Zieht beim Rollen die Steine in seiner Nähe mit.' },
+      'heavy': { 'name': 'Großer Dotter', 'desc': 'Riesig und schwer. Hart treffen, am besten von der Seite. Bomben schieben ihn nur.' },
+      'king': { 'name': 'König Gummi', 'desc': 'Schwer und bombenfest. Ruft alle paar Runden einen Helfer.' },
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Schwer, bombenfest und selbst ein Magnet. Dreht jede Runde alle Magnete um.' }
+    },
     'board': { 'title': 'Bestenliste', 'empty': 'Die Bestenliste lädt mit der nächsten Verbindung.', 'you': 'Du', 'wins': '{n} Siege' },
     'specials': { 'title': 'Spezialsteine', 'tryIt': 'Probier’s!', 'have': 'Du hast {n}', 'packWhat': 'Was bedeutet ×{n}?', 'packHelp': 'Ein Kauf gibt dir {n} × {name}. Im Match: antippen, dann einen deiner Steine.' },
     'multi': { 'double': 'Doppel!', 'triple': 'Dreifach!', 'mega': 'Mega!' },

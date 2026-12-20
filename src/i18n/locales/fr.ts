@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Palet colle', 'desc': 'Colle là où il s’arrête. Rien ne peut le pousser.' },
       'orbit': { 'name': 'Palet orbite', 'desc': 'Après son premier choc, il tourne et balaie le groupe.' }
     },
+    'unit': {
+      'light': { 'name': 'Palet plume', 'desc': 'Petit et léger : il glisse loin et s\'envole au moindre choc.' },
+      'freezer': { 'name': 'Palet de givre', 'desc': 'Tout palet qu\'il frappe fort gèle et passe un tour.' },
+      'splitter': { 'name': 'Casse-dent', 'desc': 'Un choc violent le brise en deux petits éclats.' },
+      'shard': { 'name': 'Éclat', 'desc': 'Une petite moitié : légère, elle s\'arrête vite.' },
+      'magnet': { 'name': 'Palet aimant', 'desc': 'En roulant, il entraîne les palets voisins.' },
+      'heavy': { 'name': 'Gros Jaune', 'desc': 'Énorme et lourd. Frappe fort, de préférence sur le côté. Les bombes le poussent à peine.' },
+      'king': { 'name': 'Roi Gommeux', 'desc': 'Lourd et à l\'épreuve des bombes. Appelle un sbire tous les quelques tours.' },
+      'ohm': { 'name': 'Dr Ohm', 'desc': 'Lourd, à l\'épreuve des bombes et lui-même aimanté. Inverse tous les aimants à chaque tour.' }
+    },
     'board': { 'title': 'Classement', 'empty': 'Le classement se charge à la prochaine connexion.', 'you': 'Toi', 'wins': '{n} victoires' },
     'specials': { 'title': 'Palets spéciaux', 'tryIt': 'Essaie !', 'have': 'Tu en as {n}', 'packWhat': 'Que veut dire ×{n} ?', 'packHelp': 'Un achat te donne {n} × {name}. En match, touche-le, puis un de tes palets.' },
     'multi': { 'double': 'Double !', 'triple': 'Triple !', 'mega': 'Méga !' },

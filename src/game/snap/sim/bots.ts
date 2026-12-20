@@ -9,6 +9,7 @@ import { MAX_LAUNCH_SPEED } from '../physics'
 import type { PuckOwner, SnapPhase, SnapResult } from '../types'
 import type { NpcProfile, StageDef } from '../stages/types'
 import { brainFor } from './ai/index'
+import type { NpcHandicap } from './ai/index'
 import type { Shot } from './ai/types'
 import { planShot } from './ai/planner'
 import { FIXED_DT, SnapMatch } from './match'
@@ -62,6 +63,8 @@ export interface PlayoutOptions {
   playerFirst: boolean
   npcProfile?: NpcProfile
   npcLevel?: number
+  /** Rubber-banding (stages/rubberBand.ts). */
+  npcHandicap?: NpcHandicap | null
 }
 
 export interface PlayoutResult {
@@ -81,7 +84,7 @@ export const playMatch = (o: PlayoutOptions): PlayoutResult => {
     stage: o.stage,
     playerFirst: o.playerFirst,
     npcLevel: o.npcLevel ?? o.stage.ai.level,
-    brain: brainFor(o.npcProfile ?? o.stage.ai.profile),
+    brain: brainFor(o.npcProfile ?? o.stage.ai.profile, o.npcHandicap),
     rng
   })
   match.world.record = false

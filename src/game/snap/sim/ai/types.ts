@@ -12,6 +12,19 @@ export interface Shot {
 }
 
 /**
+ * Rubber-banding after the player's losses (owner 2026-12-20,
+ * stages/rubberBand.ts): the egg aims worse and, on a longer losing run,
+ * swings for the fences.
+ */
+export interface NpcHandicap {
+  /** Extra aim error as the sideways miss per distance travelled
+   *  (0.05: 5 cm off over a metre, about 2.9°). Always applied, either side. */
+  aimError: number
+  /** Chance (0..1) that the egg only considers full-power shots this turn. */
+  fullPower: number
+}
+
+/**
  * An NPC (or bot) brain. The match calls `begin` when the turn starts,
  * `work` once per fixed step while the NPC "thinks" (so heavy planning is
  * spread over the think pause and freezes with the sim), then `decide`.

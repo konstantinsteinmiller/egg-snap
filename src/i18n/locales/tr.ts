@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Yapışkan taş', 'desc': 'Durduğu yere yapışır. Hiçbir şey onu itemez.' },
       'orbit': { 'name': 'Yörünge taşı', 'desc': 'İlk çarpışmadan sonra kıvrılır ve grubu süpürür.' }
     },
+    'unit': {
+      'light': { 'name': 'Tüy taş', 'desc': 'Küçük ve hafif: uzağa kayar, vurulunca uçar gider.' },
+      'freezer': { 'name': 'Ayaz taşı', 'desc': 'Sert çarptığı her taş donar ve bir tur bekler.' },
+      'splitter': { 'name': 'Sert Şeker', 'desc': 'Sert bir vuruş onu iki küçük parçaya ayırır.' },
+      'shard': { 'name': 'Parça', 'desc': 'Küçük bir yarım: hafif, çabuk durur.' },
+      'magnet': { 'name': 'Mıknatıs taş', 'desc': 'Hareket ederken yakındaki taşları da sürükler.' },
+      'heavy': { 'name': 'Koca Sarı', 'desc': 'Kocaman ve ağır. Sert vur, en iyisi yandan. Bombalar onu sadece iter.' },
+      'king': { 'name': 'Kral Jöle', 'desc': 'Ağır ve bombaya dayanıklı. Birkaç turda bir yardımcı çağırır.' },
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Ağır, bombaya dayanıklı ve kendisi de mıknatıs. Her tur tüm mıknatısları ters çevirir.' }
+    },
     'board': { 'title': 'Lider tablosu', 'empty': 'Lider tablosu bir sonraki bağlantıda yüklenir.', 'you': 'Sen', 'wins': '{n} galibiyet' },
     'specials': { 'title': 'Özel taşlar', 'tryIt': 'Dene!', 'have': '{n} tane var', 'packWhat': '×{n} ne demek?', 'packHelp': 'Bir satın alma {n} × {name} verir. Maçta ona, sonra pullarından birine dokun.' },
     'multi': { 'double': 'Çifte!', 'triple': 'Üçleme!', 'mega': 'Mega!' },

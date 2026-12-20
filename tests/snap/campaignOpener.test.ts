@@ -107,7 +107,11 @@ describe('the scene uses the saved opener for campaign matches only', () => {
   const scene = readFileSync(resolve(__dirname, '../../src/views/SnapScene.vue'), 'utf8')
 
   it('the match is built with the saved opener and its result switches it', () => {
-    expect(scene).toMatch(/opener: snap\.nextCampaignOpener\.value/)
+    // The saved opener, through the rubber band (a loss hands the player the
+    // opener, owner 2026-12-20; tests/snap/rubberBand.test.ts).
+    expect(scene).toMatch(/const band = snap\.nextCampaignBand\.value/)
+    expect(scene).toMatch(/opener: band\.opener/)
+    expect(scene).toMatch(/npcHandicap: band\.handicap/)
     expect(scene).toMatch(/playerFirst: matchCtx\.opener === 'player'/)
     expect(scene).toMatch(/opener: matchCtx\.opener\s*\}\)/)
   })

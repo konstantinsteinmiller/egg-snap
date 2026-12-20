@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Peça cola', 'desc': 'Gruda onde para. Nada consegue empurrá-la.' },
       'orbit': { 'name': 'Peça órbita', 'desc': 'Depois do primeiro impacto, faz uma curva e varre o grupo.' }
     },
+    'unit': {
+      'light': { 'name': 'Peça pena', 'desc': 'Pequena e leve: desliza longe e voa com um golpe.' },
+      'freezer': { 'name': 'Peça de geada', 'desc': 'Toda peça que ela acerta com força congela e perde a vez.' },
+      'splitter': { 'name': 'Quebra-queixo', 'desc': 'Um golpe forte a parte em dois pedacinhos.' },
+      'shard': { 'name': 'Pedaço', 'desc': 'Uma metade pequena: leve, e para rápido.' },
+      'magnet': { 'name': 'Peça ímã', 'desc': 'Enquanto se move, arrasta as peças próximas.' },
+      'heavy': { 'name': 'Grande Gema', 'desc': 'Enorme e pesado. Acerte com força, de preferência de lado. Bombas só o empurram.' },
+      'king': { 'name': 'Rei Goma', 'desc': 'Pesado e à prova de bombas. Chama um capanga a cada poucos turnos.' },
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Pesado, à prova de bombas e um ímã. Inverte todos os ímãs a cada turno.' }
+    },
     'board': { 'title': 'Classificação', 'empty': 'A classificação carrega na próxima conexão.', 'you': 'Você', 'wins': '{n} vitórias' },
     'specials': { 'title': 'Peças especiais', 'tryIt': 'Experimente!', 'have': 'Você tem {n}', 'packWhat': 'O que significa ×{n}?', 'packHelp': 'Uma compra dá {n} × {name}. Na partida, toque nele e depois numa das suas peças.' },
     'multi': { 'double': 'Dupla!', 'triple': 'Tripla!', 'mega': 'Mega!' },

@@ -144,6 +144,17 @@ export default {
       'glue': { 'name': 'Glue Puck', 'desc': 'Sticks where it stops. Nothing can push it off.' },
       'orbit': { 'name': 'Orbit Puck', 'desc': 'After its first hit it curls around and sweeps the group.' }
     },
+    // A tap on a special puck explains it (owner 2026-12-20, SnapPuckTip).
+    'unit': {
+      'light': { 'name': 'Feather Puck', 'desc': 'Small and light: it slides far, and a hit sends it flying.' },
+      'freezer': { 'name': 'Frost Puck', 'desc': 'Any puck it hits hard is frozen and skips a turn.' },
+      'splitter': { 'name': 'Jawbreaker', 'desc': 'A hard hit breaks it into two small shards.' },
+      'shard': { 'name': 'Shard', 'desc': 'A small half: light, and it stops quickly.' },
+      'magnet': { 'name': 'Magnet Puck', 'desc': 'While it moves, it drags nearby pucks along.' },
+      'heavy': { 'name': 'Big Yolk', 'desc': 'Huge and heavy. Hit it hard, best from the side. Bombs only shove it.' },
+      'king': { 'name': 'King Gummy', 'desc': 'Heavy and bomb-proof. Calls a minion every few turns.' },
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Heavy, bomb-proof and a magnet himself. Flips every magnet each turn.' }
+    },
     'board': { 'title': 'Leaderboard', 'empty': 'The leaderboard loads with the next connection.', 'you': 'You', 'wins': '{n} wins' },
     'specials': { 'title': 'Special pucks', 'tryIt': 'Try it!', 'have': 'You have {n}', 'packWhat': 'What does ×{n} mean?', 'packHelp': 'One buy gives you {n} × {name}. In a match, tap it, then one of your pucks.' },
     'multi': { 'double': 'Double!', 'triple': 'Triple!', 'mega': 'Mega!' },

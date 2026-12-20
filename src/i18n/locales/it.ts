@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Pedina colla', 'desc': 'Si incolla dove si ferma. Niente può spostarla.' },
       'orbit': { 'name': 'Pedina orbita', 'desc': 'Dopo il primo urto curva e spazza il gruppo.' }
     },
+    'unit': {
+      'light': { 'name': 'Pedina piuma', 'desc': 'Piccola e leggera: scivola lontano e vola via a ogni colpo.' },
+      'freezer': { 'name': 'Pedina di brina', 'desc': 'Ogni pedina che colpisce forte si congela e salta un turno.' },
+      'splitter': { 'name': 'Spaccadenti', 'desc': 'Un colpo forte la spezza in due piccoli frammenti.' },
+      'shard': { 'name': 'Frammento', 'desc': 'Una piccola metà: leggera, si ferma presto.' },
+      'magnet': { 'name': 'Pedina calamita', 'desc': 'Mentre si muove, trascina con sé le pedine vicine.' },
+      'heavy': { 'name': 'Grande Tuorlo', 'desc': 'Enorme e pesante. Colpiscilo forte, meglio di lato. Le bombe lo spostano appena.' },
+      'king': { 'name': 'Re Gommoso', 'desc': 'Pesante e a prova di bomba. Chiama uno scagnozzo ogni pochi turni.' },
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Pesante, a prova di bomba e lui stesso una calamita. Inverte tutte le calamite a ogni turno.' }
+    },
     'board': { 'title': 'Classifica', 'empty': 'La classifica si carica alla prossima connessione.', 'you': 'Tu', 'wins': '{n} vittorie' },
     'specials': { 'title': 'Pedine speciali', 'tryIt': 'Provala!', 'have': 'Ne hai {n}', 'packWhat': 'Cosa significa ×{n}?', 'packHelp': 'Un acquisto ti dà {n} × {name}. In partita, toccalo e poi una delle tue pedine.' },
     'multi': { 'double': 'Doppia!', 'triple': 'Tripla!', 'mega': 'Mega!' },

@@ -23,6 +23,7 @@ import { saveDataVersion } from '@/use/useSaveStatus'
 import useEpicConfig from '@/use/useEpicConfig'
 import type { PuckOwner, SnapResult } from '@/game/snap/types'
 import { campaignOpener, otherSide } from '@/game/snap/stages/opener'
+import { nextLossStreak, rubberBand } from '@/game/snap/stages/rubberBand'
 
 export const DEFAULT_PUCK_SKIN = 'classic'
 export const DEFAULT_BOARD_SKIN = 'wood'
@@ -89,6 +90,8 @@ export interface SnapProgress {
   /** The side that opens the next campaign match: it switches after every
    *  campaign match with a result (stages/opener.ts). */
   campaignOpener: PuckOwner
+  /** Campaign losses in a row (rubber-banding, stages/rubberBand.ts). */
+  lossStreak: number
   ownedPuckSkins: string[]
   equippedPuckSkin: string
   ownedBoardSkins: string[]
@@ -124,6 +127,7 @@ export const defaultSnapProgress = (): SnapProgress => ({
   giftPending: null,
   bombTrialGiven: false,
   campaignOpener: 'player',
+  lossStreak: 0,
   ownedPuckSkins: [DEFAULT_PUCK_SKIN],
   equippedPuckSkin: DEFAULT_PUCK_SKIN,
   ownedBoardSkins: [DEFAULT_BOARD_SKIN],
@@ -163,6 +167,7 @@ export const hydrateSnapProgress = (stored: unknown): SnapProgress => {
   if (!out.ownedBoardSkins.includes(out.equippedBoardSkin)) out.equippedBoardSkin = DEFAULT_BOARD_SKIN
   out.level = Math.max(1, Math.floor(out.level))
   if (out.campaignOpener !== 'player' && out.campaignOpener !== 'npc') out.campaignOpener = 'player'
+  out.lossStreak = Math.max(0, Math.floor(out.lossStreak))
   const stars: Record<string, number> = {}
   for (const [k, v] of Object.entries(out.stars)) {
     if (typeof v === 'number' && Number.isFinite(v) && v >= 1) stars[k] = Math.min(3, Math.floor(v))
@@ -267,6 +272,7 @@ const recordResult = (result: SnapResult, enemyPucksKnockedOff = 0, o: RecordOpt
   const out: RecordOutcome = { newStars: 0, best: o.stageId ? s.stars[o.stageId] ?? 0 : 0, firstClear: false }
   if (enemyPucksKnockedOff > 0) s.pucksKnockedOff += Math.round(enemyPucksKnockedOff)
   if (o.opener) s.campaignOpener = otherSide(o.opener)
+  s.lossStreak = nextLossStreak(s.lossStreak, result)
   if (result === 'win') {
     s.wins += 1
     s.winStreak += 1
@@ -307,6 +313,9 @@ const useSnapState = () => ({
   tutorialDone: computed(() => state.value.tutorialDone),
   /** Who opens the next campaign match (a new player's first one: the player). */
   nextCampaignOpener: computed(() => campaignOpener(state.value.campaignOpener, state.value.wins + state.value.losses + state.value.draws)),
+  /** The next campaign match with rubber-banding: after a loss the player
+   *  opens and the egg aims worse (owner 2026-12-20). */
+  nextCampaignBand: computed(() => rubberBand(state.value.lossStreak, campaignOpener(state.value.campaignOpener, state.value.wins + state.value.losses + state.value.draws))),
   goalSeen: computed(() => state.value.goalSeen),
   seenIdeas: computed(() => state.value.seenIdeas),
   stars: computed(() => state.value.stars),

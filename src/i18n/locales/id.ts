@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Keping Lem', 'desc': 'Menempel di tempat ia berhenti. Tak ada yang bisa mendorongnya.' },
       'orbit': { 'name': 'Keping Orbit', 'desc': 'Setelah benturan pertama ia berbelok dan menyapu kelompok.' }
     },
+    'unit': {
+      'light': { 'name': 'Keping Bulu', 'desc': 'Kecil dan ringan: meluncur jauh dan terlempar saat dihantam.' },
+      'freezer': { 'name': 'Keping Beku', 'desc': 'Keping yang dihantamnya keras membeku dan melewatkan satu giliran.' },
+      'splitter': { 'name': 'Permen Keras', 'desc': 'Hantaman keras memecahnya jadi dua serpihan kecil.' },
+      'shard': { 'name': 'Serpihan', 'desc': 'Separuh kecil: ringan, dan cepat berhenti.' },
+      'magnet': { 'name': 'Keping Magnet', 'desc': 'Saat bergerak, ia menyeret keping di dekatnya.' },
+      'heavy': { 'name': 'Kuning Telur Raksasa', 'desc': 'Besar dan berat. Hantam keras, paling baik dari samping. Bom hanya mendorongnya.' },
+      'king': { 'name': 'Raja Jeli', 'desc': 'Berat dan kebal bom. Memanggil anak buah setiap beberapa giliran.' },
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Berat, kebal bom, dan magnet sendiri. Membalik semua magnet setiap giliran.' }
+    },
     'board': { 'title': 'Papan peringkat', 'empty': 'Papan peringkat dimuat saat koneksi berikutnya.', 'you': 'Kamu', 'wins': '{n} menang' },
     'specials': { 'title': 'Keping spesial', 'tryIt': 'Coba!', 'have': 'Kamu punya {n}', 'packWhat': 'Apa arti ×{n}?', 'packHelp': 'Sekali beli dapat {n} × {name}. Di pertandingan, ketuk ini, lalu salah satu kepingmu.' },
     'multi': { 'double': 'Ganda!', 'triple': 'Tripel!', 'mega': 'Mega!' },

@@ -140,6 +140,16 @@ export default {
       'glue': { 'name': 'Ficha pegamento', 'desc': 'Se pega donde se detiene. Nada puede moverla.' },
       'orbit': { 'name': 'Ficha órbita', 'desc': 'Tras su primer golpe gira y barre el grupo.' }
     },
+    'unit': {
+      'light': { 'name': 'Ficha pluma', 'desc': 'Pequeña y ligera: se desliza lejos y sale volando con un golpe.' },
+      'freezer': { 'name': 'Ficha de escarcha', 'desc': 'Cada ficha que golpea fuerte se congela y pierde un turno.' },
+      'splitter': { 'name': 'Rompemuelas', 'desc': 'Un golpe fuerte la parte en dos trozos pequeños.' },
+      'shard': { 'name': 'Trozo', 'desc': 'Una mitad pequeña: ligera, y frena enseguida.' },
+      'magnet': { 'name': 'Ficha imán', 'desc': 'Mientras se mueve, arrastra las fichas cercanas.' },
+      'heavy': { 'name': 'Gran Yema', 'desc': 'Enorme y pesada. Golpéala fuerte, mejor de lado. Las bombas solo la empujan.' },
+      'king': { 'name': 'Rey Gomita', 'desc': 'Pesado y a prueba de bombas. Llama a un secuaz cada pocos turnos.' },
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Pesado, a prueba de bombas y un imán. Invierte todos los imanes cada turno.' }
+    },
     'board': { 'title': 'Clasificación', 'empty': 'La clasificación se carga con la próxima conexión.', 'you': 'Tú', 'wins': '{n} victorias' },
     'specials': { 'title': 'Fichas especiales', 'tryIt': '¡Pruébala!', 'have': 'Tienes {n}', 'packWhat': '¿Qué significa ×{n}?', 'packHelp': 'Una compra te da {n} × {name}. En la partida, tócalo y luego una de tus fichas.' },
     'multi': { 'double': '¡Doble!', 'triple': '¡Triple!', 'mega': '¡Mega!' },
