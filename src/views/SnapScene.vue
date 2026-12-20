@@ -1515,7 +1515,7 @@ onBeforeUnmount(() => {
         div.hud-wallet
           button.hud-rank-btn(v-if="hudRankScore > 0" type="button" :aria-label="t('snap.board.title')" @click="showBoard = true")
             RankBadge.hud-rank(variant="chip" :score="hudRankScore")
-          CoinBadge(ref="coinBadgeRef")
+          CoinBadge(ref="coinBadgeRef" chord="interstitial")
         TreasureChest(:target-el="coinBadgeEl")
 
     div.snap-corner.is-left(:style="{ bottom: `calc(8px + ${bottomInset})`, left: 'calc(8px + env(safe-area-inset-left, 0px))' }")

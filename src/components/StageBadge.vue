@@ -5,6 +5,16 @@ import { registerChordTap } from '@/use/useVConsole'
 import { isMobilePortrait } from '@/use/useUser'
 import { runeKitSrc } from '@/use/useRuneKit'
 import type { RuneKitPart } from '@/use/useRuneKit'
+import { adChordAvailable, registerLevelChordTap } from '@/use/useAdDebugChord'
+
+// The badge's tester chord. On builds with a real ad provider it is the
+// rewarded-ad chord (#ad-trigger-1: 20 taps inside 25 s, silent); elsewhere
+// (dev, ad-free builds) it stays the vConsole chord. Never both: 20 fast taps
+// on a portrait phone would otherwise open the console under the ad.
+const onBadgeTap = (): void => {
+  if (adChordAvailable) registerLevelChordTap()
+  else registerChordTap()
+}
 import FProgressBar from '@/components/atoms/FProgressBar.vue'
 
 const { t } = useI18n()
@@ -83,9 +93,9 @@ watch(() => props.cleared, (now, before) => {
   //- Cross-WebView reliable chord detection (vConsole). `pointer-events-auto`
   //- re-enables taps because the parent HUD container is `pointer-events-none`.
   div.stage-badge.relative.pointer-events-auto(
-    @pointerdown="registerChordTap"
-    @touchstart="registerChordTap"
-    @click="registerChordTap"
+    @pointerdown="onBadgeTap"
+    @touchstart="onBadgeTap"
+    @click="onBadgeTap"
     class="cursor-pointer"
     style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;"
   )

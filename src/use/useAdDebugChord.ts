@@ -224,6 +224,27 @@ export const registerRankChordTap = createTapChord({
   enabled: () => adChordAvailable
 })
 
+// ─── Egg Snap chords (#ad-trigger-1, 21 Dec 2026) ───────────────────────────
+// The same silent chords on Snap's HUD: 20 taps on the stage badge inside 25 s
+// → a REWARDED ad; 20 taps on the coin badge → an INTERSTITIAL. No counter,
+// and only on builds with a real ad provider (nothing listens elsewhere).
+
+/** Stage (level) badge → rewarded ad. */
+export const registerLevelChordTap = createTapChord({
+  taps: LEGION_CHORD_TAPS,
+  windowMs: LEGION_CHORD_WINDOW_MS,
+  fire: fireDebugRewarded,
+  enabled: () => adChordAvailable
+})
+
+/** Coin badge → interstitial. */
+export const registerCoinChordTap = createTapChord({
+  taps: LEGION_CHORD_TAPS,
+  windowMs: LEGION_CHORD_WINDOW_MS,
+  fire: fireDebugInterstitial,
+  enabled: () => adChordAvailable
+})
+
 /** Player army HP bar (battle) → interstitial. */
 export const registerArmyBarChordTap = createTapChord({
   taps: LEGION_CHORD_TAPS,

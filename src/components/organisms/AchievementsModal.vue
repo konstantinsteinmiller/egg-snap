@@ -104,7 +104,7 @@ const checkArt = runeIconSrc('check')
     div.ach
       div.ach__head
         p.ach__lead {{ t(subtitleKey) }}
-        CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
+        CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'" chord="none")
       //- Collect all: from two claimable rows up (one row has its own button).
       Transition(name="ach-all")
         button.ach-claim.ach-claim--all(v-if="pendingCount > 1" type="button" @click="onClaimAll")

@@ -16,11 +16,19 @@ import useEpicConfig from '@/use/useEpicConfig'
 import { isCompactHud } from '@/use/useUser'
 import { formatBig } from '@/utils/bigNumber'
 import {
-  registerAdChordTap, adChordTapCount,
+  registerAdChordTap, registerCoinChordTap, adChordTapCount,
   AD_CHORD_TAP_THRESHOLD, AD_CHORD_HINT_AT
 } from '@/use/useAdDebugChord'
 
-const props = withDefaults(defineProps<{ variant?: 'coin' | 'chest' }>(), { variant: 'coin' })
+/** `chord`: which tester chord the badge carries. `legacy` (the donor's Legion
+ *  screens): 10 taps in 30 s with an `N/10` readout. `interstitial` (Snap's HUD,
+ *  #ad-trigger-1): 20 taps in 25 s, silent, ad builds only. `none`: no chord
+ *  (a wallet inside a dialog). */
+const props = withDefaults(defineProps<{ variant?: 'coin' | 'chest'; chord?: 'legacy' | 'interstitial' | 'none' }>(), { variant: 'coin', chord: 'legacy' })
+const onChordTap = (): void => {
+  if (props.chord === 'legacy') registerAdChordTap()
+  else if (props.chord === 'interstitial') registerCoinChordTap()
+}
 const isChest = computed(() => props.variant === 'chest')
 const { t } = useI18n()
 
@@ -62,7 +70,7 @@ defineExpose({ rootEl })
 // See `useAdDebugChord.ts` for why it ships in every build. The readout only
 // appears once a chord is clearly under way, so it is invisible to a player who
 // happens to poke their gold counter.
-const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
+const showChordCount = computed(() => props.chord === 'legacy' && adChordTapCount.value >= AD_CHORD_HINT_AT)
 </script>
 
 <template lang="pug">
@@ -80,9 +88,9 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
     //- advertise itself as interactive.
     div.coin-badge.relative.flex.items-center.rounded-full.font-bold(
       ref="rootEl"
-      @pointerdown="registerAdChordTap"
-      @touchstart="registerAdChordTap"
-      @click="registerAdChordTap"
+      @pointerdown="onChordTap"
+      @touchstart="onChordTap"
+      @click="onChordTap"
       style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;"
       :role="isChest ? 'img' : undefined"
       :aria-label="isChest ? t('legionMeta.armory.balanceAria', { n: coins }) : undefined"

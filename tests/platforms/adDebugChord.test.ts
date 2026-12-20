@@ -223,3 +223,37 @@ describe('Legion chords (rank chip → rewarded, army bar → interstitial)', ()
     vi.useRealTimers()
   })
 })
+
+// ─── #ad-trigger-1 in Egg Snap: stage badge → rewarded, coin badge → interstitial
+describe('Snap chords (stage badge → rewarded, coin badge → interstitial)', () => {
+  it('fires on the 20th tap inside 25 s, each its own kind', async () => {
+    vi.useFakeTimers()
+    const chord = await import('@/use/useAdDebugChord')
+    chord.resetAdDebugChord()
+    mockProvider.showRewardedAd.mockClear(); mockProvider.showMidgameAd.mockClear()
+    for (let i = 0; i < 19; i++) { expect(chord.registerLevelChordTap()).toBe(false); vi.advanceTimersByTime(1200) }
+    expect(chord.registerLevelChordTap()).toBe(true)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(mockProvider.showRewardedAd).toHaveBeenCalledTimes(1)
+    expect(mockProvider.showMidgameAd).not.toHaveBeenCalled()
+    for (let i = 0; i < 19; i++) { expect(chord.registerCoinChordTap()).toBe(false); vi.advanceTimersByTime(1200) }
+    expect(chord.registerCoinChordTap()).toBe(true)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(mockProvider.showMidgameAd).toHaveBeenCalledTimes(1)
+    expect(mockProvider.showRewardedAd).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
+  it('the HUD wires them silently and never doubles with vConsole', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const src = (f: string): string => readFileSync(join(__dirname, '..', '..', 'src', f), 'utf8')
+    expect(src('views/SnapScene.vue')).toMatch(/CoinBadge\(ref="coinBadgeRef" chord="interstitial"\)/)
+    const coin = src('components/organisms/CoinBadge.vue')
+    expect(coin).toMatch(/props\.chord === 'interstitial'\) registerCoinChordTap\(\)/)
+    // the N/10 readout belongs to the legacy chord only
+    expect(coin).toMatch(/showChordCount = computed\(\(\) => props\.chord === 'legacy'/)
+    const badge = src('components/StageBadge.vue')
+    expect(badge).toMatch(/if \(adChordAvailable\) registerLevelChordTap\(\)\s*else registerChordTap\(\)/)
+  })
+})
