@@ -17,7 +17,7 @@ export const RUNE_KIT_PARTS = [
   'btn-primary', 'btn-primary-off', 'btn-secondary', 'btn-round',
   // Owner 2026-12-20: quarter-size copies for small buttons (a 752 px slab
   // squeezed into an 8 px slice aliases), and the leaf-green "active" slab.
-  'btn-primary-sm', 'btn-primary-off-sm', 'btn-secondary-sm', 'btn-primary-on', 'btn-primary-on-sm', 'select-ring',
+  'btn-primary-sm', 'btn-primary-off-sm', 'btn-secondary-sm', 'btn-primary-on', 'btn-primary-on-sm', 'btn-danger', 'btn-danger-sm', 'select-ring',
   // The second sheet (`reports/smash-b/kit2.mjs`): small parts and glyphs.
   'chip', 'card-slot', 'pip-off', 'pip-on', 'row-front', 'row-back', 'reroll', 'plus', 'arrow',
   // The full skin (`reports/smash-b/kit3.mjs`, new-ui-skin-todo.md): windows,
@@ -60,7 +60,7 @@ export const RUNE_KIT_PARTS = [
   'evo-plate', 'rankup-chevron', 'form-socket', 'hero-streak',
   // Snap kit sheet snap-kit-hud (#base-108/#base-111): the square HUD button in five
   // tones (FHudSquare) and the stage badge plate per world (StageBadge)
-  'sq-teal', 'sq-ochre', 'sq-sage', 'sq-brick', 'sq-plum', 'stage-plate-w1', 'stage-plate-w2',
+  'sq-teal', 'sq-ochre', 'sq-sage', 'sq-brick', 'sq-plum', 'stage-plate-w1', 'stage-plate-w2', 'stage-plate-w3', 'stage-plate-w4', 'stage-plate-w5', 'stage-plate-w6',
   'day-tile', 'day-tile-gold', 'reward-rays', 'reward-ribbon',
   // #base-113: the battle pass tier track (tokens, path, filled path) and its paper note.
   'pass-token', 'pass-token-ready', 'pass-token-milestone', 'pass-path', 'pass-path-on', 'paper-note'

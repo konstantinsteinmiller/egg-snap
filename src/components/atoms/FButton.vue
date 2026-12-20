@@ -13,7 +13,7 @@ import { computed, ref } from 'vue'
 import useSounds from '@/use/useSound'
 import IconMovie from '@/components/icons/IconMovie.vue'
 
-type Tone = 'gold' | 'gem' | 'leaf' | 'moss' | 'ember' | 'violet' | 'stone'
+type Tone = 'gold' | 'gem' | 'leaf' | 'danger' | 'moss' | 'ember' | 'violet' | 'stone'
 
 interface Props {
   label?: string
@@ -148,6 +148,19 @@ const tap = (): void => {
   --fb-art: var(--rk-btn-secondary)
   border-image: var(--rk-btn-secondary) 26% 19% fill / 0.6em 1.3em stretch
 
+// A destructive action (owner 2026-12-20: reset the campaign): the gold slab
+// with its face recoloured brick red (btn-danger), same rim, cream label.
+.tone-danger
+  --rk-fill: var(--rk-grad-ember)
+  --rk-lip: #8f2414
+  --fb-art: var(--rk-btn-danger, var(--rk-btn-primary))
+  border-image: var(--rk-btn-danger, var(--rk-btn-primary)) 26% 19% fill / 0.6em 1.3em stretch
+  &:not(.is-custom)
+    background: var(--rk-btn-danger-clear, var(--rk-grad-ember))
+  .f-button__text
+    color: #fff4e0
+    text-shadow: rk-outline(0.08em, #5a0f06), 0 0.1em 0 #3a0802
+
 // The "active / chosen" state (owner 2026-12-20): the gold slab with its face
 // painted leaf green (btn-primary-on), same rim, same cream label.
 .tone-leaf
@@ -173,6 +186,9 @@ const tap = (): void => {
   &.tone-leaf
     --fb-art: var(--rk-btn-primary-on-sm, var(--rk-btn-primary-on, var(--rk-btn-primary)))
     border-image-source: var(--rk-btn-primary-on-sm, var(--rk-btn-primary-on, var(--rk-btn-primary)))
+  &.tone-danger
+    --fb-art: var(--rk-btn-danger-sm, var(--rk-btn-danger, var(--rk-btn-primary)))
+    border-image-source: var(--rk-btn-danger-sm, var(--rk-btn-danger, var(--rk-btn-primary)))
 
 // The seam mend (owner 2026-12-20): a 9-slice draws its nine pieces apart, and
 // at a fractional pixel ratio (125 % Windows scaling) or mid-scale (the hop, a
@@ -180,7 +196,7 @@ const tap = (): void => {
 // show through the painted slab. A second copy on top, sliced 4 % further in
 // at the same scale, has its joints where the first is solid and vice versa:
 // together they cover every pixel. Under the label (the text comes later).
-.tone-gold, .tone-gem, .tone-leaf
+.tone-gold, .tone-gem, .tone-leaf, .tone-danger
   &:not(.is-custom)::before
     content: ''
     position: absolute

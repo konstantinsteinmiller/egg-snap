@@ -156,7 +156,7 @@ const musicTrackList = computed(() => [
         template(v-if="resettable")
           hr.opt-rule
           div.opt-reset
-            FButton(tone="ember" size="sm" @click="confirmReset = true") {{ t('options.resetCampaign') }}
+            FButton(tone="danger" size="sm" @click="confirmReset = true") {{ t('options.resetCampaign') }}
 
     //div(v-else-if="currentTab === 'audio'").flex.flex-col.justify-between.items-center
     //  FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
@@ -173,7 +173,7 @@ const musicTrackList = computed(() => [
 
     template(#footer)
       div.flex.flex-wrap.items-center.justify-center.gap-2(class="sm:gap-3")
-        FButton(@click="emit('close')") {{ t('options.close') }}
+        FButton(@click="emit('close')") {{ t('close') }}
 
   //- The question, in its own painted window over the options.
   FModal(
@@ -187,7 +187,7 @@ const musicTrackList = computed(() => [
     template(#footer)
       div.reset-ask__buttons
         FButton(tone="gem" @click="confirmReset = false") {{ t('options.resetCancel') }}
-        FButton(tone="ember" @click="doReset") {{ t('options.resetConfirm') }}
+        FButton(tone="danger" @click="doReset") {{ t('options.resetConfirm') }}
 </template>
 
 <style lang="sass" scoped>

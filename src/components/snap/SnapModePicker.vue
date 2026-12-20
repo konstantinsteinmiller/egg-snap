@@ -22,6 +22,9 @@ const props = defineProps<{
   startOnArenas?: boolean
   /** Online play is built and switched on for this build. */
   friendReady?: boolean
+  /** Local 2 Players / online play offered on this build at all (game/snap/modes.ts). */
+  showVersus?: boolean
+  showFriend?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void
@@ -53,7 +56,10 @@ const plateVars = {
   '--plate-amber': snapUiUrl('btn-primary'),
   '--plate-teal': snapUiUrl('btn-secondary'),
   '--plate-wood': snapUiUrl('sign-plank') ?? snapUiUrl('row'),
-  '--plate-card': snapUiUrl('card') ?? snapUiUrl('reward-tile')
+  '--plate-card': snapUiUrl('card') ?? snapUiUrl('reward-tile'),
+  // With painted plates nothing is drawn behind them: the drawn gradient used
+  // to show past the plank's rounded, see-through edge (owner 2026-12-20).
+  '--plate-bg': (snapUiUrl('sign-plank') ?? snapUiUrl('row')) ? 'transparent' : undefined
 }
 const puckLight = puckArtSrc('classic', 'player')
 const puckDark = puckArtSrc('classic', 'npc')
@@ -69,7 +75,7 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
           SnapIdeaIcon(idea="w1_1")
         span.mode-card__text
           span.mode-card__name.game-text {{ t('snap.versus.campaign') }}
-      button.mode-card.is-versus(type="button" @click="toArenas")
+      button.mode-card.is-versus(v-if="showVersus !== false" type="button" @click="toArenas")
         span.mode-card__icon.is-two(aria-hidden="true")
           img.duo-img(v-if="puckLight" :src="puckLight" alt="" draggable="false")
           span.duo-puck.is-light(v-else)
@@ -79,6 +85,7 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
           span.mode-card__name.game-text {{ t('snap.versus.twoPlayers') }}
           span.mode-card__hint.game-text {{ t('snap.versus.twoHint') }}
       button.mode-card.is-friend(
+        v-if="showFriend !== false"
         type="button"
         :class="{ 'is-locked': !friendReady, 'is-denied': shake === 'friend' }"
         :aria-disabled="!friendReady"
@@ -127,7 +134,7 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
   border: 1px solid transparent
   // A painted plate per mode (9-slice), its CSS look only as the fallback.
   --plate: var(--plate-wood)
-  background: linear-gradient(180deg, #6a4526, #3e2614)
+  background: var(--plate-bg, linear-gradient(180deg, #6a4526, #3e2614))
   border-image: var(--plate) 26% 19% fill / 0.95rem 1.9rem stretch
   color: #fff4dc
   text-align: left

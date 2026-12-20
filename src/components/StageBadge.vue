@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { registerChordTap } from '@/use/useVConsole'
 import { isMobilePortrait } from '@/use/useUser'
 import { runeKitSrc } from '@/use/useRuneKit'
+import type { RuneKitPart } from '@/use/useRuneKit'
 import FProgressBar from '@/components/atoms/FProgressBar.vue'
 
 const { t } = useI18n()
@@ -30,12 +31,13 @@ const props = withDefaults(defineProps<Props>(), {
 })
 /** The world whose plate and colours the badge wears (worlds past the last
  *  painted plate keep the last one's look). */
-const plateWorld = computed(() => Math.max(1, Math.min(5, props.world)))
+const plateWorld = computed(() => Math.max(1, Math.min(6, props.world)))
 /** The painted plate (kit sheet snap-kit-hud), worn at its own aspect so the
  *  round socket stays round; null draws the plate in the world's colours. */
-// World 3 (#worlds-7) has no painted plate yet (#worlds-32): its colours draw it.
-// World 4 (#worlds-13) has none either.
-const plateArt = computed(() => plateWorld.value >= 3 ? null : runeKitSrc(plateWorld.value === 2 ? 'stage-plate-w2' : 'stage-plate-w1'))
+// Worlds 3-6 (owner 2026-12-20: the badge went code-drawn at stage 12) wear
+// the painted steel plate recoloured per world (ice blue, candy pink, violet,
+// brass); a missing file falls back to the drawn plate in the world's colours.
+const plateArt = computed(() => runeKitSrc(`stage-plate-w${plateWorld.value}` as RuneKitPart))
 
 // Cycle through a few cool palettes so consecutive stages feel distinct
 // without needing per-stage art. Deterministic by stage id.
@@ -185,6 +187,10 @@ watch(() => props.cleared, (now, before) => {
     background-image: linear-gradient(180deg, #e3ecf3, #8fa6ba 55%, #4d6478)
     box-shadow: inset 0 0 0 2px #f4f8fb, 0 0 0 2px #1d2a36, 0 3px 0 #1d2a36
     --plate-socket: #b8482a
+  &.is-w6
+    background-image: linear-gradient(180deg, #f3dc9a, #c9a24e 55%, #8a6a24)
+    box-shadow: inset 0 0 0 2px #fff4d0, 0 0 0 2px #3a2a0a, 0 3px 0 #3a2a0a
+    --plate-socket: #3a2a0a
 .stage-plate__num
   flex: none
   display: flex
@@ -205,7 +211,8 @@ watch(() => props.cleared, (now, before) => {
   background: var(--rk-stage-plate-w2-clear, var(--plate-socket))
 .stage-plate.is-w3 .stage-plate__num,
 .stage-plate.is-w4 .stage-plate__num,
-.stage-plate.is-w5 .stage-plate__num
+.stage-plate.is-w5 .stage-plate__num,
+.stage-plate.is-w6 .stage-plate__num
   background: var(--plate-socket)
 .stage-plate__body
   display: flex
@@ -249,7 +256,7 @@ watch(() => props.cleared, (now, before) => {
     --px1: 5%
     --py0: 15%
     --py1: 17%
-  &.is-w2
+  &.is-w2, &.is-w3, &.is-w4, &.is-w5, &.is-w6
     aspect-ratio: 384 / 190
     --sx: 16.9%
     --sy: 47.7%
