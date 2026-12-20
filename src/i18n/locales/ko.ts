@@ -62,7 +62,9 @@ export default {
       'perWin': '승리마다',
       'perKnockOff': '떨어뜨릴 때마다',
       'perStar': '별마다',
-      'maxed': '패스 완료'
+      'maxed': '패스 완료',
+      'tier': '{n}단계: 코인 {coins}개',
+      'tierChest': '{n}단계: 상자, 코인 {coins}개'
     },
     'achSubtitle': '목표를 달성해 코인을 받으세요.',
     'ach': {

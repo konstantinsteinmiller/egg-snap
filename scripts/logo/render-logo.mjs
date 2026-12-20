@@ -4,6 +4,12 @@
 // command, until the painted logo replaces it after the art-style pick.
 //
 //   node scripts/logo/render-logo.mjs [--name "Snap Duel Masters"] [--out public] [--preview <png>]
+//   node scripts/logo/render-logo.mjs --master public/images/logo/painted/logo-a.webp [--icon <file>]
+//
+// --master: the PAINTED logo (#base-107, cut by scripts/art/jobs/snap-logo.mjs)
+// replaces the drawn one: fitted into the square, every size made from it.
+// --icon: the favicon's source (a wordmark is mush at 16 px; the painted
+// emblem reads), default the master.
 //
 // Writes images/logo/logo_{192x192,512x512}.png, logo_{256x256,512x512}.webp
 // and favicon.ico (16/32/48/64, PNG-in-ICO) under --out.
@@ -20,6 +26,9 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 const name = arg('--name', 'Snap Duel Masters')
 const out = resolve(arg('--out', join(here, '../../public')))
 const preview = arg('--preview', '')
+const master = arg('--master', '')
+const icon = arg('--icon', '')
+const dataUrl = async (f) => `data:image/${f.endsWith('.png') ? 'png' : 'webp'};base64,${(await readFile(resolve(f))).toString('base64')}`
 
 const words = name.toUpperCase().split(/\s+/).filter(Boolean)
 const top = words[0] ?? ''
@@ -28,7 +37,13 @@ const font = (await readFile(join(here, 'LuckiestGuy-Regular.ttf'))).toString('b
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 // 512 × 512, transparent. Sizes are in px of that square.
-const html = `<!doctype html><html><head><style>
+const paintedHtml = async () => `<!doctype html><html><head><style>
+html, body { margin: 0; background: transparent; }
+#logo { width: 512px; height: 512px; display: flex; align-items: center; justify-content: center; }
+#logo img { max-width: 100%; max-height: 100%; }
+</style></head><body><div id="logo"><img src="${await dataUrl(master)}"></div></body></html>`
+
+const html = master ? await paintedHtml() : `<!doctype html><html><head><style>
 @font-face { font-family: L; src: url(data:font/ttf;base64,${font}); }
 html, body { margin: 0; background: transparent; }
 #logo { position: relative; width: 512px; height: 512px; font-family: L; overflow: hidden; }
@@ -79,26 +94,41 @@ try {
   await page.evaluate(() => {
     for (const [id, max] of [['t1', 470], ['t2', 480]]) {
       const el = document.getElementById(id)
+      if (!el) continue
       const w = el.scrollWidth
       if (w > max) { const fs = parseFloat(getComputedStyle(el).fontSize); el.style.fontSize = `${Math.floor(fs * max / w)}px` }
     }
   })
-  const master = await page.locator('#logo').screenshot({ omitBackground: true })
-  if (preview) await writeFile(preview, master)
+  if (master) await page.evaluate(() => document.querySelector('#logo img').decode())
+  const shot = await page.locator('#logo').screenshot({ omitBackground: true })
+  if (preview) await writeFile(preview, shot)
+  const iconSrc = icon ? await dataUrl(icon) : null
   // Downscale + encode in the browser: canvas high-quality smoothing, WebP at 0.92.
-  const encoded = await page.evaluate(async (b64) => {
+  const encoded = await page.evaluate(async ([b64, iconUrl]) => {
     const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode()
-    const at = (size, type, q) => {
+    let ico = img
+    if (iconUrl) { ico = new Image(); ico.src = iconUrl; await ico.decode() }
+    // Step down by halves (sharper than one big jump), contain-fit, centred.
+    const at = (size, type, q, src = img) => {
+      let cur = src, w = src.naturalWidth || src.width, h = src.naturalHeight || src.height
+      const target = Math.max(w, h) * Math.min(size / w, size / h)
+      while (target < Math.max(w, h) / 2) {
+        const c = document.createElement('canvas'); c.width = Math.ceil(w / 2); c.height = Math.ceil(h / 2)
+        const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cur, 0, 0, c.width, c.height)
+        cur = c; w = c.width; h = c.height
+      }
       const c = document.createElement('canvas'); c.width = c.height = size
-      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, size, size)
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'
+      const kw = Math.min(size / w, size / h)
+      x.drawImage(cur, (size - w * kw) / 2, (size - h * kw) / 2, w * kw, h * kw)
       return c.toDataURL(type, q).split(',')[1]
     }
     return {
       png192: at(192, 'image/png'), png512: at(512, 'image/png'),
       webp256: at(256, 'image/webp', 0.92), webp512: at(512, 'image/webp', 0.92),
-      ico: [16, 32, 48, 64].map((s) => [s, at(s, 'image/png')])
+      ico: [16, 32, 48, 64].map((s) => [s, at(s, 'image/png', undefined, ico)])
     }
-  }, master.toString('base64'))
+  }, [shot.toString('base64'), iconSrc])
   const dir = join(out, 'images/logo')
   await mkdir(dir, { recursive: true })
   const b = (s) => Buffer.from(s, 'base64')
@@ -118,5 +148,5 @@ try {
     off += p.length
   })
   await writeFile(join(out, 'favicon.ico'), Buffer.concat([head, ...pngs.map(([, p]) => p)]))
-  console.log(`logo "${name}" → ${dir} + favicon.ico`)
+  console.log(`logo ${master ? `painted (${master})` : `"${name}"`} → ${dir} + favicon.ico`)
 } finally { await browser.close() }

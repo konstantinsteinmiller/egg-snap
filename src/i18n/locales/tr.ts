@@ -62,7 +62,9 @@ export default {
       'perWin': 'galibiyet başına',
       'perKnockOff': 'düşürülen taş başına',
       'perStar': 'yıldız başına',
-      'maxed': 'BİLET TAMAMLANDI'
+      'maxed': 'BİLET TAMAMLANDI',
+      'tier': 'Kademe {n}: {coins} altın',
+      'tierChest': 'Kademe {n}: sandık, {coins} altın'
     },
     'achSubtitle': 'Hedeflere ulaş, jeton kazan.',
     'ach': {

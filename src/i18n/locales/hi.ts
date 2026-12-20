@@ -62,7 +62,9 @@ export default {
       'perWin': 'हर जीत पर',
       'perKnockOff': 'हर गिराई गोटी पर',
       'perStar': 'हर सितारे पर',
-      'maxed': 'पास पूरा'
+      'maxed': 'पास पूरा',
+      'tier': 'स्तर {n}: {coins} सिक्के',
+      'tierChest': 'स्तर {n}: संदूक, {coins} सिक्के'
     },
     'achSubtitle': 'लक्ष्य पूरे करें और सिक्के कमाएँ।',
     'ach': {

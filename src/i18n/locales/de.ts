@@ -62,7 +62,9 @@ export default {
       'perWin': 'pro Sieg',
       'perKnockOff': 'pro Abwurf',
       'perStar': 'pro Stern',
-      'maxed': 'PASS ABGESCHLOSSEN'
+      'maxed': 'PASS ABGESCHLOSSEN',
+      'tier': 'Stufe {n}: {coins} Münzen',
+      'tierChest': 'Stufe {n}: Truhe, {coins} Münzen'
     },
     'achSubtitle': 'Erreiche Meilensteine und verdiene Münzen.',
     'ach': {

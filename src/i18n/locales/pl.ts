@@ -62,7 +62,9 @@ export default {
       'perWin': 'za wygraną',
       'perKnockOff': 'za strącenie',
       'perStar': 'za gwiazdkę',
-      'maxed': 'PRZEPUSTKA UKOŃCZONA'
+      'maxed': 'PRZEPUSTKA UKOŃCZONA',
+      'tier': 'Poziom {n}: {coins} monet',
+      'tierChest': 'Poziom {n}: skrzynia, {coins} monet'
     },
     'achSubtitle': 'Osiągaj cele i zdobywaj monety.',
     'ach': {

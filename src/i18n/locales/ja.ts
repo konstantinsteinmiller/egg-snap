@@ -62,7 +62,9 @@ export default {
       'perWin': '勝利ごと',
       'perKnockOff': '落とすごと',
       'perStar': '星ごと',
-      'maxed': 'パス完了'
+      'maxed': 'パス完了',
+      'tier': 'ティア{n}：コイン{coins}枚',
+      'tierChest': 'ティア{n}：宝箱、コイン{coins}枚'
     },
     'achSubtitle': '目標を達成してコインを獲得しよう。',
     'ach': {

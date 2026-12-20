@@ -62,7 +62,9 @@ export default {
       'perWin': 'ต่อการชนะ',
       'perKnockOff': 'ต่อหมากที่ดีดตก',
       'perStar': 'ต่อดาว',
-      'maxed': 'บัตรครบแล้ว'
+      'maxed': 'บัตรครบแล้ว',
+      'tier': 'ระดับ {n}: {coins} เหรียญ',
+      'tierChest': 'ระดับ {n}: หีบ, {coins} เหรียญ'
     },
     'achSubtitle': 'ทำเป้าหมายให้สำเร็จเพื่อรับเหรียญ',
     'ach': {

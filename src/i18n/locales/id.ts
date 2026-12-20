@@ -62,7 +62,9 @@ export default {
       'perWin': 'per kemenangan',
       'perKnockOff': 'per keping jatuh',
       'perStar': 'per bintang',
-      'maxed': 'PASS SELESAI'
+      'maxed': 'PASS SELESAI',
+      'tier': 'Tingkat {n}: {coins} koin',
+      'tierChest': 'Tingkat {n}: peti, {coins} koin'
     },
     'achSubtitle': 'Capai target untuk dapat koin.',
     'ach': {

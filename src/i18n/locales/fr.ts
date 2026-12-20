@@ -62,7 +62,9 @@ export default {
       'perWin': 'par victoire',
       'perKnockOff': 'par palet éjecté',
       'perStar': 'par étoile',
-      'maxed': 'PASS TERMINÉ'
+      'maxed': 'PASS TERMINÉ',
+      'tier': 'Palier {n} : {coins} pièces',
+      'tierChest': 'Palier {n} : coffre, {coins} pièces'
     },
     'achSubtitle': 'Atteins des paliers pour gagner des pièces.',
     'ach': {

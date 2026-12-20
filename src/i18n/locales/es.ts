@@ -62,7 +62,9 @@ export default {
       'perWin': 'por victoria',
       'perKnockOff': 'por ficha tirada',
       'perStar': 'por estrella',
-      'maxed': 'PASE COMPLETO'
+      'maxed': 'PASE COMPLETO',
+      'tier': 'Nivel {n}: {coins} monedas',
+      'tierChest': 'Nivel {n}: cofre, {coins} monedas'
     },
     'achSubtitle': 'Alcanza metas para ganar monedas.',
     'ach': {

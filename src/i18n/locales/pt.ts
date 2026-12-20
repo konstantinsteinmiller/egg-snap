@@ -62,7 +62,9 @@ export default {
       'perWin': 'por vitória',
       'perKnockOff': 'por peça derrubada',
       'perStar': 'por estrela',
-      'maxed': 'PASSE COMPLETO'
+      'maxed': 'PASSE COMPLETO',
+      'tier': 'Nível {n}: {coins} moedas',
+      'tierChest': 'Nível {n}: baú, {coins} moedas'
     },
     'achSubtitle': 'Alcance marcos para ganhar moedas.',
     'ach': {

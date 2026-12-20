@@ -62,7 +62,9 @@ export default {
       'perWin': 'har g‘alaba uchun',
       'perKnockOff': 'har tushirilgan tosh uchun',
       'perStar': 'har yulduz uchun',
-      'maxed': 'CHIPTA TUGADI'
+      'maxed': 'CHIPTA TUGADI',
+      'tier': '{n}-bosqich: {coins} tanga',
+      'tierChest': '{n}-bosqich: sandiq, {coins} tanga'
     },
     'achSubtitle': 'Maqsadlarga erish va tanga ol.',
     'ach': {

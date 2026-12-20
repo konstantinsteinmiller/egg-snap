@@ -58,7 +58,9 @@ export const RUNE_KIT_PARTS = [
   // Snap kit sheet snap-kit-hud (#base-108/#base-111): the square HUD button in five
   // tones (FHudSquare) and the stage badge plate per world (StageBadge)
   'sq-teal', 'sq-ochre', 'sq-sage', 'sq-brick', 'sq-plum', 'stage-plate-w1', 'stage-plate-w2',
-  'day-tile', 'day-tile-gold', 'reward-rays', 'reward-ribbon'
+  'day-tile', 'day-tile-gold', 'reward-rays', 'reward-ribbon',
+  // #base-113: the battle pass tier track (tokens, path, filled path) and its paper note.
+  'pass-token', 'pass-token-ready', 'pass-token-milestone', 'pass-path', 'pass-path-on', 'paper-note'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
 

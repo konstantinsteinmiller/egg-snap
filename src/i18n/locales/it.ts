@@ -62,7 +62,9 @@ export default {
       'perWin': 'per vittoria',
       'perKnockOff': 'per pedina buttata giù',
       'perStar': 'per stella',
-      'maxed': 'PASS COMPLETATO'
+      'maxed': 'PASS COMPLETATO',
+      'tier': 'Livello {n}: {coins} monete',
+      'tierChest': 'Livello {n}: forziere, {coins} monete'
     },
     'achSubtitle': 'Raggiungi traguardi per guadagnare monete.',
     'ach': {

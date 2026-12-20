@@ -66,7 +66,9 @@ export default {
       'perWin': 'per win',
       'perKnockOff': 'per knock-off',
       'perStar': 'per star',
-      'maxed': 'PASS COMPLETE'
+      'maxed': 'PASS COMPLETE',
+      'tier': 'Tier {n}: {coins} coins',
+      'tierChest': 'Tier {n}: chest, {coins} coins'
     },
     'achSubtitle': 'Reach milestones to earn coins.',
     'ach': {

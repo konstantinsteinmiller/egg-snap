@@ -62,7 +62,9 @@ export default {
       'perWin': 'per winst',
       'perKnockOff': 'per afgeschoten schijf',
       'perStar': 'per ster',
-      'maxed': 'PAS VOLTOOID'
+      'maxed': 'PAS VOLTOOID',
+      'tier': 'Niveau {n}: {coins} munten',
+      'tierChest': 'Niveau {n}: kist, {coins} munten'
     },
     'achSubtitle': 'Haal mijlpalen en verdien munten.',
     'ach': {

@@ -62,7 +62,9 @@ export default {
       'perWin': 'mỗi trận thắng',
       'perKnockOff': 'mỗi quân bị hất',
       'perStar': 'mỗi sao',
-      'maxed': 'HOÀN THÀNH VÉ'
+      'maxed': 'HOÀN THÀNH VÉ',
+      'tier': 'Bậc {n}: {coins} xu',
+      'tierChest': 'Bậc {n}: rương, {coins} xu'
     },
     'achSubtitle': 'Đạt mốc để nhận xu.',
     'ach': {

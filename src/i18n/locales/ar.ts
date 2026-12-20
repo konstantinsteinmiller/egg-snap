@@ -62,7 +62,9 @@ export default {
       'perWin': 'لكل فوز',
       'perKnockOff': 'لكل قطعة مُسقطة',
       'perStar': 'لكل نجمة',
-      'maxed': 'اكتملت التذكرة'
+      'maxed': 'اكتملت التذكرة',
+      'tier': 'المستوى {n}: {coins} عملة',
+      'tierChest': 'المستوى {n}: صندوق، {coins} عملة'
     },
     'achSubtitle': 'حقق الإنجازات لتربح العملات.',
     'ach': {

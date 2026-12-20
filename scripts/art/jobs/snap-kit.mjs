@@ -54,7 +54,9 @@ const RETURNS = {
   'snap-kit-frames': { ground: [215, 76, 195], clearRects: [[60, 400, 340, 450], [520, 246, 780, 290], [920, 286, 1190, 334], [0, 624, 1200, 674], [0, 830, 1200, 888]] },
   'snap-kit-small': { ground: [215, 76, 195] },
   // The sunburst is sixteen separate rays: one element.
-  'snap-kit-reward': { joinRects: [[50, 455, 475, 880]] }
+  'snap-kit-reward': { joinRects: [[50, 455, 475, 880]] },
+  // Painted on a dull magenta (#D346AB), like the 19 Dec sheets.
+  'snap-pass-track': { ground: [211, 71, 171] }
 }
 
 export const jobs = [
@@ -146,6 +148,16 @@ export const jobs = [
     'BOARD FRAME, HONEY WOOD — a thick square picture frame seen straight from the front, its border one eighth of its width: honey painted wood with grain, a thin cream inner trim along the inside edge, a small round brass cap on each of the four corners, a dark ink outline. The square inside the frame is EMPTY: flat pure magenta.',
     'BOARD FRAME, STEEL — exactly the same thick square frame, but made of muted teal-grey painted steel with a row of small rivets along each side and darker steel corner plates. The square inside the frame is EMPTY: flat pure magenta.'
   ], KIT_STYLE, [ui('board-frame-w1'), ui('board-frame-w2')], 640),
+  // #base-113: the battle pass tier track — tokens on a snaking wooden path, and a paper note.
+  // (Targets in cut order: the paper note sits higher than the filled path, so it is cut fifth.)
+  job('snap-pass-track', 3, 2, 'Paint a sprite sheet of six pieces for a board-game style reward track.', [
+    'TIER TOKEN — a round board-game token seen straight from above: a thick honey-wood rim with a thin cream inner trim, its round face deep warm walnut brown (#3b2416), plain, empty and evenly lit, a dark ink outline.',
+    'TIER TOKEN, READY — exactly the same round token, but its rim is polished golden brass (#ffd36b to #c98a2a) with a soft warm highlight, its face warm golden-brown (#6b4320). Plain, empty face.',
+    'MILESTONE TOKEN — a slightly bigger round token: a brick-red painted rim (#c4553a) with four small brass studs at top, bottom, left and right, a thin cream inner trim, its round face deep walnut brown, plain and empty.',
+    'TRACK PATH — a straight horizontal path segment five times as wide as tall: a sunken walnut-brown wooden groove (#3b2416) with a cream stitched dashed line along its middle and thin honey-wood edges top and bottom. Same look along its whole length, both ends cut straight.',
+    'TRACK PATH, FILLED — exactly the same straight path segment, but its groove is filled with glowing golden ochre (#ffd36b to #e6a640) and the dashed line is cream-white. Both ends cut straight.',
+    'PAPER NOTE — a wide sheet of cream paper (#f3e3c0 to #e6cf9f), three times as wide as tall, slightly uneven hand-cut edges, a faint paper texture, a dark ink outline, pinned by a small round teal pin at each top corner. The paper face is otherwise completely empty and evenly lit.'
+  ], KIT_STYLE, [ui('pass-token'), ui('pass-token-ready'), ui('pass-token-milestone'), ui('pass-path'), ui('paper-note'), ui('pass-path-on')], 384),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [

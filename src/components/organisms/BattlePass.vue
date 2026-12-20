@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { cssUrl } from '@/utils/function'
-import { runeIconSrc } from '@/use/useRuneKit'
+import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
+import { buildPassTrack } from '@/game/snap/passTrack'
 /**
  * "War Campaign" — the free-track battle pass, re-pointed at Merge Legions.
  * XP ticks off the legion event bus (`LEGION_XP_SOURCES`, applied by
@@ -11,7 +12,7 @@ import { runeIconSrc } from '@/use/useRuneKit'
  *   • default — its own HUD button + the modal (the predecessor scene's use);
  *   • `buttonless` + `v-model:open` — modal only, opened by `MetaButtons`.
  */
-import { ref, computed } from 'vue'
+import { ref, computed, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import FHudSquare from '@/components/atoms/FHudSquare.vue'
@@ -118,6 +119,25 @@ const checkArt = runeIconSrc('check')
 // The painted chest on a chest tier (#base-113), the drawn one without the art.
 const chestArt = runeIconSrc('chest')
 const checkStyle = checkArt ? { '--bp-check': cssUrl(checkArt) } : undefined
+
+// #base-113 — Snap's painted tier track: the tiers as board-game tokens on a
+// wooden path that snakes down the window (5 per row, 10 where it is wide),
+// the path filling with gold up to the next tier by the XP already earned.
+const trackArt = computed(() => props.snap && !!runeKitSrc('pass-token'))
+const noteArt = computed(() => props.snap && !!runeKitSrc('paper-note'))
+const trackEl = ref<HTMLElement | null>(null)
+const trackCols = ref(5)
+let trackRo: ResizeObserver | null = null
+watch(trackEl, (el) => {
+  trackRo?.disconnect(); trackRo = null
+  if (!el || typeof ResizeObserver === 'undefined') return
+  trackRo = new ResizeObserver(([e]) => { if (e) trackCols.value = e.contentRect.width >= 520 ? 10 : 5 })
+  trackRo.observe(el)
+})
+onBeforeUnmount(() => trackRo?.disconnect())
+const trackNodes = computed(() => buildPassTrack(BP_TOTAL_STAGES, trackCols.value, unlockedStages.value, isMaxed.value ? 1 : progressFraction.value))
+const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolean } }) =>
+  t(card.reward.chest ? 'snap.pass.tierChest' : 'snap.pass.tier', { n: card.stage, coins: formatBig(card.reward.coins) })
 </script>
 
 <template lang="pug">
@@ -162,7 +182,7 @@ const checkStyle = checkArt ? { '--bp-check': cssUrl(checkArt) } : undefined
 
       //- "How to earn XP" — mirrors LEGION_XP_SOURCES so the player always sees
       //- why the bar is moving (or not).
-      div.bp-earn.flex.flex-col.gap-1.p-2
+      div.bp-earn.flex.flex-col.gap-1.p-2(:class="{ 'is-note': noteArt }")
         div.bp-earn__title.text-center.uppercase(class="text-[10px] sm:text-xs")
           | {{ t('battlePass.howToEarn') }}
         div.flex.justify-around.gap-1.text-white.game-text(class="text-[10px] sm:text-xs")
@@ -172,8 +192,33 @@ const checkStyle = checkArt ? { '--bp-check': cssUrl(checkArt) } : undefined
         div.text-center.text-white.game-text.opacity-70(class="text-[9px] sm:text-[10px]")
           | {{ t('battlePass.unlockHint', { n: BP_XP_PER_STAGE }) }}
 
+      //- Snap (#base-113): the painted tier track, tokens on a snaking path.
+      div.bp-track(
+        v-if="trackArt"
+        ref="trackEl"
+        :style="[checkStyle, { '--bp-cols': trackCols }]"
+      )
+        button.bp-node(
+          v-for="(n, i) in trackNodes"
+          :key="n.stage"
+          type="button"
+          :style="{ gridRow: n.row, gridColumn: n.col, '--f': n.fill }"
+          :class="[n.link ? 'link-' + n.link : '', { 'is-claimed': stageCards[i].claimed, 'is-unlocked': stageCards[i].unlocked && !stageCards[i].claimed, 'is-locked': !stageCards[i].unlocked, 'is-current': stageCards[i].inProgress, 'is-chest': stageCards[i].reward.chest }]"
+          :disabled="!stageCards[i].unlocked || stageCards[i].claimed"
+          :aria-label="tierLabel(stageCards[i])"
+          @click="onClaim(n.stage, $event.currentTarget)"
+        )
+          span.bp-link(v-if="n.link" aria-hidden="true")
+            span.bp-link__fill
+          span.bp-node__box
+            span.bp-token
+              img.bp-token__glyph.is-chest(v-if="stageCards[i].reward.chest && chestArt" :src="chestArt" alt="" draggable="false")
+              IconCoin.bp-token__glyph(v-else)
+              span.bp-token__tier {{ n.stage }}
+          span.bp-node__amount +{{ formatBig(stageCards[i].reward.coins) }}
+
       //- Tier cards
-      div.grid.gap-1.bp-stage-grid(:style="checkStyle")
+      div.grid.gap-1.bp-stage-grid(v-else :style="checkStyle")
         div(
           v-for="card in stageCards"
           :key="card.stage"
@@ -293,4 +338,171 @@ const checkStyle = checkArt ? { '--bp-check': cssUrl(checkArt) } : undefined
 
 .bp-chest
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5))
+
+// ── #base-113: the painted tier track ────────────────────────────────────────
+// Board-game tokens (--rk-pass-token*) on a wooden path (--rk-pass-path) that
+// snakes down; the path fills gold (--rk-pass-path-on) by the XP earned. Sizes
+// come from the track's own width (container units): --w is one column.
+.bp-track
+  container-type: inline-size
+  display: grid
+  grid-template-columns: repeat(var(--bp-cols, 5), minmax(0, 1fr))
+  row-gap: var(--bp-gap)
+  --bp-gap: 0.3rem
+
+.bp-node
+  --w: calc(100cqw / var(--bp-cols, 5))
+  --r: calc(var(--w) * 0.37)
+  position: relative
+  height: calc(var(--w) * 1.28)
+  display: flex
+  flex-direction: column
+  align-items: center
+  padding: 0
+  border: 0
+  background: none
+  font: inherit
+  color: inherit
+  cursor: default
+  -webkit-tap-highlight-color: transparent
+  &:focus-visible
+    outline: none
+    .bp-token
+      filter: drop-shadow(0 0 0.25rem #fff3c4) drop-shadow(0 0 0.15rem #ffd36b)
+
+// The path from this tier's centre to the next one's, under both tokens.
+.bp-link
+  position: absolute
+  z-index: 0
+  left: 50%
+  top: calc(var(--w) * 0.5)
+  width: var(--w)
+  height: calc(var(--w) * 0.2)
+  transform-origin: 0 50%
+  transform: translateY(-50%)
+  background: var(--rk-pass-path) center / 100% 100% no-repeat
+  pointer-events: none
+  .link-left > &
+    transform: translateY(-50%) rotate(180deg)
+  .link-down > &
+    width: calc(var(--w) * 1.28 + var(--bp-gap))
+    transform: translateY(-50%) rotate(90deg)
+
+// Gold from the edge of this token to the edge of the next: 0 → nothing shows
+// past the token, 1 → the whole visible stretch.
+.bp-link__fill
+  position: absolute
+  inset: 0
+  background: var(--rk-pass-path-on) center / 100% 100% no-repeat
+  clip-path: inset(0 calc(100% - (var(--r) + var(--f, 0) * (100% - 2 * var(--r)))) 0 0)
+  transition: clip-path 0.5s ease
+
+.bp-node__box
+  position: relative
+  z-index: 1
+  width: 100%
+  aspect-ratio: 1
+  display: flex
+  align-items: center
+  justify-content: center
+
+.bp-token
+  position: relative
+  width: 74%
+  aspect-ratio: 1
+  display: flex
+  align-items: center
+  justify-content: center
+  background: var(--rk-pass-token) center / contain no-repeat
+  filter: drop-shadow(0 0.12rem 0 rgba(43, 26, 16, 0.55))
+  transition: transform 0.2s ease, filter 0.2s ease
+  .is-chest &
+    width: 84%
+    background-image: var(--rk-pass-token-milestone)
+  .is-unlocked &
+    background-image: var(--rk-pass-token-ready)
+    filter: drop-shadow(0 0 0.3rem rgba(255, 211, 107, 0.85))
+    animation: bp-ready 1.4s ease-in-out infinite
+    animation-play-state: var(--rk-idle)
+  .is-current &
+    filter: drop-shadow(0 0 0.22rem rgba(255, 211, 107, 0.6))
+
+.bp-token__glyph
+  width: 44%
+  height: 44%
+  color: #ffd36b
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5))
+  &.is-chest
+    width: 58%
+    height: 58%
+    object-fit: contain
+  .is-locked &
+    opacity: 0.45
+    filter: grayscale(0.7)
+  .is-claimed &
+    opacity: 0.35
+
+// The tier number: a small walnut tag on the token's rim.
+.bp-token__tier
+  position: absolute
+  top: -4%
+  left: -4%
+  min-width: 1.5em
+  padding: 0 0.25em
+  border-radius: 999px
+  background: #3b2416
+  border: 0.1em solid #f3e3c0
+  color: #f3e3c0
+  font-size: max(0.5rem, calc(var(--w) * 0.16))
+  line-height: 1.35
+  text-align: center
+  +rk-display
+  .is-locked &
+    opacity: 0.7
+
+// Claimed: the painted tick, bright, over the faded reward.
+.is-claimed .bp-token::after
+  content: ''
+  position: absolute
+  inset: 16%
+  background: var(--bp-check) center / contain no-repeat
+  filter: drop-shadow(0 0.08rem 0.1rem rgba(0, 0, 0, 0.55))
+
+.bp-node__amount
+  position: relative
+  z-index: 1
+  margin-top: -0.25em
+  // a walnut tag, so the path turning down at a row's end passes behind it
+  padding: 0.12em 0.35em
+  border-radius: 999px
+  background: rgba(43, 26, 16, 0.82)
+  font-size: max(0.55rem, calc(var(--w) * 0.18))
+  line-height: 1
+  color: var(--rk-gold-hi)
+  +rk-display
+  .is-locked &
+    opacity: 0.6
+  .is-claimed &
+    opacity: 0.45
+
+.is-unlocked
+  cursor: pointer
+
+// The XP note on painted paper: dark ink instead of light text.
+.bp-earn.is-note
+  border: 0
+  border-image: var(--rk-paper-note) 18% 6% 8% fill / 0.9em 0.4em 0.5em stretch
+  background: none
+  box-shadow: none
+  padding-top: 0.95em
+  color: #3b2416
+  .text-white
+    color: #3b2416
+    text-shadow: none
+  .bp-earn__title
+    color: #8f3221
+    text-shadow: none
+  .bp-earn__xp
+    color: #2f6b66
+    text-shadow: none
 </style>

@@ -43,6 +43,8 @@ export interface SnapDevHandle {
   flingOff?: (what: 'heavy' | 'npc' | number) => boolean
   /** Opens the world map (#base-31). */
   openMap?: () => void
+  /** Adds battle-pass XP (100 per tier), for checking the tier track (#base-113). */
+  addPassXp?: (n: number) => void
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])

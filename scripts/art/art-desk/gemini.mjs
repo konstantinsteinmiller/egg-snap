@@ -533,6 +533,8 @@ export class Gemini {
       const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), btn.click()])
       const dir = mkdtempSync(join(tmpdir(), 'art-desk-'))
       try {
+        const why = await dl.failure()
+        if (why) this.log(`Chrome reports the download as failed: ${why}`, 'err')
         const f = join(dir, dl.suggestedFilename() || 'gemini.png')
         await dl.saveAs(f)
         const bytes = readFileSync(f)
@@ -554,6 +556,18 @@ export class Gemini {
     }, res.image.src).catch(() => null)
     const viaPage = b64 ? Buffer.from(b64, 'base64') : null
     if (viaPage && imageSize(viaPage)) return viaPage
+    // Last resort: the decoded on-screen image drawn into a canvas (full
+    // natural size; fails only on a cross-origin image without CORS).
+    const viaCanvas = await page.evaluate(async (src) => {
+      const img = [...document.images].find((i) => i.src === src)
+      if (!img) return null
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight
+      c.getContext('2d').drawImage(img, 0, 0)
+      return c.toDataURL('image/png').split(',')[1]
+    }, res.image.src).catch((e) => { this.log(`canvas copy failed: ${String(e.message).split('\n')[0]}`, 'err'); return null })
+    const canvasBytes = viaCanvas ? Buffer.from(viaCanvas, 'base64') : null
+    if (canvasBytes && imageSize(canvasBytes)) return canvasBytes
+    this.log(`image src: ${String(res.image.src).slice(0, 80)}`, 'err')
     throw fail('BROWSER', 'the image is on screen but could not be downloaded', { counted: true })
   }
 }

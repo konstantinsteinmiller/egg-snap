@@ -62,7 +62,9 @@ export default {
       'perWin': 'за победу',
       'perKnockOff': 'за сбитую фишку',
       'perStar': 'за звезду',
-      'maxed': 'ПРОПУСК ПРОЙДЕН'
+      'maxed': 'ПРОПУСК ПРОЙДЕН',
+      'tier': 'Уровень {n}: {coins} монет',
+      'tierChest': 'Уровень {n}: сундук, {coins} монет'
     },
     'achSubtitle': 'Достигай целей и получай монеты.',
     'ach': {

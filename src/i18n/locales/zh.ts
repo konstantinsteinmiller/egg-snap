@@ -62,7 +62,9 @@ export default {
       'perWin': '每场胜利',
       'perKnockOff': '每击落一枚',
       'perStar': '每颗星',
-      'maxed': '通行证已完成'
+      'maxed': '通行证已完成',
+      'tier': '第{n}级：{coins}金币',
+      'tierChest': '第{n}级：宝箱，{coins}金币'
     },
     'achSubtitle': '达成目标即可获得金币。',
     'ach': {
