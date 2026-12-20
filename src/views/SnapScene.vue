@@ -68,6 +68,9 @@ import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
 import SnapMultiKill from '@/components/snap/SnapMultiKill.vue'
 import SnapPips from '@/components/snap/SnapPips.vue'
 import SnapPuckTip from '@/components/snap/SnapPuckTip.vue'
+import { createEggVoice } from '@/game/snap/eggVoice'
+import { hasModeChoice, modeAvailability } from '@/game/snap/modes'
+import type { EggCue } from '@/game/snap/eggVoice'
 import { unlockedArenas, versusArena } from '@/game/snap/stages/versus'
 import useSnapPvp, { pendingInvite, setPvpHandlers, setPvpProfile, startCrazyFriends } from '@/use/useSnapPvp'
 import { EMOTES } from '@/game/snap/net/protocol'
@@ -344,7 +347,21 @@ watch(shotKills, (n) => {
 })
 
 const eggReact = ref<{ emotion: BlobEmotion; ms: number; at: number } | null>(null)
-const reactEgg = (emotion: BlobEmotion, ms: number): void => { eggReact.value = { emotion, ms, at: performance.now() } }
+// The egg's voice (#base-79): babble lines on its reactions, paced by eggVoice.
+const eggVoice = createEggVoice()
+const sayEgg = (cue: EggCue): void => {
+  if (versus.value) return
+  const line = eggVoice.pick(cue, performance.now() / 1000)
+  if (line) playSound(line, cue === 'win' || cue === 'lose' ? 0.06 : 0.05)
+}
+const reactEgg = (emotion: BlobEmotion, ms: number): void => {
+  eggReact.value = { emotion, ms, at: performance.now() }
+  if (emotion === 'taunt' || emotion === 'sad' || emotion === 'hit' || emotion === 'happy') sayEgg(emotion)
+}
+watch(npcEmotion, (e, before) => {
+  if (e === 'win' || e === 'lose') sayEgg(e)
+  else if (e === 'aim' && before !== 'aim') sayEgg('aim')
+})
 // A shot that knocks nothing off: the egg taunts a player's miss, sulks at its own.
 let pucksBeforeShot = 0
 watch(phase, (now, before) => {
@@ -357,6 +374,8 @@ watch(phase, (now, before) => {
   if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
   if (before === 'player_launched' && now !== 'game_over' && shotKills.value === 0) reactEgg('taunt', 1300)
   if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value === pucksBeforeShot) reactEgg('sad', 900)
+  // …and cheers when its shot knocked one of yours off (#base-79).
+  if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value < pucksBeforeShot) reactEgg('happy', 1100)
 })
 
 const buildMatch = (autoStart: boolean): void => {
@@ -576,6 +595,8 @@ const onResultAd = async (offer: 'double' | 'bomb'): Promise<void> => {
 const showMap = ref(false)
 /** Mode select (#base-57) and the versus round result (#base-60). */
 const showModes = ref(false)
+// Poki / Playgama (YouTube Playables): no external connections, so no online mode.
+const modes = modeAvailability()
 const modesOnArenas = ref(false)
 const showVersusResult = ref(false)
 /** The first-win gift's equip prompt (#base-39) waits for the result card. */
@@ -1506,7 +1527,7 @@ onBeforeUnmount(() => {
             path(d="M3 6 l6 -2 l6 2 l6 -2 v14 l-6 2 l-6 -2 l-6 2 Z" fill="rgba(255,255,255,0.18)")
             path(d="M9 4 v14 M15 6 v14")
       //- Mode select (#base-57): campaign, 2 players, play a friend.
-      button.map-btn(type="button" :aria-label="t('snap.versus.title')" @click="openModes()")
+      button.map-btn(v-if="hasModeChoice(modes)" type="button" :aria-label="t('snap.versus.title')" @click="openModes()")
         FHudSquare(tone="teal" icon="modes")
           svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" aria-hidden="true")
             circle(cx="8" cy="15" r="5" fill="rgba(255,255,255,0.85)")
@@ -1586,6 +1607,8 @@ onBeforeUnmount(() => {
       :seen-ideas="snap.seenIdeas.value"
       :start-on-arenas="modesOnArenas"
       :friend-ready="pvp.isPvpEnabled"
+      :show-versus="modes.versus"
+      :show-friend="modes.friend"
       @campaign="onPickCampaign"
       @versus="onPickVersus"
       @friend="openLobby"

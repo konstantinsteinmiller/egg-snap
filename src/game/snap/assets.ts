@@ -6,6 +6,7 @@
 // grounds) and its ~90 battle sounds are not on this list. Add a part or a
 // sound here when a Snap component starts using it.
 import type { LateKitSpec } from '@/use/useRuneKit'
+import { EGG_VOICE_SFX } from './eggVoice'
 
 export const SNAP_LATE_KIT: LateKitSpec = {
   parts: [
@@ -39,5 +40,7 @@ export const SNAP_CUES = [
 export const SNAP_SFX: readonly string[] = [
   ...SNAP_CUES.map((c) => `snap/${c}`),
   // Still borrowed: menus and coin flights that have no Snap cue yet.
-  'modal-open', 'coin-pickup'
+  'modal-open', 'coin-pickup',
+  // The egg's voice (#base-79): 21 short babble lines.
+  ...EGG_VOICE_SFX
 ]
