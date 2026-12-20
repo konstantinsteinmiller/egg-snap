@@ -23,6 +23,7 @@ import { useI18n } from 'vue-i18n'
 import FButton from '@/components/atoms/FButton.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
+import { shippedSrcHiDpi } from '@/use/useArtOverrides'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import type { SnapResult } from '@/game/snap/types'
@@ -57,7 +58,7 @@ const { t } = useI18n()
 // The painted star (#base-112), the drawn ★ without the art.
 const starArt = runeIconSrc('star')
 // The painted light rays behind a win's stars; a drawn sunburst without them.
-const raysArt = runeKitSrc('reward-rays')
+const raysArt = shippedSrcHiDpi('images/snap/ui/reward-rays.webp') ?? runeKitSrc('reward-rays')
 const won = computed(() => props.result === 'win')
 
 const title = computed(() => won.value ? t('snap.youWin') : props.result === 'lose' ? t('snap.youLose') : t('snap.draw'))

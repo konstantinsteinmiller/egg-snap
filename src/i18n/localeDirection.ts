@@ -76,10 +76,18 @@ const CJK_STACKS: Readonly<Record<string, string>> = {
   ko: `'Angry', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', system-ui, sans-serif`
 }
 
+// Thai and Hindi (#base-116): the display face has neither script, and with
+// only the Latin stack the browser picked whatever it found (on Windows a
+// mismatched mix). Name each script's real system faces before the generic.
+const SCRIPT_STACKS: Readonly<Record<string, string>> = {
+  th: `'Angry', 'Leelawadee UI', 'Leelawadee', Thonburi, 'Noto Sans Thai', system-ui, sans-serif`,
+  hi: `'Angry', 'Nirmala UI', 'Kohinoor Devanagari', 'Devanagari Sangam MN', 'Noto Sans Devanagari', system-ui, sans-serif`
+}
+
 export const fontStackFor = (code: string): string => {
   if (ARABIC_LOCALES.has(code)) return ARABIC_STACK
   if (CJK_LOCALES.has(code)) return CJK_STACKS[code]!
-  return LATIN_STACK
+  return SCRIPT_STACKS[code] ?? LATIN_STACK
 }
 
 /** The `script-*` class applied to `<html>`. `index.sass` keys the

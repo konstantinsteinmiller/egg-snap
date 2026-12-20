@@ -75,7 +75,7 @@ import type { VersusSeries } from '@/game/snap/versusSeries'
 import type { BlobEmotion } from '@/game/snap/blob'
 import type { SpecialPuckType } from '@/game/snap/types'
 import SnapAchievementsButton from '@/components/snap/SnapAchievementsButton.vue'
-import { shippedSrc } from '@/use/useArtOverrides'
+import { shippedSrc, shippedSrcHiDpi } from '@/use/useArtOverrides'
 import { setBoardFrameArt } from '@/game/snap/render/boardRenderer'
 import { BUILT_WORLDS, campaignStageFor, isBossStage, lapOf, playFor, stageAfter } from '@/game/snap/stages/campaign'
 import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
@@ -188,7 +188,7 @@ const bottomInset = computed(() => androidNavBarPx.value > 0
 // board skin's felt colour shows until the painting is in (and without one).
 const tableSrc = computed(() => {
   const world = Math.max(1, Math.min(BUILT_WORLDS, stageWorld.value || 1))
-  return shippedSrc(`images/snap/table/w${world}-${landscape.value ? 'land' : 'port'}.webp`)
+  return shippedSrcHiDpi(`images/snap/table/w${world}-${landscape.value ? 'land' : 'port'}.webp`)
 })
 const feltStyle = computed(() => {
   const felt = getBoardSkin(snap.equippedBoardSkin.value).felt

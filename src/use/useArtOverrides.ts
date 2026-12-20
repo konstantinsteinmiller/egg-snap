@@ -94,6 +94,21 @@ export const demandedArtKeys = (): ArtKey[] => [...demanded]
 export const shippedSrc = (path: string): string | null =>
   publicAssetExists(path) ? prependBaseUrl(path) : null
 
+/**
+ * `shippedSrc`, but the `@2x` twin (`name@2x.webp`) on a screen above 1×
+ * when the build carries one (#base-123): a painting wider than its file
+ * must never be stretched on a phone. Chosen once per call by
+ * `devicePixelRatio`, so the preloader warms the same file the page draws.
+ */
+export const shippedSrcHiDpi = (path: string): string | null => {
+  const dpr = typeof window === 'undefined' ? 1 : (window.devicePixelRatio || 1)
+  if (dpr > 1) {
+    const twin = shippedSrc(path.replace(/(\.\w+)$/, '@2x$1'))
+    if (twin) return twin
+  }
+  return shippedSrc(path)
+}
+
 /** Cache-buster generation — bumped by `refreshArtOverrides` so a re-sliced
  *  file with the SAME name is not served back from the browser cache. */
 let generation = 0

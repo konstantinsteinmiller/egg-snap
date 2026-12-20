@@ -160,6 +160,16 @@ describe('Ticket B — fonts name real Arabic/CJK faces, not just a generic', ()
     expect(fontStackFor('ko')).not.toMatch(/YaHei|Meiryo|Yu Gothic/)
   })
 
+  it('Thai and Hindi get their own system faces before the generic (#base-116)', () => {
+    for (const [code, face] of [['th', /Leelawadee UI|Thonburi|Noto Sans Thai/], ['hi', /Nirmala UI|Kohinoor Devanagari|Noto Sans Devanagari/]] as const) {
+      const stack = fontStackFor(code)
+      expect(stack.search(face)).toBeGreaterThan(-1)
+      expect(stack.search(face)).toBeLessThan(stack.indexOf('sans-serif'))
+    }
+    expect(fontStackFor('th')).not.toMatch(/Nirmala/)
+    expect(fontStackFor('en')).not.toMatch(/Leelawadee|Nirmala/)
+  })
+
   it('CJK gets real system CJK faces before the generic fallback', () => {
     const stack = fontStackFor('ja')
     expect(stack).toMatch(/Hiragino Sans|Yu Gothic UI|Meiryo|Noto Sans JP/)
