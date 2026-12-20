@@ -348,11 +348,12 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   brave that details code time spent and optimizations options that can cut features and therefore times spent per frame. 
   First of all I think we can safely move the background art and parallax art onto a background canvas that renders once per level and is not overwritten, instead the foreground canvas is cleared with transparent pixels and only paints the moving characters, enemies and other dynamic parts in the game that have more than one state, that should already reduce the paint time by a lot. Then you could reduce particle density for weak/medium phones and weak desktop devices like chromebooks.
 
-- [ ] #Analytics-1 please add a full gameplay events recording for Pokis playtests e.g.    
+- [x] #Analytics-1 please add a full gameplay events recording for Pokis playtests e.g.    
   Player Fit test, so we can gather large scale data on when the player quits the game, how often in total per session and  how often on each level is the player dying. how many capsules they connect in % per level. how often they die from enemies per level, how often they die from falling below the worlds edge per level, how much time they spend per level, how long they need for the first input since spawn in seconds per       
   level, highest level reached per player session, at witch point in the game, level and position the player quits the game session (before      
   tab or game viewport teardown hooked). all this events should fire during the Player fit test to get Big Data analysis to be able to       
   optimize levels and gameplay behaviour. I want to use this data collection with the next and following Poki builds
+  → done for Egg Snap (#base-50, extended 21 Dec 2026): the catalogue in `POKI-TEST.md` covers session start, every stage start/complete/fail, highest stage reached, the live position (the quit point), active minute marks, seconds to the first shot, time, shots, knock-offs and own pucks lost per stage, idle turns, leave and quit. New: `lost_by` per own puck lost (the egg's shot, your own shot, the board between shots, a bomb blast), the Snap version of "died to enemies vs fell off the edge". All 25 stages of worlds 1-5 carry their own `S01`…`S25` label, and new worlds get theirs automatically (pinned by `tests/snap/analyticsCoverage.test.ts`). A project memory makes every later world, mechanic or loss cause add its events.
 
 - [ ] #Event-Analysis I ran a Player Fit Test was an average playtime
  of 6 minutes 57 seconds with version "0.4.6". In order for this game to be successful it 

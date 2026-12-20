@@ -21,6 +21,9 @@
  *   knock       / S03 / n0 … n5|n6+          enemy pucks knocked off
  *   lost        / S03 / n0 … n5|n6+          own pucks lost
  *   self_ko     / S03 / shot                 the player's own shot knocked an own puck off (once per match)
+ *   lost_by     / S03 / egg|self|board|blast  one per own puck lost: the egg's shot, the player's own shot, the board
+ *                                             itself between shots (arm sweep, trapdoor, conveyor), or a bomb blast
+ *                                             (the remainder at match end: blasts skip the fall hook)
  *   multi       / S03 / double|triple|mega   a multi-kill callout
  *   special     / S03 / bomb|glue|orbit      a special puck launched
  *   idle        / S03 / turn                 10 s of the player's turn without a press (once per match)
@@ -49,7 +52,7 @@ export const MARKS = [
 ]
 export const IDLE_S = 10
 
-interface Attempt { order: number; t: number; shot: boolean; shots: number; selfKo: boolean; idle: boolean; upAt: number }
+interface Attempt { order: number; t: number; shot: boolean; shots: number; selfKo: boolean; idle: boolean; upAt: number; falls: number }
 
 export interface MatchEnd {
   result: Result
@@ -103,7 +106,7 @@ export class SnapAnalytics {
   /** A match started (the board is live). An attempt still open is closed as a fail first. */
   matchStart (order: number): void {
     if (this.att) this.end('fail')
-    this.att = { order, t: 0, shot: false, shots: 0, selfKo: false, idle: false, upAt: -1 }
+    this.att = { order, t: 0, shot: false, shots: 0, selfKo: false, idle: false, upAt: -1, falls: 0 }
     this.matches++
     this.maxOrder = Math.max(this.maxOrder, order)
     this.send('level', sl(order), 'start')
@@ -162,6 +165,14 @@ export class SnapAnalytics {
     this.send('self_ko', sl(a.order), 'shot')
   }
 
+  /** One of the player's own pucks fell off: whose shot (or nothing) did it. */
+  ownFall (cause: 'egg' | 'self' | 'board'): void {
+    const a = this.att
+    if (!a) return
+    a.falls++
+    this.send('lost_by', sl(a.order), cause)
+  }
+
   multi (kind: Multi): void {
     if (this.att) this.send('multi', sl(this.att.order), kind)
   }
@@ -175,6 +186,8 @@ export class SnapAnalytics {
     this.send('shots', what, countBucket(e.shots, 9))
     this.send('knock', what, countBucket(e.knocked, 6))
     this.send('lost', what, countBucket(e.lost, 6))
+    // Own pucks that left without a fall (bomb blasts): the rest of `lost`.
+    for (let i = a.falls; i < e.lost; i++) this.send('lost_by', what, 'blast')
     this.end(e.result === 'win' ? 'complete' : 'fail')
     this.at(a.order, 'result')
   }

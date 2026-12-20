@@ -1258,6 +1258,8 @@ onMounted(() => {
   })
   setOnFall((owner) => {
     if (owner === 'player' && phase.value === 'player_launched') campaignStats()?.selfKo()
+    // How the player loses pucks, per stage (#Analytics-1): whose shot, or the board between shots.
+    if (owner === 'player') campaignStats()?.ownFall(phase.value === 'player_launched' ? 'self' : phase.value === 'npc_launched' ? 'egg' : 'board')
     playSound('snap/fall', 0.04)
     triggerShake(owner === 'npc' ? 'strong' : 'small')
     cameraPunch()
