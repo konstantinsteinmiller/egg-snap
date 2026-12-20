@@ -96,12 +96,13 @@ node scripts/art/art-concepts.mjs scripts/art/jobs/snap-covers.mjs --only cover-
 | id | what | sheet | targets | status |
 |---|---|---|---|---|
 | FX-04 | Crate destruction particles (a splinter, a wood chip, a bent nail, a sawdust puff, a spark) for the burst when a crate breaks; the glue coat that lies over a glued puck; the painted selection ring (golden dashes with sparkles) for the armed special button and the armed puck, replacing the CSS dashed circle; a new orbit emblem (a moon on a dotted orbit with a comet trail, no rotate arrows) on the orbit puck and its button | `snap-fx-r4` | `images/snap/el/fx/splinter, chip, nail, dust, spark`, `images/snap/units/glue-coat`, `images/snap/ui/select-ring`, `images/snap/units/orbit` | painted, cut and wired 2026-12-20: the crate burst throws painted splinters, chips and nails out of a dust puff; the coat lies on a stuck glue puck; the select ring turns on the armed button and the armed puck; the moon emblem replaces the arrows. The spark is cut but not used yet |
+| FX-05 | The bomb's explosion and effects (today drawn flashes, rings and dots): blast flash, fireball, fading fireball turning to smoke, shock ring, smoke puff, ember, the lit fuse's spark, and the blast-range warning ring round a live bomb. The scorch mark left behind is already painted (`el/scorch`, EL-04) | `snap-fx-bomb` | `images/snap/el/fx/blast-flash, fireball, fireball-2, shock-ring, smoke, ember, fuse-spark, blast-range` | todo |
 | TILE-01 | A more stylistic checkerboard: two SEAMLESS tiles (light and dark) per shipped board skin (Classic Wood, Marble, Jade Temple, Obsidian, Neon Grid) that repeat on every edge and sit next to each other without a seam; after cutting, `scripts/art/seamless-tiles.py` blends each tile's edges so the wrap is exact | `snap-board-tiles-core` | `images/snap/boards/<skin>-light`, `<skin>-dark` | painted, cut, made seamless (wrap step 0.8-2.1 of 255) and drawn by the board renderer 2026-12-20 |
 | BTN-ON | The worn / active button with a leaf-green face | none: recoloured from the gold slab by code (`btn-primary-on`, rim untouched) | `images/snap/ui/btn-primary-on(-sm).webp` | done 2026-12-20 (no painting needed) |
 | GLUE-01 | The glue puddle under a stuck glue puck | already painted (`snap-units`, `glue-splat`) | `images/snap/units/glue-splat.webp` | wired 2026-12-20 |
 
 ```bash
-node scripts/art/art-concepts.mjs scripts/art/jobs/snap-kit.mjs --only snap-fx-r4,snap-board-tiles-core
+node scripts/art/art-concepts.mjs scripts/art/jobs/snap-kit.mjs --only snap-fx-bomb
 ```
 
 The themed boards' tiles (`snap-board-tiles-a/b`) now carry the same seamless rule.

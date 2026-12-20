@@ -466,6 +466,18 @@ export const jobs = [
     'ORBIT — a small cream-white moon ball on a dotted sky-blue orbit ellipse that circles an empty centre, a short glowing comet trail behind the moon. NO arrows.',
     'SPARK — one small four-pointed cream-gold star spark.'
   ], PIECE_STYLE, [el('fx/splinter'), el('fx/chip'), el('fx/nail'), el('fx/dust'), 'images/snap/units/glue-coat', ui('select-ring'), 'images/snap/units/orbit', el('fx/spark')], 256),
+  // Owner round 4 (2026-12-20): the bomb's explosion and its effects, painted
+  // like the rest (they were drawn flashes, rings and dots).
+  job('snap-fx-bomb', 4, 2, 'Paint a sprite sheet of cartoon explosion effects, all seen exactly from straight above, for a cozy tabletop puck-flicking game with a toy bomb.', [
+    'BLAST FLASH — the first instant of a cartoon explosion: a round spiky starburst of bright cream-white and pale yellow light (#fff3b0) with a hot yellow rim, no smoke yet.',
+    'FIREBALL — the explosion a moment later: a round billowing cartoon fireball of yellow, orange and red puffs (#ffd23f, #ff8a1f, #f2306b) with dark ink outlines and a bright core.',
+    'FIREBALL FADING — the same fireball breaking up: orange puffs turning into grey-brown smoke clouds, a few embers, the middle thinning out.',
+    'SHOCK RING — a hollow round shock wave: a thick ring of pale yellow-orange painted strokes with motion streaks pointing outward. The middle is EMPTY.',
+    'SMOKE PUFF — one small soft round puff of warm grey-brown smoke, no outline, its edge fading softly.',
+    'EMBER — one small glowing fire ember: an orange-yellow teardrop spark with a hot white core.',
+    'FUSE SPARK — the burning tip of a toy bomb fuse: a tiny cluster of bright yellow and orange sparkle rays around a white-hot point.',
+    'BLAST RANGE RING — a warning ring showing how far a blast reaches: a thin ring of short red-orange dashes (#ff5a3c) with a soft warm glow on its inner side. The middle is EMPTY.'
+  ], PIECE_STYLE, ['fx/blast-flash', 'fx/fireball', 'fx/fireball-2', 'fx/shock-ring', 'fx/smoke', 'fx/ember', 'fx/fuse-spark', 'fx/blast-range'].map(el), 384),
   // Owner round 4: two seamless tiles (light, dark) per shipped board skin.
   job('snap-board-tiles-core', 5, 2, 'Paint a sprite sheet of square chessboard tiles: the top row holds the LIGHT tiles, the bottom row the DARK tiles of the same five themes (column by column).', [
     'LIGHT CLASSIC WOOD tile — pale honey maple wood (#e8c79a) with a fine straight grain.',
