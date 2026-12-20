@@ -6,7 +6,7 @@ Where an ad can appear, when, and what keeps it out of everywhere else.
 
 | Ad | Where | When | Builds |
 |---|---|---|---|
-| **Paced break** (interstitial) | When the player leaves a result card (Next, Rematch, Stages), before the next board can be played. Local versus: leaving the round card | Only when the clock is due: the first after 720 s of **active** play, then every 150–180 s. A no-fill keeps the clock due | Every ad build except CrazyGames (the frame's decision; see open questions) |
+| **Paced break** (interstitial) | When the player leaves a result card (Next, Rematch, Stages), before the next board can be played. Local versus: leaving the round card | Only when the clock is due: the first after 240 s of **active** play (480 s on Poki until 1.0.0, #ads-1.0), then every 150–180 s. A no-fill keeps the clock due | Every ad build except CrazyGames (the frame's decision; see open questions) |
 | **×2 coins** (rewarded) | Campaign result card after a win that paid coins | Only while a video can fill (provider readiness and the rewarded throttle), once per card | Every build with rewarded ads |
 | **+1 Bomb rematch** (rewarded) | Campaign result card after a loss | Same gates. On a grant, a Bomb Puck is added, the card closes into a rematch and the bomb is pointed at | Same |
 | **Free coins chest** (rewarded, HUD, from the frame) | HUD corner | 30 s cooldown, hidden in an online match | Same |
@@ -17,7 +17,7 @@ Where an ad can appear, when, and what keeps it out of everywhere else.
 ## Guards
 
 - **No ad of any kind in the first 120 s** after the player's first trusted
-  touch (`useAdGrace`). The break's first gap (720 s) is longer still.
+  touch (`useAdGrace`). The break's first gap (240 s; 480 s on Poki until 1.0.0) is longer still.
 - **Never an ad in an online match.** The round card's break is skipped
   online. The result card's offers are off in every versus round, and the HUD
   chest hides while online. An ad there would leave the friend waiting.
@@ -57,6 +57,8 @@ Where an ad can appear, when, and what keeps it out of everywhere else.
   ads plan used on other games plays it on the CrazyGames **full** release
   only. That decides whether a CrazyGames full release earns from
   interstitials at all.
-- **The first break comes at 720 s of active play.** That is the frame's
-  cadence and the roadmap item keeps it. The ads plan on other games uses
-  240 s. Change it only on data from a portal.
+- **The first break comes at 240 s of active play** (the ads plan's release
+  value, set 21 Dec 2026 by #ads-1.0; the frame had 720 s). **On Poki it waits
+  480 s until 1.0.0**, while the Player Fit Tests run: `BREAK_AD_FIRST_GAP_FIT_TEST_S`
+  in `src/use/useBreakInterstitial.ts`, and a test fails from 1.0.0 on until
+  that constant is deleted.

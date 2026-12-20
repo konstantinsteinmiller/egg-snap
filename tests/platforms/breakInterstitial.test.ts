@@ -50,7 +50,7 @@ vi.mock('@/use/useSound', () => ({
   resumeMusicAfterAd: vi.fn()
 }))
 
-// The real cadence (720 s before the first ad, then 150–180 s), read from the module so a
+// The real cadence (240 s before the first ad, 480 s on Poki until 1.0.0, then 150–180 s), read from the module so a
 // retune never leaves these tests asserting an old number.
 const { BREAK_AD_FIRST_GAP_S, BREAK_AD_MIN_GAP_S, BREAK_AD_MAX_GAP_S } = await import('@/use/useBreakInterstitial')
 const FIRST_GAP_S = BREAK_AD_FIRST_GAP_S
@@ -264,5 +264,28 @@ describe('countdown interstitial — build gating', () => {
     await vi.advanceTimersByTimeAsync(2_000)
 
     expect(mockProvider.showMidgameAd).toHaveBeenCalledTimes(1)
+  })
+})
+
+// ─── #ads-1.0: the Poki fit-test first gap is temporary ──────────────────────
+describe('#ads-1.0 first gap', () => {
+  it('240 s on release builds, 480 s on Poki during the pre-1.0 fit tests', async () => {
+    const m = await import('@/use/useBreakInterstitial')
+    expect(m.BREAK_AD_FIRST_GAP_RELEASE_S).toBe(240)
+    expect(m.firstGapFor(false)).toBe(240)
+    expect(m.firstGapFor(true)).toBe(480)
+  })
+  it('REVERT BEFORE 1.0.0: from version 1.0.0 on the fit-test gap must be gone', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const root = join(__dirname, '..', '..')
+    const version = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string }).version
+    const major = Number(version.split('.')[0])
+    const src = readFileSync(join(root, 'src', 'use', 'useBreakInterstitial.ts'), 'utf8')
+    if (major >= 1) {
+      expect(src, `version ${version}: delete BREAK_AD_FIRST_GAP_FIT_TEST_S so Poki gets the 240 s release gap (#ads-1.0)`).not.toContain('BREAK_AD_FIRST_GAP_FIT_TEST_S')
+    } else {
+      expect(src).toContain('BREAK_AD_FIRST_GAP_FIT_TEST_S')
+    }
   })
 })

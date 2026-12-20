@@ -394,3 +394,4 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   `src/use/useBreakInterstitial.ts`) only while the pre-1.0 Poki Player Fit Tests run (owner, 3 Dec 2026). Set it back to
   `BREAK_AD_FIRST_GAP_RELEASE_S` (240 s) no later than the version that reaches 1.0.0 — `tests/platforms/breakInterstitial.test.ts`
   fails from 1.0.0 on until it is.
+  → **set up for Egg Snap 21 Dec 2026** (stays open until the revert): Poki's first break waits `BREAK_AD_FIRST_GAP_FIT_TEST_S` = 480 s of active play, every other ad build `BREAK_AD_FIRST_GAP_RELEASE_S` = 240 s (the frame had 720 s everywhere; `docs/ads.md` updated). The test fails from version 1.0.0 on while the fit-test constant still exists; deleting it gives Poki the 240 s release gap.

@@ -44,8 +44,21 @@ import { adProviderName, isInterstitialReady, showMidgameAd } from '@/use/useAds
 import { isAdShowing } from '@/use/useGamePause'
 import { isDebug } from '@/use/useMatch'
 
-/** Seconds of active play before the FIRST interstitial of a session. */
-export const BREAK_AD_FIRST_GAP_S = 720
+/** Seconds of active play before the FIRST interstitial of a session, in the
+ *  release cadence (the ads plan: 240 s, then every 150-180 s). */
+export const BREAK_AD_FIRST_GAP_RELEASE_S = 240
+/**
+ * #ads-1.0 — **REVERT BEFORE 1.0.0.** While the pre-1.0 Poki Player Fit Tests
+ * run, the first interstitial on Poki waits 8 minutes of active play, so the
+ * fit test measures the game, not an early ad (owner, 3 Dec 2026, carried to
+ * Egg Snap 21 Dec 2026). `tests/platforms/breakInterstitial.test.ts` fails from
+ * version 1.0.0 on while this constant still exists: delete it and its branch
+ * below, and Poki gets the release value.
+ */
+export const BREAK_AD_FIRST_GAP_FIT_TEST_S = 480
+/** The first gap this build uses. */
+export const firstGapFor = (poki: boolean): number => (poki ? BREAK_AD_FIRST_GAP_FIT_TEST_S : BREAK_AD_FIRST_GAP_RELEASE_S)
+export const BREAK_AD_FIRST_GAP_S = firstGapFor(import.meta.env.VITE_APP_POKI === 'true')
 /** Bounds of every gap after the first — re-rolled per ad so the cadence is
  *  not a metronome the player can set their watch by. */
 export const BREAK_AD_MIN_GAP_S = 150
