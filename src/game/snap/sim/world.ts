@@ -8,7 +8,7 @@
 
 import type { Puck, PuckOwner, SpecialPuckType } from '../types'
 import { FRICTION_K, applyFriction, isCenterOffBoard, resolveCollision } from '../physics'
-import type { StageDef } from '../stages/types'
+import type { NpcSpecialId, StageDef } from '../stages/types'
 import { canLaunch, unitType } from '../stages/units'
 import { ctxOf, getMechanic } from './mechanics'
 import { stepBlasts, touch } from './explosion'
@@ -47,6 +47,10 @@ export type SimEvent =
   | { kind: 'crate'; x: number; y: number; impact: number; broken: boolean }
   /** A between-turn move started (#worlds-5 conveyor, #worlds-6 Clank's arm). */
   | { kind: 'machine'; id: string }
+  /** A freezer unit froze a puck (#worlds-11). */
+  | { kind: 'frozen'; puck: Puck }
+  /** Thin ice broke into a hole (#worlds-10) or an ice wall grew back (#worlds-12). */
+  | { kind: 'ice'; x: number; y: number; what: 'crack' | 'break' | 'regrow' }
 
 export interface ShotInfo {
   puckId: number
@@ -72,7 +76,12 @@ export interface World {
   record: boolean
   /** Bombs lit and about to go off (#base-21). */
   blasts: PendingBlast[]
+  /** Special pucks each side still carries (#worlds-7: the NPC's from the stage). */
+  specials: Record<PuckOwner, Partial<Record<NpcSpecialId, number>>>
 }
+
+/** A freezer's touch below this relative speed (a puck resting against it) does not freeze. */
+export const FREEZE_MIN = 0.6
 
 export interface WorldOptions {
   rng?: Rng
@@ -99,7 +108,8 @@ export const createWorld = (stage: StageDef, opts: WorldOptions = {}): World => 
     knockedOff: { player: 0, npc: 0 },
     events: [],
     record: true,
-    blasts: []
+    blasts: [],
+    specials: { player: {}, npc: { ...(stage.ai.specials ?? {}) } }
   }
   const playerSkin = opts.skins?.player ?? 'classic'
   const npcSkin = opts.skins?.npc ?? 'classic'
@@ -136,8 +146,30 @@ export const cloneWorld = (w: World, rng?: Rng): World => ({
   knockedOff: { ...w.knockedOff },
   events: [],
   record: false,
-  blasts: w.blasts.map((b) => ({ ...b }))
+  blasts: w.blasts.map((b) => ({ ...b })),
+  specials: { player: { ...w.specials.player }, npc: { ...w.specials.npc } }
 })
+
+/** Friction multiplier at (x, y) from the board's elements (ice, snow). */
+export const frictionAt = (w: World, x: number, y: number): number => {
+  let k = 1
+  for (const m of w.mechanics) if (m.def.friction) k *= m.def.friction(ctxOf(w, m), x, y)
+  return k
+}
+
+/** Freeze a puck for its owner's next turn (#worlds-11). Hit during its own
+ *  side's shot it needs two turn ends to thaw (this one and the next). */
+const freeze = (w: World, q: Puck): void => {
+  if (!q.alive || q.falling || unitType(q.unit).freezes) return
+  q.frozen = w.shot && w.shot.shooter === q.owner ? 2 : 1
+  q.frozenAt = w.time
+  emit(w, { kind: 'frozen', puck: q })
+}
+
+/** A turn of `side` has ended: its frozen pucks thaw by one turn. */
+export const thawSide = (w: World, side: PuckOwner): void => {
+  for (const p of w.pucks) if (p.owner === side && (p.frozen ?? 0) > 0) p.frozen = p.frozen! - 1
+}
 
 export const livingOnBoard = (w: World, owner: PuckOwner): Puck[] =>
   w.pucks.filter((p) => p.owner === owner && p.alive && !p.falling)
@@ -239,7 +271,7 @@ export const stepWorld = (w: World, dt: number): void => {
     p.y += p.vy * dt
     p.spin += p.spinVel * dt
     p.spinVel *= 0.985
-    const fr = unitType(p.unit).friction
+    const fr = unitType(p.unit).friction * (w.mechanics.length ? frictionAt(w, p.x, p.y) : 1)
     const f = fr === 1 ? applyFriction(p.vx, p.vy, dt) : applyFriction(p.vx, p.vy, dt, FRICTION_K * fr)
     p.vx = f.vx
     p.vy = f.vy
@@ -282,6 +314,10 @@ export const stepWorld = (w: World, dt: number): void => {
       emit(w, { kind: 'impact', a, b, x: cx, y: cy, impact })
       touch(w, a, cx, cy)
       touch(w, b, cx, cy)
+      if (impact >= FREEZE_MIN) {
+        if (unitType(a.unit).freezes) freeze(w, b)
+        if (unitType(b.unit).freezes) freeze(w, a)
+      }
       for (const m of w.mechanics) m.def.onCollision?.(ctxOf(w, m), a, b, impact)
       const shot = w.shot
       if (shot && !shot.firstImpact && (a.id === shot.puckId || b.id === shot.puckId)) {

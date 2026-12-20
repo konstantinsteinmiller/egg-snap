@@ -18,7 +18,12 @@ export default {
       'w2_2': '穴はコマを飲み込む！',
       'w2_3': '軽いコマは遠くへ飛ぶ！',
       'w2_4': 'ベルトが毎ターン運ぶ！',
-      'w2_5': 'アームが毎ターン回る！'
+      'w2_5': 'アームが毎ターン回る！',
+      'w3_1': '氷の上ではコマが遠くまで滑る！',
+      'w3_2': '雪がコマを止める！',
+      'w3_3': '薄い氷は2回目で割れる！',
+      'w3_4': '霜のコマは触れたものを凍らせる！',
+      'w3_5': '氷の壁はまた生える！'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'ワールド{n}',
       'world1': 'おもちゃのテーブル',
       'world2': '作業場',
+      'world3': '凍った池',
       'round': '{n}周目',
       'play': 'プレイ',
       'soon': '近日公開',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'ゆるんだネジ',
       'w2_3': 'V字陣形',
       'w2_4': 'ベルトコンベア',
-      'w2_5': 'ガッシャン'
+      'w2_5': 'ガッシャン',
+      'w3_1': 'ブラックアイス',
+      'w3_2': '雪だまり',
+      'w3_3': '薄氷',
+      'w3_4': 'フリーザー',
+      'w3_5': '氷の女王'
     },
     'pass': {
       'title': 'デュエルパス',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': '止められない', 'desc': '5連勝する。' },
       'world1': { 'name': 'テーブルの英雄', 'desc': 'ワールド1の5ステージをすべてクリア。' },
       'boss2': { 'name': 'ボスブレイカー', 'desc': 'ボス戦に2回勝つ。' },
-      'world2': { 'name': '作業場の英雄', 'desc': 'ワールド2までの10ステージをすべてクリア。' }
+      'world2': { 'name': '作業場の英雄', 'desc': 'ワールド2までの10ステージをすべてクリア。' },
+      'boss3': { 'name': 'アイスブレイカー', 'desc': 'ボス戦に3回勝つ。' },
+      'world3': { 'name': '凍った池の英雄', 'desc': 'ワールド3までの15ステージをすべてクリア。' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'ダブル！', 'triple': 'トリプル！', 'mega': 'メガ！' },
     'pips': { 'you': 'あなたのコマ：{n}', 'them': '相手のコマ：{n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': '凍った！ターンを飛ばす' },
     'bossShow': {
       'title': 'ボス',
       'warn': 'ボスがねらっている！',

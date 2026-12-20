@@ -37,6 +37,19 @@ defineProps<{ idea: string }>()
     template(v-else-if="idea === 'w2_5'")
       span.ii-arm
       span.ii-hub
+    //- World 3 (#worlds-7): black ice, a snowdrift, cracked thin ice, the freezer, the ice wall.
+    template(v-else-if="idea === 'w3_1'")
+      span.ii-ice
+      span.ii-puck.is-small.is-glide
+    template(v-else-if="idea === 'w3_2'")
+      span.ii-snow
+    template(v-else-if="idea === 'w3_3'")
+      span.ii-thin
+    template(v-else-if="idea === 'w3_4'")
+      span.ii-freezer
+    template(v-else-if="idea === 'w3_5'")
+      span.ii-icewall.is-l
+      span.ii-icewall.is-r
     template(v-else)
       span.ii-puck
 </template>
@@ -180,6 +193,65 @@ defineProps<{ idea: string }>()
   border-radius: 50%
   background: radial-gradient(circle at 35% 35%, #f1d48a, #8a6320)
   box-shadow: 0 0 0 0.04em #2b1a10
+.ii-ice
+  left: 6%
+  top: 22%
+  width: 88%
+  height: 56%
+  border-radius: 40%
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.6) 30% 38%, transparent 38%), linear-gradient(135deg, #a0d6f0, #4686b8 55%, #245284)
+  box-shadow: 0 0 0 0.05em #eaf8ff
+.ii-puck.is-glide
+  left: 52%
+  top: 26%
+.ii-snow
+  left: 6%
+  top: 26%
+  width: 88%
+  height: 52%
+  border-radius: 48% 52% 40% 44%
+  background: radial-gradient(circle at 30% 30%, #fff, #eef4fa 60%, #b9c9dc)
+  box-shadow: 0 0 0 0.04em rgba(43, 26, 16, 0.6), 0.12em 0.14em 0 rgba(150, 172, 200, 0.6)
+.ii-thin
+  left: 12%
+  top: 12%
+  width: 76%
+  height: 76%
+  border-radius: 0.12em
+  background: linear-gradient(60deg, transparent 47%, #1e3c5a 47% 53%, transparent 53%), linear-gradient(-30deg, transparent 47%, #1e3c5a 47% 53%, transparent 53%), linear-gradient(135deg, #eef8ff, #aad6ee)
+  box-shadow: inset 0 0 0 0.05em #fff, 0 0 0 0.04em #2b1a10
+.ii-freezer
+  left: 14%
+  top: 14%
+  width: 72%
+  height: 72%
+  border-radius: 50%
+  background: radial-gradient(circle at 35% 30%, #fff, #d9dde6 60%, #9aa3b4)
+  box-shadow: inset 0 0 0 0.05em #7c8698
+  &::after
+    content: '❄'
+    position: absolute
+    inset: 0
+    display: flex
+    align-items: center
+    justify-content: center
+    font-size: 0.55em
+    line-height: 1
+    color: #4c9fd8
+.ii-icewall
+  top: 34%
+  width: 40%
+  height: 32%
+  border-radius: 0.08em
+  background: linear-gradient(180deg, #eefaff, #96d2f0 50%, #468cc4)
+  box-shadow: inset 0 0 0 0.04em #2b1a10
+  &.is-l
+    left: 6%
+  &.is-r
+    right: 6%
+    background: none
+    box-shadow: inset 0 0 0 0.04em #dff4ff
+    border: 0.03em dashed #dff4ff
 .ii-brow
   position: absolute
   top: 34%

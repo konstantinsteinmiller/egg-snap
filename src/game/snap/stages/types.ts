@@ -2,7 +2,10 @@
 // mechanics it switches on (with parameters), the NPC profile and the one new
 // idea it teaches. Adding a stage never touches the engine.
 
-export type UnitTypeId = 'normal' | 'bomb' | 'heavy' | 'light'
+export type UnitTypeId = 'normal' | 'bomb' | 'heavy' | 'light' | 'freezer'
+
+/** The specials an NPC may fire (#worlds-7). */
+export type NpcSpecialId = 'bomb' | 'glue' | 'orbit'
 
 export interface UnitSpawn {
   /** Board units; the board spans [0, units]². */
@@ -35,6 +38,10 @@ export interface StageDef {
     /** 'planner' simulates candidate shots (#base-6); 'legacy' is the old
      *  aim-scoring NPC, kept to reproduce the 17 Dec 2026 balance baseline. */
     profile?: NpcProfile
+    /** Special pucks the NPC carries into the match (#worlds-7, world 3 on):
+     *  it fires one when that beats its best plain shot, telegraphed on the
+     *  puck before the launch. */
+    specials?: Partial<Record<NpcSpecialId, number>>
   }
   /** Who opens when the host does not say. The campaign scene passes its own
    *  opener, which switches every match (#base-20, stages/opener.ts). */

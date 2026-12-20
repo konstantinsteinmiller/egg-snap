@@ -18,7 +18,12 @@ export default {
       'w2_2': '구멍은 말을 삼켜요!',
       'w2_3': '가벼운 말은 멀리 날아가요!',
       'w2_4': '벨트가 매 턴 말을 옮겨요!',
-      'w2_5': '팔이 매 턴 휩쓸어요!'
+      'w2_5': '팔이 매 턴 휩쓸어요!',
+      'w3_1': '얼음 위에선 말이 멀리 미끄러져요!',
+      'w3_2': '눈이 말을 멈춰요!',
+      'w3_3': '얇은 얼음은 두 번째에 깨져요!',
+      'w3_4': '서리 말은 닿는 걸 얼려요!',
+      'w3_5': '얼음벽이 다시 자라요!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': '월드 {n}',
       'world1': '장난감 테이블',
       'world2': '작업장',
+      'world3': '얼어붙은 연못',
       'round': '{n}회차',
       'play': '플레이',
       'soon': '곧 공개',
@@ -55,7 +61,12 @@ export default {
       'w2_2': '헐거운 나사',
       'w2_3': 'V자 대형',
       'w2_4': '컨베이어',
-      'w2_5': '쾅쾅이'
+      'w2_5': '쾅쾅이',
+      'w3_1': '블랙아이스',
+      'w3_2': '눈더미',
+      'w3_3': '살얼음',
+      'w3_4': '냉동기',
+      'w3_5': '서리 여왕'
     },
     'pass': {
       'title': '듀얼 패스',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': '막을 수 없는', 'desc': '5연승하세요.' },
       'world1': { 'name': '장난감 테이블 영웅', 'desc': '월드 1의 5개 스테이지를 모두 깨세요.' },
       'boss2': { 'name': '보스 브레이커', 'desc': '보스전에서 2번 이기세요.' },
-      'world2': { 'name': '작업장 영웅', 'desc': '월드 2까지 10개 스테이지를 모두 깨세요.' }
+      'world2': { 'name': '작업장 영웅', 'desc': '월드 2까지 10개 스테이지를 모두 깨세요.' },
+      'boss3': { 'name': '얼음 깨기', 'desc': '보스전 3회 승리.' },
+      'world3': { 'name': '연못의 영웅', 'desc': '월드 3까지 15스테이지 모두 클리어.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': '더블!', 'triple': '트리플!', 'mega': '메가!' },
     'pips': { 'you': '내 말: {n}', 'them': '상대 말: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': '얼었어요! 턴 건너뜀' },
     'bossShow': {
       'title': '보스',
       'warn': '보스가 조준 중!',

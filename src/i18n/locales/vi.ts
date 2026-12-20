@@ -18,7 +18,12 @@ export default {
       'w2_2': 'Lỗ nuốt mọi quân cờ!',
       'w2_3': 'Quân nhẹ bay rất xa!',
       'w2_4': 'Băng chuyền đẩy quân mỗi lượt!',
-      'w2_5': 'Cánh tay quét mỗi lượt!'
+      'w2_5': 'Cánh tay quét mỗi lượt!',
+      'w3_1': 'Trên băng quân trượt rất xa!',
+      'w3_2': 'Tuyết chặn quân lại!',
+      'w3_3': 'Băng mỏng vỡ khi đi qua lần hai!',
+      'w3_4': 'Quân băng giá làm đông thứ nó chạm!',
+      'w3_5': 'Tường băng mọc lại!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'Thế giới {n}',
       'world1': 'Bàn đồ chơi',
       'world2': 'Xưởng mộc',
+      'world3': 'Ao Băng',
       'round': 'Vòng {n}',
       'play': 'Chơi',
       'soon': 'Sắp ra mắt',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Ốc lỏng',
       'w2_3': 'Đội hình V',
       'w2_4': 'Băng chuyền',
-      'w2_5': 'Leng Keng'
+      'w2_5': 'Leng Keng',
+      'w3_1': 'Băng Đen',
+      'w3_2': 'Đống Tuyết',
+      'w3_3': 'Băng Mỏng',
+      'w3_4': 'Máy Đông',
+      'w3_5': 'Nữ Hoàng Băng'
     },
     'pass': {
       'title': 'Vé đấu',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'Không thể cản', 'desc': 'Thắng 5 trận liên tiếp.' },
       'world1': { 'name': 'Anh hùng bàn đồ chơi', 'desc': 'Vượt cả 5 màn của thế giới 1.' },
       'boss2': { 'name': 'Kẻ hạ trùm', 'desc': 'Thắng 2 trận đấu trùm.' },
-      'world2': { 'name': 'Anh hùng xưởng mộc', 'desc': 'Vượt hết 10 màn đến thế giới 2.' }
+      'world2': { 'name': 'Anh hùng xưởng mộc', 'desc': 'Vượt hết 10 màn đến thế giới 2.' },
+      'boss3': { 'name': 'Phá Băng', 'desc': 'Thắng 3 trận trùm.' },
+      'world3': { 'name': 'Anh Hùng Ao Băng', 'desc': 'Vượt hết 15 màn đến thế giới 3.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'Đôi!', 'triple': 'Ba!', 'mega': 'Siêu!' },
     'pips': { 'you': 'Quân của bạn: {n}', 'them': 'Quân đối thủ: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Bị đóng băng! Mất lượt' },
     'bossShow': {
       'title': 'Trùm',
       'warn': 'Trùm đang nhắm!',

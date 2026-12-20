@@ -56,7 +56,10 @@ const RETURNS = {
   // The sunburst is sixteen separate rays: one element.
   'snap-kit-reward': { joinRects: [[50, 455, 475, 880]] },
   // Painted on a dull magenta (#D346AB), like the 19 Dec sheets.
-  'snap-pass-track': { ground: [211, 71, 171] }
+  'snap-pass-track': { ground: [211, 71, 171] },
+  // 20 Dec (#worlds-7): the frozen frame, on a dull magenta (#C946A3); the second take (the first had snow on the inner edge).
+  // After cutting it is centred on a 677 px square (body centre in the middle, 69 px for the overhangs): see BOARD_FRAMES in SnapScene.vue.
+  'snap-board-frame-w3': { ground: [201, 70, 163] }
 }
 
 export const jobs = [
@@ -148,6 +151,10 @@ export const jobs = [
     'BOARD FRAME, HONEY WOOD — a thick square picture frame seen straight from the front, its border one eighth of its width: honey painted wood with grain, a thin cream inner trim along the inside edge, a small round brass cap on each of the four corners, a dark ink outline. The square inside the frame is EMPTY: flat pure magenta.',
     'BOARD FRAME, STEEL — exactly the same thick square frame, but made of muted teal-grey painted steel with a row of small rivets along each side and darker steel corner plates. The square inside the frame is EMPTY: flat pure magenta.'
   ], KIT_STYLE, [ui('board-frame-w1'), ui('board-frame-w2')], 640),
+  // #worlds-7: world 3's frame, on its own sheet (the first two stay as painted).
+  job('snap-board-frame-w3', 1, 1, 'Paint one square board frame.', [
+    'BOARD FRAME, FROZEN — a thick square picture frame seen straight from the front, its border one eighth of its width: pale blue painted wood glazed with frost and clear ice, soft white snow heaped on its top edge and on each of the four corners, a few tiny icicles hanging from the OUTER bottom edge, a thin cream inner trim along the inside edge, a dark ink outline. The inner edge of the frame is one clean straight line on all four sides: no snow, ice or icicles on the inner trim or inside the opening. The square inside the frame is EMPTY: flat pure magenta.'
+  ], KIT_STYLE, [ui('board-frame-w3')], 640),
   // #base-113: the battle pass tier track — tokens on a snaking wooden path, and a paper note.
   // (Targets in cut order: the paper note sits higher than the filled path, so it is cut fifth.)
   job('snap-pass-track', 3, 2, 'Paint a sprite sheet of six pieces for a board-game style reward track.', [
@@ -165,7 +172,10 @@ export const tables = [
   table('table-w1-land', '16:9 landscape', 'world 1 "Toy Table" — a warm honey-wood children\'s play table under a lamp, a few toy building blocks, a crayon and a spinning top resting near the corners.'),
   table('table-w1-port', '9:16 portrait', 'world 1 "Toy Table" — a warm honey-wood children\'s play table under a lamp, a few toy building blocks, a crayon and a spinning top resting near the top and bottom corners.'),
   table('table-w2-land', '16:9 landscape', 'world 2 "Workshop" — a worn dark-oak workbench under a hanging lamp, sawdust, a few screws, a small wrench and wood shavings near the corners.'),
-  table('table-w2-port', '9:16 portrait', 'world 2 "Workshop" — a worn dark-oak workbench under a hanging lamp, sawdust, a few screws, a small wrench and wood shavings near the top and bottom corners.')
+  table('table-w2-port', '9:16 portrait', 'world 2 "Workshop" — a worn dark-oak workbench under a hanging lamp, sawdust, a few screws, a small wrench and wood shavings near the top and bottom corners.'),
+  // #worlds-7: world 3 "Frozen Pond".
+  table('table-w3-land', '16:9 landscape', 'world 3 "Frozen Pond" — a pale, frost-dusted blue-grey wooden table on a winter porch in cool morning light, a little powdery snow drifted into the corners, a knitted red mitten, a few pine needles, a small pinecone and a steaming cup of cocoa near the corners.'),
+  table('table-w3-port', '9:16 portrait', 'world 3 "Frozen Pond" — a pale, frost-dusted blue-grey wooden table on a winter porch in cool morning light, a little powdery snow drifted into the corners, a knitted red mitten, a few pine needles, a small pinecone and a steaming cup of cocoa near the top and bottom corners.')
 ]
 jobs.push(...tables)
 

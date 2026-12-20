@@ -286,10 +286,10 @@ describe('bumpers (#base-23)', () => {
 })
 
 describe('world 1 stages (#base-24..28)', () => {
-  it('stages 1-10 are registered, valid and in campaign order, each with a "New!" idea', () => {
-    expect(CAMPAIGN.map((s) => s.id)).toEqual(['w1-1', 'w1-2', 'w1-3', 'w1-4', 'w1-5', 'w2-1', 'w2-2', 'w2-3', 'w2-4', 'w2-5'])
+  it('the campaign\'s stages are registered, valid and in order, each with a "New!" idea', () => {
+    expect(CAMPAIGN.slice(0, 10).map((s) => s.id)).toEqual(['w1-1', 'w1-2', 'w1-3', 'w1-4', 'w1-5', 'w2-1', 'w2-2', 'w2-3', 'w2-4', 'w2-5'])
     for (const [i, s] of CAMPAIGN.entries()) {
-      const world = i < 5 ? 1 : 2
+      const world = Math.floor(i / 5) + 1
       const n = (i % 5) + 1
       expect(listStages()).toContain(s)
       expect(validateStage(s), s.id).toEqual([])
@@ -302,7 +302,7 @@ describe('world 1 stages (#base-24..28)', () => {
 
   it('the campaign plays stage N at level N, then laps the campaign with a tougher NPC', () => {
     expect([1, 2, 3, 4, 5, 6, 10].map((l) => campaignStageFor(l).stage.id)).toEqual(['w1-1', 'w1-2', 'w1-3', 'w1-4', 'w1-5', 'w2-1', 'w2-5'])
-    expect(campaignStageFor(11)).toEqual({ stage: CAMPAIGN[0], npcLevel: CAMPAIGN[0]!.ai.level + 1 })
+    expect(campaignStageFor(CAMPAIGN.length + 1)).toEqual({ stage: CAMPAIGN[0], npcLevel: CAMPAIGN[0]!.ai.level + 1 })
     expect(campaignStageFor(0).stage.id).toBe('w1-1')
   })
 

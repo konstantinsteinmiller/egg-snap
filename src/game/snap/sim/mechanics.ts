@@ -44,6 +44,10 @@ export interface MechanicDef<S = unknown> {
   turnMotion?: (ctx: MechanicContext<S>, shooter: PuckOwner) => boolean
   /** Still moving on its own (counts as "something moves" for the settle check). */
   busy?: (ctx: MechanicContext<S>) => boolean
+  /** Floor friction here, as a multiplier on the board's (1 = plain board):
+   *  black ice below 1, snow above (#worlds-8/9). The sim applies it to every
+   *  sliding puck, the aim preview integrates it along the path. */
+  friction?: (ctx: MechanicContext<S>, x: number, y: number) => number
   /** A bomb went off at (x, y) with radius r (breakable crates crumble). */
   onBlast?: (ctx: MechanicContext<S>, x: number, y: number, r: number) => void
   /** The element swallows a puck (a hole): the aim preview ends there as a fall. */

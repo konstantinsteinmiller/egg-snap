@@ -18,7 +18,12 @@ export default {
       'w2_2': '¡Los agujeros se tragan fichas!',
       'w2_3': '¡Las fichas ligeras vuelan lejos!',
       'w2_4': '¡Las cintas avanzan cada turno!',
-      'w2_5': '¡El brazo barre cada turno!'
+      'w2_5': '¡El brazo barre cada turno!',
+      'w3_1': '¡En el hielo las fichas resbalan lejos!',
+      'w3_2': '¡La nieve frena las fichas!',
+      'w3_3': '¡El hielo fino se agrieta y se rompe!',
+      'w3_4': '¡Las fichas de escarcha congelan!',
+      'w3_5': '¡El muro de hielo vuelve a crecer!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'Mundo {n}',
       'world1': 'Mesa de juguetes',
       'world2': 'Taller',
+      'world3': 'Estanque helado',
       'round': 'Ronda {n}',
       'play': 'Jugar',
       'soon': 'Próximamente',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Tornillos sueltos',
       'w2_3': 'Formación en V',
       'w2_4': 'Cinta transportadora',
-      'w2_5': 'Clanc'
+      'w2_5': 'Clanc',
+      'w3_1': 'Hielo negro',
+      'w3_2': 'Ventisca',
+      'w3_3': 'Hielo fino',
+      'w3_4': 'Congelador',
+      'w3_5': 'Reina Escarcha'
     },
     'pass': {
       'title': 'Pase de duelo',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'Imparable', 'desc': 'Gana 5 partidas seguidas.' },
       'world1': { 'name': 'Héroe de la mesa', 'desc': 'Supera los 5 niveles del mundo 1.' },
       'boss2': { 'name': 'Rompejefes', 'desc': 'Gana 2 combates de jefe.' },
-      'world2': { 'name': 'Héroe del taller', 'desc': 'Supera los 10 niveles hasta el mundo 2.' }
+      'world2': { 'name': 'Héroe del taller', 'desc': 'Supera los 10 niveles hasta el mundo 2.' },
+      'boss3': { 'name': 'Rompehielos', 'desc': 'Gana 3 combates contra jefes.' },
+      'world3': { 'name': 'Héroe del estanque', 'desc': 'Supera las 15 etapas hasta el mundo 3.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': '¡Doble!', 'triple': '¡Triple!', 'mega': '¡Mega!' },
     'pips': { 'you': 'Tus fichas: {n}', 'them': 'Fichas rivales: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': '¡Congelada! Turno perdido' },
     'bossShow': {
       'title': 'Jefe',
       'warn': '¡El jefe está apuntando!',

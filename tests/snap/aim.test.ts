@@ -110,7 +110,8 @@ describe('the idle hint (#base-17)', () => {
   // Openings blocked by design: every lane is shut until a crate breaks
   // (Crates) or the arm turns (Clank). There the hint is a safe shot, on
   // Crates one that cracks a crate (the stage's idea, played by the ghost).
-  const BLOCKED_OPENINGS: Record<string, 'crate' | 'safe'> = { 'w2-1': 'crate', 'w2-5': 'safe' }
+  // w3-5: the Frost Queen's wall is closed edge to edge; the opening shot breaks a block (#worlds-12).
+  const BLOCKED_OPENINGS: Record<string, 'crate' | 'safe'> = { 'w2-1': 'crate', 'w2-5': 'safe', 'w3-5': 'crate' }
 
   it('following the hint hits an enemy on the opening board of every stage', () => {
     for (const s of listStages()) {

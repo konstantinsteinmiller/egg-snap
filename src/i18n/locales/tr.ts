@@ -18,7 +18,12 @@ export default {
       'w2_2': 'Delikler her taşı yutar!',
       'w2_3': 'Hafif taşlar uzağa uçar!',
       'w2_4': 'Bantlar her tur taşları taşır!',
-      'w2_5': 'Kol her tur süpürür!'
+      'w2_5': 'Kol her tur süpürür!',
+      'w3_1': 'Buzda taşlar uzağa kayar!',
+      'w3_2': 'Kar taşları durdurur!',
+      'w3_3': 'İnce buz ikinci geçişte kırılır!',
+      'w3_4': 'Ayaz taşları dokunduğunu dondurur!',
+      'w3_5': 'Buz duvar yeniden büyür!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'Dünya {n}',
       'world1': 'Oyuncak Masası',
       'world2': 'Atölye',
+      'world3': 'Donmuş Gölet',
       'round': 'Tur {n}',
       'play': 'Oyna',
       'soon': 'Yakında',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Gevşek Vidalar',
       'w2_3': 'V Düzeni',
       'w2_4': 'Konveyör',
-      'w2_5': 'Takırtı'
+      'w2_5': 'Takırtı',
+      'w3_1': 'Kara Buz',
+      'w3_2': 'Kar Yığını',
+      'w3_3': 'İnce Buz',
+      'w3_4': 'Dondurucu',
+      'w3_5': 'Ayaz Kraliçesi'
     },
     'pass': {
       'title': 'Düello Bileti',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'Durdurulamaz', 'desc': 'Üst üste 5 maç kazan.' },
       'world1': { 'name': 'Masa Kahramanı', 'desc': 'Dünya 1’in 5 bölümünün hepsini geç.' },
       'boss2': { 'name': 'Patron Kıran', 'desc': '2 patron maçı kazan.' },
-      'world2': { 'name': 'Atölye Kahramanı', 'desc': 'Dünya 2\'ye kadar 10 bölümün hepsini geç.' }
+      'world2': { 'name': 'Atölye Kahramanı', 'desc': 'Dünya 2\'ye kadar 10 bölümün hepsini geç.' },
+      'boss3': { 'name': 'Buzkıran', 'desc': '3 boss maçı kazan.' },
+      'world3': { 'name': 'Gölet Kahramanı', 'desc': '3. dünyaya kadar 15 aşamanın hepsini bitir.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'Çifte!', 'triple': 'Üçleme!', 'mega': 'Mega!' },
     'pips': { 'you': 'Senin taşların: {n}', 'them': 'Rakip taşları: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Dondu! Tur geçti' },
     'bossShow': {
       'title': 'Patron',
       'warn': 'Patron nişan alıyor!',

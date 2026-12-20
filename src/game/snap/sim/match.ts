@@ -8,10 +8,10 @@
 
 import { outcomeFor } from '../physics'
 import type { Puck, PuckOwner, SnapPhase, SnapResult, SpecialPuckType } from '../types'
-import type { StageDef } from '../stages/types'
+import type { NpcSpecialId, StageDef } from '../stages/types'
 import { ctxOf } from './mechanics'
 import type { Brain } from './ai/types'
-import { anyMoving, createWorld, launchPuck, livingOnBoard, startTurnMotion, stepWorld, sweepDead } from './world'
+import { anyMoving, createWorld, launchPuck, launchable, livingOnBoard, startTurnMotion, stepWorld, sweepDead, thawSide } from './world'
 import type { World, WorldOptions } from './world'
 import { applySnapshot, hashSnapshot, takeSnapshot } from '../net/snapshot'
 import type { BoardSnapshot } from '../net/snapshot'
@@ -23,6 +23,10 @@ export const SETTLE_TIME = 0.18
 export const NPC_THINK_S = 0.7
 /** Turn banner time before control is handed over (s). */
 export const ANNOUNCE_S = 0.85
+/** The NPC shows the special it armed this long before it fires (#worlds-7). */
+export const TELEGRAPH_S = 1.1
+/** A side whose every puck is frozen shows its skipped turn this long (#worlds-11). */
+export const FROZEN_SKIP_S = 1.2
 
 export interface MatchOptions extends WorldOptions {
   stage: StageDef
@@ -62,6 +66,14 @@ export class SnapMatch {
   /** Online: remote shots whose board here differed from the shooter's (#base-68). */
   drifted = 0
   onDrift: (() => void) | null = null
+  /** The NPC's next shot is a special: shown on that puck until it fires (#worlds-7). */
+  npcArmed: { puckId: number; special: NpcSpecialId } | null = null
+  /** The side sitting out this turn because all its pucks are frozen (#worlds-11). */
+  skipping: PuckOwner | null = null
+  /** A side's turn was skipped (every puck frozen). */
+  onSkip: ((owner: PuckOwner) => void) | null = null
+  /** The NPC armed a special (the host plays its warning). */
+  onNpcArm: ((special: NpcSpecialId) => void) | null = null
   /** Shots fired by both sides so far: the turn number the protocol checks. */
   get turn(): number { return this.shots.player + this.shots.npc }
 
@@ -147,9 +159,26 @@ export class SnapMatch {
   private beginTurn(owner: PuckOwner, announce: boolean): void {
     this.resolving = false
     this.settleTimer = 0
+    this.npcArmed = null
+    this.skipping = null
     this.onTurn?.(owner)
     const go = (): void => {
       this.announceOwner = null
+      if (livingOnBoard(this.world, owner).length > 0 && launchable(this.world, owner).length === 0
+        && this.world.pucks.some((p) => p.owner === owner && p.alive && !p.falling && (p.frozen ?? 0) > 0)) {
+        // Every puck of this side is frozen (#worlds-11): the turn is shown,
+        // then passes, and the pucks thaw by one turn.
+        this.phase = owner === 'player' ? 'player_turn' : 'npc_turn'
+        this.skipping = owner
+        this.onSkip?.(owner)
+        this.later(() => {
+          if (this.skipping !== owner) return
+          this.skipping = null
+          thawSide(this.world, owner)
+          this.beginTurn(owner === 'player' ? 'npc' : 'player', true)
+        }, FROZEN_SKIP_S)
+        return
+      }
       if (owner === 'player') {
         this.phase = 'player_turn'
         this.idleSince = this.world.time
@@ -177,10 +206,22 @@ export class SnapMatch {
     if (!shot || !p) {
       // Nothing to shoot with (cannot happen while both sides have pucks):
       // pass rather than stall the match.
+      thawSide(this.world, 'npc')
       this.beginTurn('player', true)
       return
     }
-    this.launch(p, shot.vx, shot.vy, 'npc')
+    const stock = this.world.specials.npc
+    const special = shot.special && (stock[shot.special] ?? 0) > 0 ? shot.special : undefined
+    if (!special) { this.launch(p, shot.vx, shot.vy, 'npc'); return }
+    // A special is telegraphed: shown on its puck, then fired (#worlds-7).
+    stock[special] = (stock[special] ?? 0) - 1
+    this.npcArmed = { puckId: p.id, special }
+    this.onNpcArm?.(special)
+    this.later(() => {
+      this.npcArmed = null
+      if (this.phase !== 'npc_turn' || !p.alive || p.falling) return
+      this.launch(p, shot.vx, shot.vy, 'npc', special)
+    }, TELEGRAPH_S)
   }
 
   /** Online: the remote shooter's settled board (turn = shots fired, its shot
@@ -201,6 +242,8 @@ export class SnapMatch {
     this.resolving = false
     this.awaitingSettle = false
     this.earlySettle = null
+    this.npcArmed = null
+    this.skipping = null
     this.world.shot = null
     this.world.blasts.length = 0
     applySnapshot(this.world, snap)
@@ -215,6 +258,7 @@ export class SnapMatch {
     const mine = side === 'player' ? 'player_turn' : 'npc_turn'
     if (this.phase !== mine) return false
     this.npcThinking = false
+    thawSide(this.world, side)
     this.beginTurn(side === 'player' ? 'npc' : 'player', true)
     return true
   }
@@ -243,6 +287,7 @@ export class SnapMatch {
 
   private finishShot(shooter: PuckOwner, remote: BoardSnapshot | null): void {
     for (const m of this.world.mechanics) m.def.onTurnEnd?.(ctxOf(this.world, m), shooter)
+    thawSide(this.world, shooter)
     this.world.shot = null
     if (remote) {
       if (hashSnapshot(takeSnapshot(this.world)) !== hashSnapshot(remote)) { this.drifted++; this.onDrift?.() }

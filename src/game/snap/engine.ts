@@ -130,6 +130,12 @@ const gameResult: Ref<SnapResult | null> = ref(null)
 /** Whose turn the banner announces, during `deciding_turn`. */
 const announceOwner: Ref<PuckOwner | null> = ref(null)
 const npcThinking = ref(false)
+/** The NPC's telegraphed special (#worlds-7), for the callout over the egg. */
+const npcArmed: Ref<{ puckId: number; special: Exclude<SpecialPuckType, 'normal'> } | null> = ref(null)
+/** The side sitting out its turn because every puck is frozen (#worlds-11). */
+const skipping: Ref<PuckOwner | null> = ref(null)
+/** A refused press on a frozen puck: it shakes (render clock). */
+let refusedPuck: { id: number; at: number } | null = null
 const isDragging = ref(false)
 const dragPower = ref(0)
 const playerPucksLeft = ref(0)
@@ -239,6 +245,11 @@ export const setOnBlast = (cb: ((x: number, y: number) => void) | null): void =>
 export const setOnBump = (cb: ((strength: number) => void) | null): void => { onBumpCb = cb }
 let onCrateCb: ((broken: boolean, strength: number) => void) | null = null
 let onMachineCb: ((id: string) => void) | null = null
+type FrostWhat = 'frozen' | 'crack' | 'break' | 'regrow' | 'arm' | 'skip'
+let onFrostCb: ((what: FrostWhat) => void) | null = null
+/** World 3 (#worlds-7..12): a puck froze, thin ice cracked or broke, the ice
+ *  wall grew back, the egg armed a special, a frozen side sat its turn out. */
+export const setOnFrost = (cb: ((what: FrostWhat) => void) | null): void => { onFrostCb = cb }
 /** A crate was hit or broke (#worlds-2). */
 export const setOnCrate = (cb: ((broken: boolean, strength: number) => void) | null): void => { onCrateCb = cb }
 /** A board machine started its between-turn move (#worlds-5 belts, #worlds-6 Clank's arm). */
@@ -346,6 +357,8 @@ const mirror = (): void => {
   gameResult.value = match.result
   announceOwner.value = match.announceOwner
   npcThinking.value = match.npcThinking
+  if (npcArmed.value?.puckId !== match.npcArmed?.puckId) npcArmed.value = match.npcArmed ? { ...match.npcArmed } : null
+  skipping.value = match.skipping
   playerPucksLeft.value = match.left.player
   npcPucksLeft.value = match.left.npc
   enemyKnockedOff.value = match.world.knockedOff.npc
@@ -430,6 +443,12 @@ const drainEvents = (): void => {
       onCrateCb?.(e.broken, Math.min(1, e.impact / 18))
     } else if (e.kind === 'machine') {
       onMachineCb?.(e.id)
+    } else if (e.kind === 'frozen') {
+      spawnImpactVfx(vfx, e.puck.x, e.puck.y, 12, '#cfeeff')
+      onFrostCb?.('frozen')
+    } else if (e.kind === 'ice') {
+      if (e.what !== 'crack') spawnImpactVfx(vfx, e.x, e.y, e.what === 'break' ? 18 : 10, '#dff4ff')
+      onFrostCb?.(e.what)
     }
   }
   w.events.length = 0
@@ -483,6 +502,8 @@ const initGame = (opts: SnapInitOptions = {}): void => {
     skins: { player: opts.playerSkin ?? 'classic', npc: opts.npcSkin ?? 'classic' }
   })
   match.onTurn = () => { clearDrag(); resetHint(); remoteAim.value = null; remoteAimRaw = null }
+  match.onNpcArm = () => onFrostCb?.('arm')
+  match.onSkip = () => onFrostCb?.('skip')
   duel = online ? new NetDuel(match, online.localSide, online.send, {
     ...online.hooks,
     onRemoteAim: (a) => { remoteAimRaw = a; publishRemoteAim(); online.hooks?.onRemoteAim?.(a) }
@@ -615,7 +636,14 @@ const refreshAim = (): void => {
 const beginDrag = (ux: number, uy: number): void => {
   if (!match || !activeSide()) return
   const cands = grabCandidates(ux, uy)
-  if (!cands.length) return
+  if (!cands.length) {
+    // A press on one's own frozen puck answers (#worlds-11): it shakes, a "no".
+    const side = activeSide()
+    const iced = match.world.pucks.find((p) => p.owner === side && p.alive && !p.falling && (p.frozen ?? 0) > 0
+      && Math.hypot(ux - p.x, uy - p.y) < p.radius * GRAB_REACH)
+    if (iced) { refusedPuck = { id: iced.id, at: renderTime }; onRefusedCb?.() }
+    return
+  }
   const [first, second] = cands
   // Two pucks about equally close and the press not squarely on one: wait
   // for the drag's direction to say which (#base-18).
@@ -868,7 +896,9 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
     selectedId,
     hoverId,
     ghost,
-    armed: armedSpecial.value
+    armed: armedSpecial.value,
+    npcArmed: match?.npcArmed ?? null,
+    refused: refusedPuck && renderTime - refusedPuck.at < 0.4 ? { id: refusedPuck.id, t: renderTime - refusedPuck.at } : null
   })
   if (viewFlip) ctx.restore()
   ctx.restore()
@@ -899,6 +929,8 @@ const useSnapEngine = () => ({
   gameResult,
   announceOwner,
   npcThinking,
+  npcArmed,
+  skipping,
   isDragging,
   dragPower,
   playerPucksLeft: computed(() => playerPucksLeft.value),

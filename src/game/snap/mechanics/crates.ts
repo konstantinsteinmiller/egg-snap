@@ -10,6 +10,7 @@ import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { rayCapsule } from '../sim/geom'
 import { emitEvent } from '../sim/world'
+import type { World } from '../sim/world'
 import { touch } from '../sim/explosion'
 
 /** A crate: centre (x, y) and full size (w, h), board units. */
@@ -53,13 +54,18 @@ const hit = (ctx: MechanicContext<CrateState>, i: number, x: number, y: number, 
   emitEvent(ctx.world, { kind: 'crate', x, y, impact, broken })
 }
 
-const onStep = (ctx: MechanicContext<CrateState>, _dt: number): void => {
-  const w = ctx.world
-  const list = boxes(ctx.params)
+/**
+ * Circle-against-box collision for every standing box (`alive(i)`), shared by
+ * the crates and the Frost Queen's ice wall (#worlds-12). A contact at or
+ * above CRATE_HIT_MIN calls `onHit`.
+ */
+export const collideBoxes = (
+  w: World, list: CrateBox[], alive: (i: number) => boolean, onHit: (i: number, x: number, y: number, impact: number) => void
+): void => {
   for (const p of w.pucks) {
     if (!p.alive || p.falling) continue
     for (let i = 0; i < list.length; i++) {
-      if (ctx.state.hp[i]! <= 0) continue
+      if (!alive(i)) continue
       const b = list[i]!
       const c = closestOnBox(p.x, p.y, b)
       let dx = p.x - c.x
@@ -86,17 +92,20 @@ const onStep = (ctx: MechanicContext<CrateState>, _dt: number): void => {
         p.vx -= (1 + CRATE_RESTITUTION) * vn * nx
         p.vy -= (1 + CRATE_RESTITUTION) * vn * ny
         if (-vn > 0.4) emitEvent(w, { kind: 'wall', puck: p, x: cx, y: cy, impact: -vn })
-        if (-vn >= CRATE_HIT_MIN) hit(ctx, i, cx, cy, -vn)
+        if (-vn >= CRATE_HIT_MIN) onHit(i, cx, cy, -vn)
         touch(w, p, cx, cy)
       }
     }
   }
 }
 
-const castRay = (ctx: MechanicContext<CrateState>, ox: number, oy: number, nx: number, ny: number, radius: number): number | null => {
+/** Aim preview against every standing box: distance to the first touch, or null. */
+export const castBoxes = (
+  list: CrateBox[], alive: (i: number) => boolean, ox: number, oy: number, nx: number, ny: number, radius: number
+): number | null => {
   let best: number | null = null
-  boxes(ctx.params).forEach(([cx, cy, w, h], i) => {
-    if (ctx.state.hp[i]! <= 0) return
+  list.forEach(([cx, cy, w, h], i) => {
+    if (!alive(i)) return
     const l = cx - w / 2, r = cx + w / 2, t = cy - h / 2, b = cy + h / 2
     // The box swollen by the puck's radius: its four edges as capsules.
     for (const [ax, ay, bx, by] of [[l, t, r, t], [r, t, r, b], [r, b, l, b], [l, b, l, t]] as const) {
@@ -106,6 +115,14 @@ const castRay = (ctx: MechanicContext<CrateState>, ox: number, oy: number, nx: n
   })
   return best
 }
+
+export { closestOnBox }
+
+const onStep = (ctx: MechanicContext<CrateState>, _dt: number): void =>
+  collideBoxes(ctx.world, boxes(ctx.params), (i) => ctx.state.hp[i]! > 0, (i, x, y, impact) => hit(ctx, i, x, y, impact))
+
+const castRay = (ctx: MechanicContext<CrateState>, ox: number, oy: number, nx: number, ny: number, radius: number): number | null =>
+  castBoxes(boxes(ctx.params), (i) => ctx.state.hp[i]! > 0, ox, oy, nx, ny, radius)
 
 const PLANK = '#c98a4b'
 const PLANK_HI = '#e9b878'

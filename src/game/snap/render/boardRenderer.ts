@@ -37,6 +37,10 @@ export interface BoardScene {
   ghost?: { play: Playout; t: number } | null
   /** The special armed for the next shot: shown on the grabbed puck (#base-43). */
   armed?: SpecialPuckType | null
+  /** The NPC's telegraphed special (#worlds-7): shown on its puck before it fires. */
+  npcArmed?: { puckId: number; special: Exclude<SpecialPuckType, 'normal'> } | null
+  /** A press on this frozen puck was refused `t` s ago: it shakes (#worlds-11). */
+  refused?: { id: number; t: number } | null
 }
 
 /** Each special's colour (shop swatch, ring, selector). */
@@ -73,6 +77,9 @@ export interface BoardFrameArt {
   img: CanvasImageSource & { width: number; height: number }
   border: number
   inset: number
+  /** Share of the border strip that is overhang outside the frame body
+   *  (snow caps, icicles: world 3): drawn beyond the frame's own footprint. */
+  overhang?: number
 }
 let frameArt: BoardFrameArt | null = null
 export const setBoardFrameArt = (art: BoardFrameArt | null): void => { frameArt = art }
@@ -91,11 +98,13 @@ const drawPaintedFrame = (ctx: CanvasRenderingContext2D, art: BoardFrameArt, x: 
   const sh = img.height
   const bx = sw * art.border
   const by = sh * art.border
-  // On screen the border is the pad outside the board plus the inset over it.
-  const t = pad / (1 - art.inset)
-  const ox = x - pad
-  const oy = y - pad
-  const o = size + pad * 2
+  // On screen the border is the pad outside the board plus the inset over it;
+  // an overhang reaches out past the pad, over the table.
+  const over = art.overhang ?? 0
+  const t = pad / (1 - art.inset - over)
+  const ox = x - pad - over * t
+  const oy = y - pad - over * t
+  const o = size + (pad + over * t) * 2
   const len = o - 2 * t
   // Sample the middle of each painted edge (its ends carry the corner's
   // mitre), and mirror every other copy so neighbours meet seamlessly.
@@ -185,7 +194,9 @@ const drawBoard: Layer = (ctx, s) => {
 const drawElements: Layer = (ctx, s) => {
   const w = s.world
   if (!w) return
-  const view = { x: s.rect.x, y: s.rect.y, cell: s.rect.cell, units: s.units, time: s.time }
+  // Mechanics draw on the sim's clock: their hit, break and regrow stamps are
+  // world times (the page clock never matched them, so crate bursts never showed).
+  const view = { x: s.rect.x, y: s.rect.y, cell: s.rect.cell, units: s.units, time: w.time }
   for (const m of w.mechanics) {
     if (!m.def.draw) continue
     ctx.save()
@@ -222,7 +233,8 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
 
   ctx.save()
   ctx.globalAlpha = alpha
-  ctx.translate(c.x, c.y + dropY)
+  const shake = !ghost && s.refused && s.refused.id === p.id ? Math.sin(s.refused.t * 60) * (1 - s.refused.t / 0.4) * r * 0.22 : 0
+  ctx.translate(c.x + shake, c.y + dropY)
   ctx.scale(scale, scale)
   // A stuck glue puck sits in a puddle of green goo (#base-45).
   if (!ghost && !p.falling && isAnchored(p)) drawGlueSplat(ctx, r, p.id)
@@ -273,10 +285,12 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   ctx.ellipse(-r * 0.3, -r * 0.34, r * 0.34, r * 0.22, -0.5, 0, Math.PI * 2)
   ctx.fill()
   // The shot's special, or the one armed for the grabbed puck.
-  const special = p.special !== 'normal' ? p.special : !ghost && p.id === s.selectedId && s.armed ? s.armed : 'normal'
+  const npcArmed = !ghost && s.npcArmed && s.npcArmed.puckId === p.id ? s.npcArmed.special : null
+  const special = p.special !== 'normal' ? p.special : npcArmed ?? (!ghost && p.id === s.selectedId && s.armed ? s.armed : 'normal')
   if (p.unit === 'bomb' || special === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
   else if (p.unit === 'heavy') drawEggFace(ctx, r, p.owner === 'npc')
   else if (p.unit === 'light') drawLightMark(ctx, r)
+  else if (p.unit === 'freezer') drawFreezerMark(ctx, r, s.time)
   else if (special === 'glue') drawGlueMark(ctx, r)
   else if (special === 'orbit') drawOrbitMark(ctx, r, s.time, (p.orbitT ?? 0) > 0)
   if (p.blasted && p.fallT < 0.35) {
@@ -296,6 +310,100 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.arc(0, 0, r * 1.14, 0, Math.PI * 2)
     ctx.stroke()
     ctx.setLineDash([])
+  }
+  if (npcArmed) {
+    // The egg's special is announced on the puck it will fire (#worlds-7): a
+    // ring pulsing outward in its colour, so the player sees it coming.
+    const ph = (s.time * 1.6) % 1
+    ctx.strokeStyle = SPECIAL_COLOR[npcArmed]
+    ctx.globalAlpha = alpha * (1 - ph) * 0.9
+    ctx.lineWidth = r * 0.1
+    ctx.beginPath()
+    ctx.arc(0, 0, r * (1.2 + ph * 0.9), 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.globalAlpha = alpha
+  }
+  if (!p.falling && (p.frozen ?? 0) > 0) drawFrozenShell(ctx, r, s.world?.time ?? s.time, p.frozenAt ?? -9, p.id)
+  ctx.restore()
+}
+
+/** Freezer unit (#worlds-11): a six-armed snowflake that turns slowly. */
+const drawFreezerMark = (ctx: CanvasRenderingContext2D, r: number, time: number): void => {
+  ctx.save()
+  ctx.rotate(time * 0.4)
+  ctx.lineCap = 'round'
+  for (const [col, w] of [['rgba(20,60,100,0.55)', 0.2], ['#eaf8ff', 0.11]] as const) {
+    ctx.strokeStyle = col
+    ctx.lineWidth = r * w
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2
+      const cx = Math.cos(a), sy = Math.sin(a)
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(cx * r * 0.58, sy * r * 0.58)
+      // Two little barbs on each arm.
+      const bx = cx * r * 0.36, by = sy * r * 0.36
+      for (const d of [-0.7, 0.7]) {
+        ctx.moveTo(bx, by)
+        ctx.lineTo(bx + Math.cos(a + d) * r * 0.17, by + Math.sin(a + d) * r * 0.17)
+      }
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
+}
+
+/** A frozen puck (#worlds-11): wrapped in a pale ice shell with facets; a
+ *  burst of frost shards the moment it freezes. */
+const drawFrozenShell = (ctx: CanvasRenderingContext2D, r: number, time: number, at: number, id: number): void => {
+  ctx.save()
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.18)
+  g.addColorStop(0, 'rgba(240, 252, 255, 0.78)')
+  g.addColorStop(0.7, 'rgba(160, 216, 245, 0.62)')
+  g.addColorStop(1, 'rgba(90, 160, 215, 0.75)')
+  ctx.fillStyle = g
+  ctx.beginPath()
+  // A faceted outline: eight corners, slightly irregular, never a clean circle.
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + id * 0.7
+    const rr = r * (1.08 + 0.07 * Math.sin(id * 3.1 + i * 2.3))
+    if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr)
+    else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr)
+  }
+  ctx.closePath()
+  ctx.fill()
+  ctx.strokeStyle = '#eefaff'
+  ctx.lineWidth = r * 0.09
+  ctx.stroke()
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'
+  ctx.lineWidth = r * 0.06
+  ctx.beginPath()
+  ctx.moveTo(-r * 0.55, -r * 0.1); ctx.lineTo(-r * 0.1, -r * 0.62)
+  ctx.moveTo(r * 0.05, r * 0.5); ctx.lineTo(r * 0.55, r * 0.05)
+  ctx.stroke()
+  // A slow glint across the shell.
+  const t = ((time * 0.35 + id * 0.13) % 1.5) - 0.25
+  ctx.globalAlpha = 0.5
+  ctx.fillStyle = '#ffffff'
+  ctx.beginPath()
+  ctx.ellipse((t - 0.5) * r * 1.6, -r * 0.2, r * 0.12, r * 0.6, 0.5, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.globalAlpha = 1
+  const since = time - at
+  if (since >= 0 && since < 0.45) {
+    const k = since / 0.45
+    ctx.globalAlpha = 1 - k
+    ctx.fillStyle = '#e6f7ff'
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + id
+      const d = r * (1 + k * 1.1)
+      ctx.beginPath()
+      ctx.moveTo(Math.cos(a) * d, Math.sin(a) * d)
+      ctx.lineTo(Math.cos(a + 0.18) * (d + r * 0.3), Math.sin(a + 0.18) * (d + r * 0.3))
+      ctx.lineTo(Math.cos(a - 0.18) * (d + r * 0.24), Math.sin(a - 0.18) * (d + r * 0.24))
+      ctx.closePath()
+      ctx.fill()
+    }
   }
   ctx.restore()
 }

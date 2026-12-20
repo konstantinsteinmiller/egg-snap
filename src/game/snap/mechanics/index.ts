@@ -7,4 +7,8 @@ import './crates'
 import './holes'
 import './conveyor'
 import './arm'
+// World 3 "Frozen Pond" (#worlds-8..12).
+import './ice'
+import './thinIce'
+import './iceWall'
 export {}

@@ -18,7 +18,12 @@ export default {
       'w2_2': 'Dziury połykają pionki!',
       'w2_3': 'Lekkie pionki lecą daleko!',
       'w2_4': 'Taśmy przesuwają co turę!',
-      'w2_5': 'Ramię zamiata co turę!'
+      'w2_5': 'Ramię zamiata co turę!',
+      'w3_1': 'Na lodzie pionki suną daleko!',
+      'w3_2': 'Śnieg hamuje pionki!',
+      'w3_3': 'Cienki lód pęka za drugim razem!',
+      'w3_4': 'Mroźne pionki zamrażają, co trafią!',
+      'w3_5': 'Lodowa ściana odrasta!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'Świat {n}',
       'world1': 'Stół z zabawkami',
       'world2': 'Warsztat',
+      'world3': 'Zamarznięty staw',
       'round': 'Runda {n}',
       'play': 'Graj',
       'soon': 'Wkrótce',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Luźne śruby',
       'w2_3': 'Szyk V',
       'w2_4': 'Taśmociąg',
-      'w2_5': 'Brzdęk'
+      'w2_5': 'Brzdęk',
+      'w3_1': 'Gołoledź',
+      'w3_2': 'Zaspa',
+      'w3_3': 'Cienki lód',
+      'w3_4': 'Zamrażarka',
+      'w3_5': 'Królowa Mrozu'
     },
     'pass': {
       'title': 'Przepustka pojedynków',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'Nie do zatrzymania', 'desc': 'Wygraj 5 meczów z rzędu.' },
       'world1': { 'name': 'Bohater stołu', 'desc': 'Ukończ wszystkie 5 etapów świata 1.' },
       'boss2': { 'name': 'Pogromca bossów', 'desc': 'Wygraj 2 walki z bossem.' },
-      'world2': { 'name': 'Bohater warsztatu', 'desc': 'Ukończ 10 etapów do świata 2.' }
+      'world2': { 'name': 'Bohater warsztatu', 'desc': 'Ukończ 10 etapów do świata 2.' },
+      'boss3': { 'name': 'Lodołamacz', 'desc': 'Wygraj 3 walki z bossami.' },
+      'world3': { 'name': 'Bohater stawu', 'desc': 'Ukończ wszystkie 15 etapów do świata 3.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'Podwójne!', 'triple': 'Potrójne!', 'mega': 'Mega!' },
     'pips': { 'you': 'Twoje pionki: {n}', 'them': 'Pionki rywala: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Zamrożony! Tura przepada' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'Boss celuje!',

@@ -18,7 +18,12 @@ export default {
       'w2_2': 'Gaten slokken elke schijf op!',
       'w2_3': 'Lichte schijven vliegen ver!',
       'w2_4': 'Banden schuiven elke beurt!',
-      'w2_5': 'De arm veegt elke beurt!'
+      'w2_5': 'De arm veegt elke beurt!',
+      'w3_1': 'Op ijs glijden schijven ver!',
+      'w3_2': 'Sneeuw remt schijven af!',
+      'w3_3': 'Dun ijs breekt bij de tweede keer!',
+      'w3_4': 'Vriesschijven bevriezen wat ze raken!',
+      'w3_5': 'De ijsmuur groeit terug!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'Wereld {n}',
       'world1': 'Speelgoedtafel',
       'world2': 'Werkplaats',
+      'world3': 'Bevroren vijver',
       'round': 'Ronde {n}',
       'play': 'Spelen',
       'soon': 'Binnenkort',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Losse schroeven',
       'w2_3': 'V-formatie',
       'w2_4': 'Lopende band',
-      'w2_5': 'Klonk'
+      'w2_5': 'Klonk',
+      'w3_1': 'Zwart ijs',
+      'w3_2': 'Sneeuwduin',
+      'w3_3': 'Dun ijs',
+      'w3_4': 'Vriezer',
+      'w3_5': 'IJskoningin'
     },
     'pass': {
       'title': 'Duelpas',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'Onstuitbaar', 'desc': 'Win 5 potjes op rij.' },
       'world1': { 'name': 'Held van de tafel', 'desc': 'Haal alle 5 levels van wereld 1.' },
       'boss2': { 'name': 'Baasbreker', 'desc': 'Win 2 baasgevechten.' },
-      'world2': { 'name': 'Held van de werkplaats', 'desc': 'Haal alle 10 levels tot en met wereld 2.' }
+      'world2': { 'name': 'Held van de werkplaats', 'desc': 'Haal alle 10 levels tot en met wereld 2.' },
+      'boss3': { 'name': 'IJsbreker', 'desc': 'Win 3 baasgevechten.' },
+      'world3': { 'name': 'Held van de vijver', 'desc': 'Haal alle 15 etappes tot wereld 3.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'Dubbel!', 'triple': 'Driedubbel!', 'mega': 'Mega!' },
     'pips': { 'you': 'Jouw schijven: {n}', 'them': 'Hun schijven: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Bevroren! Beurt overgeslagen' },
     'bossShow': {
       'title': 'Baas',
       'warn': 'De baas richt!',

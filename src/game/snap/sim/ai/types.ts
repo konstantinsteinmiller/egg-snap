@@ -1,4 +1,5 @@
 import type { PuckOwner } from '../../types'
+import type { NpcSpecialId } from '../../stages/types'
 import type { World } from '../world'
 
 /** A shot: which puck, launched with which velocity (board units / s). */
@@ -6,6 +7,8 @@ export interface Shot {
   puckId: number
   vx: number
   vy: number
+  /** Fired as a special puck (#worlds-7: the NPC's stock from world 3 on). */
+  special?: NpcSpecialId
 }
 
 /**

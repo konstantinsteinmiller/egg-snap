@@ -253,8 +253,8 @@ describe('world 2 stages (#worlds-1)', () => {
       expect(s.newIdea).toBe(`w2_${i + 1}`)
     }
     expect(isBossStage(getStage('w2-5'))).toBe(true)
-    expect(BUILT_WORLDS).toBe(2)
-    expect(CAMPAIGN.slice(5)).toEqual(WORLD2_STAGES)
+    expect(BUILT_WORLDS).toBeGreaterThanOrEqual(2)
+    expect(CAMPAIGN.slice(5, 10)).toEqual(WORLD2_STAGES)
   })
 
   it('V-Formation fields light units on both sides', () => {

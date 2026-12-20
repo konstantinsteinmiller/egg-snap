@@ -18,7 +18,12 @@ export default {
       'w2_2': '洞会吞掉棋子！',
       'w2_3': '轻棋子飞得远！',
       'w2_4': '传送带每回合移动！',
-      'w2_5': '机械臂每回合横扫！'
+      'w2_5': '机械臂每回合横扫！',
+      'w3_1': '冰面上棋子滑得远！',
+      'w3_2': '雪堆让棋子停下！',
+      'w3_3': '薄冰被经过两次就会碎！',
+      'w3_4': '霜冻棋子冻住碰到的一切！',
+      'w3_5': '冰墙会重新长出！'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': '世界{n}',
       'world1': '玩具桌',
       'world2': '工坊',
+      'world3': '冰封池塘',
       'round': '第{n}轮',
       'play': '开始',
       'soon': '敬请期待',
@@ -55,7 +61,12 @@ export default {
       'w2_2': '松动螺丝',
       'w2_3': 'V字阵',
       'w2_4': '传送带',
-      'w2_5': '哐当'
+      'w2_5': '哐当',
+      'w3_1': '黑冰',
+      'w3_2': '雪堆',
+      'w3_3': '薄冰',
+      'w3_4': '冷冻者',
+      'w3_5': '冰霜女王'
     },
     'pass': {
       'title': '对决通行证',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': '势不可挡', 'desc': '连赢5场。' },
       'world1': { 'name': '玩具桌英雄', 'desc': '通过世界1的全部5关。' },
       'boss2': { 'name': '首领克星', 'desc': '赢得2场首领战。' },
-      'world2': { 'name': '工坊英雄', 'desc': '通关第2世界前的全部10关。' }
+      'world2': { 'name': '工坊英雄', 'desc': '通关第2世界前的全部10关。' },
+      'boss3': { 'name': '破冰者', 'desc': '赢下3场首领战。' },
+      'world3': { 'name': '冰池英雄', 'desc': '通关世界3之前的全部15个关卡。' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': '双杀！', 'triple': '三杀！', 'mega': '超杀！' },
     'pips': { 'you': '你的棋子：{n}', 'them': '对手棋子：{n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': '被冻住了！跳过回合' },
     'bossShow': {
       'title': '首领',
       'warn': '首领正在瞄准！',

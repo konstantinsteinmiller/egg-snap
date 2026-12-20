@@ -25,6 +25,7 @@ import type { Rng } from '../rng'
 import { anyMoving, cloneWorld, launchPuck, launchable, livingOnBoard, nearestEdge, runTurnMotion, stepWorld } from '../world'
 import type { World } from '../world'
 import type { Brain, Shot } from './types'
+import type { NpcSpecialId } from '../../stages/types'
 
 const DT = 1 / 120
 /** Longest lookahead per candidate (s of sim time). */
@@ -46,7 +47,17 @@ export interface Candidate {
   power: number
   /** Line key: own slot → target slot (for opener variety). */
   key: string
+  /** Fired as this special (#worlds-7). */
+  special?: NpcSpecialId
 }
+
+/** A special is spent only when it beats the best plain shot by more than
+ *  this (a bomb that takes one more puck: +10). */
+export const SPECIAL_COST = 5
+/** The best plain candidates re-tried with each special in stock. */
+const SPECIAL_TRIES = 6
+/** What an anchored glue blocker in the foe's half is worth (a kill: 10). */
+export const GLUE_HOLD = 7
 
 export interface Evaluated extends Candidate {
   score: number
@@ -108,7 +119,7 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
   const p = w.pucks.find((q) => q.id === c.puckId)
   if (!p) return { ...c, score: -Infinity, theirLost: 0, ownLost: 0 }
   const speed = c.power * MAX_LAUNCH_SPEED
-  launchPuck(w, p, Math.cos(c.angle) * speed, Math.sin(c.angle) * speed, side)
+  launchPuck(w, p, Math.cos(c.angle) * speed, Math.sin(c.angle) * speed, side, c.special)
   const steps = Math.round(MAX_SIM_S / DT)
   for (let i = 0; i < steps; i++) {
     stepWorld(w, DT)
@@ -119,12 +130,15 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
   const foesAfter = livingOnBoard(w, foeSide)
   const theirLost = foesBefore - foesAfter.length
   const ownLost = mineBefore - mineAfter.length - spentBomb(p)
-  let score = theirLost * 10 - ownLost * 14
+  let score = theirLost * 10 - ownLost * 14 - (c.special ? SPECIAL_COST : 0)
   if (foesAfter.length === 0 && mineAfter.length > 0) score += 1000
   if (mineAfter.length === 0) score -= 1000
   // Leave the enemy near an edge, keep own pucks off the rim.
   for (const E of foesAfter) score += 0.9 * (1 - Math.min(nearestEdge(E.x, E.y, w.units).dist / 1.5, 1))
   for (const M of mineAfter) score -= 0.6 * (1 - Math.min(nearestEdge(M.x, M.y, w.units).dist / 0.9, 1))
+  // A glue puck that rests in the foe's half is an anchored blocker for the
+  // rest of the match (#worlds-7): it cannot be knocked off and shuts lanes.
+  if (c.special === 'glue' && p.alive && !p.falling && (side === 'npc' ? p.y > w.units / 2 : p.y < w.units / 2)) score += GLUE_HOLD
   return { ...c, score, theirLost, ownLost }
 }
 
@@ -169,12 +183,24 @@ export const executePlan = (plan: Candidate, level: number, rng: Rng, noise = tr
   const ang = plan.angle + (noise ? triNoise(rng) * (0.22 / Math.sqrt(lvl)) : 0)
   const power = Math.max(0.3, Math.min(1, plan.power + (noise ? triNoise(rng) * (0.1 / Math.sqrt(lvl)) : 0)))
   const speed = power * MAX_LAUNCH_SPEED
-  return { puckId: plan.puckId, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed }
+  return { puckId: plan.puckId, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, ...(plan.special ? { special: plan.special } : {}) }
+}
+
+/** The plain shots worth trying again with a special in stock (#worlds-7). */
+export const specialCandidates = (world: World, side: PuckOwner, done: Evaluated[]): Candidate[] => {
+  const stock = world.specials?.[side] ?? {}
+  const kinds = (Object.keys(stock) as NpcSpecialId[]).filter((k) => (stock[k] ?? 0) > 0)
+  if (!kinds.length) return []
+  const best = done.filter((e) => !e.special && e.ownLost === 0).sort((a, b) => b.score - a.score).slice(0, SPECIAL_TRIES)
+  const out: Candidate[] = []
+  for (const e of best) for (const k of kinds) out.push({ puckId: e.puckId, angle: e.angle, power: e.power, key: e.key, special: k })
+  return out
 }
 
 /** Plan and execute in one go (harness bots, the idle hint later). */
 export const planShot = (world: World, side: PuckOwner, level: number, rng: Rng, opts: { noise?: boolean } = {}): Shot | null => {
   const evaluated = candidateShots(world, side, rng).map((c) => evaluateCandidate(world, side, c))
+  for (const c of specialCandidates(world, side, evaluated)) evaluated.push(evaluateCandidate(world, side, c))
   const plan = choosePlan(evaluated, level, rng, { scoreNoise: opts.noise !== false })
   return plan ? executePlan(plan, level, rng, opts.noise !== false) : null
 }
@@ -201,6 +227,7 @@ export const plannerBrain = (): Brain => {
       if (!queue || queue.world !== world || queue.side !== side) this.begin(world, side, level)
       const q = queue!
       while (q.cands.length) q.done.push(evaluateCandidate(world, side, q.cands.shift()!))
+      for (const c of specialCandidates(world, side, q.done)) q.done.push(evaluateCandidate(world, side, c))
       queue = null
       const opener = shotsTaken === 0
       const plan = choosePlan(q.done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null })

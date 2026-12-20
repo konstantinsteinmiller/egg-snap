@@ -18,7 +18,12 @@ export default {
       'w2_2': 'Lubang menelan keping apa pun!',
       'w2_3': 'Keping ringan melesat jauh!',
       'w2_4': 'Sabuk menggeser keping tiap giliran!',
-      'w2_5': 'Lengan menyapu tiap giliran!'
+      'w2_5': 'Lengan menyapu tiap giliran!',
+      'w3_1': 'Di es keping meluncur jauh!',
+      'w3_2': 'Salju menahan keping!',
+      'w3_3': 'Es tipis pecah saat dilewati dua kali!',
+      'w3_4': 'Keping beku membekukan yang disentuh!',
+      'w3_5': 'Dinding es tumbuh lagi!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'Dunia {n}',
       'world1': 'Meja Mainan',
       'world2': 'Bengkel',
+      'world3': 'Kolam Beku',
       'round': 'Putaran {n}',
       'play': 'Main',
       'soon': 'Segera hadir',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Sekrup Longgar',
       'w2_3': 'Formasi V',
       'w2_4': 'Ban Berjalan',
-      'w2_5': 'Klontang'
+      'w2_5': 'Klontang',
+      'w3_1': 'Es Hitam',
+      'w3_2': 'Tumpukan Salju',
+      'w3_3': 'Es Tipis',
+      'w3_4': 'Pembeku',
+      'w3_5': 'Ratu Beku'
     },
     'pass': {
       'title': 'Pass Duel',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'Tak Terbendung', 'desc': 'Menang 5 kali berturut-turut.' },
       'world1': { 'name': 'Pahlawan Meja Mainan', 'desc': 'Selesaikan 5 tahap dunia 1.' },
       'boss2': { 'name': 'Penghancur Bos', 'desc': 'Menangi 2 laga bos.' },
-      'world2': { 'name': 'Pahlawan Bengkel', 'desc': 'Selesaikan 10 tahap hingga dunia 2.' }
+      'world2': { 'name': 'Pahlawan Bengkel', 'desc': 'Selesaikan 10 tahap hingga dunia 2.' },
+      'boss3': { 'name': 'Pemecah Es', 'desc': 'Menangkan 3 laga bos.' },
+      'world3': { 'name': 'Pahlawan Kolam', 'desc': 'Selesaikan semua 15 tahap hingga dunia 3.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'Ganda!', 'triple': 'Tripel!', 'mega': 'Mega!' },
     'pips': { 'you': 'Kepingmu: {n}', 'them': 'Keping lawan: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Beku! Giliran dilewati' },
     'bossShow': {
       'title': 'Bos',
       'warn': 'Bos sedang membidik!',

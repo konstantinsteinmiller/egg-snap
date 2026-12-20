@@ -18,7 +18,12 @@ export default {
       'w2_2': 'Löcher schlucken jeden Stein!',
       'w2_3': 'Leichte Steine fliegen weit!',
       'w2_4': 'Bänder tragen Steine jede Runde!',
-      'w2_5': 'Der Arm fegt jede Runde!'
+      'w2_5': 'Der Arm fegt jede Runde!',
+      'w3_1': 'Auf Eis gleiten Steine weit!',
+      'w3_2': 'Schnee bremst Steine aus!',
+      'w3_3': 'Dünnes Eis bricht beim zweiten Mal!',
+      'w3_4': 'Froststeine frieren alles ein!',
+      'w3_5': 'Die Eiswand wächst nach!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'Welt {n}',
       'world1': 'Spielzeugtisch',
       'world2': 'Werkstatt',
+      'world3': 'Eisteich',
       'round': 'Runde {n}',
       'play': 'Spielen',
       'soon': 'Bald verfügbar',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Lose Schrauben',
       'w2_3': 'V-Formation',
       'w2_4': 'Förderband',
-      'w2_5': 'Klonk'
+      'w2_5': 'Klonk',
+      'w3_1': 'Glatteis',
+      'w3_2': 'Schneewehe',
+      'w3_3': 'Dünnes Eis',
+      'w3_4': 'Froster',
+      'w3_5': 'Frostkönigin'
     },
     'pass': {
       'title': 'Duell-Pass',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'Unaufhaltsam', 'desc': 'Gewinne 5 Matches in Folge.' },
       'world1': { 'name': 'Held des Spielzeugtischs', 'desc': 'Schaffe alle 5 Etappen von Welt 1.' },
       'boss2': { 'name': 'Bossbrecher', 'desc': 'Gewinne 2 Bosskämpfe.' },
-      'world2': { 'name': 'Held der Werkstatt', 'desc': 'Schaffe alle 10 Etappen bis Welt 2.' }
+      'world2': { 'name': 'Held der Werkstatt', 'desc': 'Schaffe alle 10 Etappen bis Welt 2.' },
+      'boss3': { 'name': 'Eisbrecher', 'desc': 'Gewinne 3 Bosskämpfe.' },
+      'world3': { 'name': 'Held des Eisteichs', 'desc': 'Schaffe alle 15 Etappen bis Welt 3.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'Doppel!', 'triple': 'Dreifach!', 'mega': 'Mega!' },
     'pips': { 'you': 'Deine Steine: {n}', 'them': 'Gegnerische Steine: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Eingefroren! Zug fällt aus' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'Der Boss zielt!',

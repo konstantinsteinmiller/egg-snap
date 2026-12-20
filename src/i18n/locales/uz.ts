@@ -18,7 +18,12 @@ export default {
       'w2_2': 'Teshiklar toshni yutadi!',
       'w2_3': 'Yengil toshlar uzoqqa uchadi!',
       'w2_4': 'Lentalar har navbatda suradi!',
-      'w2_5': 'Richag har navbatda supuradi!'
+      'w2_5': 'Richag har navbatda supuradi!',
+      'w3_1': 'Muzda toshlar uzoqqa sirpanadi!',
+      'w3_2': 'Qor toshlarni to\'xtatadi!',
+      'w3_3': 'Yupqa muz ikkinchi o\'tishda sinadi!',
+      'w3_4': 'Ayoz toshlari tekkanini muzlatadi!',
+      'w3_5': 'Muz devor qayta o\'sadi!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': '{n}-dunyo',
       'world1': 'O‘yinchoq stoli',
       'world2': 'Ustaxona',
+      'world3': 'Muzlagan hovuz',
       'round': '{n}-davra',
       'play': 'O‘ynash',
       'soon': 'Tez orada',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Bo\'sh vintlar',
       'w2_3': 'V-saf',
       'w2_4': 'Konveyer',
-      'w2_5': 'Taraq'
+      'w2_5': 'Taraq',
+      'w3_1': 'Qora muz',
+      'w3_2': 'Qor uyumi',
+      'w3_3': 'Yupqa muz',
+      'w3_4': 'Muzlatkich',
+      'w3_5': 'Ayoz malikasi'
     },
     'pass': {
       'title': 'Duel chiptasi',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'To‘xtatib bo‘lmas', 'desc': 'Ketma-ket 5 ta o‘yin yut.' },
       'world1': { 'name': 'Stol qahramoni', 'desc': '1-dunyoning 5 bosqichini o‘t.' },
       'boss2': { 'name': 'Boss yengari', 'desc': '2 ta boss jangida g\'olib bo\'l.' },
-      'world2': { 'name': 'Ustaxona qahramoni', 'desc': '2-dunyogacha 10 bosqichning hammasini o\'t.' }
+      'world2': { 'name': 'Ustaxona qahramoni', 'desc': '2-dunyogacha 10 bosqichning hammasini o\'t.' },
+      'boss3': { 'name': 'Muzyorar', 'desc': '3 ta boss jangida g\'olib bo\'ling.' },
+      'world3': { 'name': 'Hovuz qahramoni', 'desc': '3-dunyogacha 15 bosqichning barchasini o\'ting.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'Ikkitalik!', 'triple': 'Uchtalik!', 'mega': 'Mega!' },
     'pips': { 'you': 'Sening toshlaring: {n}', 'them': 'Raqib toshlari: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Muzladi! Navbat o\'tdi' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'Boss nishonga olmoqda!',

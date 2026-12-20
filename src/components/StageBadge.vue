@@ -29,10 +29,11 @@ const props = withDefaults(defineProps<Props>(), {
 })
 /** The world whose plate and colours the badge wears (worlds past the last
  *  painted plate keep the last one's look). */
-const plateWorld = computed(() => Math.max(1, Math.min(2, props.world)))
+const plateWorld = computed(() => Math.max(1, Math.min(3, props.world)))
 /** The painted plate (kit sheet snap-kit-hud), worn at its own aspect so the
  *  round socket stays round; null draws the plate in the world's colours. */
-const plateArt = computed(() => runeKitSrc(plateWorld.value === 2 ? 'stage-plate-w2' : 'stage-plate-w1'))
+// World 3 (#worlds-7) has no painted plate yet (#worlds-32): its colours draw it.
+const plateArt = computed(() => plateWorld.value === 3 ? null : runeKitSrc(plateWorld.value === 2 ? 'stage-plate-w2' : 'stage-plate-w1'))
 
 // Cycle through a few cool palettes so consecutive stages feel distinct
 // without needing per-stage art. Deterministic by stage id.
@@ -171,6 +172,10 @@ watch(() => props.cleared, (now, before) => {
     background-image: var(--rk-stage-plate-w2, linear-gradient(180deg, #8fb0ac, #5d7f7b 55%, #3d5755))
     box-shadow: var(--rk-stage-plate-w2-clear, inset 0 0 0 2px #2d4341, 0 0 0 2px #2b1a10, 0 3px 0 #2b1a10)
     --plate-socket: #24282a
+  &.is-w3
+    background-image: linear-gradient(180deg, #d4efff, #7fb9e0 55%, #3f7bb0)
+    box-shadow: inset 0 0 0 2px #eaf8ff, 0 0 0 2px #1c3350, 0 3px 0 #1c3350
+    --plate-socket: #16324f
 .stage-plate__num
   flex: none
   display: flex
@@ -189,6 +194,8 @@ watch(() => props.cleared, (now, before) => {
     font-size: 1.2rem
 .stage-plate.is-w2 .stage-plate__num
   background: var(--rk-stage-plate-w2-clear, var(--plate-socket))
+.stage-plate.is-w3 .stage-plate__num
+  background: var(--plate-socket)
 .stage-plate__body
   display: flex
   flex-direction: column

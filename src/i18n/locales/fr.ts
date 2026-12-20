@@ -18,7 +18,12 @@ export default {
       'w2_2': 'Les trous avalent les palets !',
       'w2_3': 'Les palets légers volent loin !',
       'w2_4': 'Les tapis avancent à chaque tour !',
-      'w2_5': 'Le bras balaie à chaque tour !'
+      'w2_5': 'Le bras balaie à chaque tour !',
+      'w3_1': 'Sur la glace, les palets filent loin !',
+      'w3_2': 'La neige freine les palets !',
+      'w3_3': 'La glace fine cède au second passage !',
+      'w3_4': 'Les palets de givre gèlent tout !',
+      'w3_5': 'Le mur de glace repousse !'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'Monde {n}',
       'world1': 'Table à jouets',
       'world2': 'Atelier',
+      'world3': 'Étang gelé',
       'round': 'Manche {n}',
       'play': 'Jouer',
       'soon': 'Bientôt',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Vis desserrées',
       'w2_3': 'Formation en V',
       'w2_4': 'Tapis roulant',
-      'w2_5': 'Clang'
+      'w2_5': 'Clang',
+      'w3_1': 'Verglas',
+      'w3_2': 'Congère',
+      'w3_3': 'Glace fine',
+      'w3_4': 'Congélateur',
+      'w3_5': 'Reine du Givre'
     },
     'pass': {
       'title': 'Pass de duel',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'Inarrêtable', 'desc': 'Gagne 5 matchs d’affilée.' },
       'world1': { 'name': 'Héros de la table', 'desc': 'Termine les 5 niveaux du monde 1.' },
       'boss2': { 'name': 'Briseur de boss', 'desc': 'Gagne 2 combats de boss.' },
-      'world2': { 'name': 'Héros de l\'atelier', 'desc': 'Termine les 10 niveaux jusqu\'au monde 2.' }
+      'world2': { 'name': 'Héros de l\'atelier', 'desc': 'Termine les 10 niveaux jusqu\'au monde 2.' },
+      'boss3': { 'name': 'Brise-glace', 'desc': 'Gagne 3 combats de boss.' },
+      'world3': { 'name': 'Héros de l\'étang', 'desc': 'Termine les 15 étapes jusqu\'au monde 3.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'Double !', 'triple': 'Triple !', 'mega': 'Méga !' },
     'pips': { 'you': 'Tes palets : {n}', 'them': 'Palets adverses : {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Gelé ! Tour passé' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'Le boss vise !',

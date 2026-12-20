@@ -22,7 +22,12 @@ export default {
       'w2_2': 'Holes swallow any puck!',
       'w2_3': 'Light pucks fly far!',
       'w2_4': 'Belts carry pucks every turn!',
-      'w2_5': 'The arm sweeps every turn!'
+      'w2_5': 'The arm sweeps every turn!',
+      'w3_1': 'Ice makes pucks glide far!',
+      'w3_2': 'Snow stops pucks cold!',
+      'w3_3': 'Thin ice cracks, then breaks!',
+      'w3_4': 'Frost pucks freeze on touch!',
+      'w3_5': 'The ice wall grows back!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -43,6 +48,7 @@ export default {
       'world': 'World {n}',
       'world1': 'Toy Table',
       'world2': 'Workshop',
+      'world3': 'Frozen Pond',
       'round': 'Round {n}',
       'play': 'Play',
       'soon': 'Coming soon',
@@ -59,7 +65,12 @@ export default {
       'w2_2': 'Loose Screws',
       'w2_3': 'V-Formation',
       'w2_4': 'Conveyor',
-      'w2_5': 'Clank'
+      'w2_5': 'Clank',
+      'w3_1': 'Black Ice',
+      'w3_2': 'Snowdrift',
+      'w3_3': 'Thin Ice',
+      'w3_4': 'Freezer',
+      'w3_5': 'Frost Queen'
     },
     'pass': {
       'title': 'Duel Pass',
@@ -87,7 +98,9 @@ export default {
       'streak5': { 'name': 'Unstoppable', 'desc': 'Win 5 matches in a row.' },
       'world1': { 'name': 'Toy Table Hero', 'desc': 'Clear all 5 stages of world 1.' },
       'boss2': { 'name': 'Boss Breaker', 'desc': 'Win 2 boss matches.' },
-      'world2': { 'name': 'Workshop Hero', 'desc': 'Clear all 10 stages up to world 2.' }
+      'world2': { 'name': 'Workshop Hero', 'desc': 'Clear all 10 stages up to world 2.' },
+      'boss3': { 'name': 'Ice Breaker', 'desc': 'Win 3 boss matches.' },
+      'world3': { 'name': 'Frozen Pond Hero', 'desc': 'Clear all 15 stages up to world 3.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -109,6 +122,8 @@ export default {
     'multi': { 'double': 'Double!', 'triple': 'Triple!', 'mega': 'Mega!' },
     'pips': { 'you': 'Your pucks: {n}', 'them': 'Their pucks: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Frozen! Turn skipped' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'The boss is aiming!',

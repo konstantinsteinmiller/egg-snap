@@ -18,7 +18,12 @@ export default {
       'w2_2': 'Buracos engolem qualquer peça!',
       'w2_3': 'Peças leves voam longe!',
       'w2_4': 'Esteiras movem peças todo turno!',
-      'w2_5': 'O braço varre todo turno!'
+      'w2_5': 'O braço varre todo turno!',
+      'w3_1': 'No gelo as peças deslizam longe!',
+      'w3_2': 'A neve trava as peças!',
+      'w3_3': 'Gelo fino quebra na segunda passagem!',
+      'w3_4': 'Peças de geada congelam o que tocam!',
+      'w3_5': 'O muro de gelo volta a crescer!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'Mundo {n}',
       'world1': 'Mesa de brinquedos',
       'world2': 'Oficina',
+      'world3': 'Lago congelado',
       'round': 'Rodada {n}',
       'play': 'Jogar',
       'soon': 'Em breve',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Parafusos soltos',
       'w2_3': 'Formação em V',
       'w2_4': 'Esteira',
-      'w2_5': 'Clanc'
+      'w2_5': 'Clanc',
+      'w3_1': 'Gelo negro',
+      'w3_2': 'Monte de neve',
+      'w3_3': 'Gelo fino',
+      'w3_4': 'Congelador',
+      'w3_5': 'Rainha do Gelo'
     },
     'pass': {
       'title': 'Passe de duelo',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'Imparável', 'desc': 'Vença 5 partidas seguidas.' },
       'world1': { 'name': 'Herói da mesa', 'desc': 'Conclua as 5 fases do mundo 1.' },
       'boss2': { 'name': 'Quebra-chefes', 'desc': 'Vença 2 lutas de chefe.' },
-      'world2': { 'name': 'Herói da oficina', 'desc': 'Conclua as 10 fases até o mundo 2.' }
+      'world2': { 'name': 'Herói da oficina', 'desc': 'Conclua as 10 fases até o mundo 2.' },
+      'boss3': { 'name': 'Quebra-gelo', 'desc': 'Vença 3 lutas contra chefes.' },
+      'world3': { 'name': 'Herói do lago', 'desc': 'Conclua as 15 fases até o mundo 3.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'Dupla!', 'triple': 'Tripla!', 'mega': 'Mega!' },
     'pips': { 'you': 'Suas peças: {n}', 'them': 'Peças rivais: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Congelada! Vez perdida' },
     'bossShow': {
       'title': 'Chefão',
       'warn': 'O chefão está mirando!',

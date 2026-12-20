@@ -13,6 +13,7 @@ import type { Puck } from '../types'
 import { ctxOf } from './mechanics'
 import { unitType } from '../stages/units'
 import type { UnitTypeId } from '../stages/types'
+import { frictionAt } from './world'
 import type { World } from './world'
 
 /** The stage box, in the same px space as the puck (canvas css px). */
@@ -77,8 +78,36 @@ export interface ShotPath {
  * a mechanic's `castRay`), the board edge (the puck falls) or where it comes
  * to rest, whichever is first.
  */
+/** March step (units) for the stop point over ice and snow. */
+const FRICTION_STEP = 0.04
+
+/**
+ * How far a unit launched at `power` from (x, y) along (nx, ny) slides when
+ * the floor's friction changes along the way (#worlds-8/9). Under exponential
+ * drag the speed falls linearly with distance (dv/ds = -k), so the stop point
+ * is where the friction integrated along the path has eaten the launch speed.
+ */
+export const travelDistanceOver = (world: World, x: number, y: number, nx: number, ny: number, power: number, unit?: UnitTypeId): number => {
+  const u = unitType(unit)
+  let v = power * MAX_LAUNCH_SPEED * (u.launch ?? 1)
+  if (v <= STOP_SPEED) return 0
+  const k0 = FRICTION_K * u.friction
+  const limit = world.units * 2
+  let s = 0
+  while (s < limit) {
+    const k = k0 * frictionAt(world, x + nx * (s + FRICTION_STEP / 2), y + ny * (s + FRICTION_STEP / 2))
+    const dv = k * FRICTION_STEP
+    if (v - dv <= STOP_SPEED) return s + (k > 0 ? (v - STOP_SPEED) / k : FRICTION_STEP)
+    v -= dv
+    s += FRICTION_STEP
+  }
+  return limit
+}
+
 export const castShot = (world: World, p: Puck, nx: number, ny: number, power: number): ShotPath => {
-  let d = travelDistance(power, p.unit)
+  let d = world.mechanics.some((m) => m.def.friction)
+    ? travelDistanceOver(world, p.x, p.y, nx, ny, power, p.unit)
+    : travelDistance(power, p.unit)
   let end: PathEnd = 'rest'
   let owner: Puck['owner'] | undefined
   let hitId: number | undefined

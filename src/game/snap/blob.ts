@@ -38,7 +38,9 @@ export interface DrawBlobOptions {
   /** A boss wears a crown (#base-74, Big Yolk). */
   crown?: boolean
   /** The world's headwear (#worlds-1): world 2's egg works in the Workshop. */
-  hat?: 'hardhat' | null
+  hat?: 'hardhat' | 'beanie' | null
+  /** The boss crown's material: gold, or the Frost Queen's ice (#worlds-12). */
+  crownIce?: boolean
   /** Seconds since the current emotion began (drives one-shot moves). */
   since?: number
 }
@@ -71,6 +73,7 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     alpha = 1,
     crown = false,
     hat = null,
+    crownIce = false,
     since = 99
   } = opts
 
@@ -381,6 +384,54 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.restore()
   }
 
+  // ── Frozen Pond beanie (world 3): a knit cap with a cuff and a pompom ──
+  if (hat === 'beanie') {
+    const top = cy - bh * 0.5
+    const hw = bw * 0.5
+    const hh = bh * 0.24
+    hatLift = hh * 0.8
+    const lw = Math.max(1.2, size * 0.02)
+    ctx.save()
+    ctx.translate(cx + bw * 0.02, top + hh * 0.5)
+    ctx.rotate(0.06 + (emotion === 'hit' ? -0.25 * Math.max(0, 1 - since / 0.45) : 0))
+    ctx.strokeStyle = '#2b1a10'
+    ctx.lineWidth = lw
+    ctx.lineJoin = 'round'
+    // Cap.
+    const g = ctx.createLinearGradient(0, -hh, 0, hh * 0.3)
+    g.addColorStop(0, '#7cc4ff')
+    g.addColorStop(1, '#2f6fb8')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.ellipse(0, 0, hw * 0.5, hh * 0.95, 0, Math.PI, 0)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    // Knit ribs.
+    ctx.strokeStyle = 'rgba(20, 50, 100, 0.45)'
+    for (const k of [-0.25, 0, 0.25]) {
+      ctx.beginPath()
+      ctx.moveTo(k * hw, -hh * 0.82 * Math.sqrt(1 - (k * 2) ** 2) + hh * 0.05)
+      ctx.lineTo(k * hw * 1.1, -hh * 0.05)
+      ctx.stroke()
+    }
+    // Cuff.
+    ctx.strokeStyle = '#2b1a10'
+    ctx.fillStyle = '#eaf6ff'
+    ctx.beginPath()
+    ctx.roundRect(-hw * 0.56, -hh * 0.2, hw * 1.12, hh * 0.38, hh * 0.16)
+    ctx.fill()
+    ctx.stroke()
+    // Pompom, bobbing.
+    const bob = Math.sin(t * 3) * hh * 0.05
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(hw * 0.04, -hh * 1.02 + bob, hh * 0.26, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.restore()
+  }
+
   // ── Boss crown, tipped a little, bobbing with the body ──
   if (crown) {
     const top = cy - bh * 0.5 - hatLift
@@ -390,11 +441,11 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.translate(cx + bw * 0.06, top + ch * 0.25)
     ctx.rotate(0.14 + (emotion === 'hit' ? -0.3 * Math.max(0, 1 - since / 0.45) : 0))
     const g = ctx.createLinearGradient(0, -ch, 0, ch * 0.4)
-    g.addColorStop(0, '#fff3a6')
-    g.addColorStop(0.5, '#ffc83d')
-    g.addColorStop(1, '#c47a12')
+    g.addColorStop(0, crownIce ? '#ffffff' : '#fff3a6')
+    g.addColorStop(0.5, crownIce ? '#a8e0ff' : '#ffc83d')
+    g.addColorStop(1, crownIce ? '#3f8ccc' : '#c47a12')
     ctx.fillStyle = g
-    ctx.strokeStyle = '#7a4608'
+    ctx.strokeStyle = crownIce ? '#1c3f66' : '#7a4608'
     ctx.lineWidth = Math.max(1.2, size * 0.02)
     ctx.lineJoin = 'round'
     ctx.beginPath()
@@ -408,7 +459,7 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.closePath()
     ctx.fill()
     ctx.stroke()
-    ctx.fillStyle = '#f2306b'
+    ctx.fillStyle = crownIce ? '#e8f8ff' : '#f2306b'
     ctx.beginPath()
     ctx.arc(0, ch * 0.12, ch * 0.13, 0, Math.PI * 2)
     ctx.fill()

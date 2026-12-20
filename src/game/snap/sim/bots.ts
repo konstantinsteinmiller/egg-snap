@@ -91,7 +91,7 @@ export const playMatch = (o: PlayoutOptions): PlayoutResult => {
   // Read through a function: TS would keep the loop's narrowing across launch/step.
   const phase = (): SnapPhase => match.phase
   while (match.phase !== 'game_over' && total() <= MAX_SHOTS) {
-    if (match.phase === 'player_turn') {
+    if (match.phase === 'player_turn' && match.skipping !== 'player') {
       const shot = o.bot(match.world, 'player', rng)
       const p = shot ? match.world.pucks.find((q) => q.id === shot.puckId) : null
       if (!shot || !p) break

@@ -5,7 +5,9 @@
  * board shows the element doing its thing (a bomb going off, a bank around a
  * wall, a bumper throwing a puck back, the side hit on Big Yolk; world 2: a
  * crate breaking on its second hit, a puck sinking into a screw hole, a light
- * puck flying off, a belt carrying a puck off the edge, Clank's arm sweeping).
+ * puck flying off, a belt carrying a puck off the edge, Clank's arm sweeping;
+ * world 3: a glide over black ice, a shot dying in snow, thin ice cracking
+ * then breaking, a puck freezing, the ice wall growing back).
  *
  * Skippable: a fresh press or a key, after a short arm delay so the gesture
  * that started the match cannot skip it by accident. Holds while the game is
@@ -133,6 +135,35 @@ const caption = computed(() => t(`snap.idea.${props.idea}`))
           div.arm.a10-arm
           div.hub
           div.pk.is-foe.a10-foe
+        //- Stage 11: on black ice a soft flick glides on and pushes the foe off.
+        template(v-else-if="idea === 'w3_1'")
+          div.ice-patch
+          div.pk.is-foe.a11-foe
+          div.pk.is-own.a11-own
+        //- Stage 12: a full shot dies in the snowdrift, short of the foe.
+        template(v-else-if="idea === 'w3_2'")
+          div.snow-drift
+          div.pk.is-foe.a12-foe
+          div.pk.is-own.a12-own
+        //- Stage 13: thin ice cracks on the first crossing, breaks on the second.
+        template(v-else-if="idea === 'w3_3'")
+          div.thin-tile
+            div.thin-crack.is-1
+            div.thin-crack.is-2
+            div.thin-water
+          div.pk.is-own.a13-first
+          div.pk.is-foe.a13-foe
+        //- Stage 14: the frost puck touches a puck and it freezes.
+        template(v-else-if="idea === 'w3_4'")
+          div.pk.is-own.a14-own
+          div.pk.is-foe.is-freezer.a14-frz
+          div.frost-shell.a14-shell
+        //- Stage 15: the broken ice wall grows back.
+        template(v-else-if="idea === 'w3_5'")
+          div.ice-block.is-l
+          div.ice-block.is-r
+          div.ice-block.is-mid.a15-block
+          div.pk.is-own.a15-own
       div.idea-caption.game-text {{ caption }}
 </template>
 
@@ -184,6 +215,240 @@ $dur: 2.4s
   color: $ink
   font-size: 1.25rem
   line-height: 1.15
+
+// ── World 3 (#worlds-7..12) ──
+.ice-patch
+  position: absolute
+  left: 22%
+  top: 30%
+  width: 56%
+  height: 44%
+  border-radius: 40%
+  border: 0.14rem solid #eaf8ff
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.5) 30% 36%, transparent 36%), linear-gradient(135deg, rgba(160, 214, 240, 0.9), rgba(36, 82, 132, 0.9))
+.a11-own
+  animation-name: a11-own
+.a11-foe
+  animation-name: a11-foe
+@keyframes a11-own
+  0%, 10%
+    left: 50%
+    top: 90%
+  // Slow on the board, then it keeps its speed over the ice.
+  30%
+    left: 50%
+    top: 72%
+  58%
+    left: 50%
+    top: 30%
+  100%
+    left: 50%
+    top: 32%
+@keyframes a11-foe
+  0%, 58%
+    left: 50%
+    top: 18%
+    opacity: 1
+    transform: scale(1)
+  74%, 100%
+    left: 50%
+    top: -14%
+    opacity: 0
+    transform: scale(0.6)
+.snow-drift
+  position: absolute
+  left: 14%
+  top: 40%
+  width: 72%
+  height: 20%
+  border-radius: 48% 52% 40% 44%
+  border: 0.12rem solid rgba(43, 26, 16, 0.6)
+  background: radial-gradient(circle at 30% 30%, #fff, #eef4fa 60%, #b9c9dc)
+.a12-own
+  animation-name: a12-own
+.a12-foe
+  animation-name: a12-foe
+@keyframes a12-own
+  0%, 8%
+    left: 50%
+    top: 92%
+  // Fast up to the drift, then it is swallowed in a few steps.
+  26%
+    left: 50%
+    top: 60%
+  46%, 100%
+    left: 50%
+    top: 46%
+@keyframes a12-foe
+  0%, 100%
+    left: 50%
+    top: 18%
+.thin-tile
+  position: absolute
+  left: 30%
+  top: 34%
+  width: 40%
+  height: 32%
+  border-radius: 0.3rem
+  border: 0.14rem solid #fff
+  background: linear-gradient(135deg, rgba(236, 248, 255, 0.9), rgba(170, 214, 238, 0.9))
+  overflow: hidden
+.thin-crack
+  position: absolute
+  inset: 0
+  opacity: 0
+  background: linear-gradient(60deg, transparent 47%, #1e3c5a 47% 52%, transparent 52%), linear-gradient(-40deg, transparent 47%, #1e3c5a 47% 52%, transparent 52%)
+  animation: $dur linear both
+  &.is-1
+    animation-name: a13-crack1
+  &.is-2
+    transform: rotate(70deg) scale(0.8)
+    animation-name: a13-crack2
+.thin-water
+  position: absolute
+  inset: 0
+  opacity: 0
+  background: radial-gradient(circle, #0b2a44, #174b70)
+  animation: a13-water $dur linear both
+@keyframes a13-crack1
+  0%, 22%
+    opacity: 0
+  26%, 100%
+    opacity: 1
+@keyframes a13-crack2
+  0%, 60%
+    opacity: 0
+  64%, 100%
+    opacity: 1
+@keyframes a13-water
+  0%, 76%
+    opacity: 0
+  84%, 100%
+    opacity: 1
+.a13-first
+  animation-name: a13-first
+.a13-foe
+  animation-name: a13-foe
+// The own puck crosses the tile left to right; the foe crosses back and stops on it.
+@keyframes a13-first
+  0%, 10%
+    left: 8%
+    top: 50%
+  36%, 100%
+    left: 92%
+    top: 50%
+@keyframes a13-foe
+  0%, 44%
+    left: 92%
+    top: 22%
+    opacity: 1
+    transform: scale(1)
+  58%, 76%
+    left: 50%
+    top: 50%
+    opacity: 1
+    transform: scale(1)
+  92%, 100%
+    left: 50%
+    top: 50%
+    opacity: 0
+    transform: scale(0.2)
+.pk.is-freezer::after
+  content: '❄'
+  position: absolute
+  inset: 0
+  display: flex
+  align-items: center
+  justify-content: center
+  color: #bfe6ff
+  font-size: 0.8em
+  line-height: 1
+.frost-shell
+  position: absolute
+  width: 17%
+  aspect-ratio: 1
+  margin: -8.5% 0 0 -8.5%
+  left: 50%
+  top: 50%
+  border-radius: 30%
+  border: 0.14rem solid #eefaff
+  background: rgba(170, 220, 248, 0.6)
+  animation-duration: $dur
+  animation-fill-mode: both
+.a14-own
+  animation-name: a14-own
+.a14-frz
+  animation-name: a14-frz
+.a14-shell
+  animation-name: a14-shell
+@keyframes a14-frz
+  0%, 10%
+    left: 50%
+    top: 14%
+  36%
+    left: 50%
+    top: 38%
+  100%
+    left: 50%
+    top: 30%
+@keyframes a14-own
+  0%, 36%
+    left: 50%
+    top: 50%
+  48%, 100%
+    left: 50%
+    top: 56%
+@keyframes a14-shell
+  0%, 38%
+    top: 50%
+    opacity: 0
+    transform: scale(0.3)
+  48%, 100%
+    top: 56%
+    opacity: 1
+    transform: scale(1)
+.ice-block
+  position: absolute
+  top: 42%
+  width: 26%
+  height: 16%
+  border-radius: 0.3rem
+  border: 0.14rem solid #2b1a10
+  background: linear-gradient(180deg, #eefaff, #96d2f0 50%, #468cc4)
+  &.is-l
+    left: 4%
+  &.is-r
+    right: 4%
+  &.is-mid
+    left: 37%
+.a15-block
+  animation: a15-block $dur linear both
+@keyframes a15-block
+  0%, 18%
+    opacity: 1
+    transform: scaleY(1)
+  // Broken by the shot ...
+  22%, 62%
+    opacity: 0.25
+    transform: scaleY(1)
+    border-style: dashed
+    background: transparent
+  // ... and frozen back.
+  78%, 100%
+    opacity: 1
+    transform: scaleY(1)
+.a15-own
+  animation-name: a15-own
+@keyframes a15-own
+  0%, 6%
+    left: 50%
+    top: 90%
+  20%
+    left: 50%
+    top: 50%
+  44%, 100%
+    left: 50%
+    top: 14%
 
 // ── The mini board ──
 .idea-demo

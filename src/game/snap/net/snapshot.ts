@@ -7,7 +7,8 @@
 import type { PuckOwner } from '../types'
 import type { World } from '../sim/world'
 
-/** One puck at rest: [id, x, y, flags]. flags: 1 = lit bomb, 2 = blasted. */
+/** One puck at rest: [id, x, y, flags]. flags: 1 = lit bomb, 2 = blasted,
+ *  bits 2-3 = frozen turns left (#worlds-11). */
 export type PuckRow = [number, number, number, number]
 
 export interface BoardSnapshot {
@@ -21,7 +22,7 @@ export interface BoardSnapshot {
 export const takeSnapshot = (w: World): BoardSnapshot => ({
   p: w.pucks
     .filter((q) => q.alive && !q.falling)
-    .map((q): PuckRow => [q.id, q.x, q.y, (q.lit ? 1 : 0) | (q.blasted ? 2 : 0)])
+    .map((q): PuckRow => [q.id, q.x, q.y, (q.lit ? 1 : 0) | (q.blasted ? 2 : 0) | ((Math.min(3, q.frozen ?? 0) & 3) << 2)])
     .sort((a, b) => a[0] - b[0]),
   k: { player: w.knockedOff.player, npc: w.knockedOff.npc }
 })
@@ -43,6 +44,8 @@ export const applySnapshot = (w: World, s: BoardSnapshot): void => {
       q.y = r[2]
       q.lit = (r[3] & 1) === 1 || undefined
       q.blasted = (r[3] & 2) === 2 || undefined
+      const fz = (r[3] >> 2) & 3
+      q.frozen = fz || undefined
     } else {
       q.alive = false
       q.falling = false

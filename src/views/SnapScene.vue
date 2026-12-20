@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { snapLayout } from '@/game/snap/layout'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
@@ -58,6 +58,7 @@ import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import FReward from '@/components/atoms/FReward.vue'
 import SnapShop from '@/components/snap/SnapShop.vue'
 import SnapOpponent from '@/components/snap/SnapOpponent.vue'
+import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import SnapDragLesson from '@/components/snap/SnapDragLesson.vue'
 import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
 import SnapPullArrows from '@/components/snap/SnapPullArrows.vue'
@@ -128,7 +129,7 @@ const pvp = useSnapPvp()
 const campaignStats = (): SnapAnalyticsHandle['stats'] | null => (versus.value ? null : analytics?.stats ?? null)
 const battlePass = useBattlePass()
 const engine = useSnapEngine()
-const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId, armedSpecial, shotKills } = engine
+const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId, armedSpecial, shotKills, npcArmed, skipping } = engine
 
 /** The dev handle's loaded stage (any stage, its own NPC level). */
 const stageOverride = ref<string | null>(null)
@@ -928,11 +929,14 @@ const stageWorld = computed(() => { try { return getStage(stageId.value).world }
 
 // The painted board frame (#base-114): the stage's world, world 1's in versus.
 // `border` / `inset` are measured on the cut (share of the picture's width).
-const BOARD_FRAMES: Record<number, { border: number; inset: number }> = {
+const BOARD_FRAMES: Record<number, { border: number; inset: number; overhang?: number }> = {
   1: { border: 0.15, inset: 0.27 },
-  2: { border: 0.15, inset: 0.27 }
+  2: { border: 0.15, inset: 0.27 },
+  // World 3's frozen frame is squared with a 69 px margin for its snow caps and
+  // icicles (677 px): the body is 89 px of the 159 px strip, 27 % of it over the board.
+  3: { border: 0.235, inset: 0.151, overhang: 0.434 }
 }
-const frameWorld = computed(() => (versus.value || online.value ? 1 : Math.max(1, Math.min(2, stageWorld.value || 1))))
+const frameWorld = computed(() => (versus.value || online.value ? 1 : Math.max(1, Math.min(3, stageWorld.value || 1))))
 const frameSrc = computed(() => shippedSrc(`images/snap/ui/board-frame-w${frameWorld.value}.webp`))
 watch(frameSrc, (src) => {
   if (!src) { setBoardFrameArt(null); return }
@@ -1075,6 +1079,15 @@ onMounted(() => {
     triggerShake('small')
   })
   setOnMachine((id) => playSound('snap/max-power', 0.025, id === 'arm' ? 0.7 : 0.85))
+  // World 3 (#worlds-7..12). Reused cues until world 3 gets its own (#worlds-32).
+  setOnFrost((what) => {
+    if (what === 'frozen') playSound('snap/orbit', 0.03, 1.7)
+    else if (what === 'crack') playSound('snap/clack', 0.022, 1.6)
+    else if (what === 'break') { playSound('snap/crate', 0.035, 1.35); triggerShake('small') }
+    else if (what === 'regrow') playSound('snap/max-power', 0.022, 1.35)
+    else if (what === 'arm') playSound('snap/max-power', 0.03, 0.9)
+    else if (what === 'skip') playSound('snap/deny', 0.03, 0.9)
+  })
   setOnFall((owner) => {
     if (owner === 'player' && phase.value === 'player_launched') campaignStats()?.selfKo()
     playSound('snap/fall', 0.04)
@@ -1129,6 +1142,8 @@ onMounted(() => {
     aim: () => (aim.value ? { ...aim.value } : null),
     hint: () => (hint.value ? { ...hint.value } : null),
     shotPuck: () => __match()?.world.shot?.puckId ?? null,
+    /** The live match, to stage world 3 states in a check (frozen pucks, the egg's armed special). */
+    match: () => __match(),
     toClient: (ux: number, uy: number) => {
       // Online the guest's board is turned: map through the engine's view.
       const c = engine.boardToPixel(ux, uy)
@@ -1223,6 +1238,10 @@ onBeforeUnmount(() => {
             rect(x="20" y="20" width="8" height="5" rx="1.5" fill="#fff")
             circle(cx="21.5" cy="16" r="1.8" fill="#e5484d")
             circle(cx="26.5" cy="16" r="1.8" fill="#e5484d")
+        //- The egg announces the special it is about to fire (#worlds-7).
+        div.npc-special(v-if="npcArmed" :key="npcArmed.puckId" role="status" :aria-label="t(`snap.special.${npcArmed.special}.name`)")
+          SnapSpecialIcon.npc-special__icon(:id="npcArmed.special")
+          span.npc-special__name.game-text {{ t(`snap.special.${npcArmed.special}.name`) }}
         SnapOpponent(
           :emotion="npcEmotion"
           :palette="npcPalette"
@@ -1235,6 +1254,13 @@ onBeforeUnmount(() => {
         )
 
     SnapMultiKill(v-if="multiCall" :call="multiCall")
+    //- Every puck of the side to play is frozen: its turn passes (#worlds-11).
+    div.frozen-skip(v-if="skipping" :key="skipping" aria-live="polite")
+      svg.frozen-skip__flake(viewBox="0 0 40 40" aria-hidden="true")
+        g(stroke="#eaf8ff" stroke-width="3.2" stroke-linecap="round")
+          path(d="M20 4 V36 M6.1 12 L33.9 28 M6.1 28 L33.9 12")
+          path(d="M20 10 L16 6 M20 10 L24 6 M20 30 L16 34 M20 30 L24 34")
+      span.frozen-skip__text.game-text {{ t('snap.frost.skip') }}
     div.boss-intro(v-if="bossIntro" :key="bossIntro" aria-live="polite")
       span.boss-intro__crown(aria-hidden="true")
         svg(viewBox="0 0 40 28")
@@ -1460,6 +1486,64 @@ onBeforeUnmount(() => {
 @keyframes boss-warn-blink
   50%
     opacity: 0.25
+.npc-special
+  position: absolute
+  right: 92%
+  top: 8%
+  z-index: 3
+  display: flex
+  align-items: center
+  gap: 0.3rem
+  padding: 0.2rem 0.7rem 0.2rem 0.25rem
+  border-radius: 999px
+  background: rgba(20, 16, 40, 0.88)
+  box-shadow: 0 0 0 0.14rem #ffc83d, 0 0.4rem 0.9rem rgba(0, 0, 0, 0.45)
+  white-space: nowrap
+  pointer-events: none
+  animation: npc-special-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both, npc-special-pulse 0.55s ease-in-out 0.35s infinite alternate
+.npc-special__icon
+  width: 1.9rem
+  height: 1.9rem
+.npc-special__name
+  color: #fff
+  font-size: 0.95rem
+@keyframes npc-special-pop
+  from
+    transform: scale(0.3)
+    opacity: 0
+@keyframes npc-special-pulse
+  to
+    transform: scale(1.08)
+.frozen-skip
+  position: absolute
+  left: 50%
+  top: 44%
+  z-index: 44
+  display: flex
+  align-items: center
+  gap: 0.5rem
+  padding: 0.5rem 1.4rem 0.5rem 0.8rem
+  border-radius: 1rem
+  background: linear-gradient(180deg, rgba(70, 140, 196, 0.95), rgba(26, 66, 112, 0.95))
+  box-shadow: 0 0 0 0.18rem #eaf8ff, 0 0.8rem 1.6rem rgba(0, 0, 0, 0.45)
+  transform: translate(-50%, -50%)
+  pointer-events: none
+  animation: frozen-skip-in 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) both
+.frozen-skip__flake
+  width: 2.2rem
+  height: 2.2rem
+  animation: frozen-skip-spin 2.4s linear infinite
+.frozen-skip__text
+  color: #fff
+  font-size: 1.25rem
+  white-space: nowrap
+@keyframes frozen-skip-in
+  from
+    transform: translate(-50%, -50%) scale(0.4)
+    opacity: 0
+@keyframes frozen-skip-spin
+  to
+    transform: rotate(360deg)
 .boss-intro
   position: absolute
   left: 50%

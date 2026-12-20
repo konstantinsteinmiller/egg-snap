@@ -18,7 +18,12 @@ export default {
       'w2_2': 'I buchi inghiottono le pedine!',
       'w2_3': 'Le pedine leggere volano lontano!',
       'w2_4': 'I nastri spostano a ogni turno!',
-      'w2_5': 'Il braccio spazza a ogni turno!'
+      'w2_5': 'Il braccio spazza a ogni turno!',
+      'w3_1': 'Sul ghiaccio le pedine scivolano!',
+      'w3_2': 'La neve frena le pedine!',
+      'w3_3': 'Il ghiaccio sottile si crepa e cede!',
+      'w3_4': 'Le pedine di brina congelano!',
+      'w3_5': 'Il muro di ghiaccio ricresce!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -39,6 +44,7 @@ export default {
       'world': 'Mondo {n}',
       'world1': 'Tavolo dei giocattoli',
       'world2': 'Officina',
+      'world3': 'Stagno ghiacciato',
       'round': 'Giro {n}',
       'play': 'Gioca',
       'soon': 'In arrivo',
@@ -55,7 +61,12 @@ export default {
       'w2_2': 'Viti allentate',
       'w2_3': 'Formazione a V',
       'w2_4': 'Nastro trasportatore',
-      'w2_5': 'Clang'
+      'w2_5': 'Clang',
+      'w3_1': 'Ghiaccio nero',
+      'w3_2': 'Cumulo di neve',
+      'w3_3': 'Ghiaccio sottile',
+      'w3_4': 'Congelatore',
+      'w3_5': 'Regina del Gelo'
     },
     'pass': {
       'title': 'Pass duello',
@@ -83,7 +94,9 @@ export default {
       'streak5': { 'name': 'Inarrestabile', 'desc': 'Vinci 5 partite di fila.' },
       'world1': { 'name': 'Eroe del tavolo', 'desc': 'Completa tutti i 5 livelli del mondo 1.' },
       'boss2': { 'name': 'Spaccaboss', 'desc': 'Vinci 2 sfide contro i boss.' },
-      'world2': { 'name': 'Eroe dell\'officina', 'desc': 'Completa i 10 livelli fino al mondo 2.' }
+      'world2': { 'name': 'Eroe dell\'officina', 'desc': 'Completa i 10 livelli fino al mondo 2.' },
+      'boss3': { 'name': 'Rompighiaccio', 'desc': 'Vinci 3 sfide contro i boss.' },
+      'world3': { 'name': 'Eroe dello stagno', 'desc': 'Supera tutte le 15 tappe fino al mondo 3.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -105,6 +118,8 @@ export default {
     'multi': { 'double': 'Doppia!', 'triple': 'Tripla!', 'mega': 'Mega!' },
     'pips': { 'you': 'Le tue pedine: {n}', 'them': 'Pedine avversarie: {n}' },
     // #base-76: Big Yolk's boss presentation.
+    // World 3 (#worlds-11): every puck of the side to play is frozen.
+    'frost': { 'skip': 'Congelata! Turno saltato' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'Il boss sta mirando!',

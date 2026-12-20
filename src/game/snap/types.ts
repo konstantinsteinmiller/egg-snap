@@ -62,6 +62,11 @@ export interface Puck {
   orbitDir?: number
   /** Bumper boosts taken during the current shot (#base-23). */
   boosts?: number
+  /** Frozen by a freezer unit (#worlds-11): its owner's turns it still sits
+   *  out. It cannot be picked while above 0. */
+  frozen?: number
+  /** Sim time it was last frozen (the frost burst). */
+  frozenAt?: number
 }
 
 export type SnapPhase =

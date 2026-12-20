@@ -10,6 +10,9 @@
 //           lookahead 58 %; 5.25: 22.6 % / 61.8 % over 1200 matches each).
 //   light   world 2 (#worlds-4): a small, light puck on low friction. Flicked
 //           it slides about 1.4× as far; struck it flies off much faster.
+//   freezer world 3 (#worlds-11): a frost puck. Every puck it touches harder
+//           than FREEZE_MIN is frozen and sits out its owner's next turn
+//           (sim/world.ts). It can be knocked off like any puck.
 import { PUCK_RADIUS } from '../physics'
 import type { UnitTypeId } from './types'
 
@@ -24,16 +27,21 @@ export interface UnitType {
   blastProof?: boolean
   /** Its own launches get this share of the pull's speed (too heavy to flick hard). */
   launch?: number
+  /** Pucks it touches are frozen for their owner's next turn (#worlds-11). */
+  freezes?: boolean
 }
 
 export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
   normal: { radius: PUCK_RADIUS, mass: 1, friction: 1 },
   bomb: { radius: PUCK_RADIUS, mass: 1, friction: 1, blast: 1.25 },
   heavy: { radius: PUCK_RADIUS * 2, mass: 5.25, friction: 2.6, blastProof: true, launch: 0.35 },
-  light: { radius: PUCK_RADIUS * 0.78, mass: 0.55, friction: 0.7 }
+  light: { radius: PUCK_RADIUS * 0.78, mass: 0.55, friction: 0.7 },
+  freezer: { radius: PUCK_RADIUS, mass: 1.1, friction: 1, freezes: true }
 }
 
 export const unitType = (id: UnitTypeId | undefined): UnitType => UNIT_TYPES[id ?? 'normal'] ?? UNIT_TYPES.normal
-/** Can its owner flick it? (launch 0 = it never moves on its own) */
-export const canLaunch = (p: { unit?: UnitTypeId }): boolean => (unitType(p.unit).launch ?? 1) > 0
+/** Can its owner flick it? (launch 0 = it never moves on its own; a frozen
+ *  puck sits this turn out, #worlds-11) */
+export const canLaunch = (p: { unit?: UnitTypeId; frozen?: number }): boolean =>
+  (unitType(p.unit).launch ?? 1) > 0 && !((p.frozen ?? 0) > 0)
 export const isUnitType = (id: string): id is UnitTypeId => Object.prototype.hasOwnProperty.call(UNIT_TYPES, id)
