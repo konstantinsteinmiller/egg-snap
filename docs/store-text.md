@@ -1,5 +1,7 @@
 # Store text (#base-92)
 
+> **Superseded for the listing text by [`description.md`](../description.md)** (21 Dec 2026, all 5 worlds). The feature list and per-portal notes below still apply; the world-1-only wording does not.
+
 Copy for the portal listings, in English. Each portal translates its own page
 or asks for English only. Everything below describes what the build really
 contains today: world 1 (5 stages), local 2-player, and online play "coming

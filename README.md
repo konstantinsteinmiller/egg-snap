@@ -1,9 +1,11 @@
-# Egg Snap *(working title)*
+# Egg Snap
 
 **Flick your pucks, knock the egg's pucks off the board.** A turn-based
-puck-flicking board duel for web portals: pull back, aim, release. Every
-stage adds one new idea (bombs, walls, bumpers, a boss egg). There is a
-campaign against the egg and a 2-player mode on one device.
+puck-flicking board duel for web portals: pull back, aim, release. Five worlds
+of five stages (Toy Table, Workshop, Frozen Pond, Candy Factory, Magnet Lab),
+each stage with one new idea and a boss egg at the end of every world. Special
+pucks (bomb, glue, orbit), stars, skins and boards, a 2-player mode on one
+device, and an egg that babbles at you in its own made-up language.
 
 The game was called "Snap Duel Masters" until 20 Dec 2026. It was renamed
 "Egg Snap": the opponent plays with its baby eggs, and "Duel Masters" is a
@@ -12,13 +14,16 @@ Wizards of the Coast trademark (`docs/name-check.md`).
 ## How to play
 
 Press on one of your pucks, drag back like a slingshot and let go. Push every
-enemy puck off the table before you lose yours. Mouse or touch.
+enemy puck off the table before you lose yours. Mouse or touch. Tap a special
+puck on the board to see what it does. The full player-facing copy (short
+description, description, how to play, controls, portal categories) is in
+[`description.md`](description.md).
 
 ## Docs
 
 - **Plan:** `old-tech-root/implementation-plan.md` (authoritative, git-ignored
   folder); checklist in [`roadmap.md`](roadmap.md)
-- **Store copy:** [`docs/store-text.md`](docs/store-text.md)
+- **Store copy:** [`description.md`](description.md) (listing text, categories), [`docs/store-text.md`](docs/store-text.md) (features, per-portal notes)
 - **Ads:** [`docs/ads.md`](docs/ads.md)
 - **Poki playtest setup and events:** [`POKI-TEST.md`](POKI-TEST.md)
 - **Portal build QA:** [`docs/portal-qa.md`](docs/portal-qa.md)

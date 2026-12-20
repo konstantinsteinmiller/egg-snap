@@ -334,9 +334,9 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   line of five with two family traits active in battle (Leere's black hole pulling the enemy together, Glut fire on the
   enemies), and a late-round brawl against another player's legion with a relic firing (meteor strike). Use a different
   arena (league backdrop or the boss arena) for every screenshot.
-- [ ] #Description also create a description.md with a short description (max 150 chars), a description (max 500 chars) and a "how to play" section and a "controls" section, make the texts sound like an excited young adult and not like an AI writer. Update Readme.md.
+- [x] #Description also create a description.md with a short description (max 150 chars), a description (max 500 chars) and a "how to play" section and a "controls" section, make the texts sound like an excited young adult and not like an AI writer. Update Readme.md.
   . create a Poki categories and mechanics section and for Crazygames genre submission.
- Use an advertising friendly type of writing style that makes the game sound exciting and not a monotonous breakdown of features.
+ Use an advertising friendly type of writing style that makes the game sound exciting and not a monotonous breakdown of features. → done 21 Dec 2026: `description.md` (short 127/150 chars, description 432/500, how to play, controls, Poki categories + mechanics, CrazyGames genre Board + tags), written for all 5 worlds; README updated; `docs/store-text.md` points to it.
 - [ ] #ad-trigger-1 create a 20 click/tap chord on the levelBadge (within 25 seconds) triggers a rewarded ad on ad-Provider builds (no counters shown), similarly trigger an interstitial ad when 20 click/taps on the coinBadge.
 - [ ] #perf-2 instrumentalise the code to measure cycles on        
   mobile 4x throttles weak mobile phones. What easy     
