@@ -449,6 +449,16 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   }
   const picture = puckPicture(p.skin, p.owner)
   const egg = !!picture && isEggSkin(p.skin)
+  // A stuck glue puck wears its painted goo (owner 2026-12-20, GLUE-01): over
+  // a round puck's rim, but BEHIND an egg piece so its face stays seen.
+  const coat = !ghost && !p.falling && isAnchored(p) ? paintedMark('glue-coat') : null
+  const drawCoat = (): void => {
+    if (!coat) return
+    const w = r * 2.3
+    const h = (w * coat.naturalHeight) / coat.naturalWidth
+    ctx.drawImage(coat, -w / 2, -w * 0.5, w, h)
+  }
+  if (egg) drawCoat()
   if (egg && picture) {
     // An egg stands upright on its puck's hitbox and rocks with the knocks;
     // its hat may rise above the circle.
@@ -491,13 +501,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.ellipse(-r * 0.3, -r * 0.34, r * 0.34, r * 0.22, -0.5, 0, Math.PI * 2)
     ctx.fill()
   }
-  // A stuck glue puck wears its painted goo (owner 2026-12-20, GLUE-01).
-  const coat = !ghost && !p.falling && isAnchored(p) ? paintedMark('glue-coat') : null
-  if (coat) {
-    const w = r * 2.3
-    const h = (w * coat.naturalHeight) / coat.naturalWidth
-    ctx.drawImage(coat, -w / 2, -w * 0.5, w, h)
-  }
+  if (!egg) drawCoat()
   // The shot's special, or the one armed for the grabbed puck.
   const npcArmed = !ghost && s.npcArmed && s.npcArmed.puckId === p.id ? s.npcArmed.special : null
   const special = p.special !== 'normal' ? p.special : npcArmed ?? (!ghost && p.id === s.selectedId && s.armed ? s.armed : 'normal')

@@ -44,7 +44,7 @@ The drawn egg stays as the fallback.
 | EL-03 | Attract post, repel post, switch plate off, switch plate on, gummy spawner hatch, bomb zone ring | `snap-el-c` | `images/snap/el/*.webp` | wired; the strawberry, orange and grape gumdrops came back side-on, so they are hue-shifted from the top-down lime (`scripts/art/hue-variants.py`); the gates keep their drawn set stripes |
 | UN-01 | Unit emblems drawn on a puck: bomb, light (feather), freezer (snowflake), jawbreaker, shard, magnet, glue, orbit | `snap-units` | `images/snap/units/*.webp` | wired (bosses keep their drawn faces until BOSS-01) |
 | EL-04 | Crate half-broken and crate broken (replace the drawn cracks); a round hole without the square plate the current one is clipped from; the violet-pink impact ring (two frames); a plain belt for the conveyor (the drawn chevrons stay on top); the open gate; a blast scorch | `snap-el-d` | `images/snap/el/crate-half, crate-broken, hole-round, impact-ring, impact-ring-2, belt, gate-open, scorch` | painted and cut 2026-12-20. Wired: crate-half (last point of a 3-point crate), crate-broken (in the burst), hole-round. Not wired yet: impact rings, belt, open gate, scorch |
-| BOSS-01 | Boss pucks, the board's boss badge: Big Yolk, King Gummy, Dr. Ohm, Grandmaster | `snap-boss-pucks` | `images/snap/pucks/boss-*.webp` | todo |
+| BOSS-01 | Boss pucks, the board's boss badge: Big Yolk, King Gummy, Dr. Ohm, Grandmaster | `snap-boss-pucks` | `images/snap/pucks/boss-*.webp` | superseded 2026-12-20 by EGG-04: a boss plays with its own painted egg (`eggboss-w1..6`), so these are not painted |
 
 ## Puck skins (worth buying: material and mandala, not only colour)
 

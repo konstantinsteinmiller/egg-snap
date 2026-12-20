@@ -78,9 +78,9 @@ const iconSrc = computed(() => (props.icon ? runeIconSrc(props.icon) : null))
       background: var(--rk-sq-#{$name}-clear, #{$base})
 
 .hud-sq
-  +tone(teal, #5a9e96, #2f615c, #1d3d3a)
-  +tone(ochre, #ffd36b, #d9822b, #7a4a12)
-  +tone(sage, #8fbf6a, #4f7f3a, #2c4a20)
-  +tone(brick, #d9694e, #8f3221, #4e1a10)
-  +tone(plum, #a77bc2, #5e3778, #331d44)
+  +tone("teal", #5a9e96, #2f615c, #1d3d3a)
+  +tone("ochre", #ffd36b, #d9822b, #7a4a12)
+  +tone("sage", #8fbf6a, #4f7f3a, #2c4a20)
+  +tone("brick", #d9694e, #8f3221, #4e1a10)
+  +tone("plum", #a77bc2, #5e3778, #331d44)
 </style>
