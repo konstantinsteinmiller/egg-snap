@@ -4,13 +4,23 @@
  * the board draws on it (bomb, glue drip, orbit arrows). Inline SVG, so it
  * stays sharp at any size and device pixel ratio.
  */
+import { computed } from 'vue'
 import type { SpecialPuckType } from '@/game/snap/types'
+import { shippedSrc } from '@/use/useArtOverrides'
+import { puckArtSrc } from '@/game/snap/puckArt'
 
-defineProps<{ id: Exclude<SpecialPuckType, 'normal'> }>()
+const props = defineProps<{ id: Exclude<SpecialPuckType, 'normal'> }>()
+// Painted (owner 2026-12-20, Image 20): the painted puck with the painted
+// emblem the board draws on it; the SVG stays the fallback.
+const puck = puckArtSrc('classic', 'player')
+const mark = computed(() => shippedSrc(`images/snap/units/${props.id}.webp`))
 </script>
 
 <template lang="pug">
-  svg.special-icon(viewBox="0 0 48 48" aria-hidden="true")
+  span.special-icon.is-painted(v-if="puck && mark" aria-hidden="true")
+    img.special-icon__puck(:src="puck" alt="" draggable="false")
+    img.special-icon__mark(:src="mark" alt="" draggable="false" :class="`is-${id}`")
+  svg.special-icon(v-else viewBox="0 0 48 48" aria-hidden="true")
     defs
       radialGradient(:id="`sp-${id}`" cx="0.34" cy="0.3" r="0.8")
         stop(offset="0" :stop-color="id === 'bomb' ? '#ffc29a' : id === 'glue' ? '#d4f7c8' : '#cfe7ff'")
@@ -41,4 +51,25 @@ defineProps<{ id: Exclude<SpecialPuckType, 'normal'> }>()
   display: block
   width: 100%
   height: 100%
+  &.is-painted
+    position: relative
+.special-icon__puck
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  object-fit: contain
+  filter: drop-shadow(0 0.08em 0.1em rgba(0, 0, 0, 0.5))
+.special-icon__mark
+  position: absolute
+  left: 50%
+  top: 50%
+  width: 64%
+  height: 64%
+  object-fit: contain
+  transform: translate(-50%, -50%)
+  &.is-bomb
+    width: 70%
+    height: 70%
+    transform: translate(-50%, -46%)
 </style>

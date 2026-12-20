@@ -46,6 +46,7 @@ export interface SnapDevHandle {
   openMap?: () => void
   /** Adds battle-pass XP (100 per tier), for checking the tier track (#base-113). */
   addPassXp?: (n: number) => void
+  addSpecial?: (id: string, n?: number) => void
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])

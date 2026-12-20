@@ -16,6 +16,8 @@
 import { isAnyModalOpen } from '@/use/useModalState'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { shippedSrc } from '@/use/useArtOverrides'
+import { puckArtSrc } from '@/game/snap/puckArt'
 
 const props = defineProps<{
   /** The stage's idea id (`StageDef.newIdea`), e.g. `w1_2`. */
@@ -69,6 +71,44 @@ onBeforeUnmount(() => {
 watch(() => props.paused, (p) => { if (!p) last = performance.now() })
 
 const caption = computed(() => t(`snap.idea.${props.idea}`))
+
+// Painted pieces on the mini board (owner 2026-12-20, Image 29): every piece
+// that has a painting shows it; the CSS drawing stays for the rest. Each
+// painting sets a variable and a class, so a missing one never blanks a piece.
+const PIECES: Record<string, string | null> = {
+  own: puckArtSrc('classic', 'player'),
+  foe: puckArtSrc('classic', 'npc'),
+  bomb: shippedSrc('images/snap/units/bomb.webp'),
+  light: shippedSrc('images/snap/units/light.webp'),
+  freezer: shippedSrc('images/snap/units/freezer.webp'),
+  magnet: shippedSrc('images/snap/units/magnet.webp'),
+  shard: shippedSrc('images/snap/units/shard.webp'),
+  wall: shippedSrc('images/snap/el/wall.webp'),
+  bumper: shippedSrc('images/snap/el/bumper.webp'),
+  crate: shippedSrc('images/snap/el/crate.webp'),
+  hole: shippedSrc('images/snap/el/hole.webp'),
+  arm: shippedSrc('images/snap/el/arm.webp'),
+  ice: shippedSrc('images/snap/el/ice.webp'),
+  snow: shippedSrc('images/snap/el/snow.webp'),
+  thin: shippedSrc('images/snap/el/thin-ice.webp'),
+  iceWall: shippedSrc('images/snap/el/ice-wall.webp'),
+  gum: shippedSrc('images/snap/el/gum-strawberry.webp'),
+  portalA: shippedSrc('images/snap/el/portal-a.webp'),
+  portalB: shippedSrc('images/snap/el/portal-b.webp'),
+  attract: shippedSrc('images/snap/el/post-attract.webp'),
+  repel: shippedSrc('images/snap/el/post-repel.webp'),
+  plate: shippedSrc('images/snap/el/plate.webp')
+}
+const demoArt = (() => {
+  const style: Record<string, string> = {}
+  const cls: string[] = []
+  for (const [k, src] of Object.entries(PIECES)) {
+    if (!src) continue
+    style[`--art-${k}`] = `url("${src}")`
+    cls.push(`art-${k}`)
+  }
+  return { style, cls }
+})()
 </script>
 
 <template lang="pug">
@@ -81,7 +121,7 @@ const caption = computed(() => t(`snap.idea.${props.idea}`))
   )
     div.idea-card
       div.idea-badge.game-text {{ t('snap.idea.new') }}
-      div.idea-demo(:class="`is-${idea}`" aria-hidden="true")
+      div.idea-demo(:class="[`is-${idea}`, ...demoArt.cls]" :style="demoArt.style" aria-hidden="true")
         div.idea-board
         //- Stage 1: flick an enemy off the far edge.
         template(v-if="idea === 'w1_1'")
@@ -223,7 +263,8 @@ const caption = computed(() => t(`snap.idea.${props.idea}`))
           div.a25-flash
           div.pk.is-foe.is-ohm.a25-ohm
             div.ohm-crown
-      div.idea-caption.game-text {{ caption }}
+      div.idea-caption
+        span.idea-caption__text.game-text {{ caption }}
 </template>
 
 <style scoped lang="sass">
@@ -245,35 +286,55 @@ $dur: 2.4s
   touch-action: none
 
 .idea-card
+  // The painted modal frame of the kit (FModal's window): ornate bronze with
+  // corner gems round a walnut field; the drawn card is only the fallback.
   position: relative
-  width: min(78vw, 20rem)
-  padding: 1.6rem 1rem 0.9rem
-  border-radius: 1.1rem
-  border: 0.22rem solid $ink
-  background: linear-gradient(180deg, #fff3c4 0%, #ffd56b 100%)
-  box-shadow: 0 0.35rem 0 $ink, 0 0.8rem 1.6rem rgba(0, 0, 0, 0.45)
+  width: min(84vw, 21rem)
+  padding: 2.2rem 1.5rem 1.4rem
+  border: 1px solid transparent
+  border-image: var(--rk-modal) 19% fill / 1.5rem stretch
+  border-radius: var(--rk-modal-clear, 1.1rem)
+  background: var(--rk-modal-clear, linear-gradient(180deg, #5a3a22 0%, #3a2414 100%))
+  filter: drop-shadow(0 0.6rem 1rem rgba(0, 0, 0, 0.55))
   text-align: center
   animation: idea-pop 0.32s cubic-bezier(0.2, 1.6, 0.4, 1) both
 
 .idea-badge
+  // NEU on the kit's painted ribbon, cream with a thick ink outline.
   position: absolute
-  top: -0.95rem
+  top: -0.85rem
   left: 50%
   transform: translateX(-50%) rotate(-4deg)
-  padding: 0.15rem 0.9rem
-  border-radius: 0.6rem
-  border: 0.2rem solid $ink
-  background: $berry
-  color: #fff
-  font-size: 1.15rem
+  padding: 0.25rem 1.5rem 0.4rem
+  border: 1px solid transparent
+  border-image: var(--rk-ribbon) 0 28% fill / 0 1.05em stretch
+  background: var(--rk-ribbon-clear, #b5462e)
+  border-radius: var(--rk-ribbon-clear, 0.4em)
+  color: #fff4dc
+  font-size: 1.2rem
   letter-spacing: 0.04em
   white-space: nowrap
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0.06em 0.06em 0 #1a0d05, -0.06em 0.06em 0 #1a0d05, 0 0.12em 0 #1a0d05
 
 .idea-caption
-  margin-top: 0.7rem
-  color: $ink
+  // The caption on the painted paper plate: dark ink on cream, the strongest
+  // contrast in the kit.
+  position: relative
+  margin: 0.8rem auto 0
+  max-width: 100%
+  width: fit-content
+  padding: 0.5em 1.1em 0.58em
+  border: 1px solid transparent
+  border-image: var(--rk-tip-plate) 18% 8% fill / 0.6em 0.8em stretch
+  background: var(--rk-tip-plate-clear, #f3e3c0)
+  border-radius: var(--rk-tip-plate-clear, 0.6em)
+.idea-caption__text
+  display: block
+  color: #2b1a10
   font-size: 1.25rem
+  font-weight: 900
   line-height: 1.15
+  text-shadow: 0 0.04em 0 rgba(255, 248, 228, 0.7)
 
 // ── World 3 (#worlds-7..12) ──
 .ice-patch
@@ -1042,8 +1103,9 @@ $dur: 2.4s
   position: relative
   width: 100%
   aspect-ratio: 4 / 3
-  border-radius: 0.6rem
-  border: 0.18rem solid $ink
+  border-radius: 0.5rem
+  border: 0.2rem solid #2b1a10
+  box-shadow: 0 0 0 0.16rem #d79a3a, 0 0 0 0.3rem #2b1a10, inset 0 0 0.6rem rgba(0, 0, 0, 0.35)
   overflow: hidden
   font-size: 1rem
 
@@ -1328,6 +1390,75 @@ $dur: 2.4s
     transform: scale(0.6)
   to
     transform: scale(1)
+
+// ── Painted pieces (the variable and class come from demoArt) ──
+.idea-demo
+  &.art-own .pk.is-own
+    background: var(--art-own) center / contain no-repeat
+    border-color: transparent
+  &.art-foe .pk.is-foe
+    background: var(--art-foe) center / contain no-repeat
+    border-color: transparent
+  &.art-bomb .pk.is-bomb::after
+    inset: 14%
+    border-radius: 0
+    background: var(--art-bomb) center / contain no-repeat
+    box-shadow: none
+  &.art-light .pk.is-light::after, &.art-freezer .pk.is-freezer::after, &.art-magnet .pk.is-magnet::after
+    border-radius: 0
+    box-shadow: none
+  &.art-light .pk.is-light::after
+    background: var(--art-light) center / 70% no-repeat
+  &.art-freezer .pk.is-freezer::after
+    background: var(--art-freezer) center / 70% no-repeat
+  &.art-magnet .pk.is-magnet::after
+    background: var(--art-magnet) center / 70% no-repeat
+  &.art-wall .wall
+    background: var(--art-wall) center / 100% 100% no-repeat
+    border-color: transparent
+  &.art-bumper .bumper
+    background: var(--art-bumper) center / contain no-repeat
+    border-color: transparent
+  &.art-crate .crate
+    background: var(--art-crate) center / 100% 100% no-repeat
+    border-color: transparent
+  &.art-hole .hole
+    background: var(--art-hole) center / 156% no-repeat
+    border-color: transparent
+  &.art-arm .arm
+    background: var(--art-arm) center / 100% 100% no-repeat
+    border-color: transparent
+  &.art-ice .ice-patch
+    background: var(--art-ice) center / 100% 100% no-repeat
+    border-color: transparent
+    border-radius: 0
+  &.art-snow .snow-drift
+    background: var(--art-snow) center / 100% 100% no-repeat
+    border-color: transparent
+  &.art-thin .thin-tile
+    background: var(--art-thin) center / 100% 100% no-repeat
+    border-color: transparent
+  &.art-iceWall .ice-block
+    background: var(--art-iceWall) center / 100% 100% no-repeat
+    border-color: transparent
+  &.art-gum .gumdrop
+    background: var(--art-gum) center / contain no-repeat
+    border-color: transparent
+  &.art-portalA .swirl.is-in
+    background: var(--art-portalA) center / contain no-repeat
+    border-color: transparent
+  &.art-portalB .swirl.is-out
+    background: var(--art-portalB) center / contain no-repeat
+    border-color: transparent
+  &.art-attract .mag-post.is-attract
+    background: var(--art-attract) center / contain no-repeat
+    border-color: transparent
+  &.art-repel .mag-post.is-repel
+    background: var(--art-repel) center / contain no-repeat
+    border-color: transparent
+  &.art-plate .lab-plate
+    background: var(--art-plate) center / contain no-repeat
+    border-color: transparent
 
 .idea-overlay.is-paused, .idea-overlay.is-paused *
   animation-play-state: paused !important

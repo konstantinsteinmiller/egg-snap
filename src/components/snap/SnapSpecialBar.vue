@@ -60,46 +60,50 @@ const press = (id: SpecialId): void => {
   gap: 0.45rem
   pointer-events: auto
 .special-btn
+  // The kit's painted round disc (special-ring from ui-todo UI-01 when it
+  // ships), the painted puck and emblem inside.
   position: relative
-  width: 3.1rem
-  height: 3.1rem
+  width: 3.3rem
+  height: 3.3rem
   border-radius: 50%
-  padding: 0.15rem
-  background: rgba(15, 23, 42, 0.72)
-  border: 2px solid rgba(255, 255, 255, 0.25)
+  padding: 0.42rem
+  background: var(--rk-special-ring, var(--rk-btn-round, rgba(15, 23, 42, 0.72))) center / 100% 100% no-repeat
+  border: 0
+  filter: drop-shadow(0 0.15rem 0.2rem rgba(0, 0, 0, 0.5))
   cursor: pointer
-  transition: transform 0.14s ease, border-color 0.14s ease
+  transition: transform 0.14s ease, filter 0.14s ease
   &:active
     transform: scale(0.9)
   &.is-off
     filter: saturate(0.6) brightness(0.8)
   &.is-armed
     transform: translateY(-0.35rem) scale(1.08)
-    border-color: #fff
-    box-shadow: 0 0 0.9rem rgba(255, 255, 255, 0.55)
+    filter: drop-shadow(0 0 0.35rem rgba(255, 214, 90, 0.95)) drop-shadow(0 0 0.8rem rgba(255, 170, 40, 0.6))
   &.is-try
     animation: try-bounce 1.1s ease-in-out infinite
 .special-btn__ring
   position: absolute
   inset: -0.4rem
   border-radius: 50%
-  border: 3px dashed #fff
+  border: 3px dashed #ffe066
+  box-shadow: 0 0 0 1px rgba(26, 13, 5, 0.6)
   animation: ring-turn 2.4s linear infinite
 .special-btn__count
+  // On the kit's painted badge gem: cream numerals, thick ink outline.
   position: absolute
-  right: -0.25rem
-  bottom: -0.2rem
-  min-width: 1.15rem
-  height: 1.15rem
+  right: -0.3rem
+  bottom: -0.25rem
+  min-width: 1.45rem
+  height: 1.45rem
   padding: 0 0.2rem
-  border-radius: 0.6rem
-  background: #0f172a
-  border: 1.5px solid #fff
-  color: #fff
-  font-size: 0.7rem
+  border-radius: 50%
+  background: var(--rk-badge-dot, #b5462e) center / 100% 100% no-repeat
+  color: #fff4dc
+  font-size: 0.78rem
   font-weight: 900
-  line-height: 1rem
+  line-height: 1.45rem
   text-align: center
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0.06em 0.06em 0 #1a0d05, -0.06em 0.06em 0 #1a0d05, 0 0.11em 0 #1a0d05
 .special-btn__try
   // Left of the button: above it sits the shop bag.
   position: absolute
@@ -107,22 +111,26 @@ const press = (id: SpecialId): void => {
   top: 50%
   transform: translateY(-50%)
   white-space: nowrap
-  padding: 0.3rem 0.65rem
-  border-radius: 0.7rem
-  background: #ff8a1f
-  color: #fff
+  // The painted paper plate, dark ink lettering.
+  padding: 0.4rem 0.8rem 0.45rem
+  border: 1px solid transparent
+  border-image: var(--rk-tip-plate) 18% 8% fill / 0.55em 0.7em stretch
+  background: var(--rk-tip-plate-clear, #f3e3c0)
+  border-radius: var(--rk-tip-plate-clear, 0.6em)
+  color: #2b1a10
   font-size: 0.85rem
   font-weight: 900
-  box-shadow: 0 3px 0 #a64a00
+  text-shadow: 0 0.04em 0 rgba(255, 248, 228, 0.7)
+  filter: drop-shadow(0 0.15rem 0.2rem rgba(0, 0, 0, 0.45))
   pointer-events: none
   &::after
     content: ''
     position: absolute
-    left: 100%
+    left: calc(100% - 0.1rem)
     top: 50%
-    margin-top: -0.4rem
-    border: 0.4rem solid transparent
-    border-left-color: #ff8a1f
+    margin-top: -0.42rem
+    border: 0.42rem solid transparent
+    border-left-color: #efdcb4
 @keyframes ring-turn
   to
     transform: rotate(360deg)

@@ -73,6 +73,8 @@ Each theme gets a painted frame plus a light and a dark square tile, so the 8×8
 | UI-01 | Number pill, map node disc (open), map node disc (locked), map node disc (boss), puck counter plate, empty puck socket, boss warning marker, special button ring, shop card frame | `snap-ui-parts` | `images/snap/ui/*.webp` | todo |
 | UI-02 | Icons: campaign, two players, play a friend, CrazyGames friends, chat message, paper plane, ghost, envelope, link, glue puck, bomb puck, orbit puck | `snap-ui-icons2` | `images/snap/ui/icons/*.webp` | todo |
 
+**Already on existing kit parts while UI-01/UI-02 wait (2026-12-20):** the mode picker (amber and teal gem slabs, the walnut row), the versus arena cards (reward tile), the special buttons (round disc, painted puck plus the unit emblem, count on the badge gem, "try it" on the paper plate), the NEU card (modal frame, ribbon, paper caption, painted pieces on the mini board). Each swaps to its UI-01 part by itself once that file exists (`special-ring`, `card`, `sign-plank`). The row, reward tile and both gem slabs were re-rendered at 2× with Real-ESRGAN (originals in `art-sheets/ui-orig/`): stretched across a whole card they read SOFT before, SHARP after.
+
 ## Not painted on purpose
 
 - **Share buttons:** WhatsApp, Telegram and Snapchat get generic painted symbols (chat bubble, paper plane, ghost) plus the service's name as a label, never a repainted brand logo.

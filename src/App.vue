@@ -184,9 +184,10 @@ const plattformText = computed(() => getPlattformText())
 
 <style lang="sass">
 // Menus by keyboard (#base-81): any control without its own focus style still
-// shows where the keyboard is (the rune-kit halo's colours; never on a click).
+// shows where the keyboard is (never on a click). Storybook gold, the painted
+// kit's highlight (owner 2026-12-20: one UI language), not the donor's cyan.
 button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible
-  outline: 0.18em solid #5fe6ff !important
+  outline: 0.18em solid #ffd84a !important
   outline-offset: 0.18em
 // Korean breaks lines between words, not between syllables (#base-83: "네온 그/
 // 리드" in a shop card). A word too long for its box may still break.

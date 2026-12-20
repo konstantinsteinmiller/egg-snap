@@ -1196,6 +1196,7 @@ onMounted(() => {
     setLevel: (n: number) => { stageOverride.value = null; pickedStage.value = null; snap.commit((st) => { st.level = Math.max(1, Math.floor(n)) }) },
     openMap: () => openMap(),
     addPassXp: (n: number) => battlePass.awardXp(n),
+    addSpecial: (id: string, n = 1) => snap.addSpecial(id, n),
     stages: () => listStages().map((x) => x.id),
     loadStage: (id: string) => {
       getStage(id)
