@@ -47,7 +47,8 @@
     "art:desk": "node scripts/art/art-desk/server.mjs",
     "art:promotion": "node --import ./scripts/art/ts-resolve.mjs scripts/art/art-promotion.mjs",
     "preview:video": "node tools/preview-video/snap.mjs",
-    "preview:video:cg": "node tools/preview-video/snap.mjs --formats crazygames",
+    "preview:video:cg": "node tools/preview-video/snap.mjs --formats crazygames && node tools/preview-video/cover-intro.mjs",
+    "preview:video:cover": "node tools/preview-video/cover-intro.mjs",
     "cinematic-trailer": "node tools/preview-video/cinematic-trailer.mjs"
   },
   "dependencies": {

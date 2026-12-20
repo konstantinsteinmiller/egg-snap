@@ -70,6 +70,7 @@ import SnapPips from '@/components/snap/SnapPips.vue'
 import SnapPuckTip from '@/components/snap/SnapPuckTip.vue'
 import { createEggVoice } from '@/game/snap/eggVoice'
 import { hasModeChoice, modeAvailability } from '@/game/snap/modes'
+import { CLEAN_FEED } from '@/game/cleanFeed'
 import type { EggCue } from '@/game/snap/eggVoice'
 import { unlockedArenas, versusArena } from '@/game/snap/stages/versus'
 import useSnapPvp, { pendingInvite, setPvpHandlers, setPvpProfile, startCrazyFriends } from '@/use/useSnapPvp'
@@ -158,7 +159,7 @@ const H = ref(0)
 const landscape = computed(() => W.value > H.value * 1.05)
 
 /** Board canvas box (stage px) and the opponent egg box beside or above it. */
-const layout = computed(() => snapLayout(W.value, H.value))
+const layout = computed(() => snapLayout(W.value, H.value, CLEAN_FEED))
 const cellPx = computed(() => layout.value.side / (BOARD_UNITS + BOARD_MARGIN * 2))
 /** Board units → stage px (the same fit the engine uses inside the canvas). */
 const unitToStage = (ux: number, uy: number): { x: number; y: number } => ({

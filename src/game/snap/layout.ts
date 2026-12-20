@@ -9,10 +9,13 @@ export interface SnapLayout {
   egg: { left: number; top: number; w: number; h: number }
 }
 
-export const rawLayout = (w: number, h: number): SnapLayout => {
+/** `clean`: the preview-video clean feed (`?clean=1`, DEV only) has no HUD
+ *  rows, so the board and the egg grow into the whole frame (#base-52: the
+ *  board filled only ~58 % of the square Poki clip). */
+export const rawLayout = (w: number, h: number, clean = false): SnapLayout => {
   const landscape = w > h * 1.05
-  const hudTop = landscape ? 56 : 64
-  const bottomBar = landscape ? 12 : 84
+  const hudTop = clean ? 10 : landscape ? 56 : 64
+  const bottomBar = clean ? 10 : landscape ? 12 : 84
   if (landscape) {
     const side = Math.max(160, Math.min(h - hudTop - bottomBar, w * 0.6))
     const left = (w - side) / 2
@@ -30,8 +33,8 @@ export const rawLayout = (w: number, h: number): SnapLayout => {
 
 /** Snapped to whole CSS px: a canvas at a fractional offset is resampled by
  *  the compositor and reads soft (blur-probe caught it on the egg at 3×). */
-export const snapLayout = (w: number, h: number): SnapLayout => {
-  const L = rawLayout(w, h)
+export const snapLayout = (w: number, h: number, clean = false): SnapLayout => {
+  const L = rawLayout(w, h, clean)
   const r = Math.round
   return {
     side: r(L.side), left: r(L.left), top: r(L.top),

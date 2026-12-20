@@ -76,12 +76,17 @@ export default {
       '.snap-corner', // mute, map, modes, settings, shop, meta buttons
       '.snap-banners', // turn and goal banners, "thinking…"
       '.npc-special', '.frozen-skip', '.boss-intro', '.boss-down', // callouts with words
+      '.npc-label', // "Opponent is aiming…" over the egg (added after the first take)
+      '.game-text', // safety net: any label in the game's display font, so a new one can't leak in
       '.multi-kill', // "Double!"
       '.pull-arrows', '.drag-lesson', // the world-1 teaching layer
-      'body > :not(#app)' // modals, the result card, toasts
+      '.f-reward', // the result card's overlay (it lives inside #app, not teleported)
+      'body > :not(#app)' // modals, toasts
     ],
     suppressCanvasText: true,
-    urlParams: {}
+    // The game's own clean flag: no HUD rows to make room for, so the board
+    // and the egg fill the frame (game/snap/layout.ts, #base-52).
+    urlParams: { clean: '1' }
   },
 
   urlParams: {}

@@ -1,7 +1,7 @@
 <template lang="pug">
   Transition(name="fade")
     //- Ensure classes with special characters are in parentheses
-    div.fixed.inset-0.flex.flex-col.items-center.justify-center.backdrop-blur-md.touch-none.cursor-pointer(
+    div.f-reward.fixed.inset-0.flex.flex-col.items-center.justify-center.backdrop-blur-md.touch-none.cursor-pointer(
       v-if="modelValue"
       class="bg-black/60"
       :class="[isAdShowing ? 'z-0' : 'z-[100]', isCompact ? 'p-2' : 'p-4']"

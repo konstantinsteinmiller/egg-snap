@@ -127,7 +127,7 @@ describe('the idle hint (#base-17)', () => {
       // The ghost demo has frames to play.
       expect(plan!.play.frames.length).toBeGreaterThan(10)
     }
-  })
+  }, 60_000) // simulates every stage: CPU-bound, slow when the suite runs in parallel
 
   it('hits an enemy on mid-game boards too, whenever any line is open', () => {
     let tried = 0
