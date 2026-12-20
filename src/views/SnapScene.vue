@@ -26,7 +26,7 @@ import { snapLayout } from '@/game/snap/layout'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
 import type { SnapResult } from '@/game/snap/types'
 import useSnapState from '@/use/useSnapState'
-import useSounds, { useMusic } from '@/use/useSound'
+import useSounds, { useMusic, setBossMusic } from '@/use/useSound'
 import { useScreenshake } from '@/use/useScreenshake'
 import { haptic } from '@/use/useHaptics'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
@@ -255,14 +255,21 @@ const onArm = (id: Exclude<SpecialPuckType, 'normal'> | null): void => {
   engine.armSpecial(id)
   if (id) {
     tryBomb.value = false
-    playSound('ui-tap', 0.035, 1.25)
+    playSound('snap/tap', 0.035, 1.25)
     reactEgg('hit', 600)
-  } else playSound('ui-tap', 0.03, 0.8)
+  } else playSound('snap/tap', 0.03, 0.8)
 }
 const specialTryId = computed(() =>
   tryBomb.value && phase.value === 'player_turn' && !showIdea.value && !showLesson.value ? 'bomb' as const : null)
 
 // ─── Multi-kills (#base-41) and the egg's reactions (#base-42) ──────────────
+
+/** The callout sound climbs a scale step per extra knock-off (C → D → E), never a free pitch ratio. */
+const MULTI_STEPS = [1, Math.pow(2, 2 / 12), Math.pow(2, 4 / 12)]
+const playMultiKill = (n: number): void => {
+  const k = Math.min(n, 4) - 2
+  playSound('snap/multi', 0.04 + Math.min(n, 4) * 0.01, MULTI_STEPS[Math.max(0, Math.min(2, k))])
+}
 
 const multiCall = ref<{ kind: MultiKill; bonus: number; key: number } | null>(null)
 let multiTimer: number | null = null
@@ -274,7 +281,7 @@ watch(shotKills, (n) => {
   if (versus.value) {
     // Hot seat: the callout for whoever shot, no coins (#base-58).
     multiCall.value = { kind: multiKillOf(n)!, bonus: 0, key: performance.now() }
-    playSound('level-up', 0.04 + Math.min(n, 4) * 0.01, 1 + (Math.min(n, 4) - 2) * 0.12)
+    playMultiKill(n)
     if (multiTimer !== null) clearTimeout(multiTimer)
     multiTimer = window.setTimeout(() => { multiCall.value = null }, 1400)
     return
@@ -285,7 +292,7 @@ watch(shotKills, (n) => {
   shotBonus = total
   multiCall.value = { kind: multiKillOf(n)!, bonus: total, key: performance.now() }
   campaignStats()?.multi(multiCall.value.kind)
-  playSound('level-up', 0.04 + Math.min(n, 4) * 0.01, 1 + (Math.min(n, 4) - 2) * 0.12)
+  playMultiKill(n)
   reactEgg('sad', 1600)
   if (multiTimer !== null) clearTimeout(multiTimer)
   multiTimer = window.setTimeout(() => { multiCall.value = null }, 1400)
@@ -410,7 +417,7 @@ watch(gameResult, (result) => {
   rewardGranted = true
   if (versus.value) { onVersusResult(result); return }
   snap.funnelMatchEnd(matchCtx.stageId, result)
-  playSound(result === 'win' ? 'win' : result === 'draw' ? 'happy' : 'lose', result === 'lose' ? 0.025 : 0.06)
+  playSound(result === 'win' ? 'snap/win' : result === 'draw' ? 'snap/draw' : 'snap/lose', result === 'lose' ? 0.03 : 0.06)
   if (result === 'win') triggerHappytime()
   let stage = null
   try { stage = getStage(matchCtx.stageId) } catch { stage = null }
@@ -680,7 +687,7 @@ const onVersusResult = (result: SnapResult): void => {
   versus.value = recordMatch(v, result)
   const o = online.value
   const lost = !!o && result !== 'draw' && (result === 'win') !== (o.localSide === 'player')
-  playSound(result === 'draw' ? 'happy' : lost ? 'lose' : 'win', lost ? 0.025 : 0.05)
+  playSound(result === 'draw' ? 'snap/draw' : lost ? 'snap/lose' : 'snap/win', lost ? 0.03 : 0.05)
   if (seriesWinner(versus.value)) triggerHappytime()
   window.setTimeout(() => { if (versus.value) showVersusResult.value = true }, 650)
 }
@@ -757,7 +764,7 @@ const tickTurnClock = (dt: number): void => {
   turnClock.value += dt
   // Only the side on turn decides its timeout; the other side shows the clock.
   if (myTurnOnline.value && turnClock.value >= TURN_SECONDS && !isDragging.value) {
-    if (engine.netPass()) playSound('ui-deny', 0.04)
+    if (engine.netPass()) playSound('snap/deny', 0.04)
     turnClock.value = 0
   }
 }
@@ -772,7 +779,7 @@ const showEmote = (side: 'top' | 'bottom', id: EmoteId): void => {
 const emoteTray = ref(false)
 const giveUpAsk = ref(false)
 const sendEmote = (id: EmoteId): void => {
-  if (pvp.sendEmote(id)) { showEmote('bottom', id); playSound('ui-tap', 0.03) } else playSound('ui-deny', 0.03)
+  if (pvp.sendEmote(id)) { showEmote('bottom', id); playSound('snap/tap', 0.03) } else playSound('snap/deny', 0.03)
   emoteTray.value = false
 }
 const giveUp = (): void => {
@@ -947,6 +954,9 @@ const aimOffset = computed(() => ({ x: layout.value.left, y: layout.value.top })
 const npcPalette = computed(() => getPuckSkin('classic').npc)
 /** The world's boss stage is on (Big Yolk, #base-74/76). */
 const isBossMatch = computed(() => { void stageId.value; return !versus.value && matchCtx.boss })
+// Boss stages play the boss loop, every other match the gameplay loop (#base-78).
+watch(isBossMatch, (on) => setBossMusic(on), { immediate: true })
+onBeforeUnmount(() => setBossMusic(false))
 const playerPipColor = computed(() => getPuckSkin(snap.equippedPuckSkin.value).player.base)
 const eggLook = ref<{ x: number; y: number } | null>(null)
 const onStageMove = (e: PointerEvent): void => { eggLook.value = { x: e.clientX, y: e.clientY } }
@@ -1037,49 +1047,50 @@ onMounted(() => {
     ro.observe(stageEl.value)
   }
   setPausedProbe(() => isGamePaused.value)
-  setOnLaunch(() => playSound('clash-3', 0.018))
-  setOnMaxPower(() => playSound('ui-tap', 0.03, 1.5))
-  setOnRefused(() => { playSound('ui-deny', 0.03); haptic('tick') })
+  setOnLaunch(() => playSound('snap/flick', 0.025))
+  setOnMaxPower(() => playSound('snap/max-power', 0.03))
+  setOnRefused(() => { playSound('snap/deny', 0.03); haptic('tick') })
   setOnImpact((strength) => {
-    playSound(`clash-${1 + Math.floor(Math.random() * 5)}`, 0.02 + strength * 0.04)
+    // One picked clack; a small random detune keeps a busy board from machine-gunning.
+    playSound('snap/clack', 0.02 + strength * 0.04, 0.94 + Math.random() * 0.12)
     if (strength > 0.55) { triggerShake('strong'); haptic('tick') }
     else if (strength > 0.3) triggerShake('small')
   })
   setOnBlast(() => {
-    playSound('meteor-impact', 0.06)
+    playSound('snap/blast', 0.06)
     triggerShake('strong')
     haptic('heavy')
     reactEgg('hit', 700)
   })
   setOnSpecial((what, special) => {
     if (what === 'used') { snap.useSpecial(special); if (special !== 'normal') campaignStats()?.special(special) }
-    else if (what === 'glued') playSound('merge-pop', 0.05, 0.6)
-    else if (what === 'orbit') playSound('merge-pop', 0.04, 1.6)
+    else if (what === 'glued') playSound('snap/glue', 0.05)
+    else if (what === 'orbit') playSound('snap/orbit', 0.04)
   })
-  setOnBump((strength) => playSound('merge-pop', 0.025 + strength * 0.03, 1.2))
-  setOnWall((strength) => playSound('obstacle-hit', 0.02 + strength * 0.03))
+  setOnBump((strength) => playSound('snap/bumper', 0.025 + strength * 0.03))
+  setOnWall((strength) => playSound('snap/wall', 0.02 + strength * 0.03))
   setOnCrate((broken, strength) => {
     if (!broken) return
-    playSound('chest-open', 0.03 + strength * 0.02, 1.3)
+    playSound('snap/crate', 0.03 + strength * 0.02)
     triggerShake('small')
   })
-  setOnMachine((id) => playSound(id === 'arm' ? 'level-up' : 'ui-tap', 0.025, id === 'arm' ? 0.6 : 0.7))
+  setOnMachine((id) => playSound('snap/max-power', 0.025, id === 'arm' ? 0.7 : 0.85))
   setOnFall((owner) => {
     if (owner === 'player' && phase.value === 'player_launched') campaignStats()?.selfKo()
-    playSound('explosion-1', 0.035)
+    playSound('snap/fall', 0.04)
     triggerShake(owner === 'npc' ? 'strong' : 'small')
     cameraPunch()
     haptic('place')
   })
   setOnBossDown((x, y) => {
     onBossDown(x, y)
-    playSound('meteor-impact', 0.07, 0.8)
+    playSound('snap/boss-down', 0.07)
     triggerShake('strong')
     haptic('heavy')
   })
   // The deciding kill plays in slow motion (engine) with a whoosh and a buzz.
   setOnFinalKill(() => {
-    playSound('merge-pop', 0.05, 0.5)
+    playSound('snap/final', 0.05)
     haptic('merge')
   })
   const st = snap.state.value
@@ -1332,7 +1343,7 @@ onBeforeUnmount(() => {
         :enabled="phase === 'player_turn' && !isDragging"
         :try-id="specialTryId"
         @arm="onArm"
-        @deny="playSound('ui-deny', 0.03)"
+        @deny="playSound('snap/deny', 0.03)"
       )
       div.meta-row(v-else-if="!versus")
         SnapAchievementsButton(@coins-awarded="fireCoinExplosion")
@@ -1388,7 +1399,7 @@ onBeforeUnmount(() => {
     SnapStageMap(v-if="showMap" v-model="showMap" :level="snap.level.value" :stars="snap.stars.value" @play="onMapPlay")
     SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" @answer="onGiftAnswer")
 
-    OptionsModal(v-if="loaderGone" :is-open="showOptions" :hide="['difficulty']" @close="showOptions = false")
+    OptionsModal(v-if="loaderGone" :is-open="showOptions" :hide="['difficulty', 'musicTrack']" @close="showOptions = false")
 </template>
 
 <style scoped lang="sass">

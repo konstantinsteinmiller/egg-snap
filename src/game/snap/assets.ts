@@ -29,10 +29,15 @@ export const SNAP_FIRST_SCREEN = {
   icons: ['gear', 'sound', 'map', 'modes', 'trophy', 'pass', 'calendar', 'movie', 'bag', 'chest']
 }
 
-/** Sounds decoded in the background once the first screen is up. */
+/** Snap's own sound set (#base-77 picks, scripts/sfx/snap/): `snap/<cue>`. */
+export const SNAP_CUES = [
+  'flick', 'clack', 'wall', 'bumper', 'fall', 'blast', 'crate', 'glue', 'orbit', 'final',
+  'multi', 'boss-down', 'win', 'lose', 'draw', 'tap', 'deny', 'buy', 'chest', 'max-power'
+] as const
+
+/** Sounds decoded in the background once the first screen is up (#base-118: Snap's set only). */
 export const SNAP_SFX: readonly string[] = [
-  'clash-1', 'clash-2', 'clash-3', 'clash-4', 'clash-5', 'explosion-1',
-  'ui-tap', 'ui-deny', 'modal-open', 'reward-continue', 'happy', 'level-up', 'coin-pickup', 'chest-open',
-  // World 1 elements (#base-21..23): blast, bumper, wall.
-  'meteor-impact', 'merge-pop', 'obstacle-hit'
+  ...SNAP_CUES.map((c) => `snap/${c}`),
+  // Still borrowed: menus and coin flights that have no Snap cue yet.
+  'modal-open', 'coin-pickup'
 ]

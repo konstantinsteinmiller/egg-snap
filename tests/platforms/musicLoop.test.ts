@@ -161,14 +161,14 @@ describe('in-game music level', () => {
   it('sits at ≈ −47 LUFS at the default slider — 5 dB under the −42 LUFS stingers', async () => {
     const { musicLevel } = await import('@/use/useSound')
     const { DEFAULT_MUSIC_VOLUME, MUSIC_TRACK_LUFS } = await import('@/use/useUser')
-    expect(lufs(MUSIC_TRACK_LUFS.legions, musicLevel(DEFAULT_MUSIC_VOLUME, 'legions'))).toBeCloseTo(-47, 1)
+    expect(lufs(MUSIC_TRACK_LUFS.parlour, musicLevel(DEFAULT_MUSIC_VOLUME, 'parlour'))).toBeCloseTo(-47, 1)
   })
 
   it('never exceeds the stingers at the top of the slider, and 0 is silence', async () => {
     const { musicLevel } = await import('@/use/useSound')
     const { MUSIC_TRACK_LUFS } = await import('@/use/useUser')
-    expect(lufs(MUSIC_TRACK_LUFS.legions, musicLevel(1, 'legions'))).toBeLessThanOrEqual(-42)
-    expect(musicLevel(0, 'legions')).toBe(0)
+    expect(lufs(MUSIC_TRACK_LUFS.parlour, musicLevel(1, 'parlour'))).toBeLessThanOrEqual(-42)
+    expect(musicLevel(0, 'parlour')).toBe(0)
   })
 
   it('loudness-matches every track, so switching tracks never jumps the level', async () => {
@@ -179,11 +179,19 @@ describe('in-game music level', () => {
     for (const l of levels) expect(l).toBeCloseTo(levels[0]!, 5)
   })
 
-  it('defaults to the Legions Theme', async () => {
+  it('defaults to Parlour Swing, with Workshop Chase for bosses (#base-78)', async () => {
     const { DEFAULT_MUSIC_TRACK, MUSIC_TRACK_FILES, normalizeMusicTrack } = await import('@/use/useUser')
-    expect(DEFAULT_MUSIC_TRACK).toBe('legions')
-    expect(MUSIC_TRACK_FILES.legions).toBe('legions-theme.ogg')
-    expect(normalizeMusicTrack('trance')).toBe('legions')
-    expect(normalizeMusicTrack('battle')).toBe('battle')
+    expect(DEFAULT_MUSIC_TRACK).toBe('parlour')
+    expect(MUSIC_TRACK_FILES.parlour).toBe('snap-parlour-swing.ogg')
+    expect(MUSIC_TRACK_FILES.workshop).toBe('snap-workshop-chase.ogg')
+    // Retired Merge Legions ids in old saves fall back to the gameplay loop (#base-117).
+    for (const old of ['trance', 'legions', 'battle', 'cozy']) expect(normalizeMusicTrack(old)).toBe('parlour')
+  })
+
+  it('ships every track file it names', async () => {
+    const { existsSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const { MUSIC_TRACK_FILES } = await import('@/use/useUser')
+    for (const f of Object.values(MUSIC_TRACK_FILES)) expect(existsSync(join(__dirname, '..', '..', 'public', 'audio', 'music', f)), f).toBe(true)
   })
 })

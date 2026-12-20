@@ -37,15 +37,15 @@ const arenas = computed(() => VERSUS_ARENAS.map((a) => ({ ...a, open: a.unlock =
 const shake = ref<string | null>(null)
 const deny = (id: string): void => {
   shake.value = id
-  playSound('ui-deny', 0.03)
+  playSound('snap/deny', 0.03)
   window.setTimeout(() => { if (shake.value === id) shake.value = null }, 400)
 }
 const pickArena = (id: string, unlocked: boolean): void => {
   if (!unlocked) { deny(id); return }
-  playSound('ui-tap', 0.035)
+  playSound('snap/tap', 0.035)
   emit('versus', id)
 }
-const toArenas = (): void => { playSound('ui-tap', 0.03); page.value = 'arenas' }
+const toArenas = (): void => { playSound('snap/tap', 0.03); page.value = 'arenas' }
 const friend = (): void => { if (props.friendReady) emit('friend'); else deny('friend') }
 </script>
 

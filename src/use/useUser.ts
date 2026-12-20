@@ -165,29 +165,30 @@ export const LANGUAGE_KEY = 'spinner_user_language'
 // Imported rather than redeclared so there is exactly one definition.
 
 export const DIFFICULTY_KEY = 'spinner_user_difficulty'
-// Which background-music track plays during a run. 'legions' (Legions Theme,
-// legions-theme.ogg — composed for this game, scripts/music/) is the default;
-// 'battle' (Battle Theme) and 'cozy' (Cozy Harmony) remain selectable.
+// Which background-music track plays. Snap Duel Masters' own loops (#base-78,
+// composed in code: scripts/music/snap/, picked by the owner 2026-12-20):
+// 'parlour' (Parlour Swing) on every stage, 'workshop' (Workshop Chase) on
+// boss stages — useSound's setBossMusic() switches to it. The Merge Legions
+// tracks left the playlist (#base-117); their files wait for #cleanup-5.
 export const MUSIC_TRACK_KEY = 'spinner_user_music_track'
 
 // Background-music track id → audio filename (under public/audio/music/).
-export type MusicTrack = 'legions' | 'battle' | 'cozy'
+export type MusicTrack = 'parlour' | 'workshop'
 export const MUSIC_TRACK_FILES: Record<MusicTrack, string> = {
-  legions: 'legions-theme.ogg',
-  battle: 'battle-theme.ogg',
-  cozy: 'bg-cozy.ogg'
+  parlour: 'snap-parlour-swing.ogg',
+  workshop: 'snap-workshop-chase.ogg'
 }
 // Integrated loudness of each FILE (EBU R128, ffmpeg ebur128). useSound trims
 // every track to the same in-game level from these, so switching tracks in
 // Options never jumps the volume. Re-measure when a file is replaced
 // (scripts/music/README.md shows the command).
 export const MUSIC_TRACK_LUFS: Record<MusicTrack, number> = {
-  legions: -16.0,
-  battle: -17.8,
-  cozy: -20.9
+  parlour: -16.1,
+  workshop: -16.1
 }
-export const DEFAULT_MUSIC_TRACK: MusicTrack = 'legions'
-// Legacy saves may still hold the retired 'trance' id — coerce any unknown
+export const DEFAULT_MUSIC_TRACK: MusicTrack = 'parlour'
+// Saves may still hold a retired id (the Merge Legions 'legions', 'battle',
+// 'cozy', or the older 'trance') — coerce any unknown
 // value back to the default so the resolver never lands on a missing file.
 export const normalizeMusicTrack = (v: string): MusicTrack =>
   Object.prototype.hasOwnProperty.call(MUSIC_TRACK_FILES, v) ? (v as MusicTrack) : DEFAULT_MUSIC_TRACK

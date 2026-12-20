@@ -7,7 +7,7 @@ import { isPlatformAudioMuted } from '@/use/useGamePauseAudio'
 import { isMobileAudioMuted } from '@/use/useMobileAudioMute'
 import { publicAssetExists } from '@/use/usePublicManifest'
 
-import { ref, onMounted, watch, onUnmounted } from 'vue'
+import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
 
 // ─── Drop-in SFX overrides (full manifest: sound-todo.md) ────────────────────
 // A name listed here has NO file yet: it plays the mapped placeholder (an SFX
@@ -42,8 +42,21 @@ export const probeSfxOverrides = (): void => {
     })
   }
 }
+// ─── Snap Duel Masters' own set (#base-77 picks, #base-118) ─────────────────
+// The shared UI kit (FButton, FSlider, FTabs, the pass, daily and achievement
+// claims, the flying chest) calls generic names. Snap is the game this repo
+// ships, so those names play Snap's picked cues (`public/audio/sfx/snap/`,
+// installed by scripts/sfx/snap/install.mjs). Merge Legions code is dormant.
+export const SNAP_SFX_ALIASES: Record<string, string> = {
+  'ui-tap': 'snap/tap',
+  'ui-deny': 'snap/deny',
+  'reward-continue': 'snap/chest',
+  'chest-open': 'snap/chest'
+}
+
 /** Final name when its file is confirmed; the shipping placeholder otherwise. */
-const resolveSfx = (effect: string): string => {
+const resolveSfx = (name: string): string => {
+  const effect = SNAP_SFX_ALIASES[name] ?? name
   const fallback = SFX_FALLBACKS[effect]
   return fallback === undefined || availableSfxOverrides.has(effect) ? effect : fallback
 }
@@ -60,7 +73,7 @@ const resolveSfx = (effect: string): string => {
 // Every track is first trimmed to a common −16 LUFS reference (MUSIC_TRACK_LUFS,
 // measured per file), so switching tracks never jumps the level. The slider's
 // top (1.0) lands at ≈ −42.6 LUFS — level with the loudest SFX, never above —
-// and 0 is silence. The files keep their own mastering (legions-theme.ogg is
+// and 0 is silence. The files keep their own mastering (the Snap loops are
 // mastered to −16 LUFS / −1.5 dBTP); only this factor places them in the mix.
 const MUSIC_REFERENCE_LUFS = -16
 const MUSIC_BED_LUFS_AT_DEFAULT = -47
@@ -168,32 +181,37 @@ export const setMusicIntensity = (intensity: number): void => {
   setMusicRate(1 + clamped * 0.15)
 }
 
+/** Boss stages play the boss loop (#base-78); the scene sets this per match. */
+const bossMusic = ref(false)
+export const setBossMusic = (on: boolean): void => { bossMusic.value = on }
+
 export const useMusic = () => {
   const { userMusicVolume, userMusicTrack } = useUser()
+  // The track that should sound now: the boss loop while a boss stage is on.
+  const activeTrack = computed<MusicTrack>(() => bossMusic.value ? 'workshop' : userMusicTrack.value)
 
   // One place computes the level (the slider watch used to scale by 0.025 while
   // the fade-in used 0.125 — any slider touch dropped the music 14 dB).
-  const targetLevel = (): number => musicLevel(userMusicVolume.value, userMusicTrack.value)
+  const targetLevel = (): number => musicLevel(userMusicVolume.value, activeTrack.value)
 
   watch(userMusicVolume, () => {
     if (!bgMusic.value) return
     bgMusic.value.volume = targetLevel()
   })
 
-  // Live-swap the background track when the player picks a different one in
-  // Options. Only reload if music is meant to be playing right now — otherwise
+  // Live-swap the background track when it changes (a boss stage opens or
+  // ends). Only reload if music is meant to be playing right now — otherwise
   // the next `startBattleMusic()` naturally picks up the new choice.
-  watch(userMusicTrack, () => {
+  watch(activeTrack, () => {
     if (!bgMusic.value || !shouldPlay.value) return
     isPlaying.value = false
     loadAndPlayTrack()
   })
 
-  // Resolve the active track's filename. 'legions' (Legions Theme) is the
-  // default; 'battle' and 'cozy' are the alternatives. A stray legacy id was
-  // already normalized in useUser, but keep a default fallback for safety.
+  // Resolve the active track's filename. A stray legacy id was already
+  // normalized in useUser, but keep a default fallback for safety.
   const currentTrackFile = (): string =>
-    MUSIC_TRACK_FILES[userMusicTrack.value] ?? MUSIC_TRACK_FILES[DEFAULT_MUSIC_TRACK]
+    MUSIC_TRACK_FILES[activeTrack.value] ?? MUSIC_TRACK_FILES[DEFAULT_MUSIC_TRACK]
 
   // Point the music element at the active track and fade it in — using the
   // preloaded/decoded copy when available, otherwise fetching on demand.

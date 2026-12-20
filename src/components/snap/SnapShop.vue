@@ -55,7 +55,7 @@ const tabs = computed(() => [
 ])
 
 const buySpecial = (s: SpecialPuck): void => {
-  if (snap.spendCoins(s.price)) { snap.addSpecial(s.id, s.pack); playSound('level-up') }
+  if (snap.spendCoins(s.price)) { snap.addSpecial(s.id, s.pack); playSound('snap/buy', 0.05) }
   else denyShake('special-' + s.id)
 }
 const specialRows = computed(() => SPECIAL_PUCKS.map((s) => ({
@@ -73,7 +73,7 @@ const hasAffordable = computed(() =>
 const shakeId = ref<string | null>(null)
 const denyShake = (id: string): void => {
   shakeId.value = id
-  playSound('ui-deny', 0.04)
+  playSound('snap/deny', 0.04)
   window.setTimeout(() => { if (shakeId.value === id) shakeId.value = null }, 400)
 }
 
@@ -84,14 +84,14 @@ const puckSwatch = (s: PuckSkin) => ({
 
 const buyPuck = (s: PuckSkin): void => {
   if (snap.equippedPuckSkin.value === s.id) return
-  if (snap.ownsPuckSkin(s.id)) { snap.equipPuckSkin(s.id); playSound('happy'); return }
-  if (snap.spendCoins(s.price)) { snap.grantPuckSkin(s.id); snap.equipPuckSkin(s.id); playSound('level-up') }
+  if (snap.ownsPuckSkin(s.id)) { snap.equipPuckSkin(s.id); playSound('snap/tap', 0.04, 1.2); return }
+  if (snap.spendCoins(s.price)) { snap.grantPuckSkin(s.id); snap.equipPuckSkin(s.id); playSound('snap/buy', 0.05) }
   else denyShake('puck-' + s.id)
 }
 const buyBoard = (s: BoardSkin): void => {
   if (snap.equippedBoardSkin.value === s.id) return
-  if (snap.ownsBoardSkin(s.id)) { snap.equipBoardSkin(s.id); playSound('happy'); return }
-  if (snap.spendCoins(s.price)) { snap.grantBoardSkin(s.id); snap.equipBoardSkin(s.id); playSound('level-up') }
+  if (snap.ownsBoardSkin(s.id)) { snap.equipBoardSkin(s.id); playSound('snap/tap', 0.04, 1.2); return }
+  if (snap.spendCoins(s.price)) { snap.grantBoardSkin(s.id); snap.equipBoardSkin(s.id); playSound('snap/buy', 0.05) }
   else denyShake('board-' + s.id)
 }
 

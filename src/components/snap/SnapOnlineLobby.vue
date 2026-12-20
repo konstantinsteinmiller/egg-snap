@@ -37,12 +37,12 @@ const code = ref('')
 const lastAction = ref<'create' | 'join'>('create')
 const create = (): void => {
   lastAction.value = 'create'
-  playSound('ui-tap', 0.035)
+  playSound('snap/tap', 0.035)
   void pvp.createRoom(arenaId.value || 'table')
 }
 const join = (): void => {
   lastAction.value = 'join'
-  playSound('ui-tap', 0.035)
+  playSound('snap/tap', 0.035)
   void pvp.joinRoom(code.value)
 }
 const retry = (): void => {
@@ -54,7 +54,7 @@ const retry = (): void => {
 const copied = ref(false)
 const copy = async (): Promise<void> => {
   copied.value = await pvp.copyInvite()
-  playSound('ui-tap', 0.03)
+  playSound('snap/tap', 0.03)
   window.setTimeout(() => { copied.value = false }, 1600)
 }
 

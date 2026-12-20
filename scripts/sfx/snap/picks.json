@@ -1,0 +1,82 @@
+{
+ "flick": {
+  "take": 1,
+  "design": "Finger snap"
+ },
+ "clack": {
+  "take": 1,
+  "design": "Hardwood checker"
+ },
+ "wall": {
+  "take": 3,
+  "design": "Wooden rail"
+ },
+ "bumper": {
+  "take": 3,
+  "design": "Pinball pong"
+ },
+ "fall": {
+  "take": 2,
+  "design": "Slide whistle down"
+ },
+ "blast": {
+  "take": 1,
+  "design": "Round boom"
+ },
+ "crate": {
+  "take": 4,
+  "design": "Crackle + thud"
+ },
+ "glue": {
+  "take": 3,
+  "design": "Gloop drop"
+ },
+ "orbit": {
+  "take": 2,
+  "design": "Spinning top hum"
+ },
+ "final": {
+  "take": 2,
+  "design": "Heartbeat"
+ },
+ "multi": {
+  "take": 1,
+  "design": "Marimba run"
+ },
+ "boss-down": {
+  "take": 1,
+  "design": "Timpani + fanfare"
+ },
+ "win": {
+  "take": 3,
+  "design": "Toy brass fanfare"
+ },
+ "lose": {
+  "take": 1,
+  "design": "Sad trombone (soft)"
+ },
+ "draw": {
+  "take": 1,
+  "design": "Two-note shrug"
+ },
+ "tap": {
+  "take": 5,
+  "design": "Button click"
+ },
+ "deny": {
+  "take": 1,
+  "design": "Low double-knock"
+ },
+ "buy": {
+  "take": 1,
+  "design": "Coin + chime"
+ },
+ "chest": {
+  "take": 2,
+  "design": "Lid thunk + shimmer"
+ },
+ "max-power": {
+  "take": 4,
+  "design": "Click-lock"
+ }
+}

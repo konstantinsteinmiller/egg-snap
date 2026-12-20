@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snap Duel Masters — sound picks (#base-77)</title>
+<style>
+  :root { --ink: #2b1a10; --paper: #f3e3c0; --wood: #f0c27a; --ochre: #d79a3a; --teal: #3f7f7a; --brick: #b5462e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #241710; color: var(--paper); }
+  header { padding: 22px 28px 12px; position: sticky; top: 0; background: #241710ee; backdrop-filter: blur(4px); z-index: 2; border-bottom: 1px solid #4a3324; }
+  h1 { margin: 0 0 4px; font-size: 22px; color: var(--wood); }
+  .sub { opacity: .8; max-width: 1000px; }
+  .bar { display: flex; gap: 14px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .status { font-weight: 600; color: var(--wood); }
+  .saved { color: #9bd3a0; }
+  main { padding: 18px 28px 80px; display: grid; gap: 14px; max-width: 1200px; }
+  .cue { background: #36241a; border: 2px solid #4a3324; border-radius: 12px; padding: 14px 16px; outline: none; }
+  .cue.focus { border-color: var(--ochre); }
+  .cue h2 { margin: 0; font-size: 17px; display: flex; gap: 10px; align-items: baseline; }
+  .cat { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; padding: 2px 7px; border-radius: 6px; background: #4a3324; }
+  .cat.ui { background: #2f5452; } .cat.combat { background: #6a3a22; } .cat.stinger { background: #6b5320; }
+  .note { opacity: .78; margin: 3px 0 10px; font-size: 13.5px; }
+  .takes { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+  .take { border: 2px solid #5a4030; border-radius: 10px; padding: 8px 10px; background: #2b1c14; cursor: pointer; user-select: none; position: relative; }
+  .take:hover { border-color: #8a6a50; }
+  .take.playing { border-color: var(--teal); background: #23302e; }
+  .take.picked { border-color: #9bd3a0; background: #233424; }
+  .take .n { font-weight: 700; color: var(--wood); margin-right: 6px; }
+  .take .meta { font-size: 12px; opacity: .65; }
+  .take .pick { margin-top: 6px; width: 100%; border: 0; border-radius: 6px; padding: 4px; background: #5a4030; color: var(--paper); cursor: pointer; font: inherit; font-size: 13px; }
+  .take.picked .pick { background: #3f6b45; }
+  .take.now { border-style: dashed; }
+  .none { align-self: stretch; display: flex; align-items: center; justify-content: center; text-align: center; }
+  textarea { width: 100%; margin-top: 8px; background: #2b1c14; color: var(--paper); border: 1px solid #5a4030; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; min-height: 32px; resize: vertical; }
+  kbd { background: #4a3324; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+  .vol { display: flex; gap: 6px; align-items: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Snap Duel Masters — sound effects, pick one per cue</h1>
+  <div class="sub">Every cue the game plays, five different designs each, all made from code in one tabletop world (wooden pucks, toy percussion, mallets, plucked strings) and tuned to C major / A minor like the music. Levels already match the game's mix: UI quiet, hits in the middle, stingers on top. <b>NOW</b> is the borrowed Merge Legions sound that plays today. Nobody has listened to these yet; these are first takes.</div>
+  <div class="bar">
+    <span><kbd>1</kbd>–<kbd>5</kbd> play · <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>5</kbd> pick · <kbd>0</kbd> none of these · <kbd>N</kbd> now · <kbd>↑</kbd><kbd>↓</kbd> cue</span>
+    <span class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.7"></span>
+    <span class="status" id="status"></span>
+  </div>
+</header>
+<main id="list"></main>
+<script>
+const REPORT = 'sound-77'
+const NOW = { flick: 'clash-3', clack: 'clash-2', wall: 'obstacle-hit', bumper: 'merge-pop', fall: 'explosion-1', blast: 'meteor-impact', crate: 'chest-open', glue: 'merge-pop', orbit: 'merge-pop', final: 'merge-pop', multi: 'level-up', 'boss-down': 'meteor-impact', win: 'win', lose: 'lose', draw: 'happy', tap: 'ui-tap', deny: 'ui-deny', buy: 'level-up', chest: 'chest-open', 'max-power': 'ui-tap' }
+let picks = {}; let notes = {}; let cues = []; let focus = 0; let audio = null; let playingEl = null
+const $ = (s, el = document) => el.querySelector(s)
+const status = (t, ok) => { const s = $('#status'); s.textContent = t; s.className = 'status' + (ok ? ' saved' : '') }
+function play (src, el) {
+  if (audio) audio.pause()
+  if (playingEl) playingEl.classList.remove('playing')
+  audio = new Audio(src); audio.volume = +$('#vol').value; audio.play()
+  playingEl = el; el?.classList.add('playing')
+  audio.onended = () => el?.classList.remove('playing')
+}
+let saveT = null
+function save () {
+  clearTimeout(saveT)
+  saveT = setTimeout(async () => {
+    const n = Object.keys(picks).length
+    try {
+      const r = await fetch('/api/picks/' + REPORT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ picks, notes }) })
+      status(r.ok ? `saved · ${n} / ${cues.length} picked` : 'save failed', r.ok)
+    } catch { status('save failed (is the picks server running?)') }
+  }, 250)
+}
+function setPick (ci, n) {
+  const id = cues[ci].id
+  picks[id] = n
+  render(); save()
+}
+function setFocus (i) {
+  focus = Math.max(0, Math.min(cues.length - 1, i))
+  document.querySelectorAll('.cue').forEach((c, k) => c.classList.toggle('focus', k === focus))
+  document.querySelectorAll('.cue')[focus]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+}
+function render () {
+  const list = $('#list'); list.innerHTML = ''
+  cues.forEach((c, ci) => {
+    const el = document.createElement('section')
+    el.className = 'cue' + (ci === focus ? ' focus' : ''); el.tabIndex = 0
+    el.innerHTML = `<h2>${c.title} <span class="cat ${c.cat}">${c.cat}</span></h2><div class="note">${c.note}</div><div class="takes"></div><textarea placeholder="note (optional)"></textarea>`
+    const takes = $('.takes', el)
+    for (const t of c.takes) {
+      const d = document.createElement('div')
+      d.className = 'take' + (picks[c.id] === t.n ? ' picked' : '')
+      d.innerHTML = `<div><span class="n">${t.n}</span>${t.name}</div><div class="meta">${t.dur.toFixed(2)} s · ${t.kb} kB</div><button class="pick">${picks[c.id] === t.n ? '✓ picked' : 'pick'}</button>`
+      d.onclick = (e) => { setFocus(ci); if (e.target.classList.contains('pick')) setPick(ci, t.n); else play(t.file, d) }
+      takes.appendChild(d)
+    }
+    const now = document.createElement('div')
+    now.className = 'take now'
+    now.innerHTML = `<div><span class="n">N</span>NOW: ${NOW[c.id]}</div><div class="meta">borrowed, plays today</div>`
+    now.onclick = () => { setFocus(ci); play(`/public/audio/sfx/${NOW[c.id]}.ogg`, now) }
+    takes.appendChild(now)
+    const none = document.createElement('div')
+    none.className = 'take none' + (picks[c.id] === 0 ? ' picked' : '')
+    none.innerHTML = `<div><span class="n">0</span>none of these</div>`
+    none.onclick = () => { setFocus(ci); setPick(ci, 0) }
+    takes.appendChild(none)
+    const ta = $('textarea', el); ta.value = notes[c.id] || ''
+    ta.oninput = () => { notes[c.id] = ta.value; save() }
+    ta.onkeydown = (e) => e.stopPropagation()
+    el.onfocus = () => setFocus(ci)
+    list.appendChild(el)
+  })
+}
+document.addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return
+  const c = cues[focus]; if (!c) return
+  const digit = /^Digit([0-5])$/.exec(e.code)
+  if (digit) {
+    const n = +digit[1]; e.preventDefault()
+    if (n === 0) return setPick(focus, 0)
+    const t = c.takes[n - 1]; if (!t) return
+    const el = document.querySelectorAll('.cue')[focus].querySelectorAll('.take')[n - 1]
+    if (e.shiftKey) setPick(focus, n); else play(t.file, el)
+  } else if (e.key === 'n' || e.key === 'N') {
+    const el = document.querySelectorAll('.cue')[focus].querySelector('.take.now'); play(`/public/audio/sfx/${NOW[c.id]}.ogg`, el)
+  } else if (e.key === 'ArrowDown') { e.preventDefault(); setFocus(focus + 1) } else if (e.key === 'ArrowUp') { e.preventDefault(); setFocus(focus - 1) }
+})
+;(async () => {
+  cues = (await (await fetch('manifest.json')).json()).cues
+  try { const p = await (await fetch('/api/picks/' + REPORT)).json(); picks = p.picks || {}; notes = p.notes || {} } catch {}
+  render()
+  status(`${Object.keys(picks).length} / ${cues.length} picked`)
+})()
+</script>
+</body>
+</html>

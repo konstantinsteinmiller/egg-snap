@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snap Duel Masters — music picks (#base-78)</title>
+<style>
+  :root { --ink: #2b1a10; --paper: #f3e3c0; --wood: #f0c27a; --ochre: #d79a3a; --teal: #3f7f7a; --brick: #b5462e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #241710; color: var(--paper); }
+  header { padding: 22px 28px 14px; border-bottom: 1px solid #4a3324; }
+  h1 { margin: 0 0 4px; font-size: 22px; color: var(--wood); }
+  h2 { color: var(--wood); margin: 26px 0 10px; font-size: 18px; }
+  .sub { opacity: .8; max-width: 1000px; }
+  main { padding: 6px 28px 80px; max-width: 1200px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .trk { background: #36241a; border: 2px solid #4a3324; border-radius: 12px; padding: 14px 16px; }
+  .trk.picked { border-color: #9bd3a0; background: #2a3324; }
+  .trk.now { border-style: dashed; }
+  .trk h3 { margin: 0 0 2px; font-size: 17px; }
+  .meta { font-size: 12.5px; opacity: .7; }
+  .desc { margin: 8px 0; font-size: 14px; opacity: .9; }
+  .ins { font-size: 12.5px; opacity: .75; }
+  .btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button { border: 0; border-radius: 8px; padding: 7px 12px; background: #5a4030; color: var(--paper); cursor: pointer; font: inherit; font-size: 14px; }
+  button:hover { background: #6e503c; }
+  button.on { background: var(--teal); }
+  .trk.picked .pickb { background: #3f6b45; }
+  .prog { height: 6px; background: #2b1c14; border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--ochre); }
+  .bar { display: flex; gap: 16px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .status { font-weight: 600; color: var(--wood); } .saved { color: #9bd3a0; }
+  textarea { width: 100%; margin-top: 8px; background: #2b1c14; color: var(--paper); border: 1px solid #5a4030; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; min-height: 30px; resize: vertical; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Snap Duel Masters — music, pick one gameplay loop and one boss loop</h1>
+  <div class="sub">Six original loops composed note by note in code (scripts/music/snap/compose.mjs) and played through real-instrument samples (MuseScore General SoundFont, MIT): cozy, acoustic, tabletop, all in C major / A minor like the sound effects. Each is 32 bars in the form A · A′ · B · A″ and loops without a seam: press <b>hear the seam</b> to start 6 s before the loop point and listen through the wrap. Loops play gaplessly here the way the game will play them (Web Audio). Mastered to −16 LUFS. Nobody has listened to these yet; these are first takes and can be revised (tempo, instruments, melody seed) and re-rendered in seconds.</div>
+  <div class="bar"><span>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6"></span><button id="stop">■ stop</button><span class="status" id="status"></span></div>
+</header>
+<main>
+  <h2>Gameplay loop (stages)</h2><div class="grid" id="gameplay"></div>
+  <h2>Boss loop (stages 5, 10, …)</h2><div class="grid" id="boss"></div>
+  <h2>Plays now (borrowed from Merge Legions, for comparison)</h2><div class="grid" id="now"></div>
+</main>
+<script>
+const REPORT = 'music-78'
+const NOW = [{ id: 'now-legions', name: 'Legions Theme', file: '/public/audio/music/legions-theme.ogg', desc: 'The default track today: an orchestral battle theme composed for Merge Legions.' }, { id: 'now-cozy', name: 'Cozy', file: '/public/audio/music/bg-cozy.ogg', desc: 'The selectable "cozy" track today.' }]
+const ctx = new AudioContext()
+const gain = ctx.createGain(); gain.connect(ctx.destination)
+const cache = new Map()
+let picks = { gameplay: null, boss: null }; let notes = {}
+let cur = null // { src, id, startAt, offset, dur, btn }
+const $ = (s, el = document) => el.querySelector(s)
+const status = (t, ok) => { const s = $('#status'); s.textContent = t; s.className = 'status' + (ok ? ' saved' : '') }
+gain.gain.value = +$('#vol').value
+$('#vol').oninput = (e) => { gain.gain.value = +e.target.value }
+async function buffer (file) {
+  if (!cache.has(file)) cache.set(file, fetch(file).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)))
+  return cache.get(file)
+}
+function stop () { if (cur) { try { cur.src.stop() } catch {} cur.btn?.classList.remove('on'); cur = null } }
+async function play (id, file, fromEnd, btn) {
+  await ctx.resume()
+  const same = cur && cur.id === id && cur.fromEnd === fromEnd
+  stop(); if (same) return
+  const buf = await buffer(file)
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(gain)
+  const offset = fromEnd ? Math.max(0, buf.duration - 6) : 0
+  src.start(0, offset)
+  cur = { src, id, fromEnd, startAt: ctx.currentTime, offset, dur: buf.duration, btn }
+  btn.classList.add('on')
+}
+function tick () {
+  document.querySelectorAll('.prog i').forEach((i) => { i.style.width = '0' })
+  if (cur) { const p = ((ctx.currentTime - cur.startAt + cur.offset) % cur.dur) / cur.dur; const el = document.querySelector(`[data-id="${cur.id}"] .prog i`); if (el) el.style.width = (p * 100).toFixed(2) + '%' }
+  requestAnimationFrame(tick)
+}
+let saveT = null
+function save () {
+  clearTimeout(saveT)
+  saveT = setTimeout(async () => {
+    try { const r = await fetch('/api/picks/' + REPORT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ picks, notes }) }); status(r.ok ? `saved · gameplay: ${picks.gameplay || '—'} · boss: ${picks.boss || '—'}` : 'save failed', r.ok) } catch { status('save failed (is the picks server running?)') }
+  }, 250)
+}
+function card (t, kind) {
+  const el = document.createElement('div')
+  el.className = 'trk' + (kind === 'now' ? ' now' : '') + (picks[kind] === t.id ? ' picked' : ''); el.dataset.id = t.id
+  const m = t.durationS ? `${t.bpm} BPM · ${t.durationS.toFixed(1)} s loop · ${t.lufs} LUFS · ${t.mb} MB` : ''
+  el.innerHTML = `<h3>${t.name}</h3><div class="meta">${m}</div><div class="desc">${t.desc}</div>${t.instruments ? `<div class="ins">${t.instruments.join(' · ')}</div>` : ''}<div class="prog"><i></i></div><div class="btns"><button class="play">▶ play loop</button><button class="seam">⟲ hear the seam</button>${kind !== 'now' ? `<button class="pickb">${picks[kind] === t.id ? '✓ picked' : 'pick'}</button>` : ''}</div>${kind !== 'now' ? '<textarea placeholder="note (optional): what to change"></textarea>' : ''}`
+  const file = t.file || `${t.id}.ogg`
+  $('.play', el).onclick = (e) => play(t.id, file, false, e.currentTarget)
+  $('.seam', el).onclick = (e) => play(t.id, file, true, e.currentTarget)
+  if (kind !== 'now') {
+    $('.pickb', el).onclick = () => { picks[kind] = picks[kind] === t.id ? null : t.id; render(); save() }
+    const ta = $('textarea', el); ta.value = notes[t.id] || ''; ta.oninput = () => { notes[t.id] = ta.value; save() }
+  }
+  return el
+}
+let tracks = []
+function render () {
+  for (const k of ['gameplay', 'boss', 'now']) $('#' + k).innerHTML = ''
+  for (const t of tracks) $('#' + t.kind).appendChild(card(t, t.kind))
+  for (const t of NOW) $('#now').appendChild(card(t, 'now'))
+  if (cur) { const b = document.querySelector(`[data-id="${cur.id}"] .${cur.fromEnd ? 'seam' : 'play'}`); if (b) { b.classList.add('on'); cur.btn = b } }
+}
+$('#stop').onclick = stop
+;(async () => {
+  tracks = (await (await fetch('manifest.json')).json()).tracks
+  try { const p = await (await fetch('/api/picks/' + REPORT)).json(); if (p.picks) picks = p.picks; notes = p.notes || {} } catch {}
+  render(); tick()
+  status(`gameplay: ${picks.gameplay || '—'} · boss: ${picks.boss || '—'}`)
+})()
+</script>
+</body>
+</html>

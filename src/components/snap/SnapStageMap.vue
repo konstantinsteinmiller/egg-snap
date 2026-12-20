@@ -44,7 +44,7 @@ const shake = ref<string | null>(null)
 const pick = (id: string, unlocked: boolean): void => {
   if (!unlocked) {
     shake.value = id
-    playSound('ui-deny', 0.03)
+    playSound('snap/deny', 0.03)
     window.setTimeout(() => { if (shake.value === id) shake.value = null }, 400)
     return
   }
