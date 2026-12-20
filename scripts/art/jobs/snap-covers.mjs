@@ -1,0 +1,49 @@
+// #base-121: first portal cover key art for Snap Duel Masters (Storybook
+// Gouache, #base-71). Three different scenes, each painted landscape (16:9)
+// and portrait (2:3); scripts/art/compose-covers.mjs sets the painted logo
+// (take A or B) on them at every portal size. Full-bleed paintings: no cut.
+//
+//   node scripts/art/art-concepts.mjs scripts/art/jobs/snap-covers.mjs [--only id]
+export const outDir = 'art-sheets/painted/snap-covers'
+
+// Text-only: attaching the style sheet put Gemini into image-edit mode, which it kept refusing (2026-12-20).
+
+const STYLE = `STYLE — "Storybook Gouache": hand-painted gouache like a warm modern picture book, visible brush texture and paper grain, loose confident dark-brown ink outlines (#2b1a10) around every shape, a muted warm palette (ochre #d79a3a, honey wood #f0c27a to #7a4520, teal #3f7f7a, brick red #b5462e, cream #f3e3c0), one warm lamp light from the top left, soft painted shadows. THE PIECES: player pucks are thick cream-white discs with a raised rim (like checkers pieces); opponent pucks are round charcoal-grey egg shapes with big round white ink eyes, small expressive mouths and rosy cheeks, cute and comic; the board is a checkerboard of honey and walnut wood squares on a cozy wooden table.`
+
+const RULES = `RULES: a full-bleed illustration that fills the whole picture edge to edge — no border, no frame, no vignette box, no white margin. NO text, NO letters, NO numbers, NO logos, NO captions anywhere, not even on objects. Big, simple, readable shapes: it must still read when shown as a small thumbnail. The main action is large and close to the viewer.`
+
+const SCENES = {
+  flick: 'A dramatic low close-up at the edge of a cozy wooden game table: a big cream player puck has just smashed into a dark charcoal egg-shaped opponent puck, which flies off the edge of the honey-and-walnut checkerboard towards the viewer, its big ink eyes wide in comic surprise, rosy cheeks, tiny arms flailing. A bright cream-and-ochre impact star between them, a few cream speed streaks. Two more egg pucks wobble at the board edge behind. Warm lamp-lit living room softly out of focus behind the table.',
+  boss: 'A huge crowned egg boss puck ("Big Yolk": a round charcoal egg with a small golden crown, a smug grin, big ink eyes, rosy cheeks) towers over the far side of a honey-and-walnut checkerboard on a cozy wooden table, glaring down. In the foreground, five small brave cream player pucks with raised rims line up facing it; one glows ochre, pulled back and ready to fly, with a curved row of cream aim dots arcing towards the boss. Warm lamp light, the cozy room softly out of focus.',
+  duel: 'Seen from above at a slight angle: a honey-and-walnut checkerboard on a cozy wooden table at the moment of a big chain reaction. A cream player puck has crashed into a cluster of charcoal egg-shaped opponent pucks, which scatter in every direction with comic surprised faces; two of them tumble off the board edges into the air. A small round bomb puck bursts in a soft cream-and-ochre puff of painted smoke and stars. Two child-sized hands, one at the bottom edge and one at the top edge, reach towards the board, flicking. Warm lamp light.'
+}
+
+const job = (id, scene, aspect, logoArea) => ({
+  id,
+  textOnly: true,
+  prompt: [
+    `Paint a COVER ILLUSTRATION (key art) for a cozy tabletop puck-flicking duel game, ${aspect === 'land' ? 'wide landscape 16:9' : 'tall portrait 2:3'}.`,
+    '',
+    `THE SCENE: ${SCENES[scene]}`,
+    '',
+    `COMPOSITION: ${logoArea}`,
+    '',
+    STYLE,
+    '',
+    RULES,
+    '',
+    `OUTPUT: one image, ${aspect === 'land' ? 'landscape 16:9' : 'portrait 2:3'}, one single scene.`
+  ].join('\n')
+})
+
+const LAND = 'the main action sits in the left two thirds; the bottom-right quarter stays calm and simple (table wood and soft background, no important details) because the game title will be placed there later. Nothing important in the top-left corner.'
+const PORT = 'the main action fills the upper two thirds; the bottom third stays calm and simple (table wood and soft background, no important details) because the game title will be placed there later. Nothing important in the top-left corner.'
+
+export const jobs = [
+  job('cover-flick-land', 'flick', 'land', LAND),
+  job('cover-flick-port', 'flick', 'port', PORT),
+  job('cover-boss-land', 'boss', 'land', LAND),
+  job('cover-boss-port', 'boss', 'port', PORT),
+  job('cover-duel-land', 'duel', 'land', LAND),
+  job('cover-duel-port', 'duel', 'port', PORT)
+]

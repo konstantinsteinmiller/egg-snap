@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snap Duel Masters — cover picks (#base-121)</title>
+<style>
+  :root { --paper: #f3e3c0; --wood: #f0c27a; --ochre: #d79a3a; --teal: #3f7f7a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #241710; color: var(--paper); }
+  header { padding: 22px 28px 14px; border-bottom: 1px solid #4a3324; position: sticky; top: 0; background: #241710f0; z-index: 3; }
+  h1 { margin: 0 0 4px; font-size: 22px; color: var(--wood); }
+  h2 { color: var(--wood); margin: 30px 0 6px; font-size: 19px; }
+  .sub { opacity: .82; max-width: 1100px; }
+  main { padding: 6px 28px 80px; max-width: 1400px; }
+  .bar { display: flex; gap: 12px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .seg button { border: 0; padding: 6px 12px; background: #4a3324; color: var(--paper); cursor: pointer; font: inherit; }
+  .seg button:first-child { border-radius: 8px 0 0 8px; } .seg button:last-child { border-radius: 0 8px 8px 0; }
+  .seg button.on { background: var(--teal); }
+  .status { font-weight: 600; color: var(--wood); } .saved { color: #9bd3a0; }
+  .scene { background: #36241a; border: 2px solid #4a3324; border-radius: 14px; padding: 16px 18px; margin-top: 16px; }
+  .scene.picked { border-color: #9bd3a0; background: #2a3324; }
+  .row { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+  .row figure { margin: 0; }
+  figcaption { font-size: 12px; opacity: .65; margin-top: 4px; }
+  .row img { display: block; border-radius: 6px; box-shadow: 0 4px 16px #0006; }
+  .cards { display: flex; gap: 12px; align-items: flex-end; margin-top: 14px; flex-wrap: wrap; background: #f4f4f6; padding: 12px; border-radius: 10px; color: #222; }
+  .cards img { border-radius: 8px; display: block; }
+  .cards .lbl { font-size: 11px; color: #555; margin-top: 3px; }
+  .desc { margin: 2px 0 12px; opacity: .85; max-width: 900px; }
+  button.pick { border: 0; border-radius: 8px; padding: 8px 16px; background: #5a4030; color: var(--paper); cursor: pointer; font: inherit; margin-top: 12px; }
+  .scene.picked button.pick { background: #3f6b45; }
+  .logos { display: flex; gap: 18px; flex-wrap: wrap; }
+  .logo { background: #36241a; border: 2px solid #4a3324; border-radius: 14px; padding: 16px; text-align: center; width: 340px; cursor: pointer; }
+  .logo.picked { border-color: #9bd3a0; background: #2a3324; }
+  .logo img { max-width: 100%; max-height: 300px; }
+  textarea { width: 100%; max-width: 900px; margin-top: 8px; background: #2b1c14; color: var(--paper); border: 1px solid #5a4030; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; min-height: 30px; }
+  .plan { background: #36241a; border-radius: 12px; padding: 12px 18px; max-width: 1100px; }
+  .plan li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Snap Duel Masters — portal covers: pick a scene and a logo</h1>
+  <div class="sub">Three painted key-art scenes in the Storybook Gouache style (Art Desk), each in the three CrazyGames sizes 1920×1080 · 800×1200 · 800×800, with the painted logo set bottom-right (bottom-centre on portrait; CrazyGames badges sit top-left). Switch the logo between <b>take A</b> (stacked lettering, in the game now) and <b>take B</b> (lettering on a wooden sign). The grey strip shows each cover at the size players actually see it on a portal grid. Paintings were upscaled 4× with Real-ESRGAN before cropping; all nine logo covers pass the sharpness probe (SHARP, acutance 0.20–0.23). Which cover gets more clicks is judgement until a portal A/B test measures it.</div>
+  <div class="bar"><span class="seg" id="logoSeg"><button data-v="a" class="on">Logo A</button><button data-v="b">Logo B</button><button data-v="none">no logo</button></span><span class="status" id="status"></span></div>
+</header>
+<main>
+  <div id="scenes"></div>
+  <h2>Game logo: take A (in the game now) or take B?</h2>
+  <div class="desc">Independent of the covers: which painted logo the game itself uses (splash, favicon, store icon). Click to pick.</div>
+  <div class="logos" id="logos"></div>
+  <h2>How the covers would go live</h2>
+  <div class="plan"><ul>
+    <li>The first upload is the <b>baseline</b>: the picked scene, all three sizes with the logo (CrazyGames requires the title on the cover).</li>
+    <li>After Full Launch, the other two scenes become <b>A/B challengers</b>, one at a time against whatever is live: each runs at least 7 full days (up to 14), at most two a month, so both take about five to six weeks.</li>
+    <li>A challenger wins on CTR <b>and</b> conversion to 1 minute of play, playtime and D1, never on CTR alone.</li>
+    <li>Nothing is uploaded without your go-ahead.</li>
+  </ul></div>
+</main>
+<script>
+const REPORT = 'covers-121'
+const SCENES = [
+  { id: 'flick', name: 'The Flick', desc: 'Close-up of the core moment: the cream puck smashes an egg off the table edge, its face in comic shock. One big readable action; warm lamp light.' },
+  { id: 'boss', name: 'Big Yolk', desc: 'The crowned egg boss towers over the board while five brave pucks line up; one is pulled back, aim dots arcing. A character cover: a face and a promise of a fight.' },
+  { id: 'duel', name: 'Chain Reaction', desc: 'From above: one shot scatters a whole cluster of eggs, a bomb puck bursts, two hands reach in from both sides (the 2-player mode). Shows the board and the chaos.' }
+]
+let logo = 'a'; let picks = { scene: null, logo: null }; let notes = {}
+const $ = (s, el = document) => el.querySelector(s)
+const status = (t, ok) => { const s = $('#status'); s.textContent = t; s.className = 'status' + (ok ? ' saved' : '') }
+const file = (scene, size) => logo === 'none' ? `img/${scene}_cover_${size}.jpg` : `img/${scene}_${logo}_cover-logo_${size}.jpg`
+let saveT
+function save () {
+  clearTimeout(saveT)
+  saveT = setTimeout(async () => {
+    try { const r = await fetch('/api/picks/' + REPORT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ picks, notes }) }); status(r.ok ? `saved · cover: ${picks.scene || '—'} · logo: ${picks.logo || '—'}` : 'save failed', r.ok) } catch { status('save failed (is the picks server running?)') }
+  }, 250)
+}
+function render () {
+  const box = $('#scenes'); box.innerHTML = ''
+  for (const s of SCENES) {
+    const el = document.createElement('section')
+    el.className = 'scene' + (picks.scene === s.id ? ' picked' : '')
+    el.innerHTML = `<h2 style="margin-top:0">${s.name}</h2><div class="desc">${s.desc}</div>
+      <div class="row">
+        <figure><img src="${file(s.id, '1920x1080')}" width="640" height="360"><figcaption>1920×1080</figcaption></figure>
+        <figure><img src="${file(s.id, '800x1200')}" width="240" height="360"><figcaption>800×1200</figcaption></figure>
+        <figure><img src="${file(s.id, '800x800')}" width="360" height="360"><figcaption>800×800</figcaption></figure>
+      </div>
+      <div class="cards">
+        <div><img src="${file(s.id, '1920x1080')}" width="232" height="130"><div class="lbl">grid card (desktop)</div></div>
+        <div><img src="${file(s.id, '1920x1080')}" width="160" height="90"><div class="lbl">small card</div></div>
+        <div><img src="${file(s.id, '800x1200')}" width="100" height="150"><div class="lbl">mobile tile</div></div>
+        <div><img src="${file(s.id, '800x800')}" width="96" height="96"><div class="lbl">square</div></div>
+      </div>
+      <button class="pick">${picks.scene === s.id ? '✓ picked as the cover' : 'pick this cover'}</button>
+      <textarea placeholder="note (optional): what to change"></textarea>`
+    $('.pick', el).onclick = () => { picks.scene = picks.scene === s.id ? null : s.id; render(); save() }
+    const ta = $('textarea', el); ta.value = notes[s.id] || ''; ta.oninput = () => { notes[s.id] = ta.value; save() }
+    box.appendChild(el)
+  }
+  const lb = $('#logos'); lb.innerHTML = ''
+  for (const [k, src, cap] of [['a', 'img/logo-a.webp', 'Take A: stacked lettering, puck hits egg (in the game now)'], ['b', 'img/logo-b.webp', 'Take B: lettering on a wooden sign']]) {
+    const el = document.createElement('div')
+    el.className = 'logo' + (picks.logo === k ? ' picked' : '')
+    el.innerHTML = `<img src="${src}"><div style="margin-top:8px">${cap}</div><div style="margin-top:6px;font-weight:600">${picks.logo === k ? '✓ picked' : 'click to pick'}</div>`
+    el.onclick = () => { picks.logo = picks.logo === k ? null : k; render(); save() }
+    lb.appendChild(el)
+  }
+}
+document.querySelectorAll('#logoSeg button').forEach((b) => { b.onclick = () => { logo = b.dataset.v; document.querySelectorAll('#logoSeg button').forEach((x) => x.classList.toggle('on', x === b)); render() } })
+;(async () => {
+  try { const p = await (await fetch('/api/picks/' + REPORT)).json(); if (p.picks) picks = p.picks; notes = p.notes || {} } catch {}
+  render(); status(`cover: ${picks.scene || '—'} · logo: ${picks.logo || '—'}`)
+})()
+</script>
+</body>
+</html>
