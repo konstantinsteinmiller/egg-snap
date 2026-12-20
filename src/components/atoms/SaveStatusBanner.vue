@@ -19,6 +19,12 @@ import {
   retrySync
 } from '@/use/useSaveStatus'
 import { isCrazyWeb } from '@/use/useUser'
+import { shippedSrc } from '@/use/useArtOverrides'
+
+// #base-119: Snap's painted icons instead of the system emoji (coins for the
+// restored-save bonus, the hourglass while the cloud save waits).
+const bonusArt = shippedSrc('images/snap/ui/icons/coins.webp')
+const offlineArt = shippedSrc('images/snap/ui/icons/hourglass.webp')
 
 const { t } = useI18n()
 
@@ -91,7 +97,8 @@ watch(hasBonusToShow, (on) => {
       class="px-3 py-2 mb-2"
       @click="onDismissBonus"
     )
-      span.text-xl 🎉
+      img.ssb__icon(v-if="bonusArt" :src="bonusArt" alt="" draggable="false")
+      span.text-xl(v-else aria-hidden="true") 🎉
       div.flex-1
         div.ssb__title {{ t('saveStatus.restoredTitle') }}
         div.ssb__body.text-xs {{ t('saveStatus.restoredBody', { n: bonusCoinsAwarded }) }}
@@ -102,7 +109,8 @@ watch(hasBonusToShow, (on) => {
       v-else-if="showOffline"
       class="px-3 py-2"
     )
-      span.text-xl ☁️
+      img.ssb__icon(v-if="offlineArt" :src="offlineArt" alt="" draggable="false")
+      span.text-xl(v-else aria-hidden="true") ☁️
       div.flex-1
         div.ssb__title {{ t('saveStatus.pausedTitle') }}
         div.ssb__body.text-xs {{ t('saveStatus.pausedBody') }}
@@ -124,10 +132,19 @@ watch(hasBonusToShow, (on) => {
 // ember = cloud save paused).
 .ssb
   +rk-plate(var(--rk-r-md))
+  // clear the painted plate's end knobs
+  padding-inline: 1.9rem !important
 .ssb--bonus
   background: radial-gradient(120% 120% at 0% 50%, rgba(143, 220, 74, 0.34), transparent 70%), linear-gradient(180deg, rgba(46, 64, 94, 0.97), rgba(22, 31, 48, 0.97))
 .ssb--offline
   background: radial-gradient(120% 120% at 0% 50%, rgba(255, 138, 42, 0.32), transparent 70%), linear-gradient(180deg, rgba(46, 64, 94, 0.97), rgba(22, 31, 48, 0.97))
+.ssb__icon
+  width: 1.9em
+  height: 1.9em
+  object-fit: contain
+  flex: none
+  pointer-events: none
+  user-select: none
 .ssb__title
   +rk-display
 .ssb__body

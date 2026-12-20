@@ -37,8 +37,9 @@ const host = computed(() => {
     return 'this game'
   }
 })
-// The painted round shield of the kit's icon set.
-const shieldArt = shippedSrc('images/legion/icons/shield.webp')
+// #base-119: Snap's painted film reel, the rewarded-video icon the player just
+// tapped (the Legion shield stays for the dormant Legion screens).
+const shieldArt = shippedSrc('images/snap/ui/icons/movie.webp') ?? shippedSrc('images/legion/icons/shield.webp')
 </script>
 
 <template lang="pug">
