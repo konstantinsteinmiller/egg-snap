@@ -33,7 +33,7 @@ The drawn egg stays as the fallback.
 | EGG-02 | Boss eggs, bodies without faces: Big Yolk, Clank, Frost Queen, King Gummy, Dr. Ohm, Grandmaster | `snap-eggs-boss` | `images/snap/eggs/boss-w1..w6.webp` | wired |
 | EGG-03 | Face parts: eye white, pupil, blink, happy arc, squeezed eye, angry brow, sad brow, tear; mouths: smile, half-open, laugh, flat, frown, wail, O, tongue-out | `snap-egg-faces` | `images/snap/eggs/face-*.webp` | wired (green fringe removed by `scripts/art/despill-green.py`) |
 
-| EGG-04 | Egg Snap opponents' pieces (owner 2026-12-20): the opponent plays with its baby eggs (one per world, dressed like the world egg), and a boss plays with itself (the six bosses as round pieces). Drawn over the puck; the hitbox stays the puck's | `snap-egg-pucks` | `images/snap/pucks/egg-w1..w6.webp`, `eggboss-w1..w6.webp` | todo |
+| EGG-04 | Egg Snap opponents' pieces (owner 2026-12-20): the opponent plays with its baby eggs (one per world, dressed like the world egg), and a boss plays with itself (the six bosses as round pieces). Drawn over the puck; the hitbox stays the puck's | `snap-egg-pucks` | `images/snap/pucks/egg-w1..w6.webp`, `eggboss-w1..w6.webp` | painted, cut and wired 2026-12-20: upright eggs on the puck hitbox, a unit emblem as a badge on the belly |
 
 ## Board elements and units (also used by the "NEW!" tutorial cards)
 
@@ -43,7 +43,7 @@ The drawn egg stays as the fallback.
 | EL-02 | Black-ice patch, snowdrift patch, thin-ice tile, thin-ice cracked, ice-wall block, gumdrop, portal teal, portal orange, fizz-lane patch | `snap-el-b` | `images/snap/el/*.webp` | wired |
 | EL-03 | Attract post, repel post, switch plate off, switch plate on, gummy spawner hatch, bomb zone ring | `snap-el-c` | `images/snap/el/*.webp` | wired; the strawberry, orange and grape gumdrops came back side-on, so they are hue-shifted from the top-down lime (`scripts/art/hue-variants.py`); the gates keep their drawn set stripes |
 | UN-01 | Unit emblems drawn on a puck: bomb, light (feather), freezer (snowflake), jawbreaker, shard, magnet, glue, orbit | `snap-units` | `images/snap/units/*.webp` | wired (bosses keep their drawn faces until BOSS-01) |
-| EL-04 | Crate half-broken and crate broken (replace the drawn cracks); a round hole without the square plate the current one is clipped from; the violet-pink impact ring (two frames); a plain belt for the conveyor (the drawn chevrons stay on top); the open gate; a blast scorch | `snap-el-d` | `images/snap/el/crate-half, crate-broken, hole-round, impact-ring, impact-ring-2, belt, gate-open, scorch` | todo (owner round 3, 2026-12-20) |
+| EL-04 | Crate half-broken and crate broken (replace the drawn cracks); a round hole without the square plate the current one is clipped from; the violet-pink impact ring (two frames); a plain belt for the conveyor (the drawn chevrons stay on top); the open gate; a blast scorch | `snap-el-d` | `images/snap/el/crate-half, crate-broken, hole-round, impact-ring, impact-ring-2, belt, gate-open, scorch` | painted and cut 2026-12-20. Wired: crate-half (last point of a 3-point crate), crate-broken (in the burst), hole-round. Not wired yet: impact rings, belt, open gate, scorch |
 | BOSS-01 | Boss pucks, the board's boss badge: Big Yolk, King Gummy, Dr. Ohm, Grandmaster | `snap-boss-pucks` | `images/snap/pucks/boss-*.webp` | todo |
 
 ## Puck skins (worth buying: material and mandala, not only colour)
@@ -82,14 +82,29 @@ Each theme gets a painted frame plus a light and a dark square tile, so the 8×8
 
 | id | what | sheet | targets | status |
 |---|---|---|---|---|
-| LOGO-02 | The "Egg Snap" logo, two takes, without the puck-hits-egg motif the covers already carry: the crowned egg with its babies on the title, or the title across a cracked eggshell cup | `egg-snap-logo-a`, `egg-snap-logo-b` (`scripts/art/jobs/snap-logo.mjs`) | `images/logo/painted/egg-snap-a/-b.webp`, then every size via `scripts/logo/render-logo.mjs` | todo |
-| COV-02 | The Flick covers again, the central puck and egg much bigger (about half the height), the egg as a baby egg character; the new logo composed on them at every portal size | `cover-flick2-land`, `cover-flick2-port` (`scripts/art/jobs/snap-covers.mjs`) | `art-sheets/painted/snap-covers/`, composed by `scripts/art/compose-covers.py` | todo |
+| LOGO-02 | The "Egg Snap" logo, two takes, without the puck-hits-egg motif the covers already carry: the crowned egg with its babies on the title, or the title across a cracked eggshell cup | `egg-snap-logo-a`, `egg-snap-logo-b` (`scripts/art/jobs/snap-logo.mjs`) | `images/logo/painted/egg-snap-a/-b.webp`, then every size via `scripts/logo/render-logo.mjs` | painted 2026-12-20 (both takes); waiting for your pick of A (crowned egg with babies) or B (cracked eggshell cup) |
+| COV-02 | The Flick covers again, the central puck and egg much bigger (about half the height), the egg as a baby egg character; the new logo composed on them at every portal size | `cover-flick2-land`, `cover-flick2-port` (`scripts/art/jobs/snap-covers.mjs`) | `art-sheets/painted/snap-covers/`, composed by `scripts/art/compose-covers.py` | painted 2026-12-20 (landscape + portrait); the logo goes on once LOGO-02 is picked |
 
 ```bash
 node scripts/art/art-concepts.mjs scripts/art/jobs/snap-kit.mjs --only snap-el-d,snap-egg-pucks
 node scripts/art/art-concepts.mjs scripts/art/jobs/snap-logo.mjs --only egg-snap-logo-a,egg-snap-logo-b
 node scripts/art/art-concepts.mjs scripts/art/jobs/snap-covers.mjs --only cover-flick2-land,cover-flick2-port
 ```
+
+## Owner round 4 (2026-12-20), painted first
+
+| id | what | sheet | targets | status |
+|---|---|---|---|---|
+| FX-04 | Crate destruction particles (a splinter, a wood chip, a bent nail, a sawdust puff, a spark) for the burst when a crate breaks; the glue coat that lies over a glued puck; the painted selection ring (golden dashes with sparkles) for the armed special button and the armed puck, replacing the CSS dashed circle; a new orbit emblem (a moon on a dotted orbit with a comet trail, no rotate arrows) on the orbit puck and its button | `snap-fx-r4` | `images/snap/el/fx/splinter, chip, nail, dust, spark`, `images/snap/units/glue-coat`, `images/snap/ui/select-ring`, `images/snap/units/orbit` | painted, cut and wired 2026-12-20: the crate burst throws painted splinters, chips and nails out of a dust puff; the coat lies on a stuck glue puck; the select ring turns on the armed button and the armed puck; the moon emblem replaces the arrows. The spark is cut but not used yet |
+| TILE-01 | A more stylistic checkerboard: two SEAMLESS tiles (light and dark) per shipped board skin (Classic Wood, Marble, Jade Temple, Obsidian, Neon Grid) that repeat on every edge and sit next to each other without a seam; after cutting, `scripts/art/seamless-tiles.py` blends each tile's edges so the wrap is exact | `snap-board-tiles-core` | `images/snap/boards/<skin>-light`, `<skin>-dark` | painted, cut, made seamless (wrap step 0.8-2.1 of 255) and drawn by the board renderer 2026-12-20 |
+| BTN-ON | The worn / active button with a leaf-green face | none: recoloured from the gold slab by code (`btn-primary-on`, rim untouched) | `images/snap/ui/btn-primary-on(-sm).webp` | done 2026-12-20 (no painting needed) |
+| GLUE-01 | The glue puddle under a stuck glue puck | already painted (`snap-units`, `glue-splat`) | `images/snap/units/glue-splat.webp` | wired 2026-12-20 |
+
+```bash
+node scripts/art/art-concepts.mjs scripts/art/jobs/snap-kit.mjs --only snap-fx-r4,snap-board-tiles-core
+```
+
+The themed boards' tiles (`snap-board-tiles-a/b`) now carry the same seamless rule.
 
 ## Not painted on purpose
 

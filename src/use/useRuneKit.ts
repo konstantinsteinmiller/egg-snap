@@ -15,6 +15,9 @@ import { publicAssetsUnder } from '@/use/usePublicManifest'
 export const RUNE_KIT_PARTS = [
   'panel', 'hud-plate', 'socket', 'ring', 'card', 'nameplate',
   'btn-primary', 'btn-primary-off', 'btn-secondary', 'btn-round',
+  // Owner 2026-12-20: quarter-size copies for small buttons (a 752 px slab
+  // squeezed into an 8 px slice aliases), and the leaf-green "active" slab.
+  'btn-primary-sm', 'btn-primary-off-sm', 'btn-secondary-sm', 'btn-primary-on', 'btn-primary-on-sm', 'select-ring',
   // The second sheet (`reports/smash-b/kit2.mjs`): small parts and glyphs.
   'chip', 'card-slot', 'pip-off', 'pip-on', 'row-front', 'row-back', 'reroll', 'plus', 'arrow',
   // The full skin (`reports/smash-b/kit3.mjs`, new-ui-skin-todo.md): windows,

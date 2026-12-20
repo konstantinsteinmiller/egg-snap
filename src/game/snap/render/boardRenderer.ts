@@ -95,22 +95,64 @@ let puckArtResolver: PuckArtResolver | null = null
 const puckArt = new Map<string, HTMLImageElement | null>()
 const markArt = new Map<string, HTMLImageElement | null>()
 /** A painted unit emblem (images/snap/units), decoded, or null. */
-const paintedMark = (name: string | null | undefined): HTMLImageElement | null => {
-  if (!name || !puckArtResolver || typeof Image === 'undefined') return null
-  if (!markArt.has(name)) {
-    const src = unitArtResolver?.(`images/snap/units/${name}.webp`) ?? null
-    if (!src) { markArt.set(name, null); return null }
+const paintedMark = (name: string | null | undefined): HTMLImageElement | null =>
+  name ? paintedAt(`images/snap/units/${name}.webp`) : null
+/** Any shipped painting by its public path, decoded, or null. */
+const paintedAt = (path: string): HTMLImageElement | null => {
+  if (!puckArtResolver || typeof Image === 'undefined') return null
+  if (!markArt.has(path)) {
+    const src = unitArtResolver?.(path) ?? null
+    if (!src) { markArt.set(path, null); return null }
     const img = new Image()
     img.decoding = 'async'
     img.src = src
-    markArt.set(name, img)
+    markArt.set(path, img)
   }
-  const img = markArt.get(name)
+  const img = markArt.get(path)
   return img && img.complete && img.naturalWidth > 0 ? img : null
 }
+/** The opponent's egg pieces (owner 2026-12-20, snap-egg-pucks): upright, not round. */
+const isEggSkin = (skin: string): boolean => skin.startsWith('egg')
 let unitArtResolver: ((path: string) => string | null) | null = null
 /** Set by the scene: the build's shipped-file lookup for the unit emblems. */
-export const setUnitArtResolver = (fn: ((path: string) => string | null) | null): void => { unitArtResolver = fn; markArt.clear() }
+export const setUnitArtResolver = (fn: ((path: string) => string | null) | null): void => { unitArtResolver = fn; markArt.clear(); tileArt.clear(); tilePatterns.clear() }
+
+// ── Painted board tiles (TILE-01, owner 2026-12-20) ──
+// Two seamless tiles per board skin, `images/snap/boards/<skin>-light|dark`.
+// Each tone fills its squares from one pattern anchored to the board, a tile
+// spanning two cells, pre-scaled to device pixels (a 384 px tile squeezed per
+// frame would alias). The flat skin colours stay until both have decoded.
+const tileArt = new Map<string, HTMLImageElement | null>()
+const tilePatterns = new Map<string, CanvasPattern | null>()
+const paintedTile = (skin: string, tone: 'light' | 'dark'): HTMLImageElement | null => {
+  const key = `${skin}-${tone}`
+  if (!unitArtResolver || typeof Image === 'undefined') return null
+  if (!tileArt.has(key)) {
+    const src = unitArtResolver(`images/snap/boards/${key}.webp`)
+    if (!src) { tileArt.set(key, null); return null }
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = src
+    tileArt.set(key, img)
+  }
+  const img = tileArt.get(key)
+  return img && img.complete && img.naturalWidth > 0 ? img : null
+}
+const tilePattern = (ctx: CanvasRenderingContext2D, img: HTMLImageElement, key: string, px: number): CanvasPattern | null => {
+  const id = `${key}@${px}`
+  if (!tilePatterns.has(id)) {
+    if (typeof document === 'undefined') return null
+    const c = document.createElement('canvas')
+    c.width = c.height = px
+    const g = c.getContext('2d')
+    if (!g) return null
+    g.imageSmoothingEnabled = true
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(img, 0, 0, px, px)
+    tilePatterns.set(id, ctx.createPattern(c, 'repeat'))
+  }
+  return tilePatterns.get(id) ?? null
+}
 export const setPuckArtResolver = (fn: PuckArtResolver | null): void => { puckArtResolver = fn; puckArt.clear() }
 const puckPicture = (skin: string, side: 'player' | 'npc'): HTMLImageElement | null => {
   if (!puckArtResolver) return null
@@ -284,9 +326,24 @@ const drawBoard: Layer = (ctx, s) => {
   }
   ctx.restore()
 
+  const lightTile = paintedTile(skin.id, 'light')
+  const darkTile = paintedTile(skin.id, 'dark')
+  let fills: [string | CanvasPattern, string | CanvasPattern] = [skin.light, skin.dark]
+  if (lightTile && darkTile) {
+    const dev = Math.abs(ctx.getTransform().a) || 1
+    const px = Math.max(8, Math.round(cell * 2 * dev))
+    const pl = tilePattern(ctx, lightTile, `${skin.id}-light`, px)
+    const pd = tilePattern(ctx, darkTile, `${skin.id}-dark`, px)
+    if (pl && pd && typeof DOMMatrix !== 'undefined') {
+      const m = new DOMMatrix().translate(x, y).scale(1 / dev)
+      pl.setTransform(m)
+      pd.setTransform(m)
+      fills = [pl, pd]
+    }
+  }
   for (let r = 0; r < units; r++) {
     for (let c = 0; c < units; c++) {
-      ctx.fillStyle = (r + c) % 2 === 0 ? skin.light : skin.dark
+      ctx.fillStyle = fills[(r + c) % 2]!
       ctx.fillRect(x + c * cell, y + r * cell, cell + 0.5, cell + 0.5)
     }
   }
@@ -391,7 +448,17 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.restore()
   }
   const picture = puckPicture(p.skin, p.owner)
-  if (picture) {
+  const egg = !!picture && isEggSkin(p.skin)
+  if (egg && picture) {
+    // An egg stands upright on its puck's hitbox and rocks with the knocks;
+    // its hat may rise above the circle.
+    const w = r * 2.25
+    const h = (w * picture.naturalHeight) / picture.naturalWidth
+    ctx.save()
+    ctx.rotate(Math.sin(p.spin) * 0.2)
+    ctx.drawImage(picture, -w / 2, r * 1.02 - h, w, h)
+    ctx.restore()
+  } else if (picture) {
     // The painted puck turns with its spin: the ornament shows every knock.
     ctx.save()
     ctx.rotate(p.spin)
@@ -424,6 +491,13 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.ellipse(-r * 0.3, -r * 0.34, r * 0.34, r * 0.22, -0.5, 0, Math.PI * 2)
     ctx.fill()
   }
+  // A stuck glue puck wears its painted goo (owner 2026-12-20, GLUE-01).
+  const coat = !ghost && !p.falling && isAnchored(p) ? paintedMark('glue-coat') : null
+  if (coat) {
+    const w = r * 2.3
+    const h = (w * coat.naturalHeight) / coat.naturalWidth
+    ctx.drawImage(coat, -w / 2, -w * 0.5, w, h)
+  }
   // The shot's special, or the one armed for the grabbed puck.
   const npcArmed = !ghost && s.npcArmed && s.npcArmed.puckId === p.id ? s.npcArmed.special : null
   const special = p.special !== 'normal' ? p.special : npcArmed ?? (!ghost && p.id === s.selectedId && s.armed ? s.armed : 'normal')
@@ -433,8 +507,10 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     : p.unit === 'light' || p.unit === 'freezer' || p.unit === 'splitter' || p.unit === 'shard' || p.unit === 'magnet' ? p.unit
       : p.unit && p.unit !== 'normal' ? null : special === 'glue' ? 'glue' : special === 'orbit' ? 'orbit' : null)
   if (mark) {
-    const k = p.unit === 'bomb' || special === 'bomb' ? 1.3 : p.unit === 'shard' ? 1.05 : 1.2
+    let k = p.unit === 'bomb' || special === 'bomb' ? 1.3 : p.unit === 'shard' ? 1.05 : 1.2
     ctx.save()
+    // On an egg the emblem is a badge on its belly, so the face stays seen.
+    if (egg) { ctx.translate(r * 0.5, r * 0.5); k *= 0.6 }
     if (p.unit === 'freezer') ctx.rotate(s.time * 0.6)
     else if (p.unit === 'splitter' || special === 'orbit') ctx.rotate(p.spin + (special === 'orbit' && (p.orbitT ?? 0) > 0 ? s.time * 6 : 0))
     else if (p.unit === 'magnet' && (p.vx !== 0 || p.vy !== 0)) ctx.rotate(Math.sin(s.time * 30) * 0.12)
@@ -450,6 +526,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
       ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2); ctx.stroke()
     }
   } else if (p.unit === 'bomb' || special === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
+  else if (egg && (p.unit === 'heavy' || p.unit === 'king' || p.unit === 'ohm')) { /* the egg painting is the boss */ }
   else if (p.unit === 'heavy') drawEggFace(ctx, r, p.owner === 'npc')
   else if (p.unit === 'light') drawLightMark(ctx, r)
   else if (p.unit === 'freezer') drawFreezerMark(ctx, r, s.time)
@@ -464,7 +541,16 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.fillStyle = `rgba(255,240,200,${0.8 * (1 - p.fallT / 0.35)})`
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill()
   }
-  if (special !== 'normal') {
+  // No ring round a stuck glue puck (owner 2026-12-20): its goo says it all.
+  const selectRing = special !== 'normal' && p.special === 'normal' ? paintedAt('images/snap/ui/select-ring.webp') : null
+  if (selectRing) {
+    // Armed and not yet fired: the painted highlight ring turns (owner 2026-12-20, FX-04).
+    ctx.save()
+    ctx.rotate(s.time * 1.2)
+    const w = r * 2.75
+    ctx.drawImage(selectRing, -w / 2, -w / 2, w, w)
+    ctx.restore()
+  } else if (special !== 'normal' && !(p.special === 'glue')) {
     // Armed and not yet fired: a dashed ring that turns; fired: a solid one.
     ctx.strokeStyle = SPECIAL_COLOR[special]
     ctx.globalAlpha = alpha * 0.85
@@ -861,6 +947,18 @@ const GLUE_PATH = (): Path2D => (glueShape ??= new Path2D(
 
 /** The goo under a stuck glue puck: a lumpy puddle, fixed per puck. */
 const drawGlueSplat = (ctx: CanvasRenderingContext2D, r: number, seed: number): void => {
+  // The painted splat (units/glue-splat) where it has decoded, turned per puck
+  // so two stuck pucks never look stamped; the drawn puddle stays the fallback.
+  const art = paintedMark('glue-splat')
+  if (art) {
+    ctx.save()
+    ctx.rotate((seed * 2.39996) % (Math.PI * 2))
+    const w = r * 2.9
+    const h = (w * art.naturalHeight) / art.naturalWidth
+    ctx.drawImage(art, -w / 2, -h / 2, w, h)
+    ctx.restore()
+    return
+  }
   ctx.save()
   ctx.fillStyle = 'rgba(124,214,107,0.55)'
   ctx.strokeStyle = 'rgba(47,107,38,0.7)'

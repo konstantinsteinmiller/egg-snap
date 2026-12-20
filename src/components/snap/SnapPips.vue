@@ -11,6 +11,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { puckArtSrc } from '@/game/snap/puckArt'
 import { snapUiUrl } from '@/game/snap/uiArt'
+import { shippedSrc } from '@/use/useArtOverrides'
 
 const props = defineProps<{
   player: number
@@ -22,6 +23,10 @@ const props = defineProps<{
   /** Puck skins on the two seats (the painted puck per row). */
   playerSkin?: string
   npcSkin?: string
+  /** Units of the pucks still on the table, special ones first (owner
+   *  2026-12-20: the counter must show the bomb, feather … units). */
+  playerUnits?: string[]
+  npcUnits?: string[]
 }>()
 const { t } = useI18n()
 
@@ -29,10 +34,25 @@ const { t } = useI18n()
 const plate = snapUiUrl('counter-plate') ?? snapUiUrl('inset-panel')
 const socket = snapUiUrl('pip-socket')
 
+// Units with a painted emblem; any other unit (bosses, minions) shows as a puck.
+const EMBLEM = new Set(['bomb', 'light', 'freezer', 'splitter', 'shard', 'magnet'])
+const emblemOf = (unit: string | undefined): string | null =>
+  unit && EMBLEM.has(unit) ? shippedSrc(`images/snap/units/${unit}.webp`) : null
+
 const rows = computed(() => [
-  { side: 'player', left: props.player, total: props.playerTotal, color: props.playerColor, art: puckArtSrc(props.playerSkin ?? 'classic', 'player'), label: t('snap.pips.you', { n: props.player }) },
-  { side: 'npc', left: props.npc, total: props.npcTotal, color: props.npcColor, art: puckArtSrc(props.npcSkin ?? 'classic', 'npc'), label: t('snap.pips.them', { n: props.npc }) }
+  { side: 'player', left: props.player, total: props.playerTotal, color: props.playerColor, art: puckArtSrc(props.playerSkin ?? 'classic', 'player'), units: props.playerUnits ?? [], label: t('snap.pips.you', { n: props.player }) },
+  { side: 'npc', left: props.npc, total: props.npcTotal, color: props.npcColor, art: puckArtSrc(props.npcSkin ?? 'classic', 'npc'), units: props.npcUnits ?? [], label: t('snap.pips.them', { n: props.npc }) }
 ])
+
+/** One pip's look: an empty socket once gone, else its puck with the unit's emblem on top. */
+const pipStyle = (r: (typeof rows.value)[number], i: number): Record<string, string> | undefined => {
+  if (i > r.left) return socket ? { backgroundImage: socket } : undefined
+  const mark = emblemOf(r.units[i - 1])
+  const layers = [mark ? `url('${mark}')` : null, r.art ? `url('${r.art}')` : null].filter(Boolean) as string[]
+  if (!layers.length) return { '--pip': r.color }
+  return { backgroundImage: layers.join(', '), ...(mark ? { backgroundSize: '78% auto, contain' } : {}), ...(!r.art ? { '--pip': r.color } : {}) }
+}
+const isSpecial = (r: (typeof rows.value)[number], i: number): boolean => i <= r.left && !!emblemOf(r.units[i - 1])
 </script>
 
 <template lang="pug">
@@ -44,8 +64,8 @@ const rows = computed(() => [
         span.pip(
           v-for="i in r.total"
           :key="i"
-          :class="{ 'is-gone': i > r.left, 'is-drawn': !r.art }"
-          :style="i > r.left ? (socket ? { backgroundImage: socket } : undefined) : (r.art ? { backgroundImage: `url('${r.art}')` } : { '--pip': r.color })"
+          :class="{ 'is-gone': i > r.left, 'is-drawn': !r.art, 'is-special': isSpecial(r, i) }"
+          :style="pipStyle(r, i)"
         )
 </template>
 
@@ -104,6 +124,11 @@ $ink: #1a0d05
   background: center / contain no-repeat
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55))
   transition: opacity 0.2s ease
+  // a special unit: a size up, so its emblem reads at a glance
+  &.is-special
+    width: 0.86rem
+    height: 0.86rem
+    margin: -0.12rem 0
   &.is-drawn:not(.is-gone)
     background: var(--pip)
     box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 0 0 1.5px $ink

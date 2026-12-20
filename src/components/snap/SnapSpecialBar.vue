@@ -82,11 +82,15 @@ const press = (id: SpecialId): void => {
   &.is-try
     animation: try-bounce 1.1s ease-in-out infinite
 .special-btn__ring
+  // The painted highlight ring (owner 2026-12-20, FX-04); the dashed CSS ring
+  // stays only while that painting is not shipped.
   position: absolute
-  inset: -0.4rem
+  inset: -0.55rem
   border-radius: 50%
-  border: 3px dashed #ffe066
-  box-shadow: 0 0 0 1px rgba(26, 13, 5, 0.6)
+  background: var(--rk-select-ring, none) center / 100% 100% no-repeat
+  border: 3px #ffe066
+  border-style: var(--rk-select-ring-clear, dashed)
+  box-shadow: var(--rk-select-ring-clear, 0 0 0 1px rgba(26, 13, 5, 0.6))
   animation: ring-turn 2.4s linear infinite
 .special-btn__count
   // On the kit's painted badge gem: cream numerals, thick ink outline.

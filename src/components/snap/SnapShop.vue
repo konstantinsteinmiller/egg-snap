@@ -19,6 +19,7 @@ import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import FButton from '@/components/atoms/FButton.vue'
 import { snapUiUrl } from '@/game/snap/uiArt'
 import IconCoin from '@/components/icons/IconCoin.vue'
+import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import { vFitText } from '@/directives/fitText'
 import useSnapState from '@/use/useSnapState'
 import useSounds from '@/use/useSound'
@@ -137,7 +138,8 @@ const cardStyle = (on: boolean) => {
 }
 /** choose / active / price: one painted F-button tone per state, never a CSS pill. */
 // Short of coins: the painted dull slab (FButton off), which refuses with a shake.
-const toneOf = (c: Card): 'gold' | 'gem' => c.owned && !c.equipped ? 'gem' : 'gold'
+// the worn one: the leaf-green slab (owner 2026-12-20), owned: gem, for sale: gold
+const toneOf = (c: Card): 'gold' | 'gem' | 'leaf' => c.equipped ? 'leaf' : c.owned ? 'gem' : 'gold'
 const isShort = (c: Card): boolean => !c.owned && coins.value < c.price
 const boardOf = (id: string): BoardSkin => BOARD_SKINS.find((b) => b.id === id)!
 const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
@@ -163,9 +165,9 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
       @update:active-tab="activeTab = $event"
     )
       div.w-full(class="px-1 sm:px-2 pt-2 pb-2")
-        div.flex.items-center.justify-center.gap-2.mb-3
-          IconCoin(class="w-5 h-5 sm:w-6 sm:h-6 text-yellow-300")
-          span.text-yellow-300.font-black.game-text(class="text-base sm:text-xl") {{ coins }}
+        //- the HUD's own painted coin badge (owner 2026-12-20), not a bare icon + number
+        div.flex.items-center.justify-center.mb-3
+          CoinBadge
         div.specials(v-if="activeTab === 'specials'" class="max-h-[46vh] overflow-y-auto px-1")
           div.special-row(
             v-for="r in specialRows"

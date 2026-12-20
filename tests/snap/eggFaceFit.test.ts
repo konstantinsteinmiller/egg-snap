@@ -60,7 +60,7 @@ describe('egg faces fit their paintings', () => {
         expect(b.cy + b.h / 2).toBeLessThanOrEqual(a.chinY * shellH + 1e-9)
         expect(b.w).toBeLessThanOrEqual(MOUTH_MAX_W + 1e-9)
         // still a readable mouth: the round "o" is narrow by design
-        expect(b.w).toBeGreaterThanOrEqual(mouth === 'o' ? 0.12 : 0.2)
+        expect(b.w).toBeGreaterThanOrEqual(mouth === 'o' ? 0.08 : 0.13)
       })
     }
   }

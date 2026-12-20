@@ -47,17 +47,22 @@ const open = computed({ get: () => true, set: (v: boolean) => { if (!v) emit('an
   flex-direction: column
   align-items: center
   gap: 0.5rem
-  padding: 1rem 0.5rem 0.4rem
+  // room above the puck, so the whole shine fits inside (the window clips)
+  padding: 2.2rem 0.5rem 0.4rem
   overflow: hidden
 .gift__rays
+  // a 9rem disc centred on the puck (its centre sits 2.2 + 2.5 = 4.7rem down),
+  // the ray ends fading out instead of being cut by the window's edge
   position: absolute
-  top: -2.5rem
+  top: 0.2rem
   left: 50%
-  width: 12rem
-  height: 12rem
-  margin-left: -6rem
+  width: 9rem
+  height: 9rem
+  margin-left: -4.5rem
   border-radius: 50%
-  background: repeating-conic-gradient(rgba(255, 215, 90, 0.28) 0 10deg, transparent 10deg 30deg)
+  background: repeating-conic-gradient(rgba(255, 215, 90, 0.32) 0 10deg, transparent 10deg 30deg)
+  -webkit-mask-image: radial-gradient(circle, #000 52%, transparent 71%)
+  mask-image: radial-gradient(circle, #000 52%, transparent 71%)
   animation: gift-spin 9s linear infinite
 .gift__puck
   position: relative

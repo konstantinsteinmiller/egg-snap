@@ -32,7 +32,11 @@ const art = {
   '--row': snapUiUrl('row'),
   '--slab': snapUiUrl('btn-primary'),
   '--gem': snapUiUrl('badge-dot'),
-  '--paper': snapUiUrl('tip-plate')
+  '--paper': snapUiUrl('tip-plate'),
+  // the fallback fills only while a painting is missing (they showed as pale
+  // and orange blocks round the painted plates' rounded corners)
+  '--paper-clear': snapUiUrl('tip-plate') ? 'transparent' : undefined,
+  '--slab-clear': snapUiUrl('btn-primary') ? 'transparent' : undefined
 }
 </script>
 
@@ -67,9 +71,16 @@ $outline: 0.08em 0 0 $ink, -0.08em 0 0 $ink, 0 0.08em 0 $ink, 0 -0.08em 0 $ink, 
 .snap-board
   display: flex
   flex-direction: column
+  align-items: center
   gap: 0.6rem
-  width: min(26rem, 84vw)
+  // 84vw was wider than the window's inside on a phone: the plates ran off its right edge
+  width: min(26rem, 74vw)
+  max-width: 100%
+  box-sizing: border-box
+  margin: 0 auto
   padding: 0.2rem 0.1rem
+  > *
+    align-self: stretch
 
 .snap-board__empty
   margin: 0

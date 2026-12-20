@@ -169,6 +169,13 @@ let aimSentKey = ''
 /** Pucks still on the table right now, per side (the HUD pips, #base-42):
  *  a puck going over the edge or blasted counts as gone at once. */
 const livePucks = ref<Record<PuckOwner, number>>({ player: 0, npc: 0 })
+/** The same pucks' units ('normal' for a plain one), special units first, so
+ *  the HUD counter shows bombs, feathers and the rest by their emblem. */
+const liveUnits = ref<Record<PuckOwner, string[]>>({ player: [], npc: [] })
+const unitsOf = (list: { unit?: string }[]): string[] => {
+  const u = list.map((p) => p.unit ?? 'normal')
+  return [...u.filter((x) => x !== 'normal'), ...u.filter((x) => x === 'normal')]
+}
 let liveDirty = true
 /** Id of the stage being played, and how many pucks each side starts with. */
 const stageId = ref('classic')
@@ -373,7 +380,10 @@ const mirror = (): void => {
   enemyKnockedOff.value = match.world.knockedOff.npc
   if (liveDirty) {
     liveDirty = false
-    livePucks.value = { player: livingOnBoard(match.world, 'player').length, npc: livingOnBoard(match.world, 'npc').length }
+    const mine = livingOnBoard(match.world, 'player')
+    const theirs = livingOnBoard(match.world, 'npc')
+    livePucks.value = { player: mine.length, npc: theirs.length }
+    liveUnits.value = { player: unitsOf(mine), npc: unitsOf(theirs) }
   }
   if (match.phase === 'game_over') {
     if (isDragging.value) clearDrag()
@@ -991,6 +1001,7 @@ const useSnapEngine = () => ({
   /** The side whose person may drag right now, or null. */
   activeSide: computed(() => { void phase.value; return activeSide() }),
   livePucks: computed(() => livePucks.value),
+  liveUnits: computed(() => liveUnits.value),
   enemyKnockedOff,
   hintPuck,
   hint,

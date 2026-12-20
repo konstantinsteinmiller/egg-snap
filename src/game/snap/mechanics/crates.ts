@@ -14,6 +14,10 @@ import type { World } from '../sim/world'
 import { touch } from '../sim/explosion'
 import { drawNine, elementArt } from '../render/elementArt'
 
+/** The painted debris of a burst (owner 2026-12-20, FX-04): kind per piece. */
+const DEBRIS = ['splinter', 'chip', 'nail', 'splinter', 'chip', 'splinter', 'nail', 'chip'] as const
+const DEBRIS_SIZE: Record<(typeof DEBRIS)[number], number> = { splinter: 0.5, chip: 0.28, nail: 0.17 }
+
 /** A crate: centre (x, y) and full size (w, h), board units. */
 export type CrateBox = [number, number, number, number]
 
@@ -166,6 +170,37 @@ export const cratesMechanic = registerMechanic<CrateState>({
         // Burst: planks fly apart and fade.
         const t = (view.time - ctx.state.brokeAt[i]!) / CRATE_BURST_S
         if (t < 0 || t >= 1) return
+        const dust = elementArt('fx/dust')
+        const pieces = DEBRIS.map((k) => elementArt(`fx/${k}`))
+        if (dust && pieces.every(Boolean)) {
+          // Painted: a dust puff, the broken heap for a blink, then splinters,
+          // chips and nails thrown out on an easing arc, turning as they go.
+          const ease = 1 - (1 - t) * (1 - t)
+          g.save()
+          g.globalAlpha = (1 - t) * 0.85
+          const dw = Math.max(W, H) * (0.9 + ease * 0.8)
+          g.drawImage(dust, x - dw / 2, y - dw / 2, dw, dw * (dust.naturalHeight / dust.naturalWidth))
+          const heap = elementArt('crate-broken')
+          if (heap && t < 0.45) {
+            g.globalAlpha = 1 - t / 0.45
+            g.drawImage(heap, x - W / 2, y - H / 2, W, H)
+          }
+          const size = Math.min(W, H)
+          DEBRIS.forEach((kind, k) => {
+            const img = pieces[k]!
+            const a = (k / DEBRIS.length) * Math.PI * 2 + i * 1.7 + (k % 3) * 0.21
+            const dist = ease * size * (0.75 + (k % 4) * 0.12)
+            const pw = size * DEBRIS_SIZE[kind]
+            g.save()
+            g.globalAlpha = 1 - t * t
+            g.translate(x + Math.cos(a) * dist, y + Math.sin(a) * dist)
+            g.rotate(a + t * (k % 2 ? 5 : -4))
+            g.drawImage(img, -pw / 2, -pw / 2, pw, pw * (img.naturalHeight / img.naturalWidth))
+            g.restore()
+          })
+          g.restore()
+          return
+        }
         g.save()
         g.globalAlpha = 1 - t
         g.fillStyle = PLANK
@@ -196,7 +231,8 @@ export const cratesMechanic = registerMechanic<CrateState>({
       g.fill()
       // The painted crate (ui-todo EL-01): whole, then cracked once it has
       // taken a hit; corners kept on long crates (9-slice).
-      const art = elementArt(full - hp > 0 ? 'crate-cracked' : 'crate')
+      // A crate with more than two points shows half-broken on its last one.
+      const art = (full > 2 && hp === 1 ? elementArt('crate-half') : null) ?? elementArt(full - hp > 0 ? 'crate-cracked' : 'crate')
       if (art) {
         drawNine(g, art, -W / 2, -H / 2, W, H, 0.2)
         g.restore()

@@ -91,7 +91,10 @@ export const eyeReach = (e: Eyes): number => {
 /** Clear space between the eyes and the mouth. */
 export const MOUTH_GAP = 0.025
 /** No mouth wider than this share of the shell. */
-export const MOUTH_MAX_W = 0.56
+// 0.56 → 0.38 with the painted scale 0.34 → 0.22 (owner 2026-12-20: the open
+// mouths still crowded the eyes and the clothes; about a third smaller)
+export const MOUTH_MAX_W = 0.38
+export const MOUTH_SCALE = 0.22
 export interface MouthBox { cy: number; w: number; h: number; top: number; bottom: number }
 /** Where a mouth goes (owner 2026-12-20: open mouths covered the eyes and ran
  *  past the shell): at its painted scale, but never wider than MOUTH_MAX_W,
@@ -102,7 +105,7 @@ export const mouthBox = (a: EggAnchor, bodyAspect: number, mouth: Mouth, eyes: E
   const [nw, nh] = FACE_PART_SIZE[mouth]!
   const top = a.eyeY * bh + eyeReach(eyes) + MOUTH_GAP
   const bottom = a.chinY * bh
-  const w = Math.max(0, Math.min((0.34 * nw) / 200, MOUTH_MAX_W, ((bottom - top) * nw) / nh))
+  const w = Math.max(0, Math.min((MOUTH_SCALE * nw) / 200, MOUTH_MAX_W, ((bottom - top) * nw) / nh))
   const h = (w * nh) / nw
   const cy = Math.min(Math.max(a.mouthY * bh, top + h / 2), bottom - h / 2)
   return { cy, w, h, top, bottom }

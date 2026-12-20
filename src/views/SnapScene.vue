@@ -80,7 +80,7 @@ import SnapAchievementsButton from '@/components/snap/SnapAchievementsButton.vue
 import { shippedSrc, shippedSrcHiDpi } from '@/use/useArtOverrides'
 import { setBoardFrameArt, setPuckArtResolver, setUnitArtResolver } from '@/game/snap/render/boardRenderer'
 import { setElementArtResolver } from '@/game/snap/render/elementArt'
-import { puckArtSrc } from '@/game/snap/puckArt'
+import { eggPuckSkin, puckArtSrc } from '@/game/snap/puckArt'
 import { BUILT_WORLDS, campaignStageFor, isBossStage, lapOf, playFor, stageAfter } from '@/game/snap/stages/campaign'
 import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
 import { FIRST_WIN_GIFT, matchCoins, matchXp, multiKillBonus, multiKillOf } from '@/game/snap/economy'
@@ -382,7 +382,8 @@ const buildMatch = (autoStart: boolean): void => {
     // First match: a release that would lose an own puck does not fire (#base-16).
     guardOwnLoss: !snap.tutorialDone.value,
     playerSkin: snap.equippedPuckSkin.value,
-    npcSkin: 'classic',
+    // The egg plays with its baby eggs, a boss with itself (owner 2026-12-20).
+    npcSkin: eggPuckSkin(currentStage.value, matchCtx.boss),
     boardSkin: snap.equippedBoardSkin.value,
     npcLevel: stageOverride.value ? undefined : play.npcLevel,
     autoStart: false
@@ -1426,6 +1427,8 @@ onBeforeUnmount(() => {
           :npc-color="seatColors[1]"
           :player-skin="seatSkins[0]"
           :npc-skin="seatSkins[1]"
+          :player-units="engine.liveUnits.value.player"
+          :npc-units="engine.liveUnits.value.npc"
         )
       //- Versus pays no coins: no coin badge or chest to tap mid-round.
       div.hud-right(v-if="!versus")

@@ -222,7 +222,7 @@ const boards = () => [
     'DARK STONE AGE tile — dark basalt stone with rough chisel marks.'
   ], TILE_STYLE, ['high', 'steam', 'stone'].map((t) => `images/snap/boards/${t}-light`).concat(['high', 'steam', 'stone'].map((t) => `images/snap/boards/${t}-dark`)), 384)
 ]
-const TILE_STYLE = `STYLE — "Storybook Gouache" board tiles: hand-painted gouache with visible brush texture, a muted palette, evenly and softly lit. Every tile is a PERFECTLY SQUARE flat tile seen exactly from straight above, all the same size, filling its square completely with sharp straight edges: NO outline, NO border, NO bevel, NO rounded corners, NO shadow. The surface texture is calm and even so a game piece on it stays readable.`
+const TILE_STYLE = `STYLE — "Storybook Gouache" board tiles: hand-painted gouache with visible brush texture, a muted palette, evenly and softly lit. Every tile is a PERFECTLY SQUARE flat tile seen exactly from straight above, all the same size, filling its square completely with sharp straight edges: NO outline, NO border, NO bevel, NO rounded corners, NO shadow. The surface texture is calm and even so a game piece on it stays readable. Every tile is SEAMLESS: its pattern wraps perfectly, so whatever leaves the right edge continues at the left edge and whatever leaves the top continues at the bottom, with no darker or lighter edges, no vignette and no frame; the light and the dark tile of one theme share the same grain scale and lighting, so they lie side by side as a checkerboard without a visible seam.`
 
 export const jobs = [
   job('snap-kit-frames', 3, 3, 'Paint a sprite sheet of game-interface frames and controls.', [
@@ -415,7 +415,7 @@ export const jobs = [
     'CANDY SHARD — a small jagged broken piece of striped cream, teal and ochre candy.',
     'MAGNET — a brick-red horseshoe magnet with shiny steel tips, opening upwards.',
     'GLUE — a round blob of glossy green glue with three drips.',
-    'ORBIT — two curved blue arrows chasing each other round in a circle.',
+    'ORBIT — a small cream-white moon ball on a dotted sky-blue orbit ellipse round an empty centre, a short comet trail. No arrows.',
     'GLUE SPLAT — a flat irregular splat of glossy green glue with a few small droplets around it.'
   ], ICON_STYLE, ['bomb', 'light', 'freezer', 'splitter', 'shard', 'magnet', 'glue', 'orbit', 'glue-splat'].map((n) => `images/snap/units/${n}`), 256),
   // The board's boss badges: full boss pucks with their faces (cut by cut-pucks.py).
@@ -454,6 +454,31 @@ export const jobs = [
     'GRANDMASTER — a black egg seen from high above, round: a gold crown over a purple cap, a purple robe collar with a gold checker trim, big ink eyes outlined in cream, a calm wise smile.'
   ].map((t, i) => `${i + 1}. ${t}`), '', EGG_STYLE.split('Every character is')[0] + 'Every piece is round and fits a circle; no arms, no legs, no cast shadow, no ground under it.', '', GROUND_GREEN, '', out(12)].join('\n'),
     cut: { count: 12, maxPx: 384, ground: [0, 255, 0], targets: ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'].map((w) => `images/snap/pucks/egg-${w}.webp`.replace('.webp', '')).concat(['w1', 'w2', 'w3', 'w4', 'w5', 'w6'].map((w) => `images/snap/pucks/eggboss-${w}`)) } },
+  // Owner round 4 (2026-12-20): crate debris particles, the glue coat on a
+  // glued puck, the painted selection ring, and an orbit emblem without arrows.
+  job('snap-fx-r4', 4, 2, 'Paint a sprite sheet of small game effects and emblems, all seen exactly from straight above, for a cozy tabletop puck-flicking game.', [
+    'SPLINTER — one long thin broken splinter of honey wood with a jagged end.',
+    'WOOD CHIP — one small chunky triangular chip of honey wood with visible grain.',
+    'NAIL — one small bent iron nail with a round head.',
+    'DUST PUFF — one small soft round puff of warm cream-beige sawdust with a few specks, no outline, its edge fading softly.',
+    'GLUE COAT — a glossy coat of lime-green glue made to lie over a round puck: a ring of goo around a round empty middle, thick drips running outward over the ring, shiny cream highlights. The round middle is EMPTY (the puck shows through).',
+    'SELECT RING — a selection highlight: a ring of twelve short thick painted golden-yellow dashes (#ffd769 to #f5a524) with ink outlines and tiny cream sparkle stars between some of them. The middle is EMPTY.',
+    'ORBIT — a small cream-white moon ball on a dotted sky-blue orbit ellipse that circles an empty centre, a short glowing comet trail behind the moon. NO arrows.',
+    'SPARK — one small four-pointed cream-gold star spark.'
+  ], PIECE_STYLE, [el('fx/splinter'), el('fx/chip'), el('fx/nail'), el('fx/dust'), 'images/snap/units/glue-coat', ui('select-ring'), 'images/snap/units/orbit', el('fx/spark')], 256),
+  // Owner round 4: two seamless tiles (light, dark) per shipped board skin.
+  job('snap-board-tiles-core', 5, 2, 'Paint a sprite sheet of square chessboard tiles: the top row holds the LIGHT tiles, the bottom row the DARK tiles of the same five themes (column by column).', [
+    'LIGHT CLASSIC WOOD tile — pale honey maple wood (#e8c79a) with a fine straight grain.',
+    'LIGHT MARBLE tile — warm white marble (#f3f1ec) with soft grey veins.',
+    'LIGHT JADE TEMPLE tile — pale mint jade stone (#cdefd6) with soft cloudy veins.',
+    'LIGHT OBSIDIAN tile — slate-grey polished volcanic glass (#4a4f5e) with faint glints.',
+    'LIGHT NEON GRID tile — deep teal (#16323f) with faint glowing cyan circuit hairlines.',
+    'DARK CLASSIC WOOD tile — warm walnut-brown wood (#a06a3c) with a fine straight grain.',
+    'DARK MARBLE tile — blue-grey marble (#9aa0ad) with soft white veins.',
+    'DARK JADE TEMPLE tile — deep jade green stone (#3f8f6b) with soft cloudy veins.',
+    'DARK OBSIDIAN tile — near-black volcanic glass (#1a1d26) with faint violet glints.',
+    'DARK NEON GRID tile — very dark navy (#0c1c26) with faint glowing cyan circuit hairlines.'
+  ], TILE_STYLE, ['wood', 'marble', 'jade', 'obsidian', 'neon'].map((t) => `images/snap/boards/${t}-light`).concat(['wood', 'marble', 'jade', 'obsidian', 'neon'].map((t) => `images/snap/boards/${t}-dark`)), 384),
   ...skins2(),
   ...boards(),
   job('snap-ui-parts', 4, 3, 'Paint a sprite sheet of game-interface parts.', [
@@ -482,7 +507,7 @@ export const jobs = [
     'LINK — two chunky brass chain links joined together.',
     'GLUE PUCK — a round lime-green puck dripping glossy glue.',
     'BOMB PUCK — a round brick-orange puck with a black cartoon bomb on it, its fuse sparking.',
-    'ORBIT PUCK — a round sky-blue puck with two white curved arrows circling round it.'
+    'ORBIT PUCK — a round sky-blue puck with a small cream moon circling it on a dotted orbit ellipse and a short comet trail. No arrows.'
   ], ICON_STYLE, ['campaign', 'versus', 'online', 'friends', 'chat', 'plane', 'ghost', 'mail', 'link', 'special-glue', 'special-bomb', 'special-orbit'].map((n) => ui(`icons/${n}`)), 256),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 

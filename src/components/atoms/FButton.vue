@@ -13,7 +13,7 @@ import { computed, ref } from 'vue'
 import useSounds from '@/use/useSound'
 import IconMovie from '@/components/icons/IconMovie.vue'
 
-type Tone = 'gold' | 'gem' | 'moss' | 'ember' | 'violet' | 'stone'
+type Tone = 'gold' | 'gem' | 'leaf' | 'moss' | 'ember' | 'violet' | 'stone'
 
 interface Props {
   label?: string
@@ -148,13 +148,39 @@ const tap = (): void => {
   --fb-art: var(--rk-btn-secondary)
   border-image: var(--rk-btn-secondary) 26% 19% fill / 0.6em 1.3em stretch
 
+// The "active / chosen" state (owner 2026-12-20): the gold slab with its face
+// painted leaf green (btn-primary-on), same rim, same cream label.
+.tone-leaf
+  --rk-fill: var(--rk-grad-moss)
+  --rk-lip: #4a7a12
+  --fb-art: var(--rk-btn-primary-on, var(--rk-btn-primary))
+  border-image: var(--rk-btn-primary-on, var(--rk-btn-primary)) 26% 19% fill / 0.6em 1.3em stretch
+  &:not(.is-custom)
+    background: var(--rk-btn-primary-on-clear, var(--rk-grad-moss))
+  .f-button__text
+    color: #fff8e0
+    text-shadow: rk-outline(0.08em, #26400a), 0 0.1em 0 #1a2e06
+
+// Small buttons wear the quarter-size slabs: the browser squeezes a border
+// image without mipmaps, so the full slab in an 8 px slice shimmers and blurs.
+.size-sm
+  &.tone-gold
+    --fb-art: var(--rk-btn-primary-sm, var(--rk-btn-primary))
+    border-image-source: var(--rk-btn-primary-sm, var(--rk-btn-primary))
+  &.tone-gem
+    --fb-art: var(--rk-btn-secondary-sm, var(--rk-btn-secondary))
+    border-image-source: var(--rk-btn-secondary-sm, var(--rk-btn-secondary))
+  &.tone-leaf
+    --fb-art: var(--rk-btn-primary-on-sm, var(--rk-btn-primary-on, var(--rk-btn-primary)))
+    border-image-source: var(--rk-btn-primary-on-sm, var(--rk-btn-primary-on, var(--rk-btn-primary)))
+
 // The seam mend (owner 2026-12-20): a 9-slice draws its nine pieces apart, and
 // at a fractional pixel ratio (125 % Windows scaling) or mid-scale (the hop, a
 // press) the browser antialiases both sides of every joint, so thin dark lines
 // show through the painted slab. A second copy on top, sliced 4 % further in
 // at the same scale, has its joints where the first is solid and vice versa:
 // together they cover every pixel. Under the label (the text comes later).
-.tone-gold, .tone-gem
+.tone-gold, .tone-gem, .tone-leaf
   &:not(.is-custom)::before
     content: ''
     position: absolute
@@ -191,6 +217,9 @@ const tap = (): void => {
     --fb-art: var(--rk-btn-primary-off, var(--rk-btn-primary))
     border-image-source: var(--rk-btn-primary-off, var(--rk-btn-primary))
     filter: none
+  &.tone-gold.size-sm
+    --fb-art: var(--rk-btn-primary-off-sm, var(--rk-btn-primary-off, var(--rk-btn-primary)))
+    border-image-source: var(--rk-btn-primary-off-sm, var(--rk-btn-primary-off, var(--rk-btn-primary)))
   @media (hover: hover)
     &:hover
       filter: saturate(0.25) brightness(0.8)

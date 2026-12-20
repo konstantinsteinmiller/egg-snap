@@ -329,7 +329,9 @@ describe('world 1 stages (#base-24..28)', () => {
   })
 
   it('stage 4: bumpers stand in the straight lanes of the front pucks', () => {
-    const w = createWorld(getStage('w1-4'))
+    // The authored posts: rng 0.5 is a zero scatter offset (the scatter moves
+    // posts up to 0.25 and made this flaky about one run in four).
+    const w = createWorld(getStage('w1-4'), { rng: () => 0.5 })
     const bumpers = getMechanic('bumpers')!
     const ctx = { world: w, state: w.mechanics[0]!.state, params: w.mechanics[0]!.params }
     const front = livingOnBoard(w, 'player').filter((p) => p.y < 7)

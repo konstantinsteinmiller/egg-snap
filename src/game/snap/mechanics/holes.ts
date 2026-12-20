@@ -64,6 +64,18 @@ export const holesMechanic = registerMechanic({
       const R = hr * view.cell
       // The painted hole (EL-01): a dark pit in a wooden collar; the pit is
       // ~62 % of the painting, so the painting is drawn so the pit matches r.
+      // The round painting (owner 2026-12-20): a riveted collar, no plate;
+      // its pit is ~72 % of the picture.
+      const round = elementArt('hole-round')
+      if (round) {
+        g.save()
+        g.fillStyle = 'rgba(0,0,0,0.3)'
+        g.beginPath(); g.arc(x + R * 0.12, y + R * 0.2, R * 1.36, 0, Math.PI * 2); g.fill()
+        const d = (R * 2) / 0.72
+        g.drawImage(round, x - d / 2, y - d / 2, d, d)
+        g.restore()
+        continue
+      }
       const art = elementArt('hole')
       if (art) {
         // Only the round collar: the painting's square plate is clipped off.
