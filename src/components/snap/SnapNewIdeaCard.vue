@@ -164,6 +164,33 @@ const caption = computed(() => t(`snap.idea.${props.idea}`))
           div.ice-block.is-r
           div.ice-block.is-mid.a15-block
           div.pk.is-own.a15-own
+        //- Stage 16: a full shot sinks into the gumdrop and stops dead.
+        template(v-else-if="idea === 'w4_1'")
+          div.gumdrop
+          div.pk.is-foe.a16-foe
+          div.pk.is-own.a16-own
+        //- Stage 17: a hard hit breaks the jawbreaker into two halves.
+        template(v-else-if="idea === 'w4_2'")
+          div.pk.is-foe.is-jaw.a17-jaw
+          div.pk.is-foe.is-shard.a17-l
+          div.pk.is-foe.is-shard.a17-r
+          div.pk.is-own.a17-own
+        //- Stage 18: in at one swirl, out at its twin, onto the foe.
+        template(v-else-if="idea === 'w4_3'")
+          div.swirl.is-in
+          div.swirl.is-out
+          div.pk.is-foe.a18-foe
+          div.pk.is-own.a18-own
+        //- Stage 19: the fizz lane bends the shot onto the foe.
+        template(v-else-if="idea === 'w4_4'")
+          div.fizz-lane
+          div.pk.is-foe.a19-foe
+          div.pk.is-own.a19-own
+        //- Stage 20: King Gummy pops out a minion.
+        template(v-else-if="idea === 'w4_5'")
+          div.pk.is-foe.is-king.a20-king
+            div.king-crown
+          div.pk.is-foe.a20-minion
       div.idea-caption.game-text {{ caption }}
 </template>
 
@@ -449,6 +476,251 @@ $dur: 2.4s
   44%, 100%
     left: 50%
     top: 14%
+
+// ── World 4 (#worlds-13..18) ──
+.gumdrop
+  position: absolute
+  left: 38%
+  top: 36%
+  width: 24%
+  height: 26%
+  border-radius: 50% 50% 44% 44% / 62% 62% 38% 38%
+  border: 0.14rem solid #6a1240
+  background: radial-gradient(circle at 35% 28%, #fff 0 8%, #ff9ad0 18%, #e0408c 70%, #9a1f5c)
+.a16-own
+  animation-name: a16-own
+.a16-foe
+  animation-name: a16-foe
+@keyframes a16-own
+  0%, 8%
+    left: 50%
+    top: 92%
+  // Full speed into the drop, then stuck in it.
+  30%
+    left: 50%
+    top: 54%
+  36%, 100%
+    left: 50%
+    top: 48%
+@keyframes a16-foe
+  0%, 100%
+    left: 50%
+    top: 16%
+.pk.is-jaw
+  width: 15%
+  margin: -7.5% 0 0 -7.5%
+  background: repeating-radial-gradient(circle, #ff7ab8 0 0.18em, #ffd25f 0.18em 0.36em, #6fd6ff 0.36em 0.54em, #9a7bff 0.54em 0.72em)
+.pk.is-shard
+  width: 9%
+  margin: -4.5% 0 0 -4.5%
+  background: repeating-radial-gradient(circle, #ff7ab8 0 0.16em, #ffd25f 0.16em 0.32em)
+.a17-jaw
+  animation-name: a17-jaw
+.a17-l
+  animation-name: a17-l
+.a17-r
+  animation-name: a17-r
+.a17-own
+  animation-name: a17-own
+@keyframes a17-jaw
+  0%, 34%
+    left: 50%
+    top: 30%
+    opacity: 1
+    transform: scale(1)
+  38%, 100%
+    left: 50%
+    top: 30%
+    opacity: 0
+    transform: scale(1.3)
+@keyframes a17-l
+  0%, 34%
+    left: 50%
+    top: 30%
+    opacity: 0
+  38%
+    left: 46%
+    top: 29%
+    opacity: 1
+  70%, 100%
+    left: 16%
+    top: 22%
+    opacity: 1
+@keyframes a17-r
+  0%, 34%
+    left: 50%
+    top: 30%
+    opacity: 0
+  38%
+    left: 54%
+    top: 29%
+    opacity: 1
+  70%, 100%
+    left: 84%
+    top: 22%
+    opacity: 1
+@keyframes a17-own
+  0%, 8%
+    left: 50%
+    top: 90%
+  36%
+    left: 50%
+    top: 44%
+  // The break soaks up the blow: the striker barely moves on.
+  60%, 100%
+    left: 50%
+    top: 50%
+.swirl
+  position: absolute
+  width: 17%
+  aspect-ratio: 1
+  margin: -8.5% 0 0 -8.5%
+  border-radius: 50%
+  border: 0.14rem solid #2b1a10
+  background: radial-gradient(circle, #1a0a20 0 18%, transparent 19%), repeating-conic-gradient(from 20deg, #ff7ac0 0 30deg, #7a2a8f 30deg 60deg)
+  &.is-in
+    left: 24%
+    top: 56%
+    animation: swirl-spin 1.2s linear infinite
+  &.is-out
+    left: 76%
+    top: 56%
+    animation: swirl-spin 1.2s linear infinite reverse
+@keyframes swirl-spin
+  to
+    transform: rotate(360deg)
+.a18-own
+  animation-name: a18-own
+.a18-foe
+  animation-name: a18-foe
+@keyframes a18-own
+  0%, 8%
+    left: 24%
+    top: 94%
+    opacity: 1
+  26%
+    left: 24%
+    top: 58%
+    opacity: 1
+    transform: scale(1)
+  29%
+    left: 24%
+    top: 56%
+    opacity: 0
+    transform: scale(0.3)
+  33%
+    left: 76%
+    top: 56%
+    opacity: 0
+    transform: scale(0.3)
+  37%
+    left: 76%
+    top: 54%
+    opacity: 1
+    transform: scale(1)
+  56%, 100%
+    left: 76%
+    top: 28%
+    opacity: 1
+@keyframes a18-foe
+  0%, 54%
+    left: 76%
+    top: 20%
+    opacity: 1
+    transform: scale(1)
+  70%, 100%
+    left: 76%
+    top: -14%
+    opacity: 0
+    transform: scale(0.6)
+.fizz-lane
+  position: absolute
+  left: 0
+  top: 42%
+  width: 100%
+  height: 18%
+  border-top: 0.12rem dashed #fff
+  border-bottom: 0.12rem dashed #fff
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 0.12em, transparent 0.14em) 0 0 / 1.1em 0.9em, linear-gradient(90deg, rgba(255, 190, 220, 0.35), rgba(255, 120, 190, 0.6))
+  animation: fizz-flow 0.8s linear infinite
+@keyframes fizz-flow
+  to
+    background-position: 1.1em 0, 0 0
+.a19-own
+  animation-name: a19-own
+.a19-foe
+  animation-name: a19-foe
+@keyframes a19-own
+  0%, 8%
+    left: 40%
+    top: 92%
+  // Straight up to the lane, bent right across it, on to the foe.
+  24%
+    left: 40%
+    top: 60%
+  34%
+    left: 48%
+    top: 42%
+  54%, 100%
+    left: 64%
+    top: 22%
+@keyframes a19-foe
+  0%, 52%
+    left: 66%
+    top: 18%
+    opacity: 1
+    transform: scale(1)
+  68%, 100%
+    left: 74%
+    top: -14%
+    opacity: 0
+    transform: scale(0.6)
+.pk.is-king
+  width: 22%
+  margin: -11% 0 0 -11%
+  background: radial-gradient(circle at 36% 50%, #2b1a10 0 0.12em, transparent 0.14em), radial-gradient(circle at 64% 50%, #2b1a10 0 0.12em, transparent 0.14em), radial-gradient(circle at 35% 30%, #ffc2dc, #ff5a96 60%, #b8235f)
+.king-crown
+  position: absolute
+  left: 26%
+  top: -34%
+  width: 48%
+  height: 40%
+  background: $sun
+  clip-path: polygon(0 100%, 0 20%, 25% 60%, 50% 0, 75% 60%, 100% 20%, 100% 100%)
+.a20-king
+  animation-name: a20-king
+.a20-minion
+  animation-name: a20-minion
+@keyframes a20-king
+  0%, 30%
+    left: 50%
+    top: 34%
+    transform: scale(1)
+  // He swells and pops a minion out.
+  40%
+    left: 50%
+    top: 34%
+    transform: scale(1.15)
+  48%, 100%
+    left: 50%
+    top: 34%
+    transform: scale(1)
+@keyframes a20-minion
+  0%, 40%
+    left: 50%
+    top: 40%
+    opacity: 0
+    transform: scale(0.2)
+  52%
+    left: 50%
+    top: 62%
+    opacity: 1
+    transform: scale(1.2)
+  60%, 100%
+    left: 50%
+    top: 62%
+    opacity: 1
+    transform: scale(1)
 
 // ── The mini board ──
 .idea-demo

@@ -23,7 +23,12 @@ export default {
       'w3_2': 'Salju menahan keping!',
       'w3_3': 'Es tipis pecah saat dilewati dua kali!',
       'w3_4': 'Keping beku membekukan yang disentuh!',
-      'w3_5': 'Dinding es tumbuh lagi!'
+      'w3_5': 'Dinding es tumbuh lagi!',
+      'w4_1': 'Permen jeli menghentikan keping!',
+      'w4_2': 'Pukul keras, permen keras terbelah!',
+      'w4_3': 'Masuk pusaran, keluar di kembarannya!',
+      'w4_4': 'Soda membelokkan keping!',
+      'w4_5': 'Raja Jeli membuat anak buah!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'Meja Mainan',
       'world2': 'Bengkel',
       'world3': 'Kolam Beku',
+      'world4': 'Pabrik Permen',
       'round': 'Putaran {n}',
       'play': 'Main',
       'soon': 'Segera hadir',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Tumpukan Salju',
       'w3_3': 'Es Tipis',
       'w3_4': 'Pembeku',
-      'w3_5': 'Ratu Beku'
+      'w3_5': 'Ratu Beku',
+      'w4_1': 'Permen Jeli',
+      'w4_2': 'Permen Keras',
+      'w4_3': 'Lubang Cacing',
+      'w4_4': 'Soda',
+      'w4_5': 'Raja Jeli'
     },
     'pass': {
       'title': 'Pass Duel',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Penghancur Bos', 'desc': 'Menangi 2 laga bos.' },
       'world2': { 'name': 'Pahlawan Bengkel', 'desc': 'Selesaikan 10 tahap hingga dunia 2.' },
       'boss3': { 'name': 'Pemecah Es', 'desc': 'Menangkan 3 laga bos.' },
-      'world3': { 'name': 'Pahlawan Kolam', 'desc': 'Selesaikan semua 15 tahap hingga dunia 3.' }
+      'world3': { 'name': 'Pahlawan Kolam', 'desc': 'Selesaikan semua 15 tahap hingga dunia 3.' },
+      'boss4': { 'name': 'Penghancur Gula', 'desc': 'Menangkan 4 laga bos.' },
+      'world4': { 'name': 'Pahlawan Pabrik', 'desc': 'Selesaikan semua 20 tahap hingga dunia 4.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

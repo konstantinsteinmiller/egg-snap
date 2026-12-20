@@ -23,7 +23,12 @@ export default {
       'w3_2': 'Kar taşları durdurur!',
       'w3_3': 'İnce buz ikinci geçişte kırılır!',
       'w3_4': 'Ayaz taşları dokunduğunu dondurur!',
-      'w3_5': 'Buz duvar yeniden büyür!'
+      'w3_5': 'Buz duvar yeniden büyür!',
+      'w4_1': 'Jöleler taşları anında durdurur!',
+      'w4_2': 'Akide şekerine sert vur, ikiye bölünür!',
+      'w4_3': 'Bir girdaptan gir, öbüründen çık!',
+      'w4_4': 'Gazoz taşın yolunu büker!',
+      'w4_5': 'Kral Jöle yardakçı yapar!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'Oyuncak Masası',
       'world2': 'Atölye',
       'world3': 'Donmuş Gölet',
+      'world4': 'Şeker Fabrikası',
       'round': 'Tur {n}',
       'play': 'Oyna',
       'soon': 'Yakında',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Kar Yığını',
       'w3_3': 'İnce Buz',
       'w3_4': 'Dondurucu',
-      'w3_5': 'Ayaz Kraliçesi'
+      'w3_5': 'Ayaz Kraliçesi',
+      'w4_1': 'Jöleler',
+      'w4_2': 'Akide Şekerleri',
+      'w4_3': 'Solucan Delikleri',
+      'w4_4': 'Gazoz',
+      'w4_5': 'Kral Jöle'
     },
     'pass': {
       'title': 'Düello Bileti',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Patron Kıran', 'desc': '2 patron maçı kazan.' },
       'world2': { 'name': 'Atölye Kahramanı', 'desc': 'Dünya 2\'ye kadar 10 bölümün hepsini geç.' },
       'boss3': { 'name': 'Buzkıran', 'desc': '3 boss maçı kazan.' },
-      'world3': { 'name': 'Gölet Kahramanı', 'desc': '3. dünyaya kadar 15 aşamanın hepsini bitir.' }
+      'world3': { 'name': 'Gölet Kahramanı', 'desc': '3. dünyaya kadar 15 aşamanın hepsini bitir.' },
+      'boss4': { 'name': 'Şeker Kıran', 'desc': '4 boss maçı kazan.' },
+      'world4': { 'name': 'Fabrika Kahramanı', 'desc': '4. dünyaya kadar 20 aşamanın hepsini bitir.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

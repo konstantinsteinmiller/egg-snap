@@ -52,7 +52,7 @@ describe('world map (#base-31)', () => {
     const nodes = mapNodes(6, { ...stars, 'w1-5': 1 })
     expect(nodes[5]).toMatchObject({ unlocked: true, frontier: true })
     expect(nodes[5]!.stage.id).toBe('w2-1')
-    expect(mapWorlds(6, {}).map((w) => [w.world, w.nodes.length])).toEqual([[1, 5], [2, 5], [3, 5]])
+    expect(mapWorlds(6, {}).map((w) => [w.world, w.nodes.length])).toEqual([[1, 5], [2, 5], [3, 5], [4, 5]])
   })
   it('a save from before the map (a level, no stars) keeps every stage it reached', () => {
     expect(mapNodes(4, {}).map((n) => n.unlocked)).toEqual([true, true, true, true, ...Array(CAMPAIGN.length - 4).fill(false)])

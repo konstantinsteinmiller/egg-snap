@@ -38,9 +38,11 @@ export interface DrawBlobOptions {
   /** A boss wears a crown (#base-74, Big Yolk). */
   crown?: boolean
   /** The world's headwear (#worlds-1): world 2's egg works in the Workshop. */
-  hat?: 'hardhat' | 'beanie' | null
+  hat?: 'hardhat' | 'beanie' | 'candycap' | null
   /** The boss crown's material: gold, or the Frost Queen's ice (#worlds-12). */
   crownIce?: boolean
+  /** King Gummy's crown (#worlds-18): pink gummy with sugar gems. */
+  crownCandy?: boolean
   /** Seconds since the current emotion began (drives one-shot moves). */
   since?: number
 }
@@ -74,6 +76,7 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     crown = false,
     hat = null,
     crownIce = false,
+    crownCandy = false,
     since = 99
   } = opts
 
@@ -432,6 +435,54 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.restore()
   }
 
+  // ── Candy Factory paper cap (world 4): a folded cap in candy stripes ──
+  if (hat === 'candycap') {
+    const top = cy - bh * 0.5
+    const hw = bw * 0.5
+    const hh = bh * 0.18
+    hatLift = hh * 0.75
+    ctx.save()
+    ctx.translate(cx - bw * 0.03, top + hh * 0.45)
+    ctx.rotate(-0.1 + (emotion === 'hit' ? 0.25 * Math.max(0, 1 - since / 0.45) : 0))
+    ctx.lineWidth = Math.max(1.2, size * 0.02)
+    ctx.lineJoin = 'round'
+    const capPath = (): void => {
+      ctx.beginPath()
+      ctx.moveTo(-hw * 0.6, hh * 0.25)
+      ctx.lineTo(-hw * 0.42, -hh * 0.75)
+      ctx.lineTo(hw * 0.42, -hh * 0.75)
+      ctx.lineTo(hw * 0.6, hh * 0.25)
+      ctx.closePath()
+    }
+    capPath()
+    ctx.save()
+    ctx.clip()
+    ctx.fillStyle = '#fff6fa'
+    ctx.fillRect(-hw, -hh, hw * 2, hh * 1.4)
+    ctx.fillStyle = '#ff6fa8'
+    for (let k = -4; k <= 4; k++) {
+      ctx.beginPath()
+      ctx.moveTo(k * hw * 0.24, -hh)
+      ctx.lineTo(k * hw * 0.24 + hw * 0.12, -hh)
+      ctx.lineTo(k * hw * 0.24 - hw * 0.1, hh * 0.4)
+      ctx.lineTo(k * hw * 0.24 - hw * 0.22, hh * 0.4)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.restore()
+    // The stripes left their own path behind: outline the cap itself.
+    capPath()
+    ctx.strokeStyle = '#2b1a10'
+    ctx.stroke()
+    // The folded band.
+    ctx.fillStyle = '#ff6fa8'
+    ctx.beginPath()
+    ctx.roundRect(-hw * 0.64, hh * 0.02, hw * 1.28, hh * 0.34, hh * 0.1)
+    ctx.fill()
+    ctx.stroke()
+    ctx.restore()
+  }
+
   // ── Boss crown, tipped a little, bobbing with the body ──
   if (crown) {
     const top = cy - bh * 0.5 - hatLift
@@ -441,11 +492,11 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.translate(cx + bw * 0.06, top + ch * 0.25)
     ctx.rotate(0.14 + (emotion === 'hit' ? -0.3 * Math.max(0, 1 - since / 0.45) : 0))
     const g = ctx.createLinearGradient(0, -ch, 0, ch * 0.4)
-    g.addColorStop(0, crownIce ? '#ffffff' : '#fff3a6')
-    g.addColorStop(0.5, crownIce ? '#a8e0ff' : '#ffc83d')
-    g.addColorStop(1, crownIce ? '#3f8ccc' : '#c47a12')
+    g.addColorStop(0, crownIce ? '#ffffff' : crownCandy ? '#ffd0e4' : '#fff3a6')
+    g.addColorStop(0.5, crownIce ? '#a8e0ff' : crownCandy ? '#ff6fa8' : '#ffc83d')
+    g.addColorStop(1, crownIce ? '#3f8ccc' : crownCandy ? '#b8235f' : '#c47a12')
     ctx.fillStyle = g
-    ctx.strokeStyle = crownIce ? '#1c3f66' : '#7a4608'
+    ctx.strokeStyle = crownIce ? '#1c3f66' : crownCandy ? '#6a1240' : '#7a4608'
     ctx.lineWidth = Math.max(1.2, size * 0.02)
     ctx.lineJoin = 'round'
     ctx.beginPath()
@@ -459,7 +510,7 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.closePath()
     ctx.fill()
     ctx.stroke()
-    ctx.fillStyle = crownIce ? '#e8f8ff' : '#f2306b'
+    ctx.fillStyle = crownIce ? '#e8f8ff' : crownCandy ? '#6fd6ff' : '#f2306b'
     ctx.beginPath()
     ctx.arc(0, ch * 0.12, ch * 0.13, 0, Math.PI * 2)
     ctx.fill()

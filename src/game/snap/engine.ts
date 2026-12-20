@@ -250,6 +250,11 @@ let onFrostCb: ((what: FrostWhat) => void) | null = null
 /** World 3 (#worlds-7..12): a puck froze, thin ice cracked or broke, the ice
  *  wall grew back, the egg armed a special, a frozen side sat its turn out. */
 export const setOnFrost = (cb: ((what: FrostWhat) => void) | null): void => { onFrostCb = cb }
+type CandyWhat = 'split' | 'portal' | 'spawn'
+let onCandyCb: ((what: CandyWhat) => void) | null = null
+/** World 4 (#worlds-13..18): a jawbreaker split, a puck went through a
+ *  wormhole, King Gummy spawned a minion. */
+export const setOnCandy = (cb: ((what: CandyWhat) => void) | null): void => { onCandyCb = cb }
 /** A crate was hit or broke (#worlds-2). */
 export const setOnCrate = (cb: ((broken: boolean, strength: number) => void) | null): void => { onCrateCb = cb }
 /** A board machine started its between-turn move (#worlds-5 belts, #worlds-6 Clank's arm). */
@@ -407,7 +412,7 @@ const drainEvents = (): void => {
       spawnFallDust(vfx, e.x, e.y)
       lastFall.value = { owner: e.puck.owner, at: w.time }
       onFallCb?.(e.puck.owner)
-      if (e.puck.unit === 'heavy' && e.puck.owner === 'npc' && !hotSeat.value) {
+      if ((e.puck.unit === 'heavy' || e.puck.unit === 'king') && e.puck.owner === 'npc' && !hotSeat.value) {
         spawnBossBurst(vfx, e.x, e.y)
         const px = boardToPixel(e.x, e.y)
         onBossDownCb?.(px.x, px.y)
@@ -449,6 +454,20 @@ const drainEvents = (): void => {
     } else if (e.kind === 'ice') {
       if (e.what !== 'crack') spawnImpactVfx(vfx, e.x, e.y, e.what === 'break' ? 18 : 10, '#dff4ff')
       onFrostCb?.(e.what)
+    } else if (e.kind === 'split') {
+      spawnImpactVfx(vfx, e.x, e.y, 16, '#ff9ad0')
+      beatHitStop(HITSTOP_HIT)
+      // One puck became two: the side's total grows, so the HUD counts stay true.
+      startCounts.value = { ...startCounts.value, [e.puck.owner]: startCounts.value[e.puck.owner] + 1 }
+      onCandyCb?.('split')
+    } else if (e.kind === 'portal') {
+      spawnImpactVfx(vfx, e.x, e.y, 8, '#e7b6ff')
+      spawnImpactVfx(vfx, e.tx, e.ty, 10, '#e7b6ff')
+      onCandyCb?.('portal')
+    } else if (e.kind === 'spawn') {
+      spawnImpactVfx(vfx, e.puck.x, e.puck.y, 12, '#ff6fa8')
+      startCounts.value = { ...startCounts.value, [e.puck.owner]: startCounts.value[e.puck.owner] + 1 }
+      onCandyCb?.('spawn')
     }
   }
   w.events.length = 0

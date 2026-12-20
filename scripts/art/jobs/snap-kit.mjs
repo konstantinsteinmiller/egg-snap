@@ -59,7 +59,9 @@ const RETURNS = {
   'snap-pass-track': { ground: [211, 71, 171] },
   // 20 Dec (#worlds-7): the frozen frame, on a dull magenta (#C946A3); the second take (the first had snow on the inner edge).
   // After cutting it is centred on a 677 px square (body centre in the middle, 69 px for the overhangs): see BOARD_FRAMES in SnapScene.vue.
-  'snap-board-frame-w3': { ground: [201, 70, 163] }
+  'snap-board-frame-w3': { ground: [201, 70, 163] },
+  // World 4's candy frame came back on a dull #D044A2 ground.
+  'snap-board-frame-w4': { ground: [208, 68, 162] }
 }
 
 export const jobs = [
@@ -155,6 +157,10 @@ export const jobs = [
   job('snap-board-frame-w3', 1, 1, 'Paint one square board frame.', [
     'BOARD FRAME, FROZEN — a thick square picture frame seen straight from the front, its border one eighth of its width: pale blue painted wood glazed with frost and clear ice, soft white snow heaped on its top edge and on each of the four corners, a few tiny icicles hanging from the OUTER bottom edge, a thin cream inner trim along the inside edge, a dark ink outline. The inner edge of the frame is one clean straight line on all four sides: no snow, ice or icicles on the inner trim or inside the opening. The square inside the frame is EMPTY: flat pure magenta.'
   ], KIT_STYLE, [ui('board-frame-w3')], 640),
+  // #worlds-13: world 4's frame.
+  job('snap-board-frame-w4', 1, 1, 'Paint one square board frame.', [
+    'BOARD FRAME, CANDY — a thick square picture frame seen straight from the front, its border one eighth of its width: glossy candy-striped wood in soft pink and cream diagonal stripes like a candy cane, a round boiled sweet in pastel mint, lemon, grape and strawberry set on each of the four corners, a thin cream inner trim along the inside edge, a dark ink outline. The inner edge of the frame is one clean straight line on all four sides: nothing on the inner trim or inside the opening. The square inside the frame is EMPTY: flat pure magenta.'
+  ], KIT_STYLE, [ui('board-frame-w4')], 640),
   // #base-113: the battle pass tier track — tokens on a snaking wooden path, and a paper note.
   // (Targets in cut order: the paper note sits higher than the filled path, so it is cut fifth.)
   job('snap-pass-track', 3, 2, 'Paint a sprite sheet of six pieces for a board-game style reward track.', [
@@ -175,7 +181,10 @@ export const tables = [
   table('table-w2-port', '9:16 portrait', 'world 2 "Workshop" — a worn dark-oak workbench under a hanging lamp, sawdust, a few screws, a small wrench and wood shavings near the top and bottom corners.'),
   // #worlds-7: world 3 "Frozen Pond".
   table('table-w3-land', '16:9 landscape', 'world 3 "Frozen Pond" — a pale, frost-dusted blue-grey wooden table on a winter porch in cool morning light, a little powdery snow drifted into the corners, a knitted red mitten, a few pine needles, a small pinecone and a steaming cup of cocoa near the corners.'),
-  table('table-w3-port', '9:16 portrait', 'world 3 "Frozen Pond" — a pale, frost-dusted blue-grey wooden table on a winter porch in cool morning light, a little powdery snow drifted into the corners, a knitted red mitten, a few pine needles, a small pinecone and a steaming cup of cocoa near the top and bottom corners.')
+  table('table-w3-port', '9:16 portrait', 'world 3 "Frozen Pond" — a pale, frost-dusted blue-grey wooden table on a winter porch in cool morning light, a little powdery snow drifted into the corners, a knitted red mitten, a few pine needles, a small pinecone and a steaming cup of cocoa near the top and bottom corners.'),
+  // #worlds-13: world 4 "Candy Factory".
+  table('table-w4-land', '16:9 landscape', 'world 4 "Candy Factory" — a smooth pale-mint and cream painted wooden counter in a sweet shop in soft warm light, a few scattered sugar sprinkles, a striped paper candy bag, two wrapped boiled sweets, a lollipop and a small dusting of powdered sugar near the corners.'),
+  table('table-w4-port', '9:16 portrait', 'world 4 "Candy Factory" — a smooth pale-mint and cream painted wooden counter in a sweet shop in soft warm light, a few scattered sugar sprinkles, a striped paper candy bag, two wrapped boiled sweets, a lollipop and a small dusting of powdered sugar near the top and bottom corners.')
 ]
 jobs.push(...tables)
 

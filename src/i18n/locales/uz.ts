@@ -23,7 +23,12 @@ export default {
       'w3_2': 'Qor toshlarni to\'xtatadi!',
       'w3_3': 'Yupqa muz ikkinchi o\'tishda sinadi!',
       'w3_4': 'Ayoz toshlari tekkanini muzlatadi!',
-      'w3_5': 'Muz devor qayta o\'sadi!'
+      'w3_5': 'Muz devor qayta o\'sadi!',
+      'w4_1': 'Jele toshlarni darhol to\'xtatadi!',
+      'w4_2': 'Qattiq ursang, konfet ikkiga bo\'linadi!',
+      'w4_3': 'Bir girdobga kir, ikkinchisidan chiq!',
+      'w4_4': 'Gazli suv tosh yo\'lini buradi!',
+      'w4_5': 'Jele qirol yordamchilar yaratadi!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'O‘yinchoq stoli',
       'world2': 'Ustaxona',
       'world3': 'Muzlagan hovuz',
+      'world4': 'Konfet fabrikasi',
       'round': '{n}-davra',
       'play': 'O‘ynash',
       'soon': 'Tez orada',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Qor uyumi',
       'w3_3': 'Yupqa muz',
       'w3_4': 'Muzlatkich',
-      'w3_5': 'Ayoz malikasi'
+      'w3_5': 'Ayoz malikasi',
+      'w4_1': 'Jele tomchilari',
+      'w4_2': 'Qattiq konfetlar',
+      'w4_3': 'Chuvalchang teshiklari',
+      'w4_4': 'Gazli suv',
+      'w4_5': 'Jele qirol'
     },
     'pass': {
       'title': 'Duel chiptasi',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Boss yengari', 'desc': '2 ta boss jangida g\'olib bo\'l.' },
       'world2': { 'name': 'Ustaxona qahramoni', 'desc': '2-dunyogacha 10 bosqichning hammasini o\'t.' },
       'boss3': { 'name': 'Muzyorar', 'desc': '3 ta boss jangida g\'olib bo\'ling.' },
-      'world3': { 'name': 'Hovuz qahramoni', 'desc': '3-dunyogacha 15 bosqichning barchasini o\'ting.' }
+      'world3': { 'name': 'Hovuz qahramoni', 'desc': '3-dunyogacha 15 bosqichning barchasini o\'ting.' },
+      'boss4': { 'name': 'Shakar maydalagich', 'desc': '4 ta boss jangida g\'olib bo\'ling.' },
+      'world4': { 'name': 'Fabrika qahramoni', 'desc': '4-dunyogacha 20 bosqichning barchasini o\'ting.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

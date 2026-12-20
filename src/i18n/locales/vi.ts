@@ -23,7 +23,12 @@ export default {
       'w3_2': 'Tuyết chặn quân lại!',
       'w3_3': 'Băng mỏng vỡ khi đi qua lần hai!',
       'w3_4': 'Quân băng giá làm đông thứ nó chạm!',
-      'w3_5': 'Tường băng mọc lại!'
+      'w3_5': 'Tường băng mọc lại!',
+      'w4_1': 'Kẹo dẻo chặn quân đứng lại ngay!',
+      'w4_2': 'Đánh mạnh kẹo cứng, nó sẽ vỡ đôi!',
+      'w4_3': 'Vào xoáy này, ra xoáy kia!',
+      'w4_4': 'Nước có ga bẻ cong đường đi của quân!',
+      'w4_5': 'Vua Kẹo Dẻo tạo ra tay sai!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'Bàn đồ chơi',
       'world2': 'Xưởng mộc',
       'world3': 'Ao Băng',
+      'world4': 'Xưởng Kẹo',
       'round': 'Vòng {n}',
       'play': 'Chơi',
       'soon': 'Sắp ra mắt',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Đống Tuyết',
       'w3_3': 'Băng Mỏng',
       'w3_4': 'Máy Đông',
-      'w3_5': 'Nữ Hoàng Băng'
+      'w3_5': 'Nữ Hoàng Băng',
+      'w4_1': 'Kẹo Dẻo',
+      'w4_2': 'Kẹo Cứng',
+      'w4_3': 'Lỗ Sâu',
+      'w4_4': 'Nước Có Ga',
+      'w4_5': 'Vua Kẹo Dẻo'
     },
     'pass': {
       'title': 'Vé đấu',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Kẻ hạ trùm', 'desc': 'Thắng 2 trận đấu trùm.' },
       'world2': { 'name': 'Anh hùng xưởng mộc', 'desc': 'Vượt hết 10 màn đến thế giới 2.' },
       'boss3': { 'name': 'Phá Băng', 'desc': 'Thắng 3 trận trùm.' },
-      'world3': { 'name': 'Anh Hùng Ao Băng', 'desc': 'Vượt hết 15 màn đến thế giới 3.' }
+      'world3': { 'name': 'Anh Hùng Ao Băng', 'desc': 'Vượt hết 15 màn đến thế giới 3.' },
+      'boss4': { 'name': 'Nghiền Đường', 'desc': 'Thắng 4 trận trùm.' },
+      'world4': { 'name': 'Anh Hùng Xưởng Kẹo', 'desc': 'Vượt hết 20 màn đến thế giới 4.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

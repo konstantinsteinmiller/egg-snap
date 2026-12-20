@@ -11,4 +11,9 @@ import './arm'
 import './ice'
 import './thinIce'
 import './iceWall'
+// World 4 "Candy Factory" (#worlds-14..18).
+import './gum'
+import './portals'
+import './wind'
+import './spawner'
 export {}

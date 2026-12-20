@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { snapLayout } from '@/game/snap/layout'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
@@ -934,9 +934,12 @@ const BOARD_FRAMES: Record<number, { border: number; inset: number; overhang?: n
   2: { border: 0.15, inset: 0.27 },
   // World 3's frozen frame is squared with a 69 px margin for its snow caps and
   // icicles (677 px): the body is 89 px of the 159 px strip, 27 % of it over the board.
-  3: { border: 0.235, inset: 0.151, overhang: 0.434 }
+  3: { border: 0.235, inset: 0.151, overhang: 0.434 },
+  // World 4's candy frame (#worlds-13): a 100 px strip of 640, its cream trim over the board.
+  4: { border: 0.157, inset: 0.2 }
 }
-const frameWorld = computed(() => (versus.value || online.value ? 1 : Math.max(1, Math.min(3, stageWorld.value || 1))))
+// A world without its own painted frame yet keeps world 1's.
+const frameWorld = computed(() => (versus.value || online.value || !BOARD_FRAMES[stageWorld.value || 1] ? 1 : stageWorld.value || 1))
 const frameSrc = computed(() => shippedSrc(`images/snap/ui/board-frame-w${frameWorld.value}.webp`))
 watch(frameSrc, (src) => {
   if (!src) { setBoardFrameArt(null); return }
@@ -1087,6 +1090,12 @@ onMounted(() => {
     else if (what === 'regrow') playSound('snap/max-power', 0.022, 1.35)
     else if (what === 'arm') playSound('snap/max-power', 0.03, 0.9)
     else if (what === 'skip') playSound('snap/deny', 0.03, 0.9)
+  })
+  // World 4 (#worlds-13..18). Reused cues until world 4 gets its own (#worlds-32).
+  setOnCandy((what) => {
+    if (what === 'split') { playSound('snap/crate', 0.035, 1.5); triggerShake('small') }
+    else if (what === 'portal') playSound('snap/orbit', 0.03, 1.25)
+    else if (what === 'spawn') playSound('snap/max-power', 0.03, 1.2)
   })
   setOnFall((owner) => {
     if (owner === 'player' && phase.value === 'player_launched') campaignStats()?.selfKo()

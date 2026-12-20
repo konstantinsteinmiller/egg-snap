@@ -27,7 +27,12 @@ export default {
       'w3_2': 'Snow stops pucks cold!',
       'w3_3': 'Thin ice cracks, then breaks!',
       'w3_4': 'Frost pucks freeze on touch!',
-      'w3_5': 'The ice wall grows back!'
+      'w3_5': 'The ice wall grows back!',
+      'w4_1': 'Gumdrops stop pucks dead!',
+      'w4_2': 'Hit jawbreakers hard: they split!',
+      'w4_3': 'Pucks jump between twin swirls!',
+      'w4_4': 'Fizz bends a puck\'s path!',
+      'w4_5': 'King Gummy makes minions!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -49,6 +54,7 @@ export default {
       'world1': 'Toy Table',
       'world2': 'Workshop',
       'world3': 'Frozen Pond',
+      'world4': 'Candy Factory',
       'round': 'Round {n}',
       'play': 'Play',
       'soon': 'Coming soon',
@@ -70,7 +76,12 @@ export default {
       'w3_2': 'Snowdrift',
       'w3_3': 'Thin Ice',
       'w3_4': 'Freezer',
-      'w3_5': 'Frost Queen'
+      'w3_5': 'Frost Queen',
+      'w4_1': 'Gumdrops',
+      'w4_2': 'Jawbreakers',
+      'w4_3': 'Wormholes',
+      'w4_4': 'Fizz',
+      'w4_5': 'King Gummy'
     },
     'pass': {
       'title': 'Duel Pass',
@@ -100,7 +111,9 @@ export default {
       'boss2': { 'name': 'Boss Breaker', 'desc': 'Win 2 boss matches.' },
       'world2': { 'name': 'Workshop Hero', 'desc': 'Clear all 10 stages up to world 2.' },
       'boss3': { 'name': 'Ice Breaker', 'desc': 'Win 3 boss matches.' },
-      'world3': { 'name': 'Frozen Pond Hero', 'desc': 'Clear all 15 stages up to world 3.' }
+      'world3': { 'name': 'Frozen Pond Hero', 'desc': 'Clear all 15 stages up to world 3.' },
+      'boss4': { 'name': 'Sugar Crusher', 'desc': 'Win 4 boss matches.' },
+      'world4': { 'name': 'Candy Factory Hero', 'desc': 'Clear all 20 stages up to world 4.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

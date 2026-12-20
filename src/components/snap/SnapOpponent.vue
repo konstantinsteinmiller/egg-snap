@@ -79,7 +79,8 @@ const frame = (now: number): void => {
   // Headwear stands above the egg: a hard hat (and a crown on top of it on
   // Clank) needs headroom inside the canvas, so the egg is drawn smaller.
   // World 3: a beanie on the stage eggs; the Frost Queen wears an ice crown alone.
-  const hat = props.world === 2 ? 'hardhat' as const : props.world === 3 && !props.boss ? 'beanie' as const : null
+  // World 4: a candy-striped paper cap; King Gummy wears his gummy crown alone.
+  const hat = props.world === 2 ? 'hardhat' as const : props.world === 3 && !props.boss ? 'beanie' as const : props.world === 4 && !props.boss ? 'candycap' as const : null
   const fit = hat && props.boss ? 0.74 : hat ? 0.82 : 0.9
   const size = Math.min(cssH * fit, cssW * 0.9)
   drawBlob(ctx, {
@@ -93,6 +94,7 @@ const frame = (now: number): void => {
     since: (now - emotionSince) / 1000,
     crown: !!props.boss,
     crownIce: !!props.boss && props.world === 3,
+    crownCandy: !!props.boss && props.world === 4,
     hat
   })
 }

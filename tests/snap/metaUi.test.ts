@@ -43,7 +43,7 @@ describe('result card (#base-33)', () => {
 
   it('after the boss it says the next world is coming; a loss shows no Next line', async () => {
     let w = await mountCard({ next: null })
-    expect(w.find('.result__next').text()).toContain('World 4 is coming soon!')
+    expect(w.find('.result__next').text()).toContain('World 5 is coming soon!')
     w.unmount()
     w = await mountCard({ result: 'lose', stars: { stars: 0, win: false, keep: false, quick: false } })
     expect(w.find('.result__next').exists()).toBe(false)
@@ -84,14 +84,14 @@ describe('result card (#base-33)', () => {
 })
 
 describe('stage map (#base-31)', () => {
-  it('plays an unlocked stage, refuses a locked one, previews the next idea and teases world 4', async () => {
+  it('plays an unlocked stage, refuses a locked one, previews the next idea and teases world 5', async () => {
     const { default: SnapStageMap } = await import('@/components/snap/SnapStageMap.vue')
     const w = mount(SnapStageMap, { props: { modelValue: true, level: 2, stars: { 'w1-1': 3 } }, global: { plugins: [i18n] }, attachTo: document.body })
     await nextTick()
     const nodes = [...document.body.querySelectorAll<HTMLElement>('.map-node')]
-    // Worlds 1-3, five each, then the world 4 teaser.
-    expect(nodes).toHaveLength(16)
-    expect([...document.body.querySelectorAll('.map__name')].map((e) => e.textContent)).toEqual(['Toy Table', 'Workshop', 'Frozen Pond'])
+    // Worlds 1-4, five each, then the world 5 teaser.
+    expect(nodes).toHaveLength(21)
+    expect([...document.body.querySelectorAll('.map__name')].map((e) => e.textContent)).toEqual(['Toy Table', 'Workshop', 'Frozen Pond', 'Candy Factory'])
     expect(nodes[0]!.classList.contains('is-cleared')).toBe(true)
     expect(nodes[0]!.querySelectorAll('.map-star.is-on')).toHaveLength(3)
     expect(nodes[1]!.classList.contains('is-frontier')).toBe(true)
@@ -103,8 +103,9 @@ describe('stage map (#base-31)', () => {
     expect(nodes[4]!.classList.contains('is-boss')).toBe(true)
     expect(nodes[9]!.classList.contains('is-boss')).toBe(true)
     expect(nodes[14]!.classList.contains('is-boss')).toBe(true)
-    expect(nodes[15]!.textContent).toContain('Coming soon')
-    expect(nodes[15]!.textContent).toContain('4')
+    expect(nodes[19]!.classList.contains('is-boss')).toBe(true)
+    expect(nodes[20]!.textContent).toContain('Coming soon')
+    expect(nodes[20]!.textContent).toContain('5')
     nodes[2]!.querySelector('button')!.click()
     expect(w.emitted('play')).toBeUndefined()
     nodes[0]!.querySelector('button')!.click()

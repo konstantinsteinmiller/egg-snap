@@ -23,7 +23,12 @@ export default {
       'w3_2': 'Schnee bremst Steine aus!',
       'w3_3': 'Dünnes Eis bricht beim zweiten Mal!',
       'w3_4': 'Froststeine frieren alles ein!',
-      'w3_5': 'Die Eiswand wächst nach!'
+      'w3_5': 'Die Eiswand wächst nach!',
+      'w4_1': 'Gummitropfen stoppen Steine sofort!',
+      'w4_2': 'Harte Treffer spalten Kieferbrecher!',
+      'w4_3': 'Steine springen von Wirbel zu Wirbel!',
+      'w4_4': 'Brause lenkt Steine ab!',
+      'w4_5': 'König Gummi macht Diener!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'Spielzeugtisch',
       'world2': 'Werkstatt',
       'world3': 'Eisteich',
+      'world4': 'Süßwarenfabrik',
       'round': 'Runde {n}',
       'play': 'Spielen',
       'soon': 'Bald verfügbar',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Schneewehe',
       'w3_3': 'Dünnes Eis',
       'w3_4': 'Froster',
-      'w3_5': 'Frostkönigin'
+      'w3_5': 'Frostkönigin',
+      'w4_1': 'Gummitropfen',
+      'w4_2': 'Kieferbrecher',
+      'w4_3': 'Wurmlöcher',
+      'w4_4': 'Brause',
+      'w4_5': 'König Gummi'
     },
     'pass': {
       'title': 'Duell-Pass',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Bossbrecher', 'desc': 'Gewinne 2 Bosskämpfe.' },
       'world2': { 'name': 'Held der Werkstatt', 'desc': 'Schaffe alle 10 Etappen bis Welt 2.' },
       'boss3': { 'name': 'Eisbrecher', 'desc': 'Gewinne 3 Bosskämpfe.' },
-      'world3': { 'name': 'Held des Eisteichs', 'desc': 'Schaffe alle 15 Etappen bis Welt 3.' }
+      'world3': { 'name': 'Held des Eisteichs', 'desc': 'Schaffe alle 15 Etappen bis Welt 3.' },
+      'boss4': { 'name': 'Zuckerbrecher', 'desc': 'Gewinne 4 Bosskämpfe.' },
+      'world4': { 'name': 'Held der Süßwarenfabrik', 'desc': 'Schaffe alle 20 Etappen bis Welt 4.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

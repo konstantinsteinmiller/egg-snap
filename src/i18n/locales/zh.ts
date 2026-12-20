@@ -23,7 +23,12 @@ export default {
       'w3_2': '雪堆让棋子停下！',
       'w3_3': '薄冰被经过两次就会碎！',
       'w3_4': '霜冻棋子冻住碰到的一切！',
-      'w3_5': '冰墙会重新长出！'
+      'w3_5': '冰墙会重新长出！',
+      'w4_1': '软糖让棋子瞬间停住！',
+      'w4_2': '用力撞硬糖，它会裂成两半！',
+      'w4_3': '从一个漩涡进，从另一个出！',
+      'w4_4': '汽水会让棋子拐弯！',
+      'w4_5': '软糖国王会召唤手下！'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': '玩具桌',
       'world2': '工坊',
       'world3': '冰封池塘',
+      'world4': '糖果工厂',
       'round': '第{n}轮',
       'play': '开始',
       'soon': '敬请期待',
@@ -66,7 +72,12 @@ export default {
       'w3_2': '雪堆',
       'w3_3': '薄冰',
       'w3_4': '冷冻者',
-      'w3_5': '冰霜女王'
+      'w3_5': '冰霜女王',
+      'w4_1': '软糖滴',
+      'w4_2': '硬糖',
+      'w4_3': '虫洞',
+      'w4_4': '汽水',
+      'w4_5': '软糖国王'
     },
     'pass': {
       'title': '对决通行证',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': '首领克星', 'desc': '赢得2场首领战。' },
       'world2': { 'name': '工坊英雄', 'desc': '通关第2世界前的全部10关。' },
       'boss3': { 'name': '破冰者', 'desc': '赢下3场首领战。' },
-      'world3': { 'name': '冰池英雄', 'desc': '通关世界3之前的全部15个关卡。' }
+      'world3': { 'name': '冰池英雄', 'desc': '通关世界3之前的全部15个关卡。' },
+      'boss4': { 'name': '碎糖者', 'desc': '赢下4场首领战。' },
+      'world4': { 'name': '糖果工厂英雄', 'desc': '通关世界4之前的全部20个关卡。' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

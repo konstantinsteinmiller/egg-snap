@@ -23,7 +23,12 @@ export default {
       'w3_2': '¡La nieve frena las fichas!',
       'w3_3': '¡El hielo fino se agrieta y se rompe!',
       'w3_4': '¡Las fichas de escarcha congelan!',
-      'w3_5': '¡El muro de hielo vuelve a crecer!'
+      'w3_5': '¡El muro de hielo vuelve a crecer!',
+      'w4_1': '¡Las gominolas frenan las fichas!',
+      'w4_2': '¡Un golpe fuerte parte el caramelo!',
+      'w4_3': '¡Entra en un remolino, sale por otro!',
+      'w4_4': '¡La gaseosa desvía las fichas!',
+      'w4_5': '¡El Rey Gomita crea esbirros!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'Mesa de juguetes',
       'world2': 'Taller',
       'world3': 'Estanque helado',
+      'world4': 'Fábrica de dulces',
       'round': 'Ronda {n}',
       'play': 'Jugar',
       'soon': 'Próximamente',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Ventisca',
       'w3_3': 'Hielo fino',
       'w3_4': 'Congelador',
-      'w3_5': 'Reina Escarcha'
+      'w3_5': 'Reina Escarcha',
+      'w4_1': 'Gominolas',
+      'w4_2': 'Caramelos duros',
+      'w4_3': 'Agujeros de gusano',
+      'w4_4': 'Gaseosa',
+      'w4_5': 'Rey Gomita'
     },
     'pass': {
       'title': 'Pase de duelo',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Rompejefes', 'desc': 'Gana 2 combates de jefe.' },
       'world2': { 'name': 'Héroe del taller', 'desc': 'Supera los 10 niveles hasta el mundo 2.' },
       'boss3': { 'name': 'Rompehielos', 'desc': 'Gana 3 combates contra jefes.' },
-      'world3': { 'name': 'Héroe del estanque', 'desc': 'Supera las 15 etapas hasta el mundo 3.' }
+      'world3': { 'name': 'Héroe del estanque', 'desc': 'Supera las 15 etapas hasta el mundo 3.' },
+      'boss4': { 'name': 'Trituraazúcar', 'desc': 'Gana 4 combates contra jefes.' },
+      'world4': { 'name': 'Héroe de la fábrica', 'desc': 'Supera las 20 etapas hasta el mundo 4.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

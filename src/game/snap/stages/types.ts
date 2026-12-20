@@ -2,7 +2,7 @@
 // mechanics it switches on (with parameters), the NPC profile and the one new
 // idea it teaches. Adding a stage never touches the engine.
 
-export type UnitTypeId = 'normal' | 'bomb' | 'heavy' | 'light' | 'freezer'
+export type UnitTypeId = 'normal' | 'bomb' | 'heavy' | 'light' | 'freezer' | 'splitter' | 'shard' | 'king'
 
 /** The specials an NPC may fire (#worlds-7). */
 export type NpcSpecialId = 'bomb' | 'glue' | 'orbit'

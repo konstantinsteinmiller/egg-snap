@@ -23,7 +23,12 @@ export default {
       'w3_2': 'La neige freine les palets !',
       'w3_3': 'La glace fine cède au second passage !',
       'w3_4': 'Les palets de givre gèlent tout !',
-      'w3_5': 'Le mur de glace repousse !'
+      'w3_5': 'Le mur de glace repousse !',
+      'w4_1': 'Les gommes stoppent les palets net !',
+      'w4_2': 'Frappe fort : le bonbon se fend !',
+      'w4_3': 'Un tourbillon mène à son jumeau !',
+      'w4_4': 'Les bulles dévient les palets !',
+      'w4_5': 'Le Roi Gommeux crée des sbires !'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'Table à jouets',
       'world2': 'Atelier',
       'world3': 'Étang gelé',
+      'world4': 'Usine à bonbons',
       'round': 'Manche {n}',
       'play': 'Jouer',
       'soon': 'Bientôt',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Congère',
       'w3_3': 'Glace fine',
       'w3_4': 'Congélateur',
-      'w3_5': 'Reine du Givre'
+      'w3_5': 'Reine du Givre',
+      'w4_1': 'Gommes',
+      'w4_2': 'Casse-gueules',
+      'w4_3': 'Trous de ver',
+      'w4_4': 'Bulles',
+      'w4_5': 'Roi Gommeux'
     },
     'pass': {
       'title': 'Pass de duel',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Briseur de boss', 'desc': 'Gagne 2 combats de boss.' },
       'world2': { 'name': 'Héros de l\'atelier', 'desc': 'Termine les 10 niveaux jusqu\'au monde 2.' },
       'boss3': { 'name': 'Brise-glace', 'desc': 'Gagne 3 combats de boss.' },
-      'world3': { 'name': 'Héros de l\'étang', 'desc': 'Termine les 15 étapes jusqu\'au monde 3.' }
+      'world3': { 'name': 'Héros de l\'étang', 'desc': 'Termine les 15 étapes jusqu\'au monde 3.' },
+      'boss4': { 'name': 'Broyeur de sucre', 'desc': 'Gagne 4 combats de boss.' },
+      'world4': { 'name': 'Héros de l\'usine', 'desc': 'Termine les 20 étapes jusqu\'au monde 4.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

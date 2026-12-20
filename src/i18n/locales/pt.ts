@@ -23,7 +23,12 @@ export default {
       'w3_2': 'A neve trava as peças!',
       'w3_3': 'Gelo fino quebra na segunda passagem!',
       'w3_4': 'Peças de geada congelam o que tocam!',
-      'w3_5': 'O muro de gelo volta a crescer!'
+      'w3_5': 'O muro de gelo volta a crescer!',
+      'w4_1': 'Jujubas param as peças na hora!',
+      'w4_2': 'Bata forte: a bala dura racha!',
+      'w4_3': 'Entra num redemoinho, sai pelo outro!',
+      'w4_4': 'O gás desvia as peças!',
+      'w4_5': 'O Rei Goma cria capangas!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'Mesa de brinquedos',
       'world2': 'Oficina',
       'world3': 'Lago congelado',
+      'world4': 'Fábrica de doces',
       'round': 'Rodada {n}',
       'play': 'Jogar',
       'soon': 'Em breve',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Monte de neve',
       'w3_3': 'Gelo fino',
       'w3_4': 'Congelador',
-      'w3_5': 'Rainha do Gelo'
+      'w3_5': 'Rainha do Gelo',
+      'w4_1': 'Jujubas',
+      'w4_2': 'Balas duras',
+      'w4_3': 'Buracos de minhoca',
+      'w4_4': 'Gás',
+      'w4_5': 'Rei Goma'
     },
     'pass': {
       'title': 'Passe de duelo',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Quebra-chefes', 'desc': 'Vença 2 lutas de chefe.' },
       'world2': { 'name': 'Herói da oficina', 'desc': 'Conclua as 10 fases até o mundo 2.' },
       'boss3': { 'name': 'Quebra-gelo', 'desc': 'Vença 3 lutas contra chefes.' },
-      'world3': { 'name': 'Herói do lago', 'desc': 'Conclua as 15 fases até o mundo 3.' }
+      'world3': { 'name': 'Herói do lago', 'desc': 'Conclua as 15 fases até o mundo 3.' },
+      'boss4': { 'name': 'Quebra-açúcar', 'desc': 'Vença 4 lutas contra chefes.' },
+      'world4': { 'name': 'Herói da fábrica', 'desc': 'Conclua as 20 fases até o mundo 4.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

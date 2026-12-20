@@ -67,6 +67,8 @@ export interface Puck {
   frozen?: number
   /** Sim time it was last frozen (the frost burst). */
   frozenAt?: number
+  /** Sim time it was spawned mid-match (King Gummy's minions, #worlds-18): its pop-in. */
+  bornAt?: number
 }
 
 export type SnapPhase =

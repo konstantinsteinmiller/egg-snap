@@ -23,7 +23,12 @@ export default {
       'w3_2': 'Sneeuw remt schijven af!',
       'w3_3': 'Dun ijs breekt bij de tweede keer!',
       'w3_4': 'Vriesschijven bevriezen wat ze raken!',
-      'w3_5': 'De ijsmuur groeit terug!'
+      'w3_5': 'De ijsmuur groeit terug!',
+      'w4_1': 'Gombalen stoppen schijven meteen!',
+      'w4_2': 'Raak een toverbal hard: hij splijt!',
+      'w4_3': 'Van de ene draaikolk naar de andere!',
+      'w4_4': 'Prik buigt de baan van een schijf!',
+      'w4_5': 'Koning Gummy maakt handlangers!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'Speelgoedtafel',
       'world2': 'Werkplaats',
       'world3': 'Bevroren vijver',
+      'world4': 'Snoepfabriek',
       'round': 'Ronde {n}',
       'play': 'Spelen',
       'soon': 'Binnenkort',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Sneeuwduin',
       'w3_3': 'Dun ijs',
       'w3_4': 'Vriezer',
-      'w3_5': 'IJskoningin'
+      'w3_5': 'IJskoningin',
+      'w4_1': 'Gombalen',
+      'w4_2': 'Toverballen',
+      'w4_3': 'Wormgaten',
+      'w4_4': 'Prik',
+      'w4_5': 'Koning Gummy'
     },
     'pass': {
       'title': 'Duelpas',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Baasbreker', 'desc': 'Win 2 baasgevechten.' },
       'world2': { 'name': 'Held van de werkplaats', 'desc': 'Haal alle 10 levels tot en met wereld 2.' },
       'boss3': { 'name': 'IJsbreker', 'desc': 'Win 3 baasgevechten.' },
-      'world3': { 'name': 'Held van de vijver', 'desc': 'Haal alle 15 etappes tot wereld 3.' }
+      'world3': { 'name': 'Held van de vijver', 'desc': 'Haal alle 15 etappes tot wereld 3.' },
+      'boss4': { 'name': 'Suikerbreker', 'desc': 'Win 4 baasgevechten.' },
+      'world4': { 'name': 'Held van de snoepfabriek', 'desc': 'Haal alle 20 etappes tot wereld 4.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

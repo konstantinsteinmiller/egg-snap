@@ -23,7 +23,12 @@ export default {
       'w3_2': 'La neve frena le pedine!',
       'w3_3': 'Il ghiaccio sottile si crepa e cede!',
       'w3_4': 'Le pedine di brina congelano!',
-      'w3_5': 'Il muro di ghiaccio ricresce!'
+      'w3_5': 'Il muro di ghiaccio ricresce!',
+      'w4_1': 'Le gelatine fermano le pedine!',
+      'w4_2': 'Colpo forte: la caramella si spacca!',
+      'w4_3': 'Entra in un vortice, esci dall\'altro!',
+      'w4_4': 'Le bollicine deviano le pedine!',
+      'w4_5': 'Re Gommoso crea scagnozzi!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'Tavolo dei giocattoli',
       'world2': 'Officina',
       'world3': 'Stagno ghiacciato',
+      'world4': 'Fabbrica di dolci',
       'round': 'Giro {n}',
       'play': 'Gioca',
       'soon': 'In arrivo',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Cumulo di neve',
       'w3_3': 'Ghiaccio sottile',
       'w3_4': 'Congelatore',
-      'w3_5': 'Regina del Gelo'
+      'w3_5': 'Regina del Gelo',
+      'w4_1': 'Gelatine',
+      'w4_2': 'Caramelle dure',
+      'w4_3': 'Wormhole',
+      'w4_4': 'Bollicine',
+      'w4_5': 'Re Gommoso'
     },
     'pass': {
       'title': 'Pass duello',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Spaccaboss', 'desc': 'Vinci 2 sfide contro i boss.' },
       'world2': { 'name': 'Eroe dell\'officina', 'desc': 'Completa i 10 livelli fino al mondo 2.' },
       'boss3': { 'name': 'Rompighiaccio', 'desc': 'Vinci 3 sfide contro i boss.' },
-      'world3': { 'name': 'Eroe dello stagno', 'desc': 'Supera tutte le 15 tappe fino al mondo 3.' }
+      'world3': { 'name': 'Eroe dello stagno', 'desc': 'Supera tutte le 15 tappe fino al mondo 3.' },
+      'boss4': { 'name': 'Spaccazucchero', 'desc': 'Vinci 4 sfide contro i boss.' },
+      'world4': { 'name': 'Eroe della fabbrica', 'desc': 'Supera tutte le 20 tappe fino al mondo 4.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

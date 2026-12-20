@@ -50,6 +50,18 @@ defineProps<{ idea: string }>()
     template(v-else-if="idea === 'w3_5'")
       span.ii-icewall.is-l
       span.ii-icewall.is-r
+    //- World 4 (#worlds-13): a gumdrop, a jawbreaker, a wormhole, a fizz lane, King Gummy.
+    template(v-else-if="idea === 'w4_1'")
+      span.ii-gum
+    template(v-else-if="idea === 'w4_2'")
+      span.ii-jaw
+    template(v-else-if="idea === 'w4_3'")
+      span.ii-swirl
+    template(v-else-if="idea === 'w4_4'")
+      span.ii-fizz
+    template(v-else-if="idea === 'w4_5'")
+      span.ii-king
+      span.ii-crown
     template(v-else)
       span.ii-puck
 </template>
@@ -252,6 +264,54 @@ defineProps<{ idea: string }>()
     background: none
     box-shadow: inset 0 0 0 0.04em #dff4ff
     border: 0.03em dashed #dff4ff
+// ── World 4 (#worlds-13) ──
+.ii-gum
+  left: 14%
+  top: 22%
+  width: 72%
+  height: 62%
+  border-radius: 50% 50% 44% 44% / 62% 62% 38% 38%
+  background: radial-gradient(circle at 35% 28%, #fff 0 8%, #ff9ad0 18%, #e0408c 70%, #9a1f5c)
+  box-shadow: inset 0 0 0 0.05em #6a1240
+.ii-jaw
+  left: 12%
+  top: 12%
+  width: 76%
+  height: 76%
+  border-radius: 50%
+  background: repeating-radial-gradient(circle, #ff7ab8 0 0.07em, #ffd25f 0.07em 0.14em, #6fd6ff 0.14em 0.21em, #9a7bff 0.21em 0.28em)
+  box-shadow: inset 0 0 0 0.05em #2b1a10
+.ii-swirl
+  left: 10%
+  top: 10%
+  width: 80%
+  height: 80%
+  border-radius: 50%
+  background: radial-gradient(circle, #1a0a20 0 18%, transparent 19%), repeating-conic-gradient(from 20deg, #ff7ac0 0 30deg, #7a2a8f 30deg 60deg)
+  box-shadow: inset 0 0 0 0.05em #2b1a10
+.ii-fizz
+  left: 4%
+  top: 30%
+  width: 92%
+  height: 40%
+  border-radius: 0.2em
+  background: radial-gradient(circle at 22% 40%, #fff 0 0.06em, transparent 0.07em), radial-gradient(circle at 52% 66%, #fff 0 0.05em, transparent 0.06em), radial-gradient(circle at 78% 36%, #fff 0 0.07em, transparent 0.08em), linear-gradient(90deg, rgba(255, 190, 220, 0.6), #ff8cc8)
+  box-shadow: inset 0 0 0 0.04em #fff
+.ii-king
+  left: 14%
+  top: 24%
+  width: 72%
+  height: 72%
+  border-radius: 50%
+  background: radial-gradient(circle at 34% 50%, #2b1a10 0 0.05em, transparent 0.06em), radial-gradient(circle at 66% 50%, #2b1a10 0 0.05em, transparent 0.06em), radial-gradient(circle at 35% 30%, #ffc2dc, #ff5a96 60%, #b8235f)
+  box-shadow: inset 0 0 0 0.05em #6a1240
+.ii-crown
+  left: 30%
+  top: 4%
+  width: 40%
+  height: 28%
+  background: #ffd25f
+  clip-path: polygon(0 100%, 0 20%, 25% 60%, 50% 0, 75% 60%, 100% 20%, 100% 100%)
 .ii-brow
   position: absolute
   top: 34%

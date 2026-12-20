@@ -51,6 +51,12 @@ export type SimEvent =
   | { kind: 'frozen'; puck: Puck }
   /** Thin ice broke into a hole (#worlds-10) or an ice wall grew back (#worlds-12). */
   | { kind: 'ice'; x: number; y: number; what: 'crack' | 'break' | 'regrow' }
+  /** A jawbreaker broke in two (#worlds-15); `puck` is the one that broke. */
+  | { kind: 'split'; puck: Puck; x: number; y: number }
+  /** A puck went through a wormhole (#worlds-16), from (x, y) to (tx, ty). */
+  | { kind: 'portal'; puck: Puck; x: number; y: number; tx: number; ty: number }
+  /** King Gummy spawned a minion (#worlds-18). */
+  | { kind: 'spawn'; puck: Puck }
 
 export interface ShotInfo {
   puckId: number
@@ -82,6 +88,35 @@ export interface World {
 
 /** A freezer's touch below this relative speed (a puck resting against it) does not freeze. */
 export const FREEZE_MIN = 0.6
+/** A jawbreaker breaks at this closing speed or more (a full shot is 27). */
+export const SPLIT_MIN = 12
+
+/**
+ * Break a jawbreaker into two shards of its side (#worlds-15): they come out
+ * either side of its path, keep a quarter of its speed (the break soaks up the
+ * rest) and skid apart sideways. Not a knock-off: the side keeps both halves.
+ * (Online versus never has one, so the snapshot need not create pucks.)
+ */
+export const splitPuck = (w: World, p: Puck): void => {
+  if (!p.alive || p.falling) return
+  p.alive = false
+  const sp = Math.hypot(p.vx, p.vy)
+  const ux = sp > 1e-6 ? p.vx / sp : 0
+  const uy = sp > 1e-6 ? p.vy / sp : -1
+  const px = -uy
+  const py = ux
+  const off = unitType('shard').radius * 1.08
+  const spread = 1.5 + sp * 0.2
+  for (const s of [-1, 1]) {
+    const q = makePuck(w, p.owner, p.x + px * off * s, p.y + py * off * s, p.skin, 'shard')
+    q.vx = p.vx * 0.25 + px * spread * s
+    q.vy = p.vy * 0.25 + py * spread * s
+    q.trail = 1
+    q.spinVel = (w.rng() - 0.5) * 20
+    w.pucks.push(q)
+  }
+  emit(w, { kind: 'split', puck: p, x: p.x, y: p.y })
+}
 
 export interface WorldOptions {
   rng?: Rng
@@ -297,6 +332,7 @@ export const stepWorld = (w: World, dt: number): void => {
 
   for (const m of w.mechanics) m.def.onStep?.(ctxOf(w, m), dt)
 
+  let splits: Puck[] | null = null
   for (let i = 0; i < pucks.length; i++) {
     const a = pucks[i]!
     if (!a.alive || a.falling) continue
@@ -318,6 +354,10 @@ export const stepWorld = (w: World, dt: number): void => {
         if (unitType(a.unit).freezes) freeze(w, b)
         if (unitType(b.unit).freezes) freeze(w, a)
       }
+      if (impact >= SPLIT_MIN) {
+        if (unitType(a.unit).splits) (splits ??= []).push(a)
+        if (unitType(b.unit).splits) (splits ??= []).push(b)
+      }
       for (const m of w.mechanics) m.def.onCollision?.(ctxOf(w, m), a, b, impact)
       const shot = w.shot
       if (shot && !shot.firstImpact && (a.id === shot.puckId || b.id === shot.puckId)) {
@@ -336,9 +376,12 @@ export const stepWorld = (w: World, dt: number): void => {
     }
   }
 
+  // After the pair loop: splitting adds pucks to the list it walks.
+  if (splits) for (const p of splits) splitPuck(w, p)
+
   stepBlasts(w)
 
-  for (const p of pucks) {
+  for (const p of w.pucks) {
     if (!p.alive || p.falling || !isCenterOffBoard(p.x, p.y, w.units)) continue
     p.falling = true
     p.fallT = 0

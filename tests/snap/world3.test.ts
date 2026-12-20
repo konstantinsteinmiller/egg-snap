@@ -287,8 +287,8 @@ describe('world 3 stages (#worlds-7)', () => {
       expect(Object.values(s.ai.specials ?? {}).reduce((a, b) => a + (b ?? 0), 0), s.id).toBeGreaterThan(0)
     }
     expect(isBossStage(getStage('w3-5'))).toBe(true)
-    expect(BUILT_WORLDS).toBe(3)
-    expect(CAMPAIGN.slice(10)).toEqual(WORLD3_STAGES)
+    expect(BUILT_WORLDS).toBeGreaterThanOrEqual(3)
+    expect(CAMPAIGN.slice(10, 15)).toEqual(WORLD3_STAGES)
   })
 
   it('Freezer fields freezer units on both sides', () => {

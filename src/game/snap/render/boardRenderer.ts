@@ -231,6 +231,9 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   // A ghost multiplies its own see-through alpha into every part.
   if (ghost) alpha *= ctx.globalAlpha
 
+  // A minion King Gummy just spawned pops in (#worlds-18).
+  const born = p.bornAt != null && s.world ? s.world.time - p.bornAt : 9
+  if (born < 0.35) scale *= 0.2 + 0.8 * Math.sin((born / 0.35) * Math.PI * 0.62) / Math.sin(Math.PI * 0.62)
   ctx.save()
   ctx.globalAlpha = alpha
   const shake = !ghost && s.refused && s.refused.id === p.id ? Math.sin(s.refused.t * 60) * (1 - s.refused.t / 0.4) * r * 0.22 : 0
@@ -291,6 +294,9 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   else if (p.unit === 'heavy') drawEggFace(ctx, r, p.owner === 'npc')
   else if (p.unit === 'light') drawLightMark(ctx, r)
   else if (p.unit === 'freezer') drawFreezerMark(ctx, r, s.time)
+  else if (p.unit === 'splitter') drawJawbreakerMark(ctx, r, p.id)
+  else if (p.unit === 'shard') drawShardMark(ctx, r, p.id)
+  else if (p.unit === 'king') drawKingGummy(ctx, r, s.time)
   else if (special === 'glue') drawGlueMark(ctx, r)
   else if (special === 'orbit') drawOrbitMark(ctx, r, s.time, (p.orbitT ?? 0) > 0)
   if (p.blasted && p.fallT < 0.35) {
@@ -324,6 +330,123 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.globalAlpha = alpha
   }
   if (!p.falling && (p.frozen ?? 0) > 0) drawFrozenShell(ctx, r, s.world?.time ?? s.time, p.frozenAt ?? -9, p.id)
+  ctx.restore()
+}
+
+/** Jawbreaker (#worlds-15): candy rings in rainbow bands, a crack line
+ *  through it that says "a hard hit breaks me". */
+const drawJawbreakerMark = (ctx: CanvasRenderingContext2D, r: number, id: number): void => {
+  ctx.save()
+  const bands = ['#ff7ab8', '#ffd25f', '#6fd6ff', '#9a7bff']
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath()
+    ctx.arc(0, 0, r * (0.72 - i * 0.16), 0, Math.PI * 2)
+    ctx.strokeStyle = bands[(i + id) % 4]!
+    ctx.lineWidth = r * 0.1
+    ctx.stroke()
+  }
+  ctx.rotate((id * 1.7) % (Math.PI * 2))
+  ctx.strokeStyle = 'rgba(43, 26, 16, 0.75)'
+  ctx.lineWidth = r * 0.07
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(-r * 0.78, -r * 0.12)
+  ctx.lineTo(-r * 0.32, r * 0.08)
+  ctx.lineTo(-r * 0.05, -r * 0.14)
+  ctx.lineTo(r * 0.3, r * 0.1)
+  ctx.lineTo(r * 0.76, -r * 0.04)
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** A jawbreaker half (#worlds-15): two candy bands and a jagged edge. */
+const drawShardMark = (ctx: CanvasRenderingContext2D, r: number, id: number): void => {
+  ctx.save()
+  const bands = ['#ff7ab8', '#ffd25f', '#6fd6ff', '#9a7bff']
+  for (let i = 0; i < 2; i++) {
+    ctx.beginPath()
+    ctx.arc(0, 0, r * (0.62 - i * 0.24), 0, Math.PI * 2)
+    ctx.strokeStyle = bands[(i + id) % 4]!
+    ctx.lineWidth = r * 0.14
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+/** King Gummy (#worlds-18): a gummy-bear face with a little candy crown
+ *  that bobs. */
+const drawKingGummy = (ctx: CanvasRenderingContext2D, r: number, time: number): void => {
+  ctx.save()
+  // A see-through gummy body over the puck (its owner's ring stays around it).
+  const body = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.08, 0, 0, r * 0.9)
+  body.addColorStop(0, '#ffd0e4')
+  body.addColorStop(0.55, '#ff5a96')
+  body.addColorStop(1, '#a81c58')
+  ctx.fillStyle = body
+  ctx.beginPath()
+  ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)'
+  ctx.beginPath()
+  ctx.ellipse(-r * 0.36, -r * 0.4, r * 0.22, r * 0.12, -0.6, 0, Math.PI * 2)
+  ctx.fill()
+  // Ears.
+  for (const sx of [-1, 1]) {
+    ctx.beginPath()
+    ctx.arc(sx * r * 0.5, -r * 0.42, r * 0.2, 0, Math.PI * 2)
+    ctx.fillStyle = '#ff5a96'
+    ctx.fill()
+    ctx.lineWidth = r * 0.05
+    ctx.strokeStyle = 'rgba(43, 26, 16, 0.7)'
+    ctx.stroke()
+  }
+  // Face.
+  ctx.fillStyle = '#2b1a10'
+  for (const sx of [-1, 1]) {
+    ctx.beginPath()
+    ctx.ellipse(sx * r * 0.24, -r * 0.06, r * 0.08, r * 0.11, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.fillStyle = '#ffffff'
+  for (const sx of [-1, 1]) {
+    ctx.beginPath()
+    ctx.arc(sx * r * 0.24 + r * 0.025, -r * 0.1, r * 0.03, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.beginPath()
+  ctx.ellipse(0, r * 0.16, r * 0.16, r * 0.11, 0, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffd0e2'
+  ctx.fill()
+  ctx.strokeStyle = '#2b1a10'
+  ctx.lineWidth = r * 0.045
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.arc(0, r * 0.2, r * 0.09, 0.15 * Math.PI, 0.85 * Math.PI)
+  ctx.stroke()
+  // Crown.
+  const bob = Math.sin(time * 2.2) * r * 0.03
+  ctx.translate(0, -r * 0.72 + bob)
+  ctx.beginPath()
+  ctx.moveTo(-r * 0.3, r * 0.1)
+  ctx.lineTo(-r * 0.32, -r * 0.14)
+  ctx.lineTo(-r * 0.15, -r * 0.02)
+  ctx.lineTo(0, -r * 0.2)
+  ctx.lineTo(r * 0.15, -r * 0.02)
+  ctx.lineTo(r * 0.32, -r * 0.14)
+  ctx.lineTo(r * 0.3, r * 0.1)
+  ctx.closePath()
+  ctx.fillStyle = '#ffd25f'
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(43, 26, 16, 0.8)'
+  ctx.lineWidth = r * 0.045
+  ctx.lineJoin = 'round'
+  ctx.stroke()
+  for (const [gx, col] of [[-r * 0.16, '#ff5a96'], [0, '#6fd6ff'], [r * 0.16, '#7cd66b']] as const) {
+    ctx.beginPath()
+    ctx.arc(gx, r * 0.02, r * 0.045, 0, Math.PI * 2)
+    ctx.fillStyle = col
+    ctx.fill()
+  }
   ctx.restore()
 }
 

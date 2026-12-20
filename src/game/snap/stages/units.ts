@@ -13,6 +13,15 @@
 //   freezer world 3 (#worlds-11): a frost puck. Every puck it touches harder
 //           than FREEZE_MIN is frozen and sits out its owner's next turn
 //           (sim/world.ts). It can be knocked off like any puck.
+//   splitter world 4 (#worlds-15): a jawbreaker, a bit bigger than a puck. A
+//           hard hit (closing speed SPLIT_MIN or more) breaks it into two
+//           shards (sim/world.ts): the break soaks up most of the blow and the
+//           halves skid apart sideways, so a hit that would knock a puck off
+//           leaves two small ones on the board. A soft hit only moves it.
+//   shard   a jawbreaker half: small, light and grippy (it stops quickly).
+//   king    world 4's boss "King Gummy" (#worlds-18): a big gummy, heavy and
+//           slow to flick; a blast shoves it but can't destroy it. While it is
+//           on the board it spawns a minion every few turns (mechanics/spawner).
 import { PUCK_RADIUS } from '../physics'
 import type { UnitTypeId } from './types'
 
@@ -29,6 +38,8 @@ export interface UnitType {
   launch?: number
   /** Pucks it touches are frozen for their owner's next turn (#worlds-11). */
   freezes?: boolean
+  /** A hard hit breaks it into two light pucks (#worlds-15). */
+  splits?: boolean
 }
 
 export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
@@ -36,7 +47,10 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
   bomb: { radius: PUCK_RADIUS, mass: 1, friction: 1, blast: 1.25 },
   heavy: { radius: PUCK_RADIUS * 2, mass: 5.25, friction: 2.6, blastProof: true, launch: 0.35 },
   light: { radius: PUCK_RADIUS * 0.78, mass: 0.55, friction: 0.7 },
-  freezer: { radius: PUCK_RADIUS, mass: 1.1, friction: 1, freezes: true }
+  freezer: { radius: PUCK_RADIUS, mass: 1.1, friction: 1, freezes: true },
+  splitter: { radius: PUCK_RADIUS * 1.12, mass: 1.25, friction: 1, splits: true },
+  shard: { radius: PUCK_RADIUS * 0.78, mass: 0.6, friction: 1.4 },
+  king: { radius: PUCK_RADIUS * 1.5, mass: 2, friction: 1.4, blastProof: true, launch: 0.45 }
 }
 
 export const unitType = (id: UnitTypeId | undefined): UnitType => UNIT_TYPES[id ?? 'normal'] ?? UNIT_TYPES.normal

@@ -23,7 +23,12 @@ export default {
       'w3_2': 'Śnieg hamuje pionki!',
       'w3_3': 'Cienki lód pęka za drugim razem!',
       'w3_4': 'Mroźne pionki zamrażają, co trafią!',
-      'w3_5': 'Lodowa ściana odrasta!'
+      'w3_5': 'Lodowa ściana odrasta!',
+      'w4_1': 'Żelki zatrzymują pionki w miejscu!',
+      'w4_2': 'Uderz mocno twardy cukierek, a pęknie!',
+      'w4_3': 'Wpadasz w jeden wir, wypadasz z innego!',
+      'w4_4': 'Bąbelki zakrzywiają tor pionka!',
+      'w4_5': 'Król Żelek tworzy sługi!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -45,6 +50,7 @@ export default {
       'world1': 'Stół z zabawkami',
       'world2': 'Warsztat',
       'world3': 'Zamarznięty staw',
+      'world4': 'Fabryka słodyczy',
       'round': 'Runda {n}',
       'play': 'Graj',
       'soon': 'Wkrótce',
@@ -66,7 +72,12 @@ export default {
       'w3_2': 'Zaspa',
       'w3_3': 'Cienki lód',
       'w3_4': 'Zamrażarka',
-      'w3_5': 'Królowa Mrozu'
+      'w3_5': 'Królowa Mrozu',
+      'w4_1': 'Żelki',
+      'w4_2': 'Twarde cukierki',
+      'w4_3': 'Tunele',
+      'w4_4': 'Bąbelki',
+      'w4_5': 'Król Żelek'
     },
     'pass': {
       'title': 'Przepustka pojedynków',
@@ -96,7 +107,9 @@ export default {
       'boss2': { 'name': 'Pogromca bossów', 'desc': 'Wygraj 2 walki z bossem.' },
       'world2': { 'name': 'Bohater warsztatu', 'desc': 'Ukończ 10 etapów do świata 2.' },
       'boss3': { 'name': 'Lodołamacz', 'desc': 'Wygraj 3 walki z bossami.' },
-      'world3': { 'name': 'Bohater stawu', 'desc': 'Ukończ wszystkie 15 etapów do świata 3.' }
+      'world3': { 'name': 'Bohater stawu', 'desc': 'Ukończ wszystkie 15 etapów do świata 3.' },
+      'boss4': { 'name': 'Kruszyciel cukru', 'desc': 'Wygraj 4 walki z bossami.' },
+      'world4': { 'name': 'Bohater fabryki', 'desc': 'Ukończ wszystkie 20 etapów do świata 4.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
