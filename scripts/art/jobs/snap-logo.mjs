@@ -63,6 +63,19 @@ const eggLogos = [
     GROUND,
     '',
     'OUTPUT: one image, square 1:1, exactly one logo.'
+  ]),
+  // Owner pick 2026-12-20: logo A, with a small half-cracked eggshell (about
+  // half of take B's shell) behind the title's bottom-right corner. Painted on
+  // its own, no letters, so the cover composer can set it behind the title.
+  eggLogo('egg-snap-eggshell', 'eggshell-half', [
+    'Paint ONE object for a game logo: a cracked-open eggshell half lying on its side like a cozy cup, opening facing up and to the left, cream shell (#f3e3c0) with soft golden shading, a jagged zigzag rim, a warm golden glow inside, a thick dark-brown ink outline. Empty: nothing inside it and nothing on it.',
+    'NO letters, NO text, NO characters, NO faces, NO extra objects.',
+    '',
+    TEXT_STYLE,
+    '',
+    GROUND,
+    '',
+    'OUTPUT: one image, square 1:1, exactly one eggshell.'
   ])
 ]
 

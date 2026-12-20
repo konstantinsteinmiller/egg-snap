@@ -24,11 +24,37 @@ LOGOS = {
     'b': os.path.join(ROOT, 'art-sheets', 'painted', 'snap-logo', 'cut', 'logo-b.webp'),
 }
 SCENES = ['flick', 'boss', 'duel']
+# Owner pick 2026-12-20: logo A, a half-cracked eggshell (about half of take
+# B's shell, i.e. ~half the logo's width) behind the title's bottom-right corner.
+LOGO_A = os.path.join(ROOT, 'public', 'images', 'logo', 'painted', 'egg-snap-a.webp')
+SHELL = os.path.join(ROOT, 'public', 'images', 'logo', 'painted', 'eggshell-half.webp')
+
+
+def build_lockup(shell_share=0.5, cx=0.95, cy=0.86):
+    """Logo A over the eggshell; the shell's centre at (cx, cy) of the logo box."""
+    logo = Image.open(LOGO_A).convert('RGBA')
+    shell = Image.open(SHELL).convert('RGBA')
+    sw = round(logo.width * shell_share)
+    shell = shell.resize((sw, round(shell.height * sw / shell.width)), Image.LANCZOS)
+    sx = round(logo.width * cx - shell.width / 2)
+    sy = round(logo.height * cy - shell.height / 2)
+    x0, y0 = min(0, sx), min(0, sy)
+    x1, y1 = max(logo.width, sx + shell.width), max(logo.height, sy + shell.height)
+    out = Image.new('RGBA', (x1 - x0, y1 - y0), (0, 0, 0, 0))
+    out.alpha_composite(shell, (sx - x0, sy - y0))
+    out.alpha_composite(logo, (-x0, -y0))
+    return out
 # size -> (source aspect, logo box height as share of the cover height, anchor)
 SIZES = {
     '1920x1080': ('land', 0.50, 'br'),
     '800x800': ('land', 0.42, 'br'),
     '800x1200': ('port', 0.30, 'bc'),
+}
+# The close-up (owner 2026-12-20: heroes fill the frame) spans the whole
+# landscape width, so its square comes from the portrait painting, and its
+# logo is a bit smaller so it covers less of the egg.
+SCENE_SIZES = {
+    'flick3': {'1920x1080': ('land', 0.42, 'br'), '800x800': ('port', 0.36, 'br'), '800x1200': ('port', 0.34, 'bc')},
 }
 
 
@@ -45,8 +71,9 @@ def place_logo(base, logo, box_h_share, anchor):
     W, H = base.size
     lh = round(H * box_h_share)
     lw = round(logo.width * lh / logo.height)
-    if lw > W * 0.46:
-        lw = round(W * 0.46); lh = round(logo.height * lw / logo.width)
+    cap = 0.62 if anchor == 'bc' else 0.46  # a bottom-centre logo may be wider
+    if lw > W * cap:
+        lw = round(W * cap); lh = round(logo.height * lw / logo.width)
     lg = logo.resize((lw, lh), Image.LANCZOS)
     m = round(min(W, H) * 0.035)
     if anchor == 'br':
@@ -67,11 +94,18 @@ def place_logo(base, logo, box_h_share, anchor):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'reports', 'covers-121', 'img'))
+    ap.add_argument('--scenes', default=','.join(SCENES), help='e.g. flick3')
+    ap.add_argument('--lockup', action='store_true', help='only the logo A + eggshell lockup')
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    logos = {k: Image.open(p).convert('RGBA') for k, p in LOGOS.items() if os.path.exists(p)}
+    if args.lockup:
+        lk = build_lockup()
+        lk.save(os.path.join(args.out, 'logo-a-shell.png'))
+        logos = {'a-shell': lk}
+    else:
+        logos = {k: Image.open(p).convert('RGBA') for k, p in LOGOS.items() if os.path.exists(p)}
     made = 0
-    for scene in SCENES:
+    for scene in args.scenes.split(','):
         src = {}
         for asp in ('land', 'port'):
             # Prefer the 4x Real-ESRGAN (x4plus) upscale in up/: Gemini returns
@@ -80,12 +114,13 @@ def main():
             p = up if os.path.exists(up) else os.path.join(PAINT, f'cover-{scene}-{asp}.jpg')
             if os.path.exists(p):
                 src[asp] = Image.open(p).convert('RGB')
-        for size, (asp, share, anchor) in SIZES.items():
+        for size, (asp, share, anchor) in {**SIZES, **SCENE_SIZES.get(scene, {})}.items():
             if asp not in src:
                 print('missing', scene, asp); continue
             w, h = map(int, size.split('x'))
             fx = 0.5 if asp == 'port' else (0.42 if w != h else 0.38)
-            clean = cover_crop(src[asp], w, h, focus_x=fx)
+            fy = 0.42 if asp == 'port' and w == h else 0.5
+            clean = cover_crop(src[asp], w, h, focus_x=fx, focus_y=fy)
             clean.save(os.path.join(args.out, f'{scene}_cover_{size}.jpg'), quality=92)
             made += 1
             for k, lg in logos.items():

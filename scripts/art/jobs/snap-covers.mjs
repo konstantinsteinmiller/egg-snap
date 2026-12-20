@@ -22,6 +22,11 @@ const SCENES = {
 // much bigger, and the opponent drawn as a baby egg character (Egg Snap).
 SCENES.flick2 = 'A dramatic low close-up at the edge of a cozy wooden game table. In the middle, VERY LARGE and close to the viewer (together they fill about half of the picture height): a big cream-white player puck with a raised rim has just smashed into a cute plump charcoal-grey baby egg character, which flies off the edge of the honey-and-walnut checkerboard towards the viewer, its big round ink eyes wide in comic surprise, rosy cheeks, mouth open in a cheerful yelp. A bright cream-and-ochre impact star between the two, a few cream speed streaks. Two more small baby eggs wobble at the board edge behind, watching in alarm. Warm lamp-lit living room softly out of focus behind the table.'
 
+// Owner 2026-12-20, after flick2: for CTR the heroes must fill the picture.
+// The puck hitting the baby egg fills ~80-90 % of the height (landscape) or of
+// the width (portrait); the room is only a hint behind them.
+SCENES.flick3 = 'An extreme close-up, the camera right at table height: a big cream-white player puck with a raised rim SMASHES into a cute plump charcoal-grey baby egg character with big round white ink eyes wide in comic surprise, rosy cheeks and its mouth open in a cheerful yelp, tiny arms flailing; the egg is knocked off the edge of a honey-and-walnut checkerboard. A big bright cream-and-ochre impact star bursts where they touch, bold cream speed streaks behind the puck. The puck and the egg are HUGE: together they fill almost the whole picture. Only a sliver of checkerboard and table edge shows under them; the background is a soft warm out-of-focus lamp glow with no details.'
+
 const job = (id, scene, aspect, logoArea) => ({
   id,
   textOnly: true,
@@ -43,7 +48,12 @@ const job = (id, scene, aspect, logoArea) => ({
 const LAND = 'the main action sits in the left two thirds; the bottom-right quarter stays calm and simple (table wood and soft background, no important details) because the game title will be placed there later. Nothing important in the top-left corner.'
 const PORT = 'the main action fills the upper two thirds; the bottom third stays calm and simple (table wood and soft background, no important details) because the game title will be placed there later. Nothing important in the top-left corner.'
 
+const LAND3 = 'the puck and the baby egg together fill about 85 % of the picture HEIGHT, side by side across the frame (puck on the left, egg on the right, the impact star between them in the middle). Keep the bottom-right corner (about a fifth of the width, a quarter of the height) simple — soft glow and table wood — because the game title goes there later. Nothing cut off that matters: the egg\'s face and the puck\'s rim are fully inside the picture.'
+const PORT3 = 'MUCH CLOSER than a usual portrait: the camera is so close that the baby egg alone is about 60 % of the picture width and the puck about 50 %, overlapping at the impact star; together they reach from the left edge almost to the right edge. They fill about 85 % of the picture WIDTH in the upper three quarters (puck at the bottom-left of that area, egg flying up and to the right, the impact star between them). The bottom quarter stays simple — table wood and soft glow — because the game title goes there later. Nothing cut off that matters: the egg\'s face and the puck\'s rim are fully inside the picture.'
+
 export const jobs = [
+  job('cover-flick3-land', 'flick3', 'land', LAND3),
+  job('cover-flick3-port', 'flick3', 'port', PORT3),
   job('cover-flick2-land', 'flick2', 'land', LAND),
   job('cover-flick2-port', 'flick2', 'port', PORT),
   job('cover-flick-land', 'flick', 'land', LAND),
