@@ -1,4 +1,4 @@
-// #base-107: the painted Snap Duel Masters logo (Storybook Gouache, #base-71).
+// #base-107: the painted game logo (Storybook Gouache, #base-71).
 //
 //   node scripts/art/art-concepts.mjs scripts/art/jobs/snap-logo.mjs [--only id]
 //   node scripts/art/cut-magenta.mjs  scripts/art/jobs/snap-logo.mjs --only id
@@ -23,7 +23,54 @@ const SCENE = 'a cream-white player puck (a thick round disc with a raised rim, 
 // The sparkles and the star are separate shapes: everything inside the picture is joined into one logo.
 const logo = (id, cut, prompt) => ({ id, ref: REF, prompt: prompt.join('\n'), cut: { count: 1, maxPx: 1024, targets: [`images/logo/painted/${cut}`], joinRects: [[0, 0, 2048, 2048]] } })
 
-export const jobs = [
+// Egg Snap (owner 2026-12-20): the covers already show a puck hitting an egg,
+// so the logo shows the egg family instead. Text-only: an attached reference
+// made Gemini refuse (2026-12-20).
+const TEXT_STYLE = STYLE.replace('exactly the "Storybook Gouache" look of the attached sheet', 'the "Storybook Gouache" look').replace(/ Use the attached sheet ONLY[^.]*\./, '')
+const eggLogo = (id, cut, prompt) => ({ id, textOnly: true, prompt: prompt.join('\n'), cut: { count: 1, maxPx: 1024, targets: [`images/logo/painted/${cut}`], joinRects: [[0, 0, 2048, 2048]] } })
+const TITLE = [
+  'THE TITLE in two short lines, big chunky rounded hand-painted cartoon letters with a thick dark-brown ink outline and a small painted 3D depth below each letter:',
+  '  line 1: EGG   (cream-white letters #f3e3c0 with a soft golden yolk-yellow shading inside)',
+  '  line 2, larger: SNAP   (golden ochre letters, #ffd36b to #d79a3a)',
+  'The lettering is spelled EXACTLY E-G-G and S-N-A-P — no other words, no tagline, no extra letters anywhere.'
+]
+const NO_PUCK = 'NO pucks, NO discs, NO game board, NO impact star: the logo shows no collision at all.'
+const eggLogos = [
+  eggLogo('egg-snap-logo-a', 'egg-snap-a', [
+    'Paint a square GAME LOGO for a cozy tabletop flicking game called "Egg Snap".',
+    '',
+    ...TITLE,
+    'ON TOP OF THE LETTERS: a cute plump cream egg character with big round ink eyes, rosy cheeks and a tiny golden crown sits on the top edge of the word EGG, winking, with two tiny baby eggs peeking over the letters beside it.',
+    'A thin zigzag eggshell crack runs across the word SNAP, with two small eggshell flakes popping off it.',
+    NO_PUCK,
+    '',
+    TEXT_STYLE,
+    '',
+    GROUND,
+    '',
+    'OUTPUT: one image, square 1:1, exactly one logo.'
+  ]),
+  eggLogo('egg-snap-logo-b', 'egg-snap-b', [
+    'Paint a square GAME LOGO for a cozy tabletop flicking game called "Egg Snap".',
+    '',
+    'BEHIND THE TITLE: a big cracked-open eggshell half lying on its side like a cozy cup, cream shell with a jagged zigzag rim, a warm golden glow inside.',
+    ...TITLE,
+    'The title sits across the front of the shell; three cute baby egg characters with big ink eyes and rosy cheeks peek out over the shell rim, one waving a tiny flag with no marks on it.',
+    NO_PUCK,
+    '',
+    TEXT_STYLE,
+    '',
+    GROUND,
+    '',
+    'OUTPUT: one image, square 1:1, exactly one logo.'
+  ])
+]
+
+export const jobs = eggLogos
+
+// The "Snap Duel Masters" logo takes (#base-107), kept for reference, not run:
+// the game was renamed Egg Snap on 20 Dec 2026.
+export const legacyJobs = [
   logo('snap-logo-a', 'logo-a', [
     'Paint a square GAME LOGO for a cozy tabletop puck-flicking board game called "Snap Duel Masters".',
     '',

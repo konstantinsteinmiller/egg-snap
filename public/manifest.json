@@ -1,6 +1,6 @@
 {
-  "name": "Snap Duel Masters",
-  "short_name": "Snap Duel",
+  "name": "Egg Snap",
+  "short_name": "Egg Snap",
   "display": "standalone",
   "display_override": [
     "fullscreen",

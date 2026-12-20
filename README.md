@@ -1,12 +1,13 @@
-# Snap Duel Masters *(working title)*
+# Egg Snap *(working title)*
 
 **Flick your pucks, knock the egg's pucks off the board.** A turn-based
 puck-flicking board duel for web portals: pull back, aim, release. Every
 stage adds one new idea (bombs, walls, bumpers, a boss egg). There is a
 campaign against the egg and a 2-player mode on one device.
 
-The name is not final: "Duel Masters" is a Wizards of the Coast trademark
-(`docs/name-check.md`).
+The game was called "Snap Duel Masters" until 20 Dec 2026. It was renamed
+"Egg Snap": the opponent plays with its baby eggs, and "Duel Masters" is a
+Wizards of the Coast trademark (`docs/name-check.md`).
 
 ## How to play
 

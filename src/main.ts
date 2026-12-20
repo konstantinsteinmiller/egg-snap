@@ -1,3 +1,5 @@
+// First: move the old "Snap Duel Masters" storage keys before any module reads one.
+import '@/utils/legacyStorageKeys'
 import { createApp, watch } from 'vue'
 import router from '@/router'
 import '@/assets/css/tailwind.css'
@@ -299,11 +301,11 @@ const bootstrap = async () => {
       get strategyName() { return saveManager.strategyName },
       /** In-memory game state, read through the SaveManager proxy. */
       snapshot: () => {
-        try { return JSON.parse(window.localStorage.getItem('snap-duel-masters_state') ?? 'null') }
+        try { return JSON.parse(window.localStorage.getItem('egg-snap_state') ?? 'null') }
         catch { return null }
       },
       /** The durable cloud row, read straight from the bridge. Async. */
-      cloudRaw: async (key = 'snap-duel-masters_state') => {
+      cloudRaw: async (key = 'egg-snap_state') => {
         const storage = (window as any).bridge?.storage
         if (!storage?.get) return null
         // `tryParseJson=false` — the bridge parses by default (see

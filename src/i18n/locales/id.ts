@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Giliranmu',
     'opponentTurn': 'Giliran lawan',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Keping Lem', 'desc': 'Menempel di tempat ia berhenti. Tak ada yang bisa mendorongnya.' },
       'orbit': { 'name': 'Keping Orbit', 'desc': 'Setelah benturan pertama ia berbelok dan menyapu kelompok.' }
     },
-    'specials': { 'title': 'Keping spesial', 'tryIt': 'Coba!', 'have': 'Kamu punya {n}' },
+    'board': { 'title': 'Papan peringkat', 'empty': 'Papan peringkat dimuat saat koneksi berikutnya.', 'you': 'Kamu', 'wins': '{n} menang' },
+    'specials': { 'title': 'Keping spesial', 'tryIt': 'Coba!', 'have': 'Kamu punya {n}', 'packWhat': 'Apa arti ×{n}?', 'packHelp': 'Sekali beli dapat {n} × {name}. Di pertandingan, ketuk ini, lalu salah satu kepingmu.' },
     'multi': { 'double': 'Ganda!', 'triple': 'Tripel!', 'mega': 'Mega!' },
     'pips': { 'you': 'Kepingmu: {n}', 'them': 'Keping lawan: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'Teman CrazyGames',
       'shareCrazyHint': 'Temanmu sekarang bisa bergabung dari daftar teman CrazyGames.',
       'shareEmail': 'Email',
-      'shareMessage': 'Main Snap Duel Masters bareng aku! Ruang {code}: {link}',
-      'shareSubject': 'Duel di Snap Duel Masters',
+      'shareMessage': 'Main Egg Snap bareng aku! Ruang {code}: {link}',
+      'shareSubject': 'Duel di Egg Snap',
       'expires': 'Tutup dalam {s} dtk',
       'connecting': 'Menghubungkan…',
       'joiningName': 'Bergabung ke pertandingan {name}…',
@@ -460,7 +461,7 @@ export default {
     }
   },
   'options': {
-    'title': 'Opsi', 'general': 'Umum', 'audio': 'Audio', 'language': 'Bahasa', 'difficulty': 'Kesulitan', 'soundEffects': 'Efek Suara', 'mute': 'Matikan suara', 'unmute': 'Nyalakan suara', 'music': 'Musik', 'musicTrack': 'Trek Musik', 'graphics': 'Grafis', 'graphicsModes': { 'auto': 'Otomatis', 'full': 'Penuh', 'reduced': 'Dikurangi' }, 'graphicsHints': { 'auto': 'Beralih sendiri ke efek lebih sedikit di perangkat lambat.', 'full': 'Semua efek, selalu.', 'reduced': 'Lebih sedikit efek bergerak agar main lebih lancar di perangkat lambat.' }, 'musicTracks': { 'legions': 'Tema Utama', 'cozy': 'Harmoni Nyaman', 'battle': 'Tema Pertempuran' }, 'close': 'Simpan & Tutup',
+    'title': 'Opsi', 'general': 'Umum', 'audio': 'Audio', 'language': 'Bahasa', 'difficulty': 'Kesulitan', 'soundEffects': 'Efek Suara', 'mute': 'Matikan suara', 'unmute': 'Nyalakan suara', 'music': 'Musik', 'musicTrack': 'Trek Musik', 'graphics': 'Grafis', 'graphicsModes': { 'auto': 'Otomatis', 'full': 'Penuh', 'reduced': 'Dikurangi' }, 'resetCampaign': 'Atur ulang kampanye', 'resetTitle': 'Mulai lagi?', 'resetBody': 'Kembali ke tahap 1: semua bintang dan tahap yang selesai hilang. Koin, skin, keping spesial, dan pencapaianmu tetap ada. Ini tidak bisa dibatalkan.', 'resetConfirm': 'Ya, mulai lagi', 'resetCancel': 'Simpan progresku', 'graphicsHints': { 'auto': 'Beralih sendiri ke efek lebih sedikit di perangkat lambat.', 'full': 'Semua efek, selalu.', 'reduced': 'Lebih sedikit efek bergerak agar main lebih lancar di perangkat lambat.' }, 'musicTracks': { 'legions': 'Tema Utama', 'cozy': 'Harmoni Nyaman', 'battle': 'Tema Pertempuran' }, 'close': 'Simpan & Tutup',
     'difficulties': { 'easy': 'Mudah', 'medium': 'Sedang', 'hard': 'Sulit' },
     'difficultyHints': { 'easy': 'Kecepatan gerak lebih lambat — lebih banyak waktu untuk bereaksi.', 'medium': 'Kecepatan standar yang seimbang.', 'hard': 'Kecepatan gerak lebih cepat — waktu yang lebih ketat dan presisi.' }
   },

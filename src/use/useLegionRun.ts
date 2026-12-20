@@ -5,7 +5,7 @@
  * `profile.ts`, `opponents.ts`): every component, the arena, the lessons, the
  * meta systems and the ghost client share this state; nobody else mutates a
  * `RunState`. Each action calls the pure function, swaps the ref, persists the
- * snapshot into the `snap-duel-masters_state` blob and emits the matching
+ * snapshot into the `egg-snap_state` blob and emits the matching
  * `LegionEvent` on the bus (`events.ts`) — so lessons, achievements, the battle
  * pass, SFX and stats react without importing this module's internals.
  *

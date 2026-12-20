@@ -34,8 +34,12 @@ export const snowdrift: StageDef = {
     player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), ...row([2.9, 5.1], 6.2)],
     npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), ...row([2.9, 5.1], 1.8)]
   },
-  mechanics: [{ id: 'snow', params: { patches: [[2.6, 3.3, 2.4, 0.9], [5.4, 4.7, 2.4, 0.9]] } }],
-  ai: { level: 2, profile: 'planner', specials: { bomb: 1 } },
+  // World 1's bumpers return: two posts, mirrored.
+  mechanics: [
+    { id: 'snow', params: { patches: [[2.6, 3.3, 2.4, 0.9], [5.4, 4.7, 2.4, 0.9]] } },
+    { id: 'bumpers', params: { posts: [[1.1, 4.7], [6.9, 3.3]] }, scatter: { key: 'posts', amount: 0.2 } }
+  ],
+  ai: { level: 2, profile: 'planner', specials: { glue: 1 } },
   opener: 'player',
   newIdea: 'w3_2',
   stars: { pucksLeft: 5, shots: 3 }
@@ -50,8 +54,8 @@ export const thinIce: StageDef = {
   index: 13,
   units: 8,
   formation: {
-    player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), ...row([2.0, 4.0, 6.0], 6.1)],
-    npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), ...row([2.0, 4.0, 6.0], 1.9)]
+    player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), { x: 2.0, y: 6.1 }, { x: 4.0, y: 6.1 }, { x: 6.0, y: 6.1 }, { x: 0.55, y: 5.9, unit: 'bomb' }],
+    npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), { x: 2.0, y: 1.9 }, { x: 4.0, y: 1.9 }, { x: 6.0, y: 1.9 }, { x: 7.45, y: 2.1, unit: 'bomb' }]
   },
   mechanics: [{ id: 'thinIce', params: { tiles: THIN } }],
   ai: { level: 2, profile: 'planner', specials: { glue: 1 } },

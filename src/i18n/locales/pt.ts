@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Sua vez',
     'opponentTurn': 'Vez do rival',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Peça cola', 'desc': 'Gruda onde para. Nada consegue empurrá-la.' },
       'orbit': { 'name': 'Peça órbita', 'desc': 'Depois do primeiro impacto, faz uma curva e varre o grupo.' }
     },
-    'specials': { 'title': 'Peças especiais', 'tryIt': 'Experimente!', 'have': 'Você tem {n}' },
+    'board': { 'title': 'Classificação', 'empty': 'A classificação carrega na próxima conexão.', 'you': 'Você', 'wins': '{n} vitórias' },
+    'specials': { 'title': 'Peças especiais', 'tryIt': 'Experimente!', 'have': 'Você tem {n}', 'packWhat': 'O que significa ×{n}?', 'packHelp': 'Uma compra dá {n} × {name}. Na partida, toque nele e depois numa das suas peças.' },
     'multi': { 'double': 'Dupla!', 'triple': 'Tripla!', 'mega': 'Mega!' },
     'pips': { 'you': 'Suas peças: {n}', 'them': 'Peças rivais: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'Amigos do CrazyGames',
       'shareCrazyHint': 'Teus amigos já podem entrar pela lista de amigos do CrazyGames.',
       'shareEmail': 'E-mail',
-      'shareMessage': 'Joga Snap Duel Masters comigo! Sala {code}: {link}',
-      'shareSubject': 'Um duelo em Snap Duel Masters',
+      'shareMessage': 'Joga Egg Snap comigo! Sala {code}: {link}',
+      'shareSubject': 'Um duelo em Egg Snap',
       'expires': 'Fecha em {s} s',
       'connecting': 'Conectando…',
       'joiningName': 'Entrando na partida de {name}…',
@@ -541,7 +542,7 @@ export default {
       'full': 'Completo',
       'reduced': 'Reduzido'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Reiniciar campanha', 'resetTitle': 'Recomeçar?', 'resetBody': 'Volta à fase 1: todas as estrelas e fases concluídas somem. Suas moedas, skins, peças especiais e conquistas ficam. Não dá para desfazer.', 'resetConfirm': 'Sim, recomeçar', 'resetCancel': 'Manter meu progresso', 'graphicsHints': {
       'auto': 'Usa menos efeitos sozinho em dispositivos lentos.',
       'full': 'Todos os efeitos, sempre.',
       'reduced': 'Menos efeitos em movimento para jogar com mais fluidez em dispositivos lentos.'

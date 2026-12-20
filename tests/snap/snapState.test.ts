@@ -1,5 +1,5 @@
 // The Snap progress object in the frame's single save blob: defaults, junk
-// tolerance, persistence into `snap-duel-masters_state`, coins in the shared
+// tolerance, persistence into `egg-snap_state`, coins in the shared
 // wallet, and the re-read when a cloud hydrate swaps the blob.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'

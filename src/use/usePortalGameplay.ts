@@ -93,7 +93,7 @@ import { pokiGameplayStart, pokiGameplayStop } from '@/utils/pokiPlugin'
 const isGameLive = ref(false)
 
 /**
- * The scene's own answer to "is a match being played?" (Snap Duel Masters,
+ * The scene's own answer to "is a match being played?" (Egg Snap,
  * #base-49). The splash edge alone is too early for a turn-based board game:
  * the board sits waiting for the first pull, and between matches the result
  * card, the stage map and the "New!" card are not play. The scene owns this

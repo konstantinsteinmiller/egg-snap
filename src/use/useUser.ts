@@ -165,7 +165,7 @@ export const LANGUAGE_KEY = 'spinner_user_language'
 // Imported rather than redeclared so there is exactly one definition.
 
 export const DIFFICULTY_KEY = 'spinner_user_difficulty'
-// Which background-music track plays. Snap Duel Masters' own loops (#base-78,
+// Which background-music track plays. Egg Snap' own loops (#base-78,
 // composed in code: scripts/music/snap/, picked by the owner 2026-12-20):
 // 'parlour' (Parlour Swing) on every stage, 'workshop' (Workshop Chase) on
 // boss stages — useSound's setBossMusic() switches to it. The Merge Legions

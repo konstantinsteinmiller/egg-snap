@@ -1,4 +1,4 @@
-# Ads in Snap Duel Masters (#base-85), 18 Dec 2026
+# Ads in Egg Snap (#base-85), 18 Dec 2026
 
 Where an ad can appear, when, and what keeps it out of everywhere else.
 

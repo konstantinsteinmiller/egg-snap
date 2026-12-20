@@ -53,7 +53,7 @@ import {
 /** Exported so the regression spec can drive the REAL table through a
  *  host-shaped location without pulling the view components into its graph. */
 export const routes: RouteRecordRaw[] = [
-  // Snap Duel Masters. The Merge Legions scene (`LegionScene.vue`) and its
+  // Egg Snap. The Merge Legions scene (`LegionScene.vue`) and its
   // predecessor (`GameScene.vue`) stay in the tree as dormant references,
   // marked for cleanup (roadmap #cleanup) — nothing routes to them.
   { path: '/', name: 'main', component: () => import('@/views/SnapScene.vue') },

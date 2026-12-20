@@ -16,7 +16,7 @@ import type { BossId } from '@/game/legion/types'
 // all read through the leaf `useLegionStats`. Each grants a one-time war-chest gold
 // payout on claim in the AchievementsModal. The FIRST completion ever reveals
 // the achievements button (progressive reveal, GDD §9) — until then a new
-// player never sees it. Claim state lives in the `snap-duel-masters_state` blob
+// player never sees it. Claim state lives in the `egg-snap_state` blob
 // under `ACHIEVEMENTS_KEY`: { claimed: string[] }.
 
 export type AchievementMetric =

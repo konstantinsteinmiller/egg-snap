@@ -1,13 +1,13 @@
 // ─── Game-progress field catalogue ──────────────────────────────────────────
 //
-// Field names INSIDE the single `snap-duel-masters_state` blob (see `useEpicState.ts`).
+// Field names INSIDE the single `egg-snap_state` blob (see `useEpicState.ts`).
 // These are not separate localStorage keys — they're properties of the one
 // persisted object — but they're still a contract with the player base:
 // renaming any of them strands existing players' progress on the old field.
 // Treat them as load-bearing constants.
 
 // ─── Merge Legions (the live game: async-PvP auto-battler roguelite) ────────
-// Every field below lives INSIDE the one `snap-duel-masters_state` blob.
+// Every field below lives INSIDE the one `egg-snap_state` blob.
 // The run in progress (RunState, `src/game/legion/types.ts`) — survives reloads,
 // so a closed tab reopens on "6 wins, 3 lives" exactly where it stopped.
 export const LEGION_RUN_KEY = 'legion_run'
@@ -124,7 +124,7 @@ export const BATTLE_MUTATION_CEILING_KEY = 'battle_mutation_ceiling'
 export const BATTLE_LAST_SEEN_KEY = 'battle_last_seen'
 // ─── Global leaderboard (the Cloudflare board, see `useLeaderboard.ts`) ──────
 // The player's stable leaderboard id. Also mirrored to a standalone
-// localStorage key OUTSIDE the state blob (`snap-duel-masters_uid`) — see
+// localStorage key OUTSIDE the state blob (`egg-snap_uid`) — see
 // `usePlayerIdentity`: a cloud hydrate carrying an older blob must never be able
 // to erase it, because a lost id is a duplicate row that cannot be repaired.
 export const PLAYER_ID_KEY = 'lb_player_id'
@@ -180,8 +180,8 @@ export const SKINS_SEEN_KEY = 'epic_skins_seen'
 // it sticks across sessions; only ever honoured on mobile (see useMobileAudioMute).
 export const MOBILE_MUTE_KEY = 'epic_mobile_mute'
 
-// ─── Snap Duel Masters ───────────────────────────────────────────────────────
+// ─── Egg Snap ───────────────────────────────────────────────────────
 // The whole Snap progress object (record, level, cosmetics, specials, ad pacing)
-// lives under ONE field of the `snap-duel-masters_state` blob. Coins stay in the
+// lives under ONE field of the `egg-snap_state` blob. Coins stay in the
 // frame wallet (`COINS_KEY`) so CoinBadge, chest, dailies and shop share one balance.
 export const SNAP_PROGRESS_KEY = 'snap_progress'

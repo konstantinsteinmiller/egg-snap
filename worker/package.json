@@ -1,14 +1,14 @@
 {
-  "name": "snap-duel-masters-leaderboard",
+  "name": "egg-snap-leaderboard",
   "private": true,
   "version": "1.0.0",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "db:init": "wrangler d1 execute snap-duel-masters-leaderboard --remote --file=./schema.snap.sql",
-    "db:init:local": "wrangler d1 execute snap-duel-masters-leaderboard --local --file=./schema.snap.sql",
-    "db:migrate": "wrangler d1 migrations apply snap-duel-masters-leaderboard --remote",
-    "db:migrate:local": "wrangler d1 migrations apply snap-duel-masters-leaderboard --local",
+    "db:init": "wrangler d1 execute egg-snap-leaderboard --remote --file=./schema.snap.sql",
+    "db:init:local": "wrangler d1 execute egg-snap-leaderboard --local --file=./schema.snap.sql",
+    "db:migrate": "wrangler d1 migrations apply egg-snap-leaderboard --remote",
+    "db:migrate:local": "wrangler d1 migrations apply egg-snap-leaderboard --local",
     "check": "wrangler deploy --dry-run --outdir .wrangler/dry-run"
   },
   "devDependencies": {

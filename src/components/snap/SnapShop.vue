@@ -12,7 +12,7 @@
  * saying what the puck does and how many the player holds.
  */
 import { puckArtSrc } from '@/game/snap/puckArt'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import FHudSquare from '@/components/atoms/FHudSquare.vue'
@@ -74,6 +74,19 @@ const hasAffordable = computed(() =>
 )
 
 const shakeId = ref<string | null>(null)
+
+// "×3" explained (owner 2026-12-20): a painted "?" beside the pack pill opens a
+// painted tip; any other tap closes it.
+const helpId = ref<string | null>(null)
+const toggleHelp = (key: string): void => { helpId.value = helpId.value === key ? null : key }
+const closeHelp = (): void => { helpId.value = null }
+watch(helpId, (k) => {
+  if (k) setTimeout(() => document.addEventListener('pointerdown', closeHelp, { once: true }), 0)
+})
+onBeforeUnmount(() => document.removeEventListener('pointerdown', closeHelp))
+const chipArt = snapUiUrl('chip')
+const gemArt = snapUiUrl('badge-dot')
+const tipArt = snapUiUrl('tip-plate')
 const denyShake = (id: string): void => {
   shakeId.value = id
   playSound('snap/deny', 0.04)
@@ -168,8 +181,19 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
               span.special-row__name.game-text {{ t(`snap.special.${r.id}.name`) }}
               span.special-row__desc {{ t(`snap.special.${r.id}.desc`) }}
               span.special-row__have {{ t('snap.specials.have', { n: r.have }) }}
-            span.special-row__buy
-              span.special-row__pack.game-text ×{{ r.s.pack }}
+            span.special-row__buy(:style="{ '--chip': chipArt, '--gem': gemArt, '--tip': tipArt, '--chip-clear': chipArt ? 'transparent' : undefined, '--gem-clear': gemArt ? 'transparent' : undefined, '--tip-clear': tipArt ? 'transparent' : undefined }")
+              span.special-row__packline(@click.stop)
+                span.special-row__pack.game-text ×{{ r.s.pack }}
+                button.special-row__help.game-text(
+                  type="button"
+                  :aria-label="t('snap.specials.packWhat', { n: r.s.pack })"
+                  :aria-expanded="helpId === r.key"
+                  @pointerdown.stop
+                  @click.stop="toggleHelp(r.key)"
+                ) ?
+              Transition(name="tip-pop")
+                span.special-row__tip(v-if="helpId === r.key" role="tooltip" @pointerdown.stop @click.stop)
+                  | {{ t('snap.specials.packHelp', { n: r.s.pack, name: t(`snap.special.${r.id}.name`) }) }}
               span(@click.stop)
                 FButton(size="sm" tone="gold" :is-disabled="coins < r.s.price" @click="buySpecial(r.s)")
                   span.price-row
@@ -206,9 +230,9 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
 
 <style scoped lang="sass">
 .shop-btn
+  // the same square as the trophy, pass and calendar beside it (owner
+  // 2026-12-20: one size for a clean HUD); FHudSquare's own 2.6 / 3 rem
   display: block
-  --sq-size: 3.1rem
-  --sq-size-sm: 3.4rem
   transition: transform 0.12s ease
   &:active
     transform: scale(0.9)
@@ -338,6 +362,8 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
     background: none
     border: 1px solid transparent
     border-image: var(--row) 30% 8% fill / 0.8rem 1.4rem stretch
+    // clear of the plate's end caps and their teal rivets (owner 2026-12-20)
+    padding: 0.6rem 2rem 0.65rem 1.7rem
   transition: transform 0.1s ease
   &:active
     transform: scale(0.97)
@@ -368,16 +394,93 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   font-size: 0.68rem
   font-weight: 900
 .special-row__buy
+  // static: the help tip anchors to the whole row (a list that scrolls clips
+  // anything outside its own box, so the tip stays inside the row)
+  position: static
   flex: none
+  width: 6.4rem
   display: flex
   flex-direction: column
   align-items: center
-  gap: 0.1rem
+  gap: 0.2rem
+// "×3" on the kit's painted pill, the "?" on the painted badge gem beside it
+.special-row__packline
+  display: inline-flex
+  align-items: center
+  gap: 0.25rem
 .special-row__pack
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  min-width: 2.6rem
+  height: 1.5rem
+  padding: 0.1rem 0.6rem 0
+  border: 1px solid transparent
+  border-image: var(--chip) 30% 22% fill / 0.4rem 0.7rem stretch
+  background: var(--chip-clear, #4a2c14)
   color: #fff4dc
   font-weight: 900
   font-size: 0.85rem
+  line-height: 1
   text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
+.special-row__help
+  position: relative
+  width: 1.6rem
+  height: 1.6rem
+  padding: 0.1rem 0 0
+  border: 0
+  border-radius: 50%
+  background: var(--gem, #b5462e) center / 100% 100% no-repeat
+  color: #fff4dc
+  font-size: 0.85rem
+  font-weight: 900
+  line-height: 1
+  cursor: pointer
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
+  filter: drop-shadow(0 0.1rem 0.12rem rgba(0, 0, 0, 0.45))
+  transition: transform 0.1s ease
+  // a 44 px target round the small gem
+  &::before
+    content: ''
+    position: absolute
+    inset: -0.6rem
+  &:active
+    transform: scale(0.9)
+// the painted paper tip, dark ink lettering, left of the buy column over the
+// row's own text: inside the row, so the list's scroll box never clips it
+.special-row__tip
+  // over the icon and the text, left of the buy column (row padding 2rem +
+  // buy column 6.4rem + a small gap)
+  position: absolute
+  z-index: 5
+  left: 0.7rem
+  right: 8.7rem
+  top: 50%
+  transform: translateY(-50%)
+  padding: 0.6rem 0.8rem 0.65rem
+  border: 1px solid transparent
+  border-image: var(--tip) 18% 8% fill / 0.55rem 0.7rem stretch
+  background: var(--tip-clear, #f3e3c0)
+  color: #2b1a10
+  font-size: 0.75rem
+  font-weight: 800
+  line-height: 1.25
+  text-align: left
+  white-space: normal
+  filter: drop-shadow(0 0.25rem 0.35rem rgba(0, 0, 0, 0.5))
+  cursor: default
+  &::after
+    content: ''
+    position: absolute
+    left: calc(100% - 0.15rem)
+    top: 50%
+    margin-top: -0.45rem
+    border: 0.45rem solid transparent
+    border-left-color: #efdcb4
+.tip-pop-enter-active, .tip-pop-leave-active
+  transition: opacity 0.15s ease
+.tip-pop-enter-from, .tip-pop-leave-to
+  opacity: 0
 @keyframes deny
   0%, 100%
     transform: translateX(0)

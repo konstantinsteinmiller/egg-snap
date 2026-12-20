@@ -50,7 +50,7 @@ describe('the battle watchdog and the Options switch', () => {
     noteBattleFrame(1 / 18)
     expect(lowFx.value).toBe(true)
     // already weak at boot, the slow verdict is the second step instead
-    expect(localStorage.getItem(before ? 'snap-duel-masters_graphics_lowres' : 'snap-duel-masters_graphics_weak')).toBe('1')
+    expect(localStorage.getItem(before ? 'egg-snap_graphics_lowres' : 'egg-snap_graphics_weak')).toBe('1')
   })
 
   it('#perf-2: still under 25 fps on the reduced tier draws the battle canvas at 1×; a new pick starts over', () => {
@@ -60,29 +60,29 @@ describe('the battle watchdog and the Options switch', () => {
     expect(lowRes.value).toBe(false)
     for (let i = 0; i < 120; i++) noteBattleFrame(1 / 18)
     expect(lowRes.value).toBe(true)
-    expect(localStorage.getItem('snap-duel-masters_graphics_lowres')).toBe('1')
+    expect(localStorage.getItem('egg-snap_graphics_lowres')).toBe('1')
     setGraphicsMode('reduced') // picking a mode again forgets it
     expect(lowRes.value).toBe(false)
-    expect(localStorage.getItem('snap-duel-masters_graphics_lowres')).toBe('0')
+    expect(localStorage.getItem('egg-snap_graphics_lowres')).toBe('0')
   })
 
   it('#perf-2: the full tier never gets the low-resolution step', () => {
     setGraphicsMode('full')
     for (let i = 0; i < 480; i++) noteBattleFrame(1 / 12)
     expect(lowRes.value).toBe(false)
-    expect(localStorage.getItem('snap-duel-masters_graphics_lowres')).toBeNull()
+    expect(localStorage.getItem('egg-snap_graphics_lowres')).toBeNull()
   })
 
   it('fast frames and stalls never trip it', () => {
     for (let i = 0; i < 240; i++) noteBattleFrame(1 / 60)
     for (let i = 0; i < 240; i++) noteBattleFrame(0.5) // hidden tab / ad stalls are ignored
-    expect(localStorage.getItem('snap-duel-masters_graphics_weak')).toBeNull()
+    expect(localStorage.getItem('egg-snap_graphics_weak')).toBeNull()
   })
 
   it('Full ignores the watchdog entirely', () => {
     setGraphicsMode('full')
     for (let i = 0; i < 240; i++) noteBattleFrame(1 / 15)
     expect(lowFx.value).toBe(false)
-    expect(localStorage.getItem('snap-duel-masters_graphics_weak')).toBeNull()
+    expect(localStorage.getItem('egg-snap_graphics_weak')).toBeNull()
   })
 })

@@ -1,10 +1,10 @@
 // ─── useSnapState ───────────────────────────────────────────────────────────
 //
-// All Snap Duel Masters progress: record, NPC level, onboarding flags,
+// All Egg Snap progress: record, NPC level, onboarding flags,
 // cosmetics, special pucks and ad pacing. Ported from the old standalone
 // `snap_state` key (old-tech-root/src/use/useSnapState.ts) into the frame's
 // single save blob: it lives as ONE object under `SNAP_PROGRESS_KEY` inside
-// `snap-duel-masters_state`, so the SaveManager mirrors it to every portal
+// `egg-snap_state`, so the SaveManager mirrors it to every portal
 // cloud with the rest of the blob, and a background hydrate (`prismState`
 // identity change / `saveDataVersion` bump) re-reads it.
 //
@@ -336,6 +336,16 @@ const useSnapState = () => ({
     if (state.value.ownedBoardSkins.includes(id)) commit((s) => { s.equippedBoardSkin = id })
   },
   specialCount,
+  /** Settings → "Reset campaign" (owner 2026-12-20): back to stage 1 with no
+   *  stars, and every "New!" card shows again. What was bought or earned stays:
+   *  coins, skins, specials, achievements, the pass and the lifetime counts. */
+  resetCampaign: () => commit((s) => {
+    s.level = 1
+    s.stars = {}
+    s.seenIdeas = []
+    s.winStreak = 0
+    s.campaignOpener = 'player'
+  }),
   addSpecial: (id: string, n = 1) => commit((s) => {
     s.specialPucks = { ...s.specialPucks, [id]: Math.max(0, specialCount(id) + n) }
   }),

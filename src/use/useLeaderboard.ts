@@ -232,7 +232,7 @@ let boardSource: BoardSource = null
 let fetched = false
 
 /**
- * Deliberately NOT a field inside `snap-duel-masters_state`, and not an `epic_` /
+ * Deliberately NOT a field inside `egg-snap_state`, and not an `epic_` /
  * `spinner_` / `ca_`-prefixed key.
  *
  * All of those round-trip to the platform's cloud save (see `isPayloadKey`),
@@ -241,7 +241,7 @@ let fetched = false
  * save, against Poki's 1 MB ceiling — to protect a device that has its own copy
  * anyway. It is a per-device cache, so it lives per-device.
  */
-const BOARD_CACHE_KEY = 'snap-duel-masters_board_cache'
+const BOARD_CACHE_KEY = 'egg-snap_board_cache'
 
 const readBoardCache = (): Board | null => {
   try {

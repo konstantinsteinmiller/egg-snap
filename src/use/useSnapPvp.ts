@@ -66,7 +66,8 @@ const PONG_TIMEOUT_MS = 12_000
 const CONN_OPEN_TIMEOUT_MS = 15_000
 const JOIN_WATCHDOG_MS = 25_000
 const REJOIN_RETRY_MS = 3000
-const PEER_PREFIX = 'sdm-'
+// was 'sdm-' (Snap Duel Masters) until the Egg Snap rename; protocol 2 cannot pair with 1 anyway
+const PEER_PREFIX = 'eggsnap-'
 const EMOTE_COOLDOWN_MS = 1500
 
 const TURN_USER = import.meta.env.VITE_APP_TURN_USERNAME as string | undefined

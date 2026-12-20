@@ -13,7 +13,7 @@
  * (soft glow until first use), defined in `src/assets/css/legion-lessons.sass`.
  *
  * Persistence: `legion_reveals` = { revealed: FeatureId[], seen: FeatureId[],
- * firstDay?: 'YYYY-MM-DD' } inside the `snap-duel-masters_state` blob. Only ever
+ * firstDay?: 'YYYY-MM-DD' } inside the `egg-snap_state` blob. Only ever
  * moves forward — a hydrated older cloud snapshot never hides a button the
  * player already has (and the union is written back so the cloud learns it);
  * `firstDay` keeps the EARLIEST day seen on any device (the day-2 daily-rewards

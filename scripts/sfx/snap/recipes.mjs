@@ -1,4 +1,4 @@
-// Snap Duel Masters sound lab (#base-77): every cue the game plays, five
+// Egg Snap sound lab (#base-77): every cue the game plays, five
 // genuinely different designs each. One world: a cozy lamp-lit tabletop —
 // wooden pucks, a honey-wood board, toy-box percussion, warm mallets and
 // plucked strings. One key: C major / A minor (the music is written in it),

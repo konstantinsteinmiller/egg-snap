@@ -4,6 +4,7 @@ import {
   PUCK_RADIUS,
   applyFriction,
   isCenterOffBoard,
+  FRAME_UNITS,
   launchVelocity,
   outcomeFor,
   resolveCollision
@@ -17,17 +18,22 @@ const makePuck = (over: Partial<Puck> = {}): Puck => ({
   ...over
 })
 
-describe('isCenterOffBoard — the >50%-over-the-edge rule', () => {
-  it('is on-board while the centre is within [0,8]', () => {
+describe('isCenterOffBoard — the frame is part of the field (owner 2026-12-20)', () => {
+  it('stays on while the centre is over the squares or the frame', () => {
     expect(isCenterOffBoard(4, 4)).toBe(false)
-    expect(isCenterOffBoard(0, 0)).toBe(false)       // centre exactly on corner = still 50%, not >50%
+    expect(isCenterOffBoard(0, 0)).toBe(false)
     expect(isCenterOffBoard(8, 8)).toBe(false)
+    // on the frame, past the squares
+    expect(isCenterOffBoard(-0.2, 4)).toBe(false)
+    expect(isCenterOffBoard(8.2, 4)).toBe(false)
+    expect(isCenterOffBoard(-FRAME_UNITS, -FRAME_UNITS)).toBe(false)
   })
-  it('falls once the centre crosses any boundary', () => {
-    expect(isCenterOffBoard(-0.01, 4)).toBe(true)
-    expect(isCenterOffBoard(8.01, 4)).toBe(true)
-    expect(isCenterOffBoard(4, -0.01)).toBe(true)
-    expect(isCenterOffBoard(4, 8.01)).toBe(true)
+  it('falls once the centre crosses the frame\'s outer edge', () => {
+    const e = FRAME_UNITS + 0.01
+    expect(isCenterOffBoard(-e, 4)).toBe(true)
+    expect(isCenterOffBoard(8 + e, 4)).toBe(true)
+    expect(isCenterOffBoard(4, -e)).toBe(true)
+    expect(isCenterOffBoard(4, 8 + e)).toBe(true)
   })
 })
 

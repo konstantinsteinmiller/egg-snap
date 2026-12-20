@@ -5,7 +5,7 @@ import useSounds from '@/use/useSound.ts'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { runeIconSrc } from '@/use/useRuneKit'
-// Persist through the unified `snap-duel-masters_state` blob — getState/setState write
+// Persist through the unified `egg-snap_state` blob — getState/setState write
 // the chest's collected-at key into the single in-memory record that the
 // SaveManager mirrors to localStorage AND the active platform SDK's cloud save.
 import { getState, setState } from '@/use/useEpicState'

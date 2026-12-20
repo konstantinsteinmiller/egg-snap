@@ -10,7 +10,7 @@
 // Reads the sim, never changes it.
 
 import type { BoardRect, Puck, SpecialPuckType } from '../types'
-import { isAnchored } from '../physics'
+import { FRAME_UNITS, isAnchored } from '../physics'
 import { blastRadius } from '../sim/explosion'
 import { getBoardSkin, getPuckSkin } from '../cosmetics'
 import { ctxOf } from '../sim/mechanics'
@@ -265,7 +265,8 @@ const drawBoard: Layer = (ctx, s) => {
   const skin = getBoardSkin(s.boardSkin)
   const { x, y, size, cell } = s.rect
   const units = s.units
-  const pad = cell * 0.32
+  // the frame IS the field's outer band: a puck falls past its outer edge
+  const pad = cell * FRAME_UNITS
   const painted = frameArt && s.boardSkin === PAINTED_FRAME_SKIN ? frameArt : null
   ctx.save()
   ctx.shadowColor = 'rgba(0,0,0,0.55)'
@@ -324,8 +325,10 @@ const drawElements: Layer = (ctx, s) => {
   }
 }
 
-/** Share of an edge fall spent sliding across the frame before the drop. */
-export const FALL_SLIDE = 0.4
+/** Share of an edge fall spent sliding before the drop. 0 since the frame is
+ *  part of the field (owner 2026-12-20): the sim only lets a puck fall once
+ *  its centre has crossed the frame's outer edge, so it drops at once. */
+export const FALL_SLIDE = 0
 
 const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost = false): void => {
   const { cell } = s.rect
@@ -345,9 +348,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     scale = 1 + p.fallT * 0.5
     alpha = 1 - p.fallT
   } else if (p.falling) {
-    // Off the board, the puck first slides on across the frame at full size
-    // (owner 2026-12-20: it used to shrink on the frame's inner seam, as if
-    // the wood were a hole), and only drops past the frame's outer edge.
+    // Past the frame's outer edge: it tips over and drops to the table.
     const k = Math.max(0, (p.fallT - FALL_SLIDE) / (1 - FALL_SLIDE))
     scale = 1 - k * 0.8
     alpha = 1 - k

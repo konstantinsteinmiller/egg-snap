@@ -1,5 +1,8 @@
 # Name check (#base-72), 18 Dec 2026
 
+> **Outcome (20 Dec 2026):** the game is now **Egg Snap**. The check below was
+> written for the old name, "Snap Duel Masters".
+
 Web searches on 18 Dec 2026 against CrazyGames, Poki, Playgama, itch.io and the
 app stores. This is a desk check, not legal advice.
 
@@ -12,7 +15,7 @@ Wizards of the Coast in several classes, video game software among them
 the live status of each registration still needs a look on USPTO / EUIPO).
 The game is still published in Japan.
 
-"Snap Duel Masters" contains the whole mark. For a game on portals that review
+"Egg Snap" contains the whole mark. For a game on portals that review
 submissions, and for covers, a logo (#base-107) and a store page, this is the
 largest naming risk the project has. **Recommendation: rename before the first
 public release** (the Poki playtest build is not public listing, but the name

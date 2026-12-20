@@ -14,12 +14,23 @@ const props = withDefaults(defineProps<{
   isOpen: boolean
   /** Options a game does not use (#base-38): Snap's difficulty is the stage. */
   hide?: ('difficulty' | 'graphics' | 'musicTrack')[]
-}>(), { hide: () => [] })
+  /** Offer "Reset campaign" (Snap, owner 2026-12-20); the parent does the reset on `reset`. */
+  resettable?: boolean
+}>(), { hide: () => [], resettable: false })
 const shown = (k: 'difficulty' | 'graphics' | 'musicTrack'): boolean => !props.hide.includes(k)
 
 const emit = defineEmits<{
   (e: 'close'): void
+  (e: 'reset'): void
 }>()
+
+// Reset campaign: a second painted window asks first; "keep" is the default.
+const confirmReset = ref(false)
+const doReset = (): void => {
+  confirmReset.value = false
+  emit('reset')
+  emit('close')
+}
 
 // Global scope so the Options UI strings resolve from the shared locale
 // bundles (src/i18n/locales/*) — same source as the rest of the game.
@@ -142,6 +153,10 @@ const musicTrackList = computed(() => [
             @update:model-value="onGraphics"
           )
           p.opt-hint.px-1(class="text-[10px] md:text-xs") {{ graphicsHint }}
+        template(v-if="resettable")
+          hr.opt-rule
+          div.opt-reset
+            FButton(tone="ember" size="sm" @click="confirmReset = true") {{ t('options.resetCampaign') }}
 
     //div(v-else-if="currentTab === 'audio'").flex.flex-col.justify-between.items-center
     //  FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
@@ -159,6 +174,20 @@ const musicTrackList = computed(() => [
     template(#footer)
       div.flex.flex-wrap.items-center.justify-center.gap-2(class="sm:gap-3")
         FButton(@click="emit('close')") {{ t('options.close') }}
+
+  //- The question, in its own painted window over the options.
+  FModal(
+    v-if="resettable"
+    :model-value="confirmReset"
+    :title="t('options.resetTitle')"
+    @update:model-value="confirmReset = $event"
+  )
+    div.reset-ask
+      p.reset-ask__body {{ t('options.resetBody') }}
+    template(#footer)
+      div.reset-ask__buttons
+        FButton(tone="gem" @click="confirmReset = false") {{ t('options.resetCancel') }}
+        FButton(tone="ember" @click="doReset") {{ t('options.resetConfirm') }}
 </template>
 
 <style lang="sass" scoped>
@@ -170,6 +199,31 @@ const musicTrackList = computed(() => [
   margin: 0.2rem 0.4rem
   border: 0
   background: radial-gradient(circle at 50% 50%, var(--rk-rune) 0 0.12rem, var(--rk-bronze) 0.14rem 0.24rem, transparent 0.26rem), linear-gradient(90deg, transparent, var(--rk-bronze-deep) 12%, var(--rk-bronze) 50%, var(--rk-bronze-deep) 88%, transparent) center / 100% 2px no-repeat
+
+.opt-reset
+  display: flex
+  justify-content: center
+  padding: 0.2rem 0 0.4rem
+
+// the question on the painted paper, dark ink: the strongest contrast we have
+.reset-ask
+  padding: 0.4rem 0.3rem 0.2rem
+.reset-ask__body
+  margin: 0
+  padding: 0.9rem 1rem 1rem
+  border: 1px solid transparent
+  border-image: var(--rk-tip-plate) 18% 8% fill / 0.7rem 0.9rem stretch
+  background: var(--rk-tip-plate-clear, #f3e3c0)
+  color: #2b1a10
+  font-weight: 800
+  font-size: clamp(0.85rem, 2.6vmin, 1rem)
+  line-height: 1.3
+  text-align: center
+.reset-ask__buttons
+  display: flex
+  flex-wrap: wrap
+  justify-content: center
+  gap: 0.6rem
 
 .opt-hint
   margin: 0

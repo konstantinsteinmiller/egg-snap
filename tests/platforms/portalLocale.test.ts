@@ -28,7 +28,7 @@ const { getStateMock, removeStateMock } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/use/useEpicState', () => ({
-  STATE_KEY: 'snap-duel-masters_state',
+  STATE_KEY: 'egg-snap_state',
   getState: getStateMock,
   hasState: (k: string) => getStateMock(k) != null,
   removeState: removeStateMock

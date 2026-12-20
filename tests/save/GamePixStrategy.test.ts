@@ -15,7 +15,7 @@ import { EMPTY_CONFIRM_MS, GamePixStrategy } from '@/utils/save/GamePixStrategy'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GamePixStrategy } from '@/utils/save/GamePixStrategy'
 
-const STATE_KEY = 'snap-duel-masters_state'
+const STATE_KEY = 'egg-snap_state'
 
 interface FakeLocal {
   get: (k: string) => string | null

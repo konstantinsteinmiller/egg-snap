@@ -1,4 +1,4 @@
-// #base-121: first portal cover key art for Snap Duel Masters (Storybook
+// #base-121: first portal cover key art for Egg Snap (Storybook
 // Gouache, #base-71). Three different scenes, each painted landscape (16:9)
 // and portrait (2:3); scripts/art/compose-covers.mjs sets the painted logo
 // (take A or B) on them at every portal size. Full-bleed paintings: no cut.
@@ -17,6 +17,10 @@ const SCENES = {
   boss: 'A huge crowned egg boss puck ("Big Yolk": a round charcoal egg with a small golden crown, a smug grin, big ink eyes, rosy cheeks) towers over the far side of a honey-and-walnut checkerboard on a cozy wooden table, glaring down. In the foreground, five small brave cream player pucks with raised rims line up facing it; one glows ochre, pulled back and ready to fly, with a curved row of cream aim dots arcing towards the boss. Warm lamp light, the cozy room softly out of focus.',
   duel: 'Seen from above at a slight angle: a honey-and-walnut checkerboard on a cozy wooden table at the moment of a big chain reaction. A cream player puck has crashed into a cluster of charcoal egg-shaped opponent pucks, which scatter in every direction with comic surprised faces; two of them tumble off the board edges into the air. A small round bomb puck bursts in a soft cream-and-ochre puff of painted smoke and stars. Two child-sized hands, one at the bottom edge and one at the top edge, reach towards the board, flicking. Warm lamp light.'
 }
+
+// Egg Snap pick (owner 2026-12-20): The Flick, with the central puck and egg
+// much bigger, and the opponent drawn as a baby egg character (Egg Snap).
+SCENES.flick2 = 'A dramatic low close-up at the edge of a cozy wooden game table. In the middle, VERY LARGE and close to the viewer (together they fill about half of the picture height): a big cream-white player puck with a raised rim has just smashed into a cute plump charcoal-grey baby egg character, which flies off the edge of the honey-and-walnut checkerboard towards the viewer, its big round ink eyes wide in comic surprise, rosy cheeks, mouth open in a cheerful yelp. A bright cream-and-ochre impact star between the two, a few cream speed streaks. Two more small baby eggs wobble at the board edge behind, watching in alarm. Warm lamp-lit living room softly out of focus behind the table.'
 
 const job = (id, scene, aspect, logoArea) => ({
   id,
@@ -40,6 +44,8 @@ const LAND = 'the main action sits in the left two thirds; the bottom-right quar
 const PORT = 'the main action fills the upper two thirds; the bottom third stays calm and simple (table wood and soft background, no important details) because the game title will be placed there later. Nothing important in the top-left corner.'
 
 export const jobs = [
+  job('cover-flick2-land', 'flick2', 'land', LAND),
+  job('cover-flick2-port', 'flick2', 'port', PORT),
   job('cover-flick-land', 'flick', 'land', LAND),
   job('cover-flick-port', 'flick', 'port', PORT),
   job('cover-boss-land', 'boss', 'land', LAND),

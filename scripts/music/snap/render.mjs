@@ -159,7 +159,7 @@ async function renderSong (id) {
   D.writeWav24(wav, finalL, finalR, SR)
   const ffmpeg = createRequire(join(ROOT, 'package.json'))('ffmpeg-static')
   const ogg = join(REPORT, `${id}.ogg`)
-  execFileSync(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-i', wav, '-c:a', 'libvorbis', '-q:a', '4.3', '-metadata', `title=${meta.name}`, '-metadata', 'artist=Snap Duel Masters', '-metadata', 'LOOPSTART=0', '-metadata', `LOOPLENGTH=${L}`, ogg])
+  execFileSync(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-i', wav, '-c:a', 'libvorbis', '-q:a', '4.3', '-metadata', `title=${meta.name}`, '-metadata', 'artist=Egg Snap', '-metadata', 'LOOPSTART=0', '-metadata', `LOOPLENGTH=${L}`, ogg])
   const stats = { id, name: meta.name, kind: meta.kind, desc: meta.desc, bpm, durationS: +(L / SR).toFixed(3), samples: L, lufs: +meas.integrated.toFixed(2), lra: +meas.lra.toFixed(2), truePeakDbtp: +D.gainToDb(tp).toFixed(2), limiterMaxDb: +lim.maxReductionDb.toFixed(2), seamJump: +jump.toFixed(4), instruments: meta.tracks.map((t) => t.name), mb: +(statSync(ogg).size / 1e6).toFixed(2) }
   writeFileSync(join(OUT, `${id}-stats.json`), JSON.stringify(stats, null, 1))
   log(`  → ${stats.lufs} LUFS, TP ${stats.truePeakDbtp} dBTP, limiter ${stats.limiterMaxDb} dB, seam jump ${stats.seamJump}, ${stats.mb} MB`)

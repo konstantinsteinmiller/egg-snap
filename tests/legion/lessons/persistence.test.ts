@@ -4,7 +4,7 @@ import { nextTick } from 'vue'
 /**
  * ─── Learned lessons and revealed features only ever move FORWARD ──────────
  *
- * Both live inside `snap-duel-masters_state`, which the save layer can swap under
+ * Both live inside `egg-snap_state`, which the save layer can swap under
  * us at any time (a cloud hydration landing after boot, an older snapshot from
  * another device). A completed lesson must never un-happen and a revealed
  * button must never vanish — and when the blob that arrives knows LESS than

@@ -24,38 +24,88 @@ export interface EggAnchor {
   /** Eye line and mouth line, as shares of the painting's height. */
   eyeY: number
   mouthY: number
+  /** Where the face ends below the mouth (collar, scarf, bib, bow tie, robe),
+   *  as a share of the painting's height, read at the centre line. */
+  chinY: number
+  /** Where the hat, crown or goggles end at the centre line (share of the
+   *  painting's height): the eyes may tuck under it only a little. */
+  hatY: number
+  /** A dark shell: the face's ink gets a cream halo, or it vanishes. */
+  darkShell?: boolean
 }
 
-// Read off the cut paintings (public/images/snap/eggs) on a 10 % grid.
+// Read off the cut paintings (public/images/snap/eggs) on a 5 % grid; eye lines
+// of six eggs lowered 2026-12-20 so the eyes no longer sit on crowns and
+// goggles (tests/snap/eggFaceFit.test.ts holds every egg to these lines).
 export const EGG_ANCHORS: Record<string, EggAnchor> = {
-  'egg-w1': { shell: 0.86, eyeY: 0.37, mouthY: 0.47 },
-  'egg-w2': { shell: 0.84, eyeY: 0.375, mouthY: 0.455 },
-  'egg-w3': { shell: 0.62, eyeY: 0.395, mouthY: 0.48 },
-  'egg-w4': { shell: 0.86, eyeY: 0.33, mouthY: 0.44 },
-  'egg-w5': { shell: 0.86, eyeY: 0.31, mouthY: 0.415 },
-  'egg-w6': { shell: 0.86, eyeY: 0.335, mouthY: 0.445 },
-  'boss-w1': { shell: 0.56, eyeY: 0.345, mouthY: 0.435 },
-  'boss-w2': { shell: 0.8, eyeY: 0.385, mouthY: 0.475 },
-  'boss-w3': { shell: 0.56, eyeY: 0.3, mouthY: 0.395 },
-  'boss-w4': { shell: 0.9, eyeY: 0.4, mouthY: 0.51 },
-  'boss-w5': { shell: 0.56, eyeY: 0.355, mouthY: 0.445 },
-  'boss-w6': { shell: 0.62, eyeY: 0.3, mouthY: 0.385 }
+  'egg-w1': { shell: 0.86, eyeY: 0.37, mouthY: 0.47, chinY: 0.58, hatY: 0.28 },
+  'egg-w2': { shell: 0.84, eyeY: 0.385, mouthY: 0.465, chinY: 0.56, hatY: 0.31 },
+  'egg-w3': { shell: 0.62, eyeY: 0.395, mouthY: 0.48, chinY: 0.54, hatY: 0.37 },
+  'egg-w4': { shell: 0.86, eyeY: 0.33, mouthY: 0.44, chinY: 0.53, hatY: 0.27 },
+  'egg-w5': { shell: 0.86, eyeY: 0.33, mouthY: 0.42, chinY: 0.53, hatY: 0.28 },
+  'egg-w6': { shell: 0.86, eyeY: 0.335, mouthY: 0.445, chinY: 0.52, hatY: 0.27 },
+  'boss-w1': { shell: 0.56, eyeY: 0.4, mouthY: 0.48, chinY: 0.62, hatY: 0.33 },
+  'boss-w2': { shell: 0.8, eyeY: 0.43, mouthY: 0.5, chinY: 0.6, hatY: 0.37 },
+  'boss-w3': { shell: 0.56, eyeY: 0.33, mouthY: 0.42, chinY: 0.58, hatY: 0.3 },
+  'boss-w4': { shell: 0.9, eyeY: 0.4, mouthY: 0.51, chinY: 0.75, hatY: 0.32 },
+  'boss-w5': { shell: 0.56, eyeY: 0.43, mouthY: 0.5, chinY: 0.62, hatY: 0.37 },
+  'boss-w6': { shell: 0.62, eyeY: 0.41, mouthY: 0.49, chinY: 0.62, hatY: 0.33, darkShell: true }
 }
 
-type Mouth = 'smile' | 'smile-open' | 'laugh' | 'flat' | 'frown' | 'wail' | 'o' | 'tongue'
-type Eyes = 'open' | 'happy' | 'squeeze' | 'blink' | 'wink'
+export type Mouth = 'smile' | 'smile-open' | 'laugh' | 'flat' | 'frown' | 'wail' | 'o' | 'tongue'
+export type Eyes = 'open' | 'happy' | 'squeeze' | 'blink' | 'wink'
 type Brows = 'none' | 'angry' | 'sad'
 interface Face { eyes: Eyes; brows: Brows; mouth: Mouth; tear?: boolean }
 
-const FACES: Record<BlobEmotion, Face> = {
+export const EGG_FACES: Record<BlobEmotion, Face> = {
   idle: { eyes: 'open', brows: 'none', mouth: 'smile' },
   happy: { eyes: 'happy', brows: 'none', mouth: 'laugh' },
   sad: { eyes: 'open', brows: 'sad', mouth: 'frown' },
   aim: { eyes: 'open', brows: 'angry', mouth: 'flat' },
   hit: { eyes: 'squeeze', brows: 'none', mouth: 'o' },
   win: { eyes: 'happy', brows: 'none', mouth: 'laugh' },
-  lose: { eyes: 'open', brows: 'sad', mouth: 'wail', tear: true },
+  // a wail shuts the eyes ("waaah"): open eyes left the big mouth no room
+  lose: { eyes: 'squeeze', brows: 'sad', mouth: 'wail', tear: true },
   taunt: { eyes: 'wink', brows: 'none', mouth: 'tongue' }
+}
+
+// ── Face layout (pure: shell widths, measured from the body painting's top) ──
+/** Pixel sizes of the painted face parts (public/images/snap/eggs/face-*.webp),
+ *  so the layout never waits on a decode. A test keeps it in step with the files. */
+export const FACE_PART_SIZE: Record<string, readonly [number, number]> = {
+  eye: [450, 450], iris: [420, 420], blink: [480, 170], happy: [440, 260], squeeze: [380, 220],
+  'brow-angry': [580, 240], 'brow-sad': [530, 200], tear: [220, 340],
+  smile: [500, 170], 'smile-open': [470, 280], laugh: [560, 360], flat: [480, 140],
+  frown: [520, 180], wail: [560, 320], o: [240, 280], tongue: [520, 290]
+}
+export const EYE_D = 0.25
+export const EYE_DX = 0.17
+/** Each eye painting's drawn width, as a share of EYE_D. */
+const EYE_W: Record<Eyes, number> = { open: 1, wink: 1, happy: 0.95, squeeze: 0.86, blink: 1.02 }
+/** How far below the eye line an eye painting reaches (shell widths). */
+export const eyeReach = (e: Eyes): number => {
+  const [w, h] = FACE_PART_SIZE[e === 'open' || e === 'wink' ? 'eye' : e]!
+  const d = EYE_D * EYE_W[e]
+  return e === 'blink' ? EYE_D * 0.08 + (d * h) / w / 2 : (d * h) / w / 2
+}
+/** Clear space between the eyes and the mouth. */
+export const MOUTH_GAP = 0.025
+/** No mouth wider than this share of the shell. */
+export const MOUTH_MAX_W = 0.56
+export interface MouthBox { cy: number; w: number; h: number; top: number; bottom: number }
+/** Where a mouth goes (owner 2026-12-20: open mouths covered the eyes and ran
+ *  past the shell): at its painted scale, but never wider than MOUTH_MAX_W,
+ *  never above the eyes in use (plus a gap), never below the chin. Pushed down
+ *  from the eyes or up from the chin when it does not fit on the mouth line. */
+export const mouthBox = (a: EggAnchor, bodyAspect: number, mouth: Mouth, eyes: Eyes): MouthBox => {
+  const bh = bodyAspect / a.shell
+  const [nw, nh] = FACE_PART_SIZE[mouth]!
+  const top = a.eyeY * bh + eyeReach(eyes) + MOUTH_GAP
+  const bottom = a.chinY * bh
+  const w = Math.max(0, Math.min((0.34 * nw) / 200, MOUTH_MAX_W, ((bottom - top) * nw) / nh))
+  const h = (w * nh) / nw
+  const cy = Math.min(Math.max(a.mouthY * bh, top + h / 2), bottom - h / 2)
+  return { cy, w, h, top, bottom }
 }
 
 /** The painted mouths as a chain of neighbours: transitions walk it. */
@@ -182,7 +232,7 @@ export interface EggRigState {
   nextBlink: number
 }
 export const createEggRigState = (): EggRigState => ({
-  face: FACES.idle, mouthFrom: 'smile', path: ['smile'], changedAt: -9, eyeChangeAt: -9, nextBlink: 2.5
+  face: EGG_FACES.idle, mouthFrom: 'smile', path: ['smile'], changedAt: -9, eyeChangeAt: -9, nextBlink: 2.5
 })
 
 export interface EggRigDraw {
@@ -212,7 +262,7 @@ export const drawEggRig = (ctx: CanvasRenderingContext2D, st: EggRigState, o: Eg
   const { t, emotion, since } = o
 
   // Emotion change: the mouth walks from where it is now, the eyes blink once.
-  const want = FACES[emotion]
+  const want = EGG_FACES[emotion]
   if (want !== st.face) {
     const from = currentMouth(st, t)
     if (want.eyes !== st.face.eyes) st.eyeChangeAt = t
@@ -307,9 +357,8 @@ export const drawEggRig = (ctx: CanvasRenderingContext2D, st: EggRigState, o: Eg
   const S = size
   const top = -bh
   const eyeY = top + anchor.eyeY * bh
-  const mouthY = top + anchor.mouthY * bh
-  const eyeDx = S * 0.17
-  const eyeD = S * 0.25
+  const eyeDx = S * EYE_DX
+  const eyeD = S * EYE_D
   const blinking = t >= st.nextBlink && t < st.nextBlink + BLINK_S
   const eyeSwap = t - st.eyeChangeAt < BLINK_S
   const eyes: Eyes = eyeSwap ? 'blink' : st.face.eyes
@@ -346,6 +395,11 @@ export const drawEggRig = (ctx: CanvasRenderingContext2D, st: EggRigState, o: Eg
     ctx.restore()
   }
 
+  if (anchor.darkShell) {
+    // dark ink on a black shell vanishes: a tight cream halo round every part
+    ctx.shadowColor = 'rgba(255, 236, 200, 0.95)'
+    ctx.shadowBlur = Math.max(1.5, S * 0.03) * devScale
+  }
   for (const side of [-1, 1] as const) {
     const cx = side * eyeDx
     // `left` is the viewer's left eye. Paintings: the blink's lashes and the
@@ -378,9 +432,11 @@ export const drawEggRig = (ctx: CanvasRenderingContext2D, st: EggRigState, o: Eg
     ctx.restore()
   }
   // Mouth: the walk's current frame; widths keep the painted parts' common scale.
+  // Laid out against the face's own eyes (a wink keeps one eye open).
   const mouth = currentMouth(st, t)
-  const img = part(mouth)
-  if (img) drawPart(mouth, 0, mouthY, S * 0.34 * (img.naturalWidth / 200))
+  const faceEyes: Eyes = st.face.eyes === 'wink' ? 'open' : st.face.eyes
+  const mb = mouthBox(anchor, body.naturalHeight / body.naturalWidth, mouth, faceEyes)
+  drawPart(mouth, 0, top + mb.cy * S, mb.w * S)
 
   ctx.restore()
   return true

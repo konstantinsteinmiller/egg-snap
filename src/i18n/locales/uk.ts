@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Твій хід',
     'opponentTurn': 'Хід суперника',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Фішка-клей', 'desc': 'Прилипає там, де зупинилася. Її не зрушити.' },
       'orbit': { 'name': 'Фішка-орбіта', 'desc': 'Після першого удару закручується й змітає групу.' }
     },
-    'specials': { 'title': 'Особливі фішки', 'tryIt': 'Спробуй!', 'have': 'У тебе: {n}' },
+    'board': { 'title': 'Таблиця лідерів', 'empty': 'Таблиця завантажиться під час наступного з’єднання.', 'you': 'Ви', 'wins': 'Перемог: {n}' },
+    'specials': { 'title': 'Особливі фішки', 'tryIt': 'Спробуй!', 'have': 'У тебе: {n}', 'packWhat': 'Що означає ×{n}?', 'packHelp': 'Одна покупка дає {n} × {name}. У матчі торкнися його, потім своєї шайби.' },
     'multi': { 'double': 'Подвійний!', 'triple': 'Потрійний!', 'mega': 'Мега!' },
     'pips': { 'you': 'Твої фішки: {n}', 'them': 'Фішки суперника: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'Друзі на CrazyGames',
       'shareCrazyHint': 'Тепер друзі можуть приєднатися зі списку друзів CrazyGames.',
       'shareEmail': 'Пошта',
-      'shareMessage': 'Зіграй зі мною в Snap Duel Masters! Кімната {code}: {link}',
-      'shareSubject': 'Дуель у Snap Duel Masters',
+      'shareMessage': 'Зіграй зі мною в Egg Snap! Кімната {code}: {link}',
+      'shareSubject': 'Дуель у Egg Snap',
       'expires': 'Закриється через {s} с',
       'connecting': 'Підключення…',
       'joiningName': 'Входимо в гру {name}…',
@@ -541,7 +542,7 @@ export default {
       'full': 'Повна',
       'reduced': 'Знижена'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Скинути кампанію', 'resetTitle': 'Почати знову?', 'resetBody': 'Повернення до етапу 1: усі зірки й пройдені етапи зникнуть. Монети, скіни, особливі шайби й досягнення залишаться. Це не можна скасувати.', 'resetConfirm': 'Так, почати знову', 'resetCancel': 'Зберегти прогрес', 'graphicsHints': {
       'auto': 'На слабких пристроях сама перемикається на менше ефектів.',
       'full': 'Усі ефекти, завжди.',
       'reduced': 'Менше рухомих ефектів — плавніша гра на слабких пристроях.'

@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Сенің кезегің',
     'opponentTurn': 'Қарсыластың кезегі',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Желім тас', 'desc': 'Тоқтаған жеріне жабысады. Оны ештеңе қозғай алмайды.' },
       'orbit': { 'name': 'Орбита тас', 'desc': 'Алғашқы соққыдан кейін бұрылып, топты сыпырады.' }
     },
-    'specials': { 'title': 'Ерекше тастар', 'tryIt': 'Байқап көр!', 'have': 'Сенде: {n}' },
+    'board': { 'title': 'Көшбасшылар кестесі', 'empty': 'Кесте келесі қосылуда жүктеледі.', 'you': 'Сіз', 'wins': '{n} жеңіс' },
+    'specials': { 'title': 'Ерекше тастар', 'tryIt': 'Байқап көр!', 'have': 'Сенде: {n}', 'packWhat': '×{n} нені білдіреді?', 'packHelp': 'Бір сатып алу {n} × {name} береді. Матчта оны, содан кейін өз шайбаңды бас.' },
     'multi': { 'double': 'Қос!', 'triple': 'Үштік!', 'mega': 'Мега!' },
     'pips': { 'you': 'Сенің тастарың: {n}', 'them': 'Қарсылас тастары: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'CrazyGames достары',
       'shareCrazyHint': 'Достарың енді CrazyGames достар тізімінен қосыла алады.',
       'shareEmail': 'Пошта',
-      'shareMessage': 'Менімен Snap Duel Masters ойна! Бөлме {code}: {link}',
-      'shareSubject': 'Snap Duel Masters-тағы жекпе-жек',
+      'shareMessage': 'Менімен Egg Snap ойна! Бөлме {code}: {link}',
+      'shareSubject': 'Egg Snap-тағы жекпе-жек',
       'expires': '{s} с кейін жабылады',
       'connecting': 'Қосылуда…',
       'joiningName': '{name} ойынына қосылуда…',
@@ -460,7 +461,7 @@ export default {
     }
   },
   'options': {
-    'title': 'Параметрлер', 'general': 'Жалпы', 'audio': 'Дыбыс', 'language': 'Тіл', 'difficulty': 'Қиындық', 'soundEffects': 'Дыбыс әсерлері', 'mute': 'Дыбысты өшіру', 'unmute': 'Дыбысты қосу', 'music': 'Музыка', 'musicTrack': 'Музыка тректі', 'graphics': 'Графика', 'graphicsModes': { 'auto': 'Авто', 'full': 'Толық', 'reduced': 'Азайтылған' }, 'graphicsHints': { 'auto': 'Баяу құрылғыларда өзі азырақ эффектіге ауысады.', 'full': 'Барлық эффект, әрқашан.', 'reduced': 'Баяу құрылғыларда біркелкі ойын үшін қозғалмалы эффект азырақ.' }, 'musicTracks': { 'legions': 'Негізгі әуен', 'cozy': 'Жайлы әуен', 'battle': 'Шайқас әуені' }, 'close': 'Сақтау және жабу',
+    'title': 'Параметрлер', 'general': 'Жалпы', 'audio': 'Дыбыс', 'language': 'Тіл', 'difficulty': 'Қиындық', 'soundEffects': 'Дыбыс әсерлері', 'mute': 'Дыбысты өшіру', 'unmute': 'Дыбысты қосу', 'music': 'Музыка', 'musicTrack': 'Музыка тректі', 'graphics': 'Графика', 'graphicsModes': { 'auto': 'Авто', 'full': 'Толық', 'reduced': 'Азайтылған' }, 'resetCampaign': 'Науқанды қалпына келтіру', 'resetTitle': 'Басынан бастау?', 'resetBody': '1-кезеңге ораласыз: барлық жұлдыз бен өткен кезеңдер өшеді. Тиындар, скиндер, ерекше шайбалар мен жетістіктер қалады. Мұны қайтару мүмкін емес.', 'resetConfirm': 'Иә, басынан', 'resetCancel': 'Прогресті сақтау', 'graphicsHints': { 'auto': 'Баяу құрылғыларда өзі азырақ эффектіге ауысады.', 'full': 'Барлық эффект, әрқашан.', 'reduced': 'Баяу құрылғыларда біркелкі ойын үшін қозғалмалы эффект азырақ.' }, 'musicTracks': { 'legions': 'Негізгі әуен', 'cozy': 'Жайлы әуен', 'battle': 'Шайқас әуені' }, 'close': 'Сақтау және жабу',
     'difficulties': { 'easy': 'Оңай', 'medium': 'Орташа', 'hard': 'Қиын' },
     'difficultyHints': { 'easy': 'Баяу жылдамдық — әрекет етуге көбірек уақыт.', 'medium': 'Стандартты, теңдестірілген қарқын.', 'hard': 'Жоғары жылдамдық — қатаңырақ, дәлірек уақыт.' }
   },

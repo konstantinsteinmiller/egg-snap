@@ -1,4 +1,4 @@
-# Snap Duel Masters: paint to-do
+# Egg Snap: paint to-do
 
 Every painting still owed, so a run can resume after a Gemini limit or a failed paint.
 
@@ -33,6 +33,8 @@ The drawn egg stays as the fallback.
 | EGG-02 | Boss eggs, bodies without faces: Big Yolk, Clank, Frost Queen, King Gummy, Dr. Ohm, Grandmaster | `snap-eggs-boss` | `images/snap/eggs/boss-w1..w6.webp` | wired |
 | EGG-03 | Face parts: eye white, pupil, blink, happy arc, squeezed eye, angry brow, sad brow, tear; mouths: smile, half-open, laugh, flat, frown, wail, O, tongue-out | `snap-egg-faces` | `images/snap/eggs/face-*.webp` | wired (green fringe removed by `scripts/art/despill-green.py`) |
 
+| EGG-04 | Egg Snap opponents' pieces (owner 2026-12-20): the opponent plays with its baby eggs (one per world, dressed like the world egg), and a boss plays with itself (the six bosses as round pieces). Drawn over the puck; the hitbox stays the puck's | `snap-egg-pucks` | `images/snap/pucks/egg-w1..w6.webp`, `eggboss-w1..w6.webp` | todo |
+
 ## Board elements and units (also used by the "NEW!" tutorial cards)
 
 | id | what | sheet | targets | status |
@@ -41,6 +43,7 @@ The drawn egg stays as the fallback.
 | EL-02 | Black-ice patch, snowdrift patch, thin-ice tile, thin-ice cracked, ice-wall block, gumdrop, portal teal, portal orange, fizz-lane patch | `snap-el-b` | `images/snap/el/*.webp` | wired |
 | EL-03 | Attract post, repel post, switch plate off, switch plate on, gummy spawner hatch, bomb zone ring | `snap-el-c` | `images/snap/el/*.webp` | wired; the strawberry, orange and grape gumdrops came back side-on, so they are hue-shifted from the top-down lime (`scripts/art/hue-variants.py`); the gates keep their drawn set stripes |
 | UN-01 | Unit emblems drawn on a puck: bomb, light (feather), freezer (snowflake), jawbreaker, shard, magnet, glue, orbit | `snap-units` | `images/snap/units/*.webp` | wired (bosses keep their drawn faces until BOSS-01) |
+| EL-04 | Crate half-broken and crate broken (replace the drawn cracks); a round hole without the square plate the current one is clipped from; the violet-pink impact ring (two frames); a plain belt for the conveyor (the drawn chevrons stay on top); the open gate; a blast scorch | `snap-el-d` | `images/snap/el/crate-half, crate-broken, hole-round, impact-ring, impact-ring-2, belt, gate-open, scorch` | todo (owner round 3, 2026-12-20) |
 | BOSS-01 | Boss pucks, the board's boss badge: Big Yolk, King Gummy, Dr. Ohm, Grandmaster | `snap-boss-pucks` | `images/snap/pucks/boss-*.webp` | todo |
 
 ## Puck skins (worth buying: material and mandala, not only colour)
@@ -74,6 +77,19 @@ Each theme gets a painted frame plus a light and a dark square tile, so the 8×8
 | UI-02 | Icons: campaign, two players, play a friend, CrazyGames friends, chat message, paper plane, ghost, envelope, link, glue puck, bomb puck, orbit puck | `snap-ui-icons2` | `images/snap/ui/icons/*.webp` | todo |
 
 **Already on existing kit parts while UI-01/UI-02 wait (2026-12-20):** the mode picker (amber and teal gem slabs, the walnut row), the versus arena cards (reward tile), the special buttons (round disc, painted puck plus the unit emblem, count on the badge gem, "try it" on the paper plate), the NEU card (modal frame, ribbon, paper caption, painted pieces on the mini board). Each swaps to its UI-01 part by itself once that file exists (`special-ring`, `card`, `sign-plank`). The row, reward tile and both gem slabs were re-rendered at 2× with Real-ESRGAN (originals in `art-sheets/ui-orig/`): stretched across a whole card they read SOFT before, SHARP after.
+
+## Logo and covers (Egg Snap, owner 2026-12-20)
+
+| id | what | sheet | targets | status |
+|---|---|---|---|---|
+| LOGO-02 | The "Egg Snap" logo, two takes, without the puck-hits-egg motif the covers already carry: the crowned egg with its babies on the title, or the title across a cracked eggshell cup | `egg-snap-logo-a`, `egg-snap-logo-b` (`scripts/art/jobs/snap-logo.mjs`) | `images/logo/painted/egg-snap-a/-b.webp`, then every size via `scripts/logo/render-logo.mjs` | todo |
+| COV-02 | The Flick covers again, the central puck and egg much bigger (about half the height), the egg as a baby egg character; the new logo composed on them at every portal size | `cover-flick2-land`, `cover-flick2-port` (`scripts/art/jobs/snap-covers.mjs`) | `art-sheets/painted/snap-covers/`, composed by `scripts/art/compose-covers.py` | todo |
+
+```bash
+node scripts/art/art-concepts.mjs scripts/art/jobs/snap-kit.mjs --only snap-el-d,snap-egg-pucks
+node scripts/art/art-concepts.mjs scripts/art/jobs/snap-logo.mjs --only egg-snap-logo-a,egg-snap-logo-b
+node scripts/art/art-concepts.mjs scripts/art/jobs/snap-covers.mjs --only cover-flick2-land,cover-flick2-port
+```
 
 ## Not painted on purpose
 

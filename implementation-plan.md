@@ -1,6 +1,6 @@
 > **Superseded (17 Dec 2026).** The authoritative plan is [old-tech-root/implementation-plan.md](old-tech-root/implementation-plan.md); this copy predates the migration and is listed for removal as #cleanup-8.
 
-# Snap Duel Masters: smash-hit implementation plan
+# Egg Snap: smash-hit implementation plan
 
 ## Context
 

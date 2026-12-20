@@ -1,4 +1,4 @@
-// ─── Snap Duel Masters — core game types ────────────────────────────────────
+// ─── Egg Snap — core game types ────────────────────────────────────
 //
 // Coordinate convention: all puck physics happens in BOARD UNITS where the
 // 8×8 board spans [0,8] × [0,8] (1 unit = 1 chess cell). This is fully

@@ -189,9 +189,17 @@ onUnmounted(() => {
   border-radius: 0
   background: none
   box-shadow: none
-  padding-bottom: calc(var(--rb-h) * 0.3)
+  // the red band's middle is 37.6 % down the painting (rows 15-94 of 145):
+  // content box centred there (owner 2026-12-20: "as if truly written on the band")
+  padding-bottom: calc(var(--rb-h) * 0.248)
   .ribbon-content
     padding: 0
+    line-height: 1
+    // caps carry no descenders: the font's descender room would push them up
+    :deep(> *)
+      display: block
+      line-height: 1
+      padding-top: 0.12em
 .ribbon-content
   position: relative
   display: flex

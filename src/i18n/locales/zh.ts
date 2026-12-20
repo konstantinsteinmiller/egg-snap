@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': '你的回合',
     'opponentTurn': '对手回合',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': '胶水棋子', 'desc': '停在哪里就粘在哪里，谁也推不动。' },
       'orbit': { 'name': '轨道棋子', 'desc': '第一次碰撞后会转弯，横扫整组棋子。' }
     },
-    'specials': { 'title': '特殊棋子', 'tryIt': '试试看！', 'have': '拥有 {n} 个' },
+    'board': { 'title': '排行榜', 'empty': '排行榜将在下次联网时加载。', 'you': '你', 'wins': '{n} 胜' },
+    'specials': { 'title': '特殊棋子', 'tryIt': '试试看！', 'have': '拥有 {n} 个', 'packWhat': '×{n} 是什么意思?', 'packHelp': '购买一次得到 {n} 个{name}。对局中先点它,再点你的一枚棋子。' },
     'multi': { 'double': '双杀！', 'triple': '三杀！', 'mega': '超杀！' },
     'pips': { 'you': '你的棋子：{n}', 'them': '对手棋子：{n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'CrazyGames 好友',
       'shareCrazyHint': '好友现在可以从 CrazyGames 好友列表加入你。',
       'shareEmail': '邮件',
-      'shareMessage': '来和我一起玩 Snap Duel Masters！房间 {code}：{link}',
-      'shareSubject': 'Snap Duel Masters 对决',
+      'shareMessage': '来和我一起玩 Egg Snap！房间 {code}：{link}',
+      'shareSubject': 'Egg Snap 对决',
       'expires': '{s} 秒后关闭',
       'connecting': '正在连接…',
       'joiningName': '正在加入{name}的对局…',
@@ -541,7 +542,7 @@ export default {
       'full': '完整',
       'reduced': '精简'
     },
-    'graphicsHints': {
+    'resetCampaign': '重置战役', 'resetTitle': '从头开始?', 'resetBody': '回到第 1 关:所有星星和已通过的关卡都会清空。你的金币、皮肤、特殊棋子和成就会保留。此操作无法撤销。', 'resetConfirm': '是的,从头开始', 'resetCancel': '保留我的进度', 'graphicsHints': {
       'auto': '在较慢的设备上自动减少特效。',
       'full': '始终显示全部特效。',
       'reduced': '减少动态特效，让较慢的设备运行更流畅。'

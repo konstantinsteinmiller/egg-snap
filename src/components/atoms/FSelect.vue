@@ -49,6 +49,45 @@ const focusChosen = (): void => {
   })
 }
 
+// The list is teleported to <body> and placed by the trigger's rect (owner
+// 2026-12-20: a dialog's scroll box clipped it). It opens downwards, or
+// upwards when there is not enough room below, and follows the trigger while
+// open (scroll, resize).
+const place = ref<Record<string, string>>({})
+const placeMenu = (): void => {
+  const el = triggerRef.value
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  const vh = window.innerHeight
+  const gap = 8
+  const want = Math.min(parseFloat(props.maxHeight) || 200, 320) + 24
+  const below = vh - r.bottom - gap - 8
+  const above = r.top - gap - 8
+  const up = below < Math.min(want, 180) && above > below
+  const room = Math.max(96, up ? above : below)
+  place.value = {
+    left: `${Math.round(r.left)}px`,
+    width: `${Math.round(r.width)}px`,
+    ...(up ? { bottom: `${Math.round(vh - r.top + gap)}px` } : { top: `${Math.round(r.bottom + gap)}px` }),
+    '--menu-max': `${Math.round(Math.min(room - 24, parseFloat(props.maxHeight) || 200))}px`
+  }
+}
+const onViewportChange = (): void => { if (isOpen.value) placeMenu() }
+watch(isOpen, (open) => {
+  if (open) {
+    placeMenu()
+    window.addEventListener('resize', onViewportChange)
+    window.addEventListener('scroll', onViewportChange, true)
+  } else {
+    window.removeEventListener('resize', onViewportChange)
+    window.removeEventListener('scroll', onViewportChange, true)
+  }
+})
+onUnmounted(() => {
+  window.removeEventListener('resize', onViewportChange)
+  window.removeEventListener('scroll', onViewportChange, true)
+})
+
 const toggle = () => {
   isOpen.value = !isOpen.value
   if (isOpen.value) focusChosen()
@@ -86,7 +125,10 @@ const onListKey = (e: KeyboardEvent, i: number): void => {
 
 // Close when clicking outside
 const handleClickOutside = (event: MouseEvent) => {
-  if (dropdownRef.value && !dropdownRef.value.contains(event.target as Node)) {
+  const t = event.target as Node
+  // the teleported list is outside the trigger's subtree, but not outside the picker
+  if (menuRef.value?.contains(t)) return
+  if (dropdownRef.value && !dropdownRef.value.contains(t)) {
     isOpen.value = false
   }
 }
@@ -115,20 +157,21 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
       )
         path(d="m6 9 6 6 6-6")
 
-    transition(name="pop")
-      div.f-select__menu(v-if="isOpen" ref="menuRef" role="listbox")
-        div.f-select__scroll(:style="{ maxHeight: maxHeight }")
-          button.f-select__option(
-            v-for="(option, i) in options"
-            :key="option.value"
-            type="button"
-            role="option"
-            :aria-selected="modelValue === option.value"
-            :class="{ 'is-on': modelValue === option.value }"
-            tabindex="-1"
-            @click="selectOption(option.value)"
-            @keydown="onListKey($event, i)"
-          ) {{ option.label }}
+    Teleport(to="body")
+      transition(name="pop")
+        div.f-select__menu(v-if="isOpen" ref="menuRef" role="listbox" :style="place")
+          div.f-select__scroll(:style="{ maxHeight: 'var(--menu-max, ' + maxHeight + ')' }")
+            button.f-select__option(
+              v-for="(option, i) in options"
+              :key="option.value"
+              type="button"
+              role="option"
+              :aria-selected="modelValue === option.value"
+              :class="{ 'is-on': modelValue === option.value }"
+              tabindex="-1"
+              @click.stop="selectOption(option.value); triggerRef?.focus()"
+              @keydown="onListKey($event, i)"
+            ) {{ option.label }}
 </template>
 
 <style scoped lang="sass">
@@ -180,13 +223,15 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
     transform: rotate(180deg)
 
 .f-select__menu
-  position: absolute
-  z-index: 5
-  left: 0
-  right: 0
-  margin-top: 0.5rem
+  // teleported: fixed at the trigger (placeMenu), above every dialog
+  position: fixed
+  z-index: 10050
   padding: 0.3rem
+  filter: drop-shadow(0 0.4rem 0.6rem rgba(0, 0, 0, 0.5))
   +rk-panel
+  // the painted inset panel, face and all (no flat navy slate by the painted kit)
+  border-image: var(--rk-inset-panel) 16% 8% fill / 0.75em / 0.35em stretch
+  background: #2e1b10
   overflow: hidden
 
 .f-select__scroll
@@ -205,18 +250,20 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
   border-radius: var(--rk-r-sm)
   background: transparent
   +rk-display(var(--rk-t-sm))
-  color: #dfe8f6
+  color: #fff4dc
+  text-shadow: rk-outline(0.07em, #1a0d05), 0 0.09em 0 #1a0d05
   transition: background var(--rk-dur-1)
   &:last-child
     margin-bottom: 0
   @media (hover: hover)
     &:hover
-      background: rgba(95, 230, 255, 0.12)
+      background: rgba(255, 210, 90, 0.16)
+  // the chosen one on the kit's amber (owner 2026-12-20: no donor cyan)
   &.is-on
-    background: var(--rk-grad-rune)
-    color: #fff
-    box-shadow: inset 0 0 0 0.1em var(--rk-bronze)
-    text-shadow: rk-outline(0.08em, #0a3a52), 0 0.1em 0 #0a3a52
+    background: linear-gradient(180deg, #ffd769 0%, #f5a524 55%, #c9740e 100%)
+    color: #fff8e6
+    box-shadow: inset 0 0 0 0.1em #7a3d06, inset 0 0.12em 0 rgba(255, 255, 255, 0.45)
+    text-shadow: rk-outline(0.08em, #4a1e02), 0 0.1em 0 #4a1e02
 
 .pop-enter-active, .pop-leave-active
   transition: transform 0.2s var(--rk-ease-spring), opacity 0.1s

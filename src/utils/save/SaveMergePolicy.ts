@@ -191,7 +191,7 @@ export const legionProgressScore = (read: SnapshotReader): number => {
 }
 
 /**
- * Snap Duel Masters' share of the progress score: matches played and the NPC
+ * Egg Snap' share of the progress score: matches played and the NPC
  * level reached, read from `snap_progress`. 0 for a save that never played.
  */
 export const snapProgressScore = (read: SnapshotReader): number => {
@@ -304,7 +304,7 @@ export const readCoinTotal = (read: SnapshotReader): number => {
  */
 /**
  * Single-blob model: every persisted gameplay value lives inside the
- * `snap-duel-masters_state` localStorage entry (see `useEpicState.ts`). The cloud
+ * `egg-snap_state` localStorage entry (see `useEpicState.ts`). The cloud
  * mirrors exactly two keys — the state blob and the meta blob.
  *
  * Individual `epic_*` game keys plus the reused-platform `spinner_*` / `ca_*`

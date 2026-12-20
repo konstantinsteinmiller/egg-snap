@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Du bist dran',
     'opponentTurn': 'Gegner ist dran',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Kleber-Stein', 'desc': 'Bleibt kleben, wo er stoppt. Nichts schiebt ihn weg.' },
       'orbit': { 'name': 'Orbit-Stein', 'desc': 'Dreht nach dem ersten Treffer eine Kurve und fegt die Gruppe weg.' }
     },
-    'specials': { 'title': 'Spezialsteine', 'tryIt': 'Probier’s!', 'have': 'Du hast {n}' },
+    'board': { 'title': 'Bestenliste', 'empty': 'Die Bestenliste lädt mit der nächsten Verbindung.', 'you': 'Du', 'wins': '{n} Siege' },
+    'specials': { 'title': 'Spezialsteine', 'tryIt': 'Probier’s!', 'have': 'Du hast {n}', 'packWhat': 'Was bedeutet ×{n}?', 'packHelp': 'Ein Kauf gibt dir {n} × {name}. Im Match: antippen, dann einen deiner Steine.' },
     'multi': { 'double': 'Doppel!', 'triple': 'Dreifach!', 'mega': 'Mega!' },
     'pips': { 'you': 'Deine Steine: {n}', 'them': 'Gegnerische Steine: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'CrazyGames-Freunde',
       'shareCrazyHint': 'Deine Freunde können dir jetzt über die CrazyGames-Freundesliste beitreten.',
       'shareEmail': 'E-Mail',
-      'shareMessage': 'Spiel Snap Duel Masters mit mir! Raum {code}: {link}',
-      'shareSubject': 'Ein Duell in Snap Duel Masters',
+      'shareMessage': 'Spiel Egg Snap mit mir! Raum {code}: {link}',
+      'shareSubject': 'Ein Duell in Egg Snap',
       'expires': 'Schließt in {s} s',
       'connecting': 'Verbinde…',
       'joiningName': 'Trete {name}s Spiel bei…',
@@ -541,7 +542,7 @@ export default {
       'full': 'Voll',
       'reduced': 'Reduziert'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Kampagne zurücksetzen', 'resetTitle': 'Neu anfangen?', 'resetBody': 'Zurück zu Etappe 1: Alle Sterne und geschafften Etappen sind weg. Münzen, Skins, Spezialsteine und Erfolge bleiben. Das kann nicht rückgängig gemacht werden.', 'resetConfirm': 'Ja, neu anfangen', 'resetCancel': 'Fortschritt behalten', 'graphicsHints': {
       'auto': 'Schaltet auf langsamen Geräten von selbst auf weniger Effekte.',
       'full': 'Alle Effekte, immer.',
       'reduced': 'Weniger bewegte Effekte für flüssigeres Spielen auf langsamen Geräten.'

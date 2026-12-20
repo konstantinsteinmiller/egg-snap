@@ -1,5 +1,5 @@
 /**
- * Snap Duel Masters — stage balance harness.
+ * Egg Snap — stage balance harness.
  *
  *   pnpm balance [stage] [--npc planner|legacy] [--level N] [--n N] [--bots straight,random,lookahead]
  *   (run it through the worker budget:

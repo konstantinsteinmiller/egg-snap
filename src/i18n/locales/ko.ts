@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': '내 차례',
     'opponentTurn': '상대 차례',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': '접착 말', 'desc': '멈춘 자리에 딱 붙어요. 아무것도 밀어낼 수 없어요.' },
       'orbit': { 'name': '궤도 말', 'desc': '첫 충돌 후 휘어 돌며 무리를 쓸어버려요.' }
     },
-    'specials': { 'title': '스페셜 말', 'tryIt': '써 보세요!', 'have': '보유 {n}개' },
+    'board': { 'title': '순위표', 'empty': '다음 연결 때 순위표를 불러옵니다.', 'you': '나', 'wins': '{n}승' },
+    'specials': { 'title': '스페셜 말', 'tryIt': '써 보세요!', 'have': '보유 {n}개', 'packWhat': '×{n}은 무슨 뜻인가요?', 'packHelp': '한 번 사면 {name} {n}개. 경기 중에 누른 뒤 내 퍽 하나를 누르세요.' },
     'multi': { 'double': '더블!', 'triple': '트리플!', 'mega': '메가!' },
     'pips': { 'you': '내 말: {n}', 'them': '상대 말: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'CrazyGames 친구',
       'shareCrazyHint': '이제 친구들이 CrazyGames 친구 목록에서 참가할 수 있어요.',
       'shareEmail': '이메일',
-      'shareMessage': '나랑 Snap Duel Masters 하자! 방 {code}: {link}',
-      'shareSubject': 'Snap Duel Masters 대결',
+      'shareMessage': '나랑 Egg Snap 하자! 방 {code}: {link}',
+      'shareSubject': 'Egg Snap 대결',
       'expires': '{s}초 후 닫힘',
       'connecting': '연결 중…',
       'joiningName': '{name}님의 경기에 참가 중…',
@@ -541,7 +542,7 @@ export default {
       'full': '전체',
       'reduced': '줄임'
     },
-    'graphicsHints': {
+    'resetCampaign': '캠페인 초기화', 'resetTitle': '처음부터 다시?', 'resetBody': '스테이지 1로 돌아갑니다. 모든 별과 클리어한 스테이지가 사라집니다. 코인, 스킨, 특수 퍽, 업적은 남습니다. 되돌릴 수 없습니다.', 'resetConfirm': '네, 다시 시작', 'resetCancel': '진행 상황 유지', 'graphicsHints': {
       'auto': '느린 기기에서는 자동으로 효과를 줄입니다.',
       'full': '모든 효과를 항상 표시합니다.',
       'reduced': '움직이는 효과를 줄여 느린 기기에서도 부드럽게 플레이합니다.'

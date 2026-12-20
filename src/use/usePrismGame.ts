@@ -5,7 +5,7 @@
  * Everything battle-side (fighters, waves, upgrades, combo, gold from kills)
  * lives in `useBattle`; this module stays the single authority for what sits
  * in the grid. Grid contents and the max-tier watermark survive reloads via
- * the single `snap-duel-masters_state` blob (`useEpicState`).
+ * the single `egg-snap_state` blob (`useEpicState`).
  *
  * Spawning is clicker-style pacing (no gold cost): 3 taps of the Spawn button
  * produce one tier-1 recruit. The rewarded "Instant Spawn" buff drops that to
@@ -39,7 +39,7 @@ export const CLICKS_PER_SPAWN = 3
 /** Instant-spawn buff duration (rewarded ad): 1 tap per recruit. */
 const INSTANT_SPAWN_MS = 120_000
 
-// ─── Persisted reactive state (mirrors of snap-duel-masters_state fields) ────────────────
+// ─── Persisted reactive state (mirrors of egg-snap_state fields) ────────────────
 const readJSON = <T>(key: string, fallback: T): T => {
   const v = getState<unknown>(key)
   if (v === undefined || v === null) return fallback

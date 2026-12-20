@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'دورك',
     'opponentTurn': 'دور الخصم',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'قطعة الغراء', 'desc': 'تلتصق حيث تتوقف. لا شيء يستطيع دفعها.' },
       'orbit': { 'name': 'قطعة المدار', 'desc': 'بعد أول اصطدام تلتف وتكنس المجموعة.' }
     },
-    'specials': { 'title': 'قطع خاصة', 'tryIt': 'جرّبها!', 'have': 'لديك {n}' },
+    'board': { 'title': 'لوحة الصدارة', 'empty': 'تُحمَّل لوحة الصدارة مع الاتصال التالي.', 'you': 'أنت', 'wins': '{n} انتصار' },
+    'specials': { 'title': 'قطع خاصة', 'tryIt': 'جرّبها!', 'have': 'لديك {n}', 'packWhat': 'ماذا يعني ×{n}؟', 'packHelp': 'شراء واحد يمنحك {n} × {name}. في المباراة، انقر عليه ثم على إحدى قطعك.' },
     'multi': { 'double': 'مزدوج!', 'triple': 'ثلاثي!', 'mega': 'ضخم!' },
     'pips': { 'you': 'قطعك: {n}', 'them': 'قطع الخصم: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'أصدقاء CrazyGames',
       'shareCrazyHint': 'يمكن لأصدقائك الآن الانضمام إليك من قائمة أصدقاء CrazyGames.',
       'shareEmail': 'البريد',
-      'shareMessage': 'العب Snap Duel Masters معي! الغرفة {code}: {link}',
-      'shareSubject': 'مبارزة في Snap Duel Masters',
+      'shareMessage': 'العب Egg Snap معي! الغرفة {code}: {link}',
+      'shareSubject': 'مبارزة في Egg Snap',
       'expires': 'تُغلق بعد {s} ث',
       'connecting': 'جارٍ الاتصال…',
       'joiningName': 'جارٍ الانضمام إلى مباراة {name}…',
@@ -460,7 +461,7 @@ export default {
     }
   },
   'options': {
-    'title': 'الخيارات', 'general': 'عام', 'audio': 'الصوت', 'language': 'اللغة', 'difficulty': 'الصعوبة', 'soundEffects': 'المؤثرات الصوتية', 'mute': 'كتم الصوت', 'unmute': 'تشغيل الصوت', 'music': 'الموسيقى', 'musicTrack': 'المقطوعة الموسيقية', 'graphics': 'الرسومات', 'graphicsModes': { 'auto': 'تلقائي', 'full': 'كامل', 'reduced': 'مخفّض' }, 'graphicsHints': { 'auto': 'ينتقل تلقائيًا إلى تأثيرات أقل على الأجهزة البطيئة.', 'full': 'كل التأثيرات، دائمًا.', 'reduced': 'تأثيرات متحركة أقل للعب أكثر سلاسة على الأجهزة البطيئة.' }, 'musicTracks': { 'legions': 'اللحن الرئيسي', 'cozy': 'لحن دافئ', 'battle': 'لحن المعركة' }, 'close': 'حفظ وإغلاق',
+    'title': 'الخيارات', 'general': 'عام', 'audio': 'الصوت', 'language': 'اللغة', 'difficulty': 'الصعوبة', 'soundEffects': 'المؤثرات الصوتية', 'mute': 'كتم الصوت', 'unmute': 'تشغيل الصوت', 'music': 'الموسيقى', 'musicTrack': 'المقطوعة الموسيقية', 'graphics': 'الرسومات', 'graphicsModes': { 'auto': 'تلقائي', 'full': 'كامل', 'reduced': 'مخفّض' }, 'resetCampaign': 'إعادة ضبط الحملة', 'resetTitle': 'البدء من جديد؟', 'resetBody': 'العودة إلى المرحلة 1: تختفي كل النجوم والمراحل المجتازة. تبقى عملاتك وأشكالك وقطعك الخاصة وإنجازاتك. لا يمكن التراجع عن ذلك.', 'resetConfirm': 'نعم، ابدأ من جديد', 'resetCancel': 'احتفظ بتقدمي', 'graphicsHints': { 'auto': 'ينتقل تلقائيًا إلى تأثيرات أقل على الأجهزة البطيئة.', 'full': 'كل التأثيرات، دائمًا.', 'reduced': 'تأثيرات متحركة أقل للعب أكثر سلاسة على الأجهزة البطيئة.' }, 'musicTracks': { 'legions': 'اللحن الرئيسي', 'cozy': 'لحن دافئ', 'battle': 'لحن المعركة' }, 'close': 'حفظ وإغلاق',
     'difficulties': { 'easy': 'سهل', 'medium': 'متوسط', 'hard': 'صعب' },
     'difficultyHints': { 'easy': 'سرعة حركة أبطأ — وقت أطول للتفاعل.', 'medium': 'الإيقاع القياسي المتوازن.', 'hard': 'سرعة حركة أسرع — توقيت أدق وأكثر إحكامًا.' }
   },

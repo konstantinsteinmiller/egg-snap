@@ -3,8 +3,8 @@
 exports[`board canvas render parity > draws the same calls for start, hint, pull, shot and fall 1`] = `
 {
   "fall": {
-    "calls": 918,
-    "sha": "fc21ede20eb2089f",
+    "calls": 911,
+    "sha": "a998d80641d2a936",
   },
   "hint": {
     "calls": 758,

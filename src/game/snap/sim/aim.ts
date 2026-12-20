@@ -8,7 +8,7 @@
 // MIN_FULL_PULL so power does not get twitchy. Full power is therefore always
 // reachable without leaving the viewport.
 
-import { FRICTION_K, MAX_LAUNCH_SPEED, MAX_PULL, STOP_SPEED } from '../physics'
+import { FRAME_UNITS, FRICTION_K, MAX_LAUNCH_SPEED, MAX_PULL, STOP_SPEED } from '../physics'
 import type { Puck } from '../types'
 import { ctxOf } from './mechanics'
 import { unitType } from '../stages/units'
@@ -112,13 +112,14 @@ export const castShot = (world: World, p: Puck, nx: number, ny: number, power: n
   let owner: Puck['owner'] | undefined
   let hitId: number | undefined
 
-  // Board edge: the centre crossing it is a fall.
-  const u = world.units
+  // Field edge (the frame's outer edge): the centre crossing it is a fall.
+  const lo = -FRAME_UNITS
+  const u = world.units + FRAME_UNITS
   let edge = Infinity
   if (nx > 1e-9) edge = Math.min(edge, (u - p.x) / nx)
-  else if (nx < -1e-9) edge = Math.min(edge, -p.x / nx)
+  else if (nx < -1e-9) edge = Math.min(edge, (lo - p.x) / nx)
   if (ny > 1e-9) edge = Math.min(edge, (u - p.y) / ny)
-  else if (ny < -1e-9) edge = Math.min(edge, -p.y / ny)
+  else if (ny < -1e-9) edge = Math.min(edge, (lo - p.y) / ny)
   if (edge < d) { d = edge; end = 'edge' }
 
   for (const q of world.pucks) {

@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Твой ход',
     'opponentTurn': 'Ход соперника',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Фишка-клей', 'desc': 'Прилипает там, где остановилась. Её не сдвинуть.' },
       'orbit': { 'name': 'Фишка-орбита', 'desc': 'После первого удара закручивается и сметает группу.' }
     },
-    'specials': { 'title': 'Особые фишки', 'tryIt': 'Попробуй!', 'have': 'У тебя: {n}' },
+    'board': { 'title': 'Таблица лидеров', 'empty': 'Таблица загрузится при следующем подключении.', 'you': 'Вы', 'wins': 'Побед: {n}' },
+    'specials': { 'title': 'Особые фишки', 'tryIt': 'Попробуй!', 'have': 'У тебя: {n}', 'packWhat': 'Что значит ×{n}?', 'packHelp': 'Одна покупка даёт {n} × {name}. В матче нажми на него, затем на свою шайбу.' },
     'multi': { 'double': 'Двойной!', 'triple': 'Тройной!', 'mega': 'Мега!' },
     'pips': { 'you': 'Твои фишки: {n}', 'them': 'Фишки соперника: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'Друзья на CrazyGames',
       'shareCrazyHint': 'Теперь друзья могут присоединиться из списка друзей CrazyGames.',
       'shareEmail': 'Почта',
-      'shareMessage': 'Сыграй со мной в Snap Duel Masters! Комната {code}: {link}',
-      'shareSubject': 'Дуэль в Snap Duel Masters',
+      'shareMessage': 'Сыграй со мной в Egg Snap! Комната {code}: {link}',
+      'shareSubject': 'Дуэль в Egg Snap',
       'expires': 'Закроется через {s} с',
       'connecting': 'Подключение…',
       'joiningName': 'Входим в игру {name}…',
@@ -541,7 +542,7 @@ export default {
       'full': 'Полная',
       'reduced': 'Сниженная'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Сбросить кампанию', 'resetTitle': 'Начать заново?', 'resetBody': 'Возврат к этапу 1: все звёзды и пройденные этапы пропадут. Монеты, скины, особые шайбы и достижения останутся. Это нельзя отменить.', 'resetConfirm': 'Да, начать заново', 'resetCancel': 'Сохранить прогресс', 'graphicsHints': {
       'auto': 'На слабых устройствах сама переключается на меньше эффектов.',
       'full': 'Все эффекты, всегда.',
       'reduced': 'Меньше движущихся эффектов — плавнее игра на слабых устройствах.'

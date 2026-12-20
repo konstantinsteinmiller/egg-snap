@@ -1,4 +1,4 @@
-// ─── Snap Duel Masters — cosmetics & special-puck catalog ────────────────────
+// ─── Egg Snap — cosmetics & special-puck catalog ────────────────────
 //
 // Single source of truth for everything purchasable. The engine reads puck /
 // board palettes from here to render programmatically (high-fidelity radial

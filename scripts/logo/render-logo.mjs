@@ -3,7 +3,7 @@
 // (Apache 2.0, LuckiestGuy-LICENSE.txt). Drawn in code so a rename is one
 // command, until the painted logo replaces it after the art-style pick.
 //
-//   node scripts/logo/render-logo.mjs [--name "Snap Duel Masters"] [--out public] [--preview <png>]
+//   node scripts/logo/render-logo.mjs [--name "Egg Snap"] [--out public] [--preview <png>]
 //   node scripts/logo/render-logo.mjs --master public/images/logo/painted/logo-a.webp [--icon <file>]
 //
 // --master: the PAINTED logo (#base-107, cut by scripts/art/jobs/snap-logo.mjs)
@@ -23,7 +23,7 @@ const require = createRequire(join(here, '../../package.json'))
 const { chromium } = require('playwright-core')
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d }
-const name = arg('--name', 'Snap Duel Masters')
+const name = arg('--name', 'Egg Snap')
 const out = resolve(arg('--out', join(here, '../../public')))
 const preview = arg('--preview', '')
 const master = arg('--master', '')

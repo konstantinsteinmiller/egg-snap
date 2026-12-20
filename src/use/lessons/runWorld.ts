@@ -6,7 +6,7 @@
  * cache in a microtask, while the dev lab (which passes its own world) never
  * pulls the run model into its chunk. Until it resolves, or if it ever fails,
  * the world is read from the persisted run / profile in the
- * `snap-duel-masters_state` blob (`legion_run`, `legion_profile`), which
+ * `egg-snap_state` blob (`legion_run`, `legion_profile`), which
  * `useLegionRun` writes on every action anyway. The remembered battle speed
  * comes from `legion_speed` (arena).
  */

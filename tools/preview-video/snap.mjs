@@ -1,4 +1,4 @@
-// Snap Duel Masters' entry to the preview-video pipeline (#base-89):
+// Egg Snap' entry to the preview-video pipeline (#base-89):
 //   pnpm preview:video [flags]      → record.mjs's CLI with snap.config.mjs
 // (preview.config.mjs and its scenarios are the donor's: #cleanup-15.)
 process.env.PREVIEW_CONFIG ||= 'snap.config.mjs'

@@ -5,7 +5,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const STATE_KEY = 'snap-duel-masters_state'
+const STATE_KEY = 'egg-snap_state'
 
 const seed = (blob: Record<string, unknown>): void => {
   window.localStorage.setItem(STATE_KEY, JSON.stringify(blob))

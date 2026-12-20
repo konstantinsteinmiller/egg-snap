@@ -15,7 +15,7 @@
  *     the player's bracket (`botSide`). The report is persisted as `pending`
  *     until claimed, so a reload never re-rolls or loses it.
  *
- * Storage: `legion_garrison` (`LEGION_GARRISON_KEY`) inside `snap-duel-masters_state`.
+ * Storage: `legion_garrison` (`LEGION_GARRISON_KEY`) inside `egg-snap_state`.
  * Pure helpers are exported for the tests; the Vue wiring is `installGarrison`.
  */
 import { computed, ref, watch } from 'vue'

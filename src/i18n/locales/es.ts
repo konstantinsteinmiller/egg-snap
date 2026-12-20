@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Tu turno',
     'opponentTurn': 'Turno del rival',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Ficha pegamento', 'desc': 'Se pega donde se detiene. Nada puede moverla.' },
       'orbit': { 'name': 'Ficha órbita', 'desc': 'Tras su primer golpe gira y barre el grupo.' }
     },
-    'specials': { 'title': 'Fichas especiales', 'tryIt': '¡Pruébala!', 'have': 'Tienes {n}' },
+    'board': { 'title': 'Clasificación', 'empty': 'La clasificación se carga con la próxima conexión.', 'you': 'Tú', 'wins': '{n} victorias' },
+    'specials': { 'title': 'Fichas especiales', 'tryIt': '¡Pruébala!', 'have': 'Tienes {n}', 'packWhat': '¿Qué significa ×{n}?', 'packHelp': 'Una compra te da {n} × {name}. En la partida, tócalo y luego una de tus fichas.' },
     'multi': { 'double': '¡Doble!', 'triple': '¡Triple!', 'mega': '¡Mega!' },
     'pips': { 'you': 'Tus fichas: {n}', 'them': 'Fichas rivales: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'Amigos de CrazyGames',
       'shareCrazyHint': 'Tus amigos ya pueden unirse desde la lista de amigos de CrazyGames.',
       'shareEmail': 'Correo',
-      'shareMessage': '¡Juega a Snap Duel Masters conmigo! Sala {code}: {link}',
-      'shareSubject': 'Un duelo en Snap Duel Masters',
+      'shareMessage': '¡Juega a Egg Snap conmigo! Sala {code}: {link}',
+      'shareSubject': 'Un duelo en Egg Snap',
       'expires': 'Se cierra en {s} s',
       'connecting': 'Conectando…',
       'joiningName': 'Uniéndote a la partida de {name}…',
@@ -541,7 +542,7 @@ export default {
       'full': 'Completo',
       'reduced': 'Reducido'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Reiniciar campaña', 'resetTitle': '¿Empezar de nuevo?', 'resetBody': 'Vuelves a la etapa 1: se pierden todas las estrellas y etapas superadas. Tus monedas, aspectos, fichas especiales y logros se quedan. No se puede deshacer.', 'resetConfirm': 'Sí, empezar de nuevo', 'resetCancel': 'Conservar mi progreso', 'graphicsHints': {
       'auto': 'Usa menos efectos por sí solo en dispositivos lentos.',
       'full': 'Todos los efectos, siempre.',
       'reduced': 'Menos efectos en movimiento para jugar con más fluidez en dispositivos lentos.'

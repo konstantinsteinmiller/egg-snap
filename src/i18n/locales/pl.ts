@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Twoja tura',
     'opponentTurn': 'Tura przeciwnika',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Pionek-klej', 'desc': 'Przykleja się tam, gdzie stanie. Nic go nie zepchnie.' },
       'orbit': { 'name': 'Pionek-orbita', 'desc': 'Po pierwszym uderzeniu skręca i zmiata grupę.' }
     },
-    'specials': { 'title': 'Pionki specjalne', 'tryIt': 'Wypróbuj!', 'have': 'Masz: {n}' },
+    'board': { 'title': 'Ranking', 'empty': 'Ranking wczyta się przy następnym połączeniu.', 'you': 'Ty', 'wins': '{n} wygranych' },
+    'specials': { 'title': 'Pionki specjalne', 'tryIt': 'Wypróbuj!', 'have': 'Masz: {n}', 'packWhat': 'Co znaczy ×{n}?', 'packHelp': 'Jeden zakup daje {n} × {name}. W meczu dotknij go, a potem jednego ze swoich krążków.' },
     'multi': { 'double': 'Podwójne!', 'triple': 'Potrójne!', 'mega': 'Mega!' },
     'pips': { 'you': 'Twoje pionki: {n}', 'them': 'Pionki rywala: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'Znajomi z CrazyGames',
       'shareCrazyHint': 'Znajomi mogą teraz dołączyć z listy znajomych CrazyGames.',
       'shareEmail': 'E-mail',
-      'shareMessage': 'Zagraj ze mną w Snap Duel Masters! Pokój {code}: {link}',
-      'shareSubject': 'Pojedynek w Snap Duel Masters',
+      'shareMessage': 'Zagraj ze mną w Egg Snap! Pokój {code}: {link}',
+      'shareSubject': 'Pojedynek w Egg Snap',
       'expires': 'Zamknięcie za {s} s',
       'connecting': 'Łączenie…',
       'joiningName': 'Dołączasz do gry {name}…',
@@ -541,7 +542,7 @@ export default {
       'full': 'Pełna',
       'reduced': 'Ograniczona'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Zresetuj kampanię', 'resetTitle': 'Zacząć od nowa?', 'resetBody': 'Wracasz do etapu 1: wszystkie gwiazdki i ukończone etapy znikną. Monety, skórki, specjalne krążki i osiągnięcia zostają. Tego nie można cofnąć.', 'resetConfirm': 'Tak, od nowa', 'resetCancel': 'Zachowaj postęp', 'graphicsHints': {
       'auto': 'Na wolnych urządzeniach sama przełącza się na mniej efektów.',
       'full': 'Wszystkie efekty, zawsze.',
       'reduced': 'Mniej ruchomych efektów dla płynniejszej gry na wolnych urządzeniach.'

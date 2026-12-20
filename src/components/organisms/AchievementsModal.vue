@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { shippedSrc } from '@/use/useArtOverrides'
+import FProgressBar from '@/components/atoms/FProgressBar.vue'
 import { SHIPPED_ICON } from '@/game/legionArtKeys'
 import { runeIconSrc } from '@/use/useRuneKit'
 /**
@@ -129,8 +130,7 @@ const checkArt = runeIconSrc('check')
           div.ach-row__text
             div.ach-row__name {{ t(keyBase + '.' + a.id + '.name') }}
             div.ach-row__desc {{ t(keyBase + '.' + a.id + '.desc') }}
-            div.ach-row__bar
-              div.ach-row__fill(:style="{ width: Math.min(100, (a.current / a.target) * 100) + '%' }")
+            FProgressBar.ach-row__bar(:value="a.current / a.target" :label="progressLabel(a)")
             div.ach-row__count {{ progressLabel(a) }}
           div.ach-row__side
             div.ach-row__done(v-if="a.claimed")
@@ -144,7 +144,7 @@ const checkArt = runeIconSrc('check')
               IconWarChest(v-if="warChest" class="w-5 h-5")
               IconCoin(v-else class="w-4 h-4")
               span +{{ a.reward }}
-            div.ach-row__reward(v-else)
+            div.ach-row__reward(v-else aria-disabled="true")
               IconWarChest(v-if="warChest" class="w-5 h-5")
               IconCoin(v-else class="w-4 h-4")
               span +{{ a.reward }}
@@ -228,17 +228,8 @@ const checkArt = runeIconSrc('check')
   line-height: 1.15
 
 .ach-row__bar
-  margin-top: 0.25rem
-  height: 0.75rem
-  +rk-bar-well
-  display: flex
-  align-items: center
-
-.ach-row__fill
-  height: 0.3rem
-  margin: 0 0.1rem
-  +rk-bar-fill
-  transition: width 0.3s ease
+  margin-top: 0.3rem
+  --bar-h: 1rem
 
 .ach-row__count
   margin-top: 0.1rem
@@ -312,13 +303,28 @@ const checkArt = runeIconSrc('check')
   transform: scale(0.9)
 
 .ach-row__reward
-  display: flex
+  // Not yet earned (owner 2026-12-20): the claim button's own shape on the
+  // painted switched-off slab, so the row reads as "this button will light
+  // up", but nothing to press: no pointer, no press, no focus.
+  position: relative
+  display: inline-flex
   align-items: center
+  justify-content: center
   gap: 0.25rem
-  padding: 0 0.6rem
-  +rk-chip(1.7em)
-  +rk-display(0.75rem)
-  color: var(--rk-gold-hi)
+  min-height: 44px
+  padding: 0.3rem 0.8rem 0.4rem
+  cursor: default
+  pointer-events: none
+  user-select: none
+  border: 1px solid transparent
+  border-image: var(--rk-btn-primary-off) 26% 19% fill / 0.5em 1em stretch
+  background: var(--rk-btn-primary-off-clear, linear-gradient(180deg, #8a7a66, #5e5244))
+  border-radius: var(--rk-btn-primary-off-clear, 0.6em)
+  +rk-display(0.8rem)
+  color: #f3e6cc
+  text-shadow: rk-outline(0.08em, #2b1a10), 0 0.1em 0 #1a0d05
+  :deep(svg)
+    filter: saturate(0.35) brightness(0.9)
 
 // FLIP move for the claimable-first reordering (hoist on complete, slide back
 // down on claim). Declared after `.ach-row` so it owns `transition` while the

@@ -50,7 +50,7 @@ for (const mode of Object.keys(PLAT.modes)) {
   page.on('console', (m) => { if (m.type() === 'error' && !/mock: no fill|Failed to load resource/.test(m.text())) errors.push(m.text()) })
   await page.addInitScript(() => { try { localStorage.setItem('debug', 'true'); localStorage.setItem('cheat', 'true') } catch {} })
   await page.goto(base)
-  if (await page.title() !== 'Snap Duel Masters') throw new Error('wrong app ' + await page.title())
+  if (await page.title() !== 'Egg Snap') throw new Error('wrong app ' + await page.title())
   await page.waitForFunction(() => !!window.__snap && !!window.__save, null, { timeout: 60000 })
   await sleep(2000)
   // ── Phase A: progress — win stage 1, then stage 2, and coins ──
@@ -84,7 +84,7 @@ for (const mode of Object.keys(PLAT.modes)) {
   })
   const c0 = await cloudHas()
   if (PLAT.cloud) check('A  progress reached the cloud', c0.keys > 0 && Number(c0.level) === expected.level && c0.coins4321, JSON.stringify(c0))
-  if (PLAT.cloudOnly) check('A  raw localStorage holds no game state (cloud-only)', await page.evaluate(() => !Object.keys(localStorage).some((k) => k.startsWith('snap-duel-masters') || k.startsWith('__save_'))))
+  if (PLAT.cloudOnly) check('A  raw localStorage holds no game state (cloud-only)', await page.evaluate(() => !Object.keys(localStorage).some((k) => k.startsWith('egg-snap') || k.startsWith('__save_'))))
   // ── Phase B: reload; on a cloud platform as a NEW DEVICE (local copy gone, cloud kept) ──
   if (PLAT.cloud && !PLAT.cloudOnly) {
     if (process.env.TRACE) console.log('keys before clear', await page.evaluate(() => ({ ls: Object.keys(localStorage), ss: Object.keys(sessionStorage), idb: typeof indexedDB.databases === 'function' ? 'see below' : '-' })), await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)))

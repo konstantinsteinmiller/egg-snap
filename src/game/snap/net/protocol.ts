@@ -17,7 +17,9 @@ import { hashSnapshot, parseSnapshot, takeSnapshot } from './snapshot'
 import type { BoardSnapshot } from './snapshot'
 
 /** Bump whenever two builds would play the same messages differently. */
-export const SNAP_NET_PROTO = 1
+// 2: the frame is part of the field (a puck falls past its outer edge), so a
+// v1 and a v2 sim would settle the same shot differently.
+export const SNAP_NET_PROTO = 2
 
 export type EmoteId = 'nice' | 'oops' | 'wow' | 'gg'
 export const EMOTES: readonly EmoteId[] = ['nice', 'oops', 'wow', 'gg']

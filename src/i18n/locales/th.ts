@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'ตาของคุณ',
     'opponentTurn': 'ตาของคู่แข่ง',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'หมากกาว', 'desc': 'ติดหนึบตรงที่หยุด ไม่มีอะไรดันออกได้' },
       'orbit': { 'name': 'หมากวงโคจร', 'desc': 'หลังชนครั้งแรกจะเลี้ยวโค้งกวาดทั้งกลุ่ม' }
     },
-    'specials': { 'title': 'หมากพิเศษ', 'tryIt': 'ลองเลย!', 'have': 'มี {n} ตัว' },
+    'board': { 'title': 'กระดานผู้นำ', 'empty': 'กระดานผู้นำจะโหลดเมื่อเชื่อมต่อครั้งถัดไป', 'you': 'คุณ', 'wins': 'ชนะ {n} ครั้ง' },
+    'specials': { 'title': 'หมากพิเศษ', 'tryIt': 'ลองเลย!', 'have': 'มี {n} ตัว', 'packWhat': '×{n} หมายถึงอะไร?', 'packHelp': 'ซื้อหนึ่งครั้งได้ {name} {n} อัน ในเกมให้แตะที่มัน แล้วแตะหมากของคุณ' },
     'multi': { 'double': 'ดับเบิล!', 'triple': 'ทริปเปิล!', 'mega': 'เมกะ!' },
     'pips': { 'you': 'หมากของคุณ: {n}', 'them': 'หมากคู่แข่ง: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'เพื่อนใน CrazyGames',
       'shareCrazyHint': 'ตอนนี้เพื่อนเข้าร่วมได้จากรายชื่อเพื่อนใน CrazyGames แล้ว',
       'shareEmail': 'อีเมล',
-      'shareMessage': 'มาเล่น Snap Duel Masters กับฉันสิ! ห้อง {code}: {link}',
-      'shareSubject': 'ดวลกันใน Snap Duel Masters',
+      'shareMessage': 'มาเล่น Egg Snap กับฉันสิ! ห้อง {code}: {link}',
+      'shareSubject': 'ดวลกันใน Egg Snap',
       'expires': 'ปิดใน {s} วิ',
       'connecting': 'กำลังเชื่อมต่อ…',
       'joiningName': 'กำลังเข้าเกมของ {name}…',
@@ -460,7 +461,7 @@ export default {
     }
   },
   'options': {
-    'title': 'ตัวเลือก', 'general': 'ทั่วไป', 'audio': 'เสียง', 'language': 'ภาษา', 'difficulty': 'ระดับความยาก', 'soundEffects': 'เสียงเอฟเฟกต์', 'mute': 'ปิดเสียง', 'unmute': 'เปิดเสียง', 'music': 'เพลง', 'musicTrack': 'แทร็กเพลง', 'graphics': 'กราฟิก', 'graphicsModes': { 'auto': 'อัตโนมัติ', 'full': 'เต็ม', 'reduced': 'ลดลง' }, 'graphicsHints': { 'auto': 'เปลี่ยนเป็นเอฟเฟกต์น้อยลงเองบนอุปกรณ์ที่ช้า', 'full': 'เอฟเฟกต์ทั้งหมด ตลอดเวลา', 'reduced': 'เอฟเฟกต์เคลื่อนไหวน้อยลง เล่นลื่นขึ้นบนอุปกรณ์ที่ช้า' }, 'musicTracks': { 'legions': 'ธีมหลัก', 'cozy': 'ทำนองอบอุ่น', 'battle': 'ธีมการต่อสู้' }, 'close': 'บันทึกและปิด',
+    'title': 'ตัวเลือก', 'general': 'ทั่วไป', 'audio': 'เสียง', 'language': 'ภาษา', 'difficulty': 'ระดับความยาก', 'soundEffects': 'เสียงเอฟเฟกต์', 'mute': 'ปิดเสียง', 'unmute': 'เปิดเสียง', 'music': 'เพลง', 'musicTrack': 'แทร็กเพลง', 'graphics': 'กราฟิก', 'graphicsModes': { 'auto': 'อัตโนมัติ', 'full': 'เต็ม', 'reduced': 'ลดลง' }, 'resetCampaign': 'รีเซ็ตแคมเปญ', 'resetTitle': 'เริ่มใหม่?', 'resetBody': 'กลับไปด่าน 1: ดาวและด่านที่ผ่านแล้วจะหายทั้งหมด เหรียญ สกิน หมากพิเศษ และความสำเร็จยังอยู่ ย้อนกลับไม่ได้', 'resetConfirm': 'ใช่ เริ่มใหม่', 'resetCancel': 'เก็บความคืบหน้า', 'graphicsHints': { 'auto': 'เปลี่ยนเป็นเอฟเฟกต์น้อยลงเองบนอุปกรณ์ที่ช้า', 'full': 'เอฟเฟกต์ทั้งหมด ตลอดเวลา', 'reduced': 'เอฟเฟกต์เคลื่อนไหวน้อยลง เล่นลื่นขึ้นบนอุปกรณ์ที่ช้า' }, 'musicTracks': { 'legions': 'ธีมหลัก', 'cozy': 'ทำนองอบอุ่น', 'battle': 'ธีมการต่อสู้' }, 'close': 'บันทึกและปิด',
     'difficulties': { 'easy': 'ง่าย', 'medium': 'ปานกลาง', 'hard': 'ยาก' },
     'difficultyHints': { 'easy': 'ความเร็วการเคลื่อนที่ช้าลง — มีเวลาตอบสนองมากขึ้น', 'medium': 'จังหวะมาตรฐานที่สมดุล', 'hard': 'ความเร็วการเคลื่อนที่เร็วขึ้น — จับจังหวะให้แม่นยำและกระชับขึ้น' }
   },

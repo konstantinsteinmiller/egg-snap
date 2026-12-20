@@ -1,5 +1,5 @@
 /**
- * ─── Snap Duel Masters — preview-video configuration (#base-89) ─────────────
+ * ─── Egg Snap — preview-video configuration (#base-89) ─────────────
  *
  *   pnpm preview:video                         # every format, every scenario
  *   pnpm preview:video --formats crazygames    # the CrazyGames pair only
@@ -18,7 +18,7 @@
  */
 
 export default {
-  title: 'Snap Duel Masters',
+  title: 'Egg Snap',
   locale: 'en-US',
 
   server: {

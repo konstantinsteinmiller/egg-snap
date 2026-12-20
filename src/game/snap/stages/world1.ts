@@ -65,11 +65,12 @@ export const pinballCorner: StageDef = {
   index: 4,
   units: 8,
   formation: {
-    player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), ...row([2.9, 5.1], 6.2)],
-    npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), ...row([2.9, 5.1], 1.8)]
+    player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), { x: 2.9, y: 6.2 }, { x: 5.1, y: 6.2 }, { x: 0.55, y: 5.9, unit: 'bomb' }],
+    npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), { x: 2.9, y: 1.8 }, { x: 5.1, y: 1.8 }, { x: 7.45, y: 2.1, unit: 'bomb' }]
   },
   // Posts sit in the straight lanes: a full-power shot straight up comes back faster.
-  mechanics: [{ id: 'bumpers', params: { posts: [[2.9, 4], [5.1, 4], [1.2, 3.4], [6.8, 3.4], [4, 2.9]] } }],
+  // Stage 2's bomb comes back, one per side (owner 2026-12-20).
+  mechanics: [{ id: 'bumpers', params: { posts: [[2.9, 4], [5.1, 4], [1.2, 3.4], [6.8, 3.4], [4, 2.9]] }, scatter: { key: 'posts', amount: 0.25 } }],
   ai: { level: 2, profile: 'planner' },
   opener: 'player',
   newIdea: 'w1_4',
@@ -89,7 +90,7 @@ export const bigYolk: StageDef = {
     // Its three guards shelter behind it.
     npc: [{ x: 4, y: 2.8, unit: 'heavy' }, ...row([3.0, 5.0], 1.8), { x: 4, y: 1.0 }]
   },
-  ai: { level: 1, profile: 'planner' },
+  ai: { level: 1, profile: 'planner', specials: { glue: 1 } },
   opener: 'player',
   newIdea: 'w1_5',
   stars: { pucksLeft: 4, shots: 5 }

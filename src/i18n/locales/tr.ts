@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Sıra sende',
     'opponentTurn': 'Rakibin sırası',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Yapışkan taş', 'desc': 'Durduğu yere yapışır. Hiçbir şey onu itemez.' },
       'orbit': { 'name': 'Yörünge taşı', 'desc': 'İlk çarpışmadan sonra kıvrılır ve grubu süpürür.' }
     },
-    'specials': { 'title': 'Özel taşlar', 'tryIt': 'Dene!', 'have': '{n} tane var' },
+    'board': { 'title': 'Lider tablosu', 'empty': 'Lider tablosu bir sonraki bağlantıda yüklenir.', 'you': 'Sen', 'wins': '{n} galibiyet' },
+    'specials': { 'title': 'Özel taşlar', 'tryIt': 'Dene!', 'have': '{n} tane var', 'packWhat': '×{n} ne demek?', 'packHelp': 'Bir satın alma {n} × {name} verir. Maçta ona, sonra pullarından birine dokun.' },
     'multi': { 'double': 'Çifte!', 'triple': 'Üçleme!', 'mega': 'Mega!' },
     'pips': { 'you': 'Senin taşların: {n}', 'them': 'Rakip taşları: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'CrazyGames arkadaşları',
       'shareCrazyHint': 'Arkadaşların artık CrazyGames arkadaş listesinden katılabilir.',
       'shareEmail': 'E-posta',
-      'shareMessage': 'Benimle Snap Duel Masters oyna! Oda {code}: {link}',
-      'shareSubject': 'Snap Duel Masters\'ta bir düello',
+      'shareMessage': 'Benimle Egg Snap oyna! Oda {code}: {link}',
+      'shareSubject': 'Egg Snap\'ta bir düello',
       'expires': '{s} sn sonra kapanır',
       'connecting': 'Bağlanıyor…',
       'joiningName': '{name} oyununa katılıyorsun…',
@@ -541,7 +542,7 @@ export default {
       'full': 'Tam',
       'reduced': 'Azaltılmış'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Kampanyayı sıfırla', 'resetTitle': 'Baştan başla?', 'resetBody': '1. aşamaya dönersin: tüm yıldızlar ve geçilen aşamalar silinir. Paraların, görünümlerin, özel pulların ve başarıların kalır. Bu geri alınamaz.', 'resetConfirm': 'Evet, baştan başla', 'resetCancel': 'İlerlememi koru', 'graphicsHints': {
       'auto': 'Yavaş cihazlarda kendiliğinden daha az efekte geçer.',
       'full': 'Tüm efektler, her zaman.',
       'reduced': 'Yavaş cihazlarda daha akıcı oyun için daha az hareketli efekt.'

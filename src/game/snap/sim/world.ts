@@ -7,7 +7,7 @@
 // Coordinates are BOARD UNITS (board = [0, units]², 1 unit = 1 cell).
 
 import type { Puck, PuckOwner, SpecialPuckType } from '../types'
-import { FRICTION_K, applyFriction, isCenterOffBoard, resolveCollision } from '../physics'
+import { FRICTION_K, FRAME_UNITS, applyFriction, isCenterOffBoard, resolveCollision } from '../physics'
 import type { NpcSpecialId, StageDef } from '../stages/types'
 import { canLaunch, unitType } from '../stages/units'
 import { ctxOf, getMechanic } from './mechanics'
@@ -137,6 +137,37 @@ export const makePuck = (world: World, owner: PuckOwner, x: number, y: number, s
   }
 }
 
+/** A mechanic's params with its scattered entries moved (StageMechanic.scatter). */
+export const scatterParams = (stage: StageDef, params: Record<string, unknown>, sc: { key: string; amount: number }, rng: Rng): Record<string, unknown> => {
+  const list = params[sc.key]
+  if (!Array.isArray(list) || sc.amount <= 0) return params
+  const units = stage.units ?? 8
+  const spawns = [...stage.formation.player, ...stage.formation.npc]
+  const nearest = (x: number, y: number): number => spawns.reduce((m, s) => Math.min(m, Math.hypot(s.x - x, s.y - y)), Infinity)
+  const orig = list.map((e) => [Number((e as number[])[0]), Number((e as number[])[1])] as const)
+  const out = list.map((e) => [...(e as number[])])
+  for (let i = 0; i < out.length; i++) {
+    const [ox, oy] = orig[i]!
+    const keep = Math.min(nearest(ox, oy), 1.5)
+    for (let tries = 0; tries < 6; tries++) {
+      const x = ox + (rng() * 2 - 1) * sc.amount
+      const y = oy + (rng() * 2 - 1) * sc.amount
+      if (x < 0.5 || y < 0.5 || x > units - 0.5 || y > units - 0.5) continue
+      if (nearest(x, y) < keep - 1e-9) continue
+      let clash = false
+      for (let j = 0; j < i; j++) {
+        const authored = Math.hypot(orig[j]![0] - ox, orig[j]![1] - oy)
+        if (Math.hypot(out[j]![0]! - x, out[j]![1]! - y) < authored - 0.3) { clash = true; break }
+      }
+      if (clash) continue
+      out[i]![0] = x
+      out[i]![1] = y
+      break
+    }
+  }
+  return { ...params, [sc.key]: out }
+}
+
 export const createWorld = (stage: StageDef, opts: WorldOptions = {}): World => {
   const world: World = {
     units: stage.units ?? 8,
@@ -165,7 +196,7 @@ export const createWorld = (stage: StageDef, opts: WorldOptions = {}): World => 
   for (const m of stage.mechanics ?? []) {
     const def = getMechanic(m.id)
     if (!def) throw new Error(`stage ${stage.id}: unknown mechanic "${m.id}"`)
-    const params = m.params ?? {}
+    const params = m.scatter ? scatterParams(stage, m.params ?? {}, m.scatter, world.rng) : m.params ?? {}
     world.mechanics.push({ def, params, state: def.setup ? def.setup(world, params) : undefined })
   }
   return world
@@ -246,7 +277,9 @@ export const runTurnMotion = (w: World, shooter: PuckOwner, dt: number, maxSecon
 }
 
 export const nearestEdge = (x: number, y: number, units: number): { dist: number; nx: number; ny: number } => {
-  const dl = x, dr = units - x, dt = y, db = units - y
+  // distance to the FIELD edge, the frame's outer edge (isCenterOffBoard)
+  const f = FRAME_UNITS
+  const dl = x + f, dr = units + f - x, dt = y + f, db = units + f - y
   const m = Math.min(dl, dr, dt, db)
   if (m === dl) return { dist: m, nx: -1, ny: 0 }
   if (m === dr) return { dist: m, nx: 1, ny: 0 }

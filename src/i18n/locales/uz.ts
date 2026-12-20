@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Sizning navbatingiz',
     'opponentTurn': 'Raqib navbati',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Yelim tosh', 'desc': 'To‘xtagan joyiga yopishadi. Uni hech narsa surolmaydi.' },
       'orbit': { 'name': 'Orbita tosh', 'desc': 'Birinchi zarbadan keyin burilib, guruhni supurib ketadi.' }
     },
-    'specials': { 'title': 'Maxsus toshlar', 'tryIt': 'Sinab ko‘r!', 'have': 'Senda: {n}' },
+    'board': { 'title': 'Peshqadamlar jadvali', 'empty': 'Jadval keyingi ulanishda yuklanadi.', 'you': 'Siz', 'wins': '{n} g‘alaba' },
+    'specials': { 'title': 'Maxsus toshlar', 'tryIt': 'Sinab ko‘r!', 'have': 'Senda: {n}', 'packWhat': '×{n} nimani anglatadi?', 'packHelp': 'Bir xarid {n} × {name} beradi. O‘yinda unga, keyin o‘z toshingga bosing.' },
     'multi': { 'double': 'Ikkitalik!', 'triple': 'Uchtalik!', 'mega': 'Mega!' },
     'pips': { 'you': 'Sening toshlaring: {n}', 'them': 'Raqib toshlari: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'CrazyGames do‘stlari',
       'shareCrazyHint': 'Endi do‘stlaring CrazyGames do‘stlar ro‘yxatidan qo‘shila oladi.',
       'shareEmail': 'Pochta',
-      'shareMessage': 'Men bilan Snap Duel Masters o‘yna! Xona {code}: {link}',
-      'shareSubject': 'Snap Duel Masters’da duel',
+      'shareMessage': 'Men bilan Egg Snap o‘yna! Xona {code}: {link}',
+      'shareSubject': 'Egg Snap’da duel',
       'expires': '{s} s dan keyin yopiladi',
       'connecting': 'Ulanmoqda…',
       'joiningName': '{name} o\'yiniga qo\'shilmoqda…',
@@ -539,7 +540,7 @@ export default {
       'full': 'Toʻliq',
       'reduced': 'Kamaytirilgan'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Kampaniyani qayta boshlash', 'resetTitle': 'Boshidan boshlaysizmi?', 'resetBody': '1-bosqichga qaytasiz: barcha yulduzlar va o‘tilgan bosqichlar o‘chadi. Tangalar, skinlar, maxsus toshlar va yutuqlar qoladi. Buni bekor qilib bo‘lmaydi.', 'resetConfirm': 'Ha, boshidan', 'resetCancel': 'Natijamni saqlash', 'graphicsHints': {
       'auto': 'Sekin qurilmalarda oʻzi kamroq effektga oʻtadi.',
       'full': 'Barcha effektlar, doimo.',
       'reduced': 'Sekin qurilmalarda silliqroq oʻyin uchun kamroq harakatli effektlar.'

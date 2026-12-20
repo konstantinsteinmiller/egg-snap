@@ -15,7 +15,7 @@ import { getState, setState } from '@/use/useEpicState'
  * async PvP must stay fair, so the pass never hands out power.
  *
  * The 30-day season starts on its first XP tick (no server needed). State
- * persists inside the consolidated `snap-duel-masters_state` blob under the
+ * persists inside the consolidated `egg-snap_state` blob under the
  * historical `spinner_battle_pass` field (renaming it would strand progress).
  */
 

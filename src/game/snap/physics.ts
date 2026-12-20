@@ -30,8 +30,13 @@ export const PUCK_RADIUS = 0.4
  * exactly the "more than 50% over the edge" rule, because a puck whose centre
  * sits on the boundary is precisely half-over.
  */
+/** The frame round the squares is part of the field (owner 2026-12-20): a
+ *  puck falls once its centre passes the frame's OUTER edge, this many units
+ *  past the squares. The renderer draws the frame exactly this wide. */
+export const FRAME_UNITS = 0.32
+
 export const isCenterOffBoard = (x: number, y: number, units = BOARD_UNITS): boolean =>
-  x < 0 || x > units || y < 0 || y > units
+  x < -FRAME_UNITS || x > units + FRAME_UNITS || y < -FRAME_UNITS || y > units + FRAME_UNITS
 
 /** Squared distance — avoids a sqrt in the broad-phase overlap test. */
 export const dist2 = (ax: number, ay: number, bx: number, by: number): number => {

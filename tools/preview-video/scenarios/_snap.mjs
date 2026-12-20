@@ -1,5 +1,5 @@
 /**
- * ─── Driving Snap Duel Masters for the preview clips (#base-89) ─────────────
+ * ─── Driving Egg Snap for the preview clips (#base-89) ─────────────
  *
  * The stories are written down shot by shot. Each shot was found offline
  * through the real sim (the same `createWorld` / `launchPuck` / `stepWorld`

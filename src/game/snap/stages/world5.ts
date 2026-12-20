@@ -30,11 +30,11 @@ export const repel: StageDef = {
   index: 22,
   units: 8,
   formation: {
-    player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), ...row([2.3, 5.7], 6.2)],
-    npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), ...row([2.3, 5.7], 1.8)]
+    player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), { x: 2.3, y: 6.2 }, { x: 5.7, y: 6.2 }, { x: 0.55, y: 5.9, unit: 'bomb' }],
+    npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), { x: 2.3, y: 1.8 }, { x: 5.7, y: 1.8 }, { x: 7.45, y: 2.1, unit: 'bomb' }]
   },
   mechanics: [{ id: 'magnets', params: { posts: [[2.2, 3.7, -1], [5.8, 3.7, -1], [4, 2.6, -1]] } }],
-  ai: { level: 2, profile: 'planner', specials: { bomb: 1 } },
+  ai: { level: 2, profile: 'planner', specials: { glue: 1 } },
   opener: 'player',
   newIdea: 'w5_2',
   stars: { pucksLeft: 5, shots: 4 }

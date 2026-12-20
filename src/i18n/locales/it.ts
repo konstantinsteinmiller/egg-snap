@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Tocca a te',
     'opponentTurn': 'Turno dell\'avversario',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Pedina colla', 'desc': 'Si incolla dove si ferma. Niente può spostarla.' },
       'orbit': { 'name': 'Pedina orbita', 'desc': 'Dopo il primo urto curva e spazza il gruppo.' }
     },
-    'specials': { 'title': 'Pedine speciali', 'tryIt': 'Provala!', 'have': 'Ne hai {n}' },
+    'board': { 'title': 'Classifica', 'empty': 'La classifica si carica alla prossima connessione.', 'you': 'Tu', 'wins': '{n} vittorie' },
+    'specials': { 'title': 'Pedine speciali', 'tryIt': 'Provala!', 'have': 'Ne hai {n}', 'packWhat': 'Cosa significa ×{n}?', 'packHelp': 'Un acquisto ti dà {n} × {name}. In partita, toccalo e poi una delle tue pedine.' },
     'multi': { 'double': 'Doppia!', 'triple': 'Tripla!', 'mega': 'Mega!' },
     'pips': { 'you': 'Le tue pedine: {n}', 'them': 'Pedine avversarie: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'Amici CrazyGames',
       'shareCrazyHint': 'Ora i tuoi amici possono raggiungerti dalla lista amici di CrazyGames.',
       'shareEmail': 'E-mail',
-      'shareMessage': 'Gioca a Snap Duel Masters con me! Stanza {code}: {link}',
-      'shareSubject': 'Un duello in Snap Duel Masters',
+      'shareMessage': 'Gioca a Egg Snap con me! Stanza {code}: {link}',
+      'shareSubject': 'Un duello in Egg Snap',
       'expires': 'Si chiude tra {s} s',
       'connecting': 'Connessione…',
       'joiningName': 'Entri nella partita di {name}…',
@@ -541,7 +542,7 @@ export default {
       'full': 'Completa',
       'reduced': 'Ridotta'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Azzera campagna', 'resetTitle': 'Ricominciare?', 'resetBody': 'Torni alla tappa 1: tutte le stelle e le tappe superate spariscono. Monete, skin, pedine speciali e obiettivi restano. Non si può annullare.', 'resetConfirm': 'Sì, ricomincia', 'resetCancel': 'Tieni i progressi', 'graphicsHints': {
       'auto': 'Passa da sola a meno effetti sui dispositivi lenti.',
       'full': 'Tutti gli effetti, sempre.',
       'reduced': 'Meno effetti in movimento per giocare più fluido sui dispositivi lenti.'

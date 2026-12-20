@@ -32,8 +32,8 @@ import { computed, ref, watch, type Ref } from 'vue'
 export type GraphicsMode = 'auto' | 'full' | 'reduced'
 export const GRAPHICS_MODES: readonly GraphicsMode[] = ['auto', 'full', 'reduced']
 
-const MODE_KEY = 'snap-duel-masters_graphics'
-const VERDICT_KEY = 'snap-duel-masters_graphics_weak'
+const MODE_KEY = 'egg-snap_graphics'
+const VERDICT_KEY = 'egg-snap_graphics_weak'
 
 const read = (k: string): string | null => {
   try { return localStorage.getItem(k) } catch { return null }
@@ -114,7 +114,7 @@ const bootWeak = (): boolean => {
 
 // ─── The watchdog: median battle frame ──────────────────────────────────────
 const watchdogWeak = ref(read(VERDICT_KEY) === '1')
-const LOWRES_KEY = 'snap-duel-masters_graphics_lowres'
+const LOWRES_KEY = 'egg-snap_graphics_lowres'
 const lowResWeak = ref(read(LOWRES_KEY) === '1')
 const WINDOW = 120
 const SLOW_MS = 40 // 25 fps
@@ -172,7 +172,7 @@ if (typeof document !== 'undefined') {
 //   demote:  one window with < 50 % of frames at ≥ 50 fps (rich)
 // Options "Full" forces them on, "Reduced" off; `?fx=rich|lean` forces a tier
 // for A/B measurement and freezes the verdict.
-const FX_KEY = 'snap-duel-masters_fx_rich'
+const FX_KEY = 'egg-snap_fx_rich'
 const fxParam = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('fx')
 const fxForced: boolean | null = fxParam === 'rich' ? true : fxParam === 'lean' ? false : null
 /** '1' earned, '0' lost (never promoted again on this device), null untested. */

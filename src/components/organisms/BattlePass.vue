@@ -29,6 +29,7 @@ import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { formatBig } from '@/utils/bigNumber'
 import useSounds from '@/use/useSound.ts'
 import { SNAP_XP } from '@/game/snap/economy'
+import FProgressBar from '@/components/atoms/FProgressBar.vue'
 
 const props = withDefaults(defineProps<{
   /** Modal open state when driven from outside (`v-model:open`). */
@@ -39,7 +40,7 @@ const props = withDefaults(defineProps<{
    *  gems flying into it, the chest on every reward (never the round-gold
    *  coin; art-style §4). The dormant MIW screens keep the coin. */
   warChest?: boolean
-  /** Snap Duel Masters (#base-36): its XP sources (`SNAP_XP`) and copy. */
+  /** Egg Snap (#base-36): its XP sources (`SNAP_XP`) and copy. */
   snap?: boolean
 }>(), { open: undefined, buttonless: false, warChest: false, snap: false })
 
@@ -175,8 +176,7 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
 
       //- Progress bar with the inline xp count.
       div(v-if="!isMaxed" class="flex flex-col gap-1")
-        div.bp-bar
-          div.bp-bar__fill(:style="{ width: progressFraction * 100 + '%' }")
+        FProgressBar.bp-bar(:value="progressFraction" :label="t('battlePass.xpProgress', { current: currentXp, total: BP_XP_PER_STAGE })")
         div.flex.justify-center.text-white.game-text.opacity-70(class="text-[10px] sm:text-xs")
           span {{ t('battlePass.xpProgress', { current: currentXp, total: BP_XP_PER_STAGE }) }}
 
@@ -315,16 +315,7 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
     transform: scale(1.05)
 
 .bp-bar
-  height: 1rem
-  +rk-bar-well
-  display: flex
-  align-items: center
-
-.bp-bar__fill
-  height: 0.4rem
-  margin: 0 0.12rem
-  +rk-bar-fill
-  transition: width 0.3s ease
+  --bar-h: 1.3rem
 
 .bp-earn
   +rk-panel

@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'आपकी बारी',
     'opponentTurn': 'प्रतिद्वंद्वी की बारी',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'गोंद गोटी', 'desc': 'जहाँ रुकती है वहीं चिपक जाती है। कोई उसे हटा नहीं सकता।' },
       'orbit': { 'name': 'ऑर्बिट गोटी', 'desc': 'पहली टक्कर के बाद मुड़कर पूरे झुंड को बुहार देती है।' }
     },
-    'specials': { 'title': 'खास गोटियाँ', 'tryIt': 'आज़माओ!', 'have': 'तुम्हारे पास {n}' },
+    'board': { 'title': 'लीडरबोर्ड', 'empty': 'लीडरबोर्ड अगले कनेक्शन पर लोड होगा।', 'you': 'आप', 'wins': '{n} जीत' },
+    'specials': { 'title': 'खास गोटियाँ', 'tryIt': 'आज़माओ!', 'have': 'तुम्हारे पास {n}', 'packWhat': '×{n} का मतलब क्या है?', 'packHelp': 'एक खरीद में {n} × {name} मिलते हैं। मैच में इसे टैप करें, फिर अपनी किसी गोटी को।' },
     'multi': { 'double': 'डबल!', 'triple': 'ट्रिपल!', 'mega': 'मेगा!' },
     'pips': { 'you': 'तुम्हारी गोटियाँ: {n}', 'them': 'विरोधी की गोटियाँ: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'CrazyGames दोस्त',
       'shareCrazyHint': 'अब तुम्हारे दोस्त CrazyGames की दोस्त सूची से तुमसे जुड़ सकते हैं।',
       'shareEmail': 'ईमेल',
-      'shareMessage': 'मेरे साथ Snap Duel Masters खेलो! रूम {code}: {link}',
-      'shareSubject': 'Snap Duel Masters में एक मुकाबला',
+      'shareMessage': 'मेरे साथ Egg Snap खेलो! रूम {code}: {link}',
+      'shareSubject': 'Egg Snap में एक मुकाबला',
       'expires': '{s} से. में बंद होगा',
       'connecting': 'कनेक्ट हो रहा है…',
       'joiningName': '{name} के मैच में जुड़ रहे हो…',
@@ -460,7 +461,7 @@ export default {
     }
   },
   'options': {
-    'title': 'विकल्प', 'general': 'सामान्य', 'audio': 'ऑडियो', 'language': 'भाषा', 'difficulty': 'कठिनाई', 'soundEffects': 'ध्वनि प्रभाव', 'mute': 'आवाज़ बंद करें', 'unmute': 'आवाज़ चालू करें', 'music': 'संगीत', 'musicTrack': 'संगीत ट्रैक', 'graphics': 'ग्राफ़िक्स', 'graphicsModes': { 'auto': 'ऑटो', 'full': 'पूरा', 'reduced': 'कम' }, 'graphicsHints': { 'auto': 'धीमे डिवाइस पर अपने आप कम इफ़ेक्ट पर चला जाता है।', 'full': 'हर इफ़ेक्ट, हमेशा।', 'reduced': 'धीमे डिवाइस पर सहज खेल के लिए कम चलते इफ़ेक्ट।' }, 'musicTracks': { 'legions': 'मुख्य थीम', 'cozy': 'आरामदायक धुन', 'battle': 'युद्ध थीम' }, 'close': 'सहेजें और बंद करें',
+    'title': 'विकल्प', 'general': 'सामान्य', 'audio': 'ऑडियो', 'language': 'भाषा', 'difficulty': 'कठिनाई', 'soundEffects': 'ध्वनि प्रभाव', 'mute': 'आवाज़ बंद करें', 'unmute': 'आवाज़ चालू करें', 'music': 'संगीत', 'musicTrack': 'संगीत ट्रैक', 'graphics': 'ग्राफ़िक्स', 'graphicsModes': { 'auto': 'ऑटो', 'full': 'पूरा', 'reduced': 'कम' }, 'resetCampaign': 'अभियान रीसेट करें', 'resetTitle': 'फिर से शुरू करें?', 'resetBody': 'चरण 1 पर वापसी: सारे सितारे और पार किए चरण मिट जाएँगे। आपके सिक्के, स्किन, खास गोटियाँ और उपलब्धियाँ रहेंगी। इसे वापस नहीं किया जा सकता।', 'resetConfirm': 'हाँ, फिर से शुरू करें', 'resetCancel': 'मेरी प्रगति रखें', 'graphicsHints': { 'auto': 'धीमे डिवाइस पर अपने आप कम इफ़ेक्ट पर चला जाता है।', 'full': 'हर इफ़ेक्ट, हमेशा।', 'reduced': 'धीमे डिवाइस पर सहज खेल के लिए कम चलते इफ़ेक्ट।' }, 'musicTracks': { 'legions': 'मुख्य थीम', 'cozy': 'आरामदायक धुन', 'battle': 'युद्ध थीम' }, 'close': 'सहेजें और बंद करें',
     'difficulties': { 'easy': 'आसान', 'medium': 'मध्यम', 'hard': 'कठिन' },
     'difficultyHints': { 'easy': 'धीमी गति — प्रतिक्रिया करने के लिए अधिक समय।', 'medium': 'मानक, संतुलित गति।', 'hard': 'तेज़ गति — सटीक और बारीक समय।' }
   },

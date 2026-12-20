@@ -18,6 +18,13 @@ export interface UnitSpawn {
 export interface StageMechanic {
   id: string
   params?: Record<string, unknown>
+  /** Loose placement (owner 2026-12-20: rows of crates and holes read as a
+   *  separation line): each entry of `params[key]` (an array whose entries
+   *  start with x, y) moves by up to `amount` units, seeded from the match's
+   *  random source, so every match lays the board out a little differently.
+   *  An entry never moves closer to a puck or to another entry than authored
+   *  (beyond a small slack) and stays on the board. */
+  scatter?: { key: string; amount: number }
 }
 
 export type NpcProfile = 'planner' | 'legacy'

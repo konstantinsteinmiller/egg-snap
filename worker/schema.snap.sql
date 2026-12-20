@@ -1,4 +1,4 @@
--- Snap Duel Masters' leaderboard (#base-87): the board only, no ghost service.
+-- Egg Snap' leaderboard (#base-87): the board only, no ghost service.
 -- Tables are prefixed `snap_` so they can live in their own database or beside
 -- another game's tables without touching them. Every statement IF NOT EXISTS.
 --

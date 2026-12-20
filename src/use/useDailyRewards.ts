@@ -1,7 +1,7 @@
 /**
  * Daily-rewards streak state, shared by `DailyRewards.vue` (the modal) and the
  * Merge Legions `MetaButtons` stack (the button's "collect today" dot), so the
- * dot is live without mounting the modal. Persisted in the `snap-duel-masters_state`
+ * dot is live without mounting the modal. Persisted in the `egg-snap_state`
  * blob under the historical `spinner_daily_rewards` field.
  */
 import { computed, ref, watch, type Ref } from 'vue'

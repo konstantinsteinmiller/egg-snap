@@ -425,6 +425,35 @@ export const jobs = [
     'DR. OHM — a polished copper rim with blue spark gems around an ivory egg face with wild white hair puffs at the sides, brass goggles with teal lenses and a sly smile.',
     'GRANDMASTER — an ebony-black rim with a gold checkerboard band around a deep purple face with a calm wise smile, a gold monocle and a small gold king\'s crown.'
   ].map((t, i) => `${i + 1}. ${t}`), '', SKIN_STYLE.replace('The very centre of every face is a small calm round medallion (a mark is drawn on it later). ', ''), '', GROUND_GREEN, '', out(4)].join('\n') },
+  // Round 3 (owner 2026-12-20): crate damage states, the round hole without
+  // its square plate, the violet impact ring, and the drawn leftovers.
+  job('snap-el-d', 4, 2, 'Paint a sprite sheet of board-game pieces and effects, all seen exactly from straight above (top-down), for a cozy tabletop puck-flicking game.', [
+    'CRATE, HALF-BROKEN — the square honey-wood toy crate with dark ink outlines, now split: two planks cracked through, one corner snapped off, a few splinters sticking out, nails showing.',
+    'CRATE, BROKEN — what is left of the same crate: a flat loose heap of broken honey-wood planks, splinters and two bent nails, roughly square.',
+    'HOLE — a perfectly round deep pit seen from straight above: a ring of riveted dark-brass metal around a very dark brown-black hole with a soft inner shadow. Nothing at all outside the round ring.',
+    'IMPACT RING — a hollow ring-shaped burst of thick painted strokes in violet and pink (#9b5de5 to #ff8fc8) with a cream inner edge and six small four-pointed cream star sparks round it; the middle is empty.',
+    'IMPACT RING, LATE — the same burst one moment later: wider, thinner strokes, broken into separate arcs, the sparks drifting outwards; the middle is empty.',
+    'BELT — a straight horizontal rubber conveyor belt four times as wide as tall, dark grey ribbed rubber between two round steel rollers at its ends. No arrows and no marks on the belt.',
+    'GATE, OPEN — a trapdoor gate lowered flat into the floor: a long thin horizontal steel plate with black and amber hazard stripes, sunk flush in a slim steel frame.',
+    'SCORCH — a round soot mark seen from above: a soft dark-brown smudge with a few scattered ochre and cream paint flecks, fading at its edge.'
+  ], PIECE_STYLE, ['crate-half', 'crate-broken', 'hole-round', 'impact-ring', 'impact-ring-2', 'belt', 'gate-open', 'scorch'].map(el), 384),
+  // Egg Snap (owner 2026-12-20): the opponent plays with its baby eggs, the
+  // boss with itself. Drawn as round pieces; the hitbox stays the puck's.
+  { id: 'snap-egg-pucks', textOnly: true, prompt: ['Paint a sprite sheet of twelve round game pieces for a cozy tabletop flicking game: each one is a cute BABY EGG character seen from high above, squat and round, so its outline is a perfect circle the size of a checkers piece.', '', layout(4, 3), ...[
+    'TOY BABY EGG — a small charcoal-grey baby egg in a tiny red-and-cream propeller beanie, a little red bow tie, big round ink eyes, rosy cheeks, a cheeky smile.',
+    'WORKSHOP BABY EGG — a small warm-grey baby egg in a tiny yellow hard hat and blue overall straps, big ink eyes, a determined little grin.',
+    'FROZEN BABY EGG — a small pale-ice-blue baby egg in a tiny teal bobble hat with a red-and-cream striped scarf, big ink eyes, rosy cheeks.',
+    'CANDY BABY EGG — a small strawberry-pink baby egg in a tiny striped paper cook hat and a mint apron, big ink eyes, a sweet smile.',
+    'LAB BABY EGG — a small ivory baby egg with tiny brass goggles pushed up and a white lab-coat collar, big ink eyes, a curious smile.',
+    'MASTERS BABY EGG — a small plum-purple baby egg in a tiny maroon beret with a gold medal on a blue ribbon, big ink eyes, a proud smile.',
+    'BIG YOLK — a golden egg king seen from high above, round: a small gold crown with a red gem, a red-and-ermine cape round its shoulders, big ink eyes, a smug grin. A little grander than the babies.',
+    'CLANK — a riveted steel egg seen from high above, round: a yellow hard hat with a small iron crown, a chain with a brass gear round its middle, big ink eyes, a stern grin.',
+    'FROST QUEEN — a pale crystal-blue egg seen from high above, round: a crown of ice crystals and a white fur collar, big ink eyes, a cool smile.',
+    'KING GUMMY — a glossy orange jelly egg seen from high above, round: a small pink sugar crown, big ink eyes, a cheeky grin.',
+    'DR. OHM — an ivory egg seen from high above, round: wild white hair puffs at the sides, brass goggles with teal lenses, a small copper crown, big ink eyes, a sly smile.',
+    'GRANDMASTER — a black egg seen from high above, round: a gold crown over a purple cap, a purple robe collar with a gold checker trim, big ink eyes outlined in cream, a calm wise smile.'
+  ].map((t, i) => `${i + 1}. ${t}`), '', EGG_STYLE.split('Every character is')[0] + 'Every piece is round and fits a circle; no arms, no legs, no cast shadow, no ground under it.', '', GROUND_GREEN, '', out(12)].join('\n'),
+    cut: { count: 12, maxPx: 384, ground: [0, 255, 0], targets: ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'].map((w) => `images/snap/pucks/egg-${w}.webp`.replace('.webp', '')).concat(['w1', 'w2', 'w3', 'w4', 'w5', 'w6'].map((w) => `images/snap/pucks/eggboss-${w}`)) } },
   ...skins2(),
   ...boards(),
   job('snap-ui-parts', 4, 3, 'Paint a sprite sheet of game-interface parts.', [

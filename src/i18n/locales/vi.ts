@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Lượt của bạn',
     'opponentTurn': 'Lượt của đối thủ',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Quân keo', 'desc': 'Dính chặt nơi nó dừng. Không gì đẩy được nó.' },
       'orbit': { 'name': 'Quân quỹ đạo', 'desc': 'Sau cú va chạm đầu tiên, nó lượn vòng và quét cả nhóm.' }
     },
-    'specials': { 'title': 'Quân đặc biệt', 'tryIt': 'Thử ngay!', 'have': 'Bạn có {n}' },
+    'board': { 'title': 'Bảng xếp hạng', 'empty': 'Bảng xếp hạng sẽ tải ở lần kết nối tới.', 'you': 'Bạn', 'wins': '{n} trận thắng' },
+    'specials': { 'title': 'Quân đặc biệt', 'tryIt': 'Thử ngay!', 'have': 'Bạn có {n}', 'packWhat': '×{n} nghĩa là gì?', 'packHelp': 'Mua một lần được {n} × {name}. Trong trận, chạm vào nó rồi chạm một quân của bạn.' },
     'multi': { 'double': 'Đôi!', 'triple': 'Ba!', 'mega': 'Siêu!' },
     'pips': { 'you': 'Quân của bạn: {n}', 'them': 'Quân đối thủ: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'Bạn bè CrazyGames',
       'shareCrazyHint': 'Giờ bạn bè có thể vào từ danh sách bạn bè CrazyGames.',
       'shareEmail': 'Email',
-      'shareMessage': 'Chơi Snap Duel Masters với mình nhé! Phòng {code}: {link}',
-      'shareSubject': 'Một trận đấu trong Snap Duel Masters',
+      'shareMessage': 'Chơi Egg Snap với mình nhé! Phòng {code}: {link}',
+      'shareSubject': 'Một trận đấu trong Egg Snap',
       'expires': 'Đóng sau {s} giây',
       'connecting': 'Đang kết nối…',
       'joiningName': 'Đang vào trận của {name}…',
@@ -539,7 +540,7 @@ export default {
       'full': 'Đầy đủ',
       'reduced': 'Giảm'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Đặt lại chiến dịch', 'resetTitle': 'Bắt đầu lại?', 'resetBody': 'Quay về màn 1: mọi ngôi sao và màn đã qua sẽ mất. Xu, giao diện, quân đặc biệt và thành tích vẫn giữ. Không thể hoàn tác.', 'resetConfirm': 'Có, bắt đầu lại', 'resetCancel': 'Giữ tiến độ', 'graphicsHints': {
       'auto': 'Tự chuyển sang ít hiệu ứng hơn trên thiết bị chậm.',
       'full': 'Mọi hiệu ứng, luôn luôn.',
       'reduced': 'Ít hiệu ứng chuyển động hơn để chơi mượt hơn trên thiết bị chậm.'

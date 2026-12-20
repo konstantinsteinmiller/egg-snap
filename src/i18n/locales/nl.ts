@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Jouw beurt',
     'opponentTurn': 'Beurt van de tegenstander',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Lijmschijf', 'desc': 'Plakt waar hij stopt. Niets duwt hem weg.' },
       'orbit': { 'name': 'Baanschijf', 'desc': 'Draait na de eerste botsing een bocht en veegt de groep weg.' }
     },
-    'specials': { 'title': 'Speciale schijven', 'tryIt': 'Probeer het!', 'have': 'Je hebt er {n}' },
+    'board': { 'title': 'Ranglijst', 'empty': 'De ranglijst laadt bij de volgende verbinding.', 'you': 'Jij', 'wins': '{n} overwinningen' },
+    'specials': { 'title': 'Speciale schijven', 'tryIt': 'Probeer het!', 'have': 'Je hebt er {n}', 'packWhat': 'Wat betekent ×{n}?', 'packHelp': 'Eén aankoop geeft je {n} × {name}. Tik hem in een potje aan en daarna een van je stenen.' },
     'multi': { 'double': 'Dubbel!', 'triple': 'Driedubbel!', 'mega': 'Mega!' },
     'pips': { 'you': 'Jouw schijven: {n}', 'them': 'Hun schijven: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'CrazyGames-vrienden',
       'shareCrazyHint': 'Je vrienden kunnen nu meedoen via de CrazyGames-vriendenlijst.',
       'shareEmail': 'E-mail',
-      'shareMessage': 'Speel Snap Duel Masters met me! Kamer {code}: {link}',
-      'shareSubject': 'Een duel in Snap Duel Masters',
+      'shareMessage': 'Speel Egg Snap met me! Kamer {code}: {link}',
+      'shareSubject': 'Een duel in Egg Snap',
       'expires': 'Sluit over {s} s',
       'connecting': 'Verbinden…',
       'joiningName': 'Je doet mee met het spel van {name}…',
@@ -541,7 +542,7 @@ export default {
       'full': 'Volledig',
       'reduced': 'Beperkt'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Campagne resetten', 'resetTitle': 'Opnieuw beginnen?', 'resetBody': 'Terug naar etappe 1: alle sterren en gehaalde etappes zijn weg. Je munten, skins, speciale stenen en prestaties blijven. Dit kan niet ongedaan worden.', 'resetConfirm': 'Ja, opnieuw beginnen', 'resetCancel': 'Voortgang houden', 'graphicsHints': {
       'auto': 'Schakelt op trage apparaten vanzelf naar minder effecten.',
       'full': 'Alle effecten, altijd.',
       'reduced': 'Minder bewegende effecten voor soepeler spelen op trage apparaten.'

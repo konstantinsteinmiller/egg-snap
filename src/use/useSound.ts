@@ -42,7 +42,7 @@ export const probeSfxOverrides = (): void => {
     })
   }
 }
-// ─── Snap Duel Masters' own set (#base-77 picks, #base-118) ─────────────────
+// ─── Egg Snap' own set (#base-77 picks, #base-118) ─────────────────
 // The shared UI kit (FButton, FSlider, FTabs, the pass, daily and achievement
 // claims, the flying chest) calls generic names. Snap is the game this repo
 // ships, so those names play Snap's picked cues (`public/audio/sfx/snap/`,

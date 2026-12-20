@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { registerChordTap } from '@/use/useVConsole'
 import { isMobilePortrait } from '@/use/useUser'
 import { runeKitSrc } from '@/use/useRuneKit'
+import FProgressBar from '@/components/atoms/FProgressBar.vue'
 
 const { t } = useI18n()
 
@@ -104,8 +105,7 @@ watch(() => props.cleared, (now, before) => {
         span.stage-plate__num.game-text {{ stageId }}
         div.stage-plate__body
           span.stage-plate__label.game-text {{ t('stage') + ' ' + stageId }}
-          div.stage-plate__bar(v-if="target > 0")
-            div.stage-plate__fill(:class="{ 'bar-pop': popping }" :style="{ width: progress * 100 + '%' }")
+          FProgressBar.stage-plate__bar(v-if="target > 0" :value="progress" :class="{ 'bar-pop': popping }")
 
     //- Campaign mode: themed number chip + label + slim progress bar.
     template(v-else)
@@ -220,13 +220,11 @@ watch(() => props.cleared, (now, before) => {
   @media (min-width: 640px)
     font-size: 0.72rem
 .stage-plate__bar
-  position: relative
-  height: 0.38rem
-  margin-top: 0.15rem
-  border-radius: 1rem
-  overflow: hidden
-  background: rgba(43, 26, 16, 0.55)
-  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.35)
+  // the kit's one progress bar (FProgressBar), small
+  --bar-h: 0.8rem
+  margin-top: 0.1rem
+  @media (min-width: 640px)
+    --bar-h: 0.95rem
 // Painted: the plate at its own aspect, the number in its socket and the
 // label on its panel, placed in percent of the painting (measured on the cut).
 .stage-plate.is-painted
@@ -241,18 +239,20 @@ watch(() => props.cleared, (now, before) => {
   @media (min-width: 640px)
     height: 3.2rem
   &.is-w1
-    aspect-ratio: 404 / 204
-    --sx: 14.6%
-    --sy: 49%
+    aspect-ratio: 384 / 194
+    // the socket's dark centre, measured on the painting (owner 2026-12-20:
+    // the number sat off-centre)
+    --sx: 16.7%
+    --sy: 49.8%
     --sd: 17.3%
     --px0: 30.5%
     --px1: 5%
     --py0: 15%
     --py1: 17%
   &.is-w2
-    aspect-ratio: 412 / 204
-    --sx: 16.7%
-    --sy: 43%
+    aspect-ratio: 384 / 190
+    --sx: 16.9%
+    --sy: 47.7%
     --sd: 17%
     --px0: 31.5%
     --px1: 6%
@@ -299,10 +299,9 @@ watch(() => props.cleared, (now, before) => {
     transform: scale(1)
 @keyframes bar-flash
   0%, 100%
-    background: #fff
+    filter: none
   30%
-    background: #fde047
-    box-shadow: 0 0 6px #fde047
+    filter: brightness(1.45) drop-shadow(0 0 4px #fde047)
 @media (prefers-reduced-motion: reduce)
   .is-pop, .bar-pop
     animation: none

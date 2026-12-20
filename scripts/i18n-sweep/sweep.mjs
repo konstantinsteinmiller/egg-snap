@@ -145,7 +145,7 @@ const runOne = async (loc, view) => {
   const clickSel = async (sel) => { const el = page.locator(sel).first(); if (await el.count()) { await el.click({ timeout: 3000 }).catch(() => {}); return true } return false }
   try {
     await page.goto(base)
-    if (await page.title() !== 'Snap Duel Masters') throw new Error('wrong app')
+    if (await page.title() !== 'Egg Snap') throw new Error('wrong app')
     await page.waitForFunction(() => !!window.__snap && !!document.querySelector('canvas.snap-board') && !document.querySelector('.splash-backdrop:not(.splash-backdrop--out)'), null, { timeout: 60000 })
     await sleep(1800)
     res.dir = await page.evaluate(() => document.documentElement.dir)

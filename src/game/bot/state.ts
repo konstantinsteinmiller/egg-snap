@@ -12,7 +12,7 @@ import { ref } from 'vue'
 
 export const botActive = ref(false)
 
-const BOTTED_KEY = 'snap-duel-masters_botted'
+const BOTTED_KEY = 'egg-snap_botted'
 
 /** A botted save never posts a leaderboard score (checked in useLeaderboard). */
 export const isBotted = (): boolean => {

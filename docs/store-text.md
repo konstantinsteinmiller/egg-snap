@@ -5,13 +5,12 @@ or asks for English only. Everything below describes what the build really
 contains today: world 1 (5 stages), local 2-player, and online play "coming
 soon".
 
-**The name is not settled.** "Duel Masters" is a Wizards of the Coast
-trademark (`docs/name-check.md`). Replace the name everywhere below before
-any public listing.
+**The name is Egg Snap** (renamed from "Snap Duel Masters" on 20 Dec 2026,
+which also leaves the "Duel Masters" trademark behind, `docs/name-check.md`).
 
 ## Title
 
-Snap Duel Masters *(working title)*
+Egg Snap *(working title)*
 
 ## Short description (≤ 150 characters)
 

@@ -1,4 +1,4 @@
-"""#base-121: compose Snap Duel Masters portal covers from the painted key art
+"""#base-121: compose Egg Snap portal covers from the painted key art
 (scripts/art/jobs/snap-covers.mjs) and the painted logo (take A or B).
 
     python scripts/art/compose-covers.py [--out reports/covers-121/img]

@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'À toi de jouer',
     'opponentTurn': 'Tour de l\'adversaire',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'Palet colle', 'desc': 'Colle là où il s’arrête. Rien ne peut le pousser.' },
       'orbit': { 'name': 'Palet orbite', 'desc': 'Après son premier choc, il tourne et balaie le groupe.' }
     },
-    'specials': { 'title': 'Palets spéciaux', 'tryIt': 'Essaie !', 'have': 'Tu en as {n}' },
+    'board': { 'title': 'Classement', 'empty': 'Le classement se charge à la prochaine connexion.', 'you': 'Toi', 'wins': '{n} victoires' },
+    'specials': { 'title': 'Palets spéciaux', 'tryIt': 'Essaie !', 'have': 'Tu en as {n}', 'packWhat': 'Que veut dire ×{n} ?', 'packHelp': 'Un achat te donne {n} × {name}. En match, touche-le, puis un de tes palets.' },
     'multi': { 'double': 'Double !', 'triple': 'Triple !', 'mega': 'Méga !' },
     'pips': { 'you': 'Tes palets : {n}', 'them': 'Palets adverses : {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'Amis CrazyGames',
       'shareCrazyHint': 'Tes amis peuvent maintenant te rejoindre depuis la liste d\'amis CrazyGames.',
       'shareEmail': 'E-mail',
-      'shareMessage': 'Joue à Snap Duel Masters avec moi ! Salle {code} : {link}',
-      'shareSubject': 'Un duel dans Snap Duel Masters',
+      'shareMessage': 'Joue à Egg Snap avec moi ! Salle {code} : {link}',
+      'shareSubject': 'Un duel dans Egg Snap',
       'expires': 'Ferme dans {s} s',
       'connecting': 'Connexion…',
       'joiningName': 'Tu rejoins la partie de {name}…',
@@ -541,7 +542,7 @@ export default {
       'full': 'Complet',
       'reduced': 'Réduit'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Réinitialiser la campagne', 'resetTitle': 'Tout recommencer ?', 'resetBody': 'Retour à l’étape 1 : toutes les étoiles et étapes réussies disparaissent. Tes pièces, skins, palets spéciaux et succès restent. Action irréversible.', 'resetConfirm': 'Oui, recommencer', 'resetCancel': 'Garder ma progression', 'graphicsHints': {
       'auto': 'Passe tout seul à moins d’effets sur les appareils lents.',
       'full': 'Tous les effets, toujours.',
       'reduced': 'Moins d’effets animés pour un jeu plus fluide sur les appareils lents.'

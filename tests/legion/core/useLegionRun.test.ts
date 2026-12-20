@@ -10,7 +10,7 @@ import type { BattleResult, LegionProfile, RunState } from '@/game/legion/types'
 // `bots.test.ts` / `fullRun.test.ts`).
 vi.mock('@/game/legion/tuning', () => ({ tunePower: () => 1 }))
 
-const STATE_KEY = 'snap-duel-masters_state'
+const STATE_KEY = 'egg-snap_state'
 
 beforeEach(() => {
   localStorage.clear()

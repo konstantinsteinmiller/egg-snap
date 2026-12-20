@@ -67,8 +67,8 @@ call. The stop/start pairs around every menu come with the full release
   stand-in SDK proves the calls are made, not that CrazyGames accepts them.
 - **The game's own CrazyGames ids, cover art and description.** Covers are
   #base-89; the description is #base-92.
-- **The name.** "Duel Masters" is a Wizards of the Coast trademark; see the
-  open question on renaming before a public listing.
+- **The name.** Settled: Egg Snap (renamed 20 Dec 2026; the old name carried
+  the "Duel Masters" trademark).
 
 ## The other portal builds (#base-90), 18 Dec 2026
 

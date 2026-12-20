@@ -20,7 +20,7 @@
  *     breathe for a second loses nothing, a stranger who sees nothing loses the
  *     game. If a late cloud answer then shows a veteran, the basics retire.
  *
- * Persistence: `legion_lessons` = LessonId[] in `snap-duel-masters_state` (keys.ts;
+ * Persistence: `legion_lessons` = LessonId[] in `egg-snap_state` (keys.ts;
  * an object `{ learned }` is read too). Forward-only: hydration unions, and a
  * blob that knows less gets the union written back.
  */

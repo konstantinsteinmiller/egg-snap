@@ -1,5 +1,5 @@
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'あなたの番',
     'opponentTurn': '相手の番',
@@ -140,7 +140,8 @@ export default {
       'glue': { 'name': 'ノリゴマ', 'desc': '止まった場所にくっつく。何にも押し出されない。' },
       'orbit': { 'name': 'オービットゴマ', 'desc': '最初の衝突のあと弧を描き、まとめてなぎ払う。' }
     },
-    'specials': { 'title': 'スペシャルゴマ', 'tryIt': '試してみて！', 'have': '所持数 {n}' },
+    'board': { 'title': 'ランキング', 'empty': '次の接続時にランキングを読み込みます。', 'you': 'あなた', 'wins': '{n}勝' },
+    'specials': { 'title': 'スペシャルゴマ', 'tryIt': '試してみて！', 'have': '所持数 {n}', 'packWhat': '×{n}って何?', 'packHelp': '1回の購入で{name}が{n}個。試合中にタップしてから自分のパックをタップ。' },
     'multi': { 'double': 'ダブル！', 'triple': 'トリプル！', 'mega': 'メガ！' },
     'pips': { 'you': 'あなたのコマ：{n}', 'them': '相手のコマ：{n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -166,8 +167,8 @@ export default {
       'shareCrazy': 'CrazyGamesのフレンド',
       'shareCrazyHint': 'フレンドはCrazyGamesのフレンドリストから参加できます。',
       'shareEmail': 'メール',
-      'shareMessage': 'いっしょにSnap Duel Mastersで遊ぼう！ルーム {code}: {link}',
-      'shareSubject': 'Snap Duel Mastersで対戦しよう',
+      'shareMessage': 'いっしょにEgg Snapで遊ぼう！ルーム {code}: {link}',
+      'shareSubject': 'Egg Snapで対戦しよう',
       'expires': 'あと{s}秒で閉じます',
       'connecting': '接続中…',
       'joiningName': '{name}の試合に参加中…',
@@ -541,7 +542,7 @@ export default {
       'full': 'フル',
       'reduced': '軽量'
     },
-    'graphicsHints': {
+    'resetCampaign': 'キャンペーンをリセット', 'resetTitle': '最初からやり直す?', 'resetBody': 'ステージ1に戻ります。星とクリアしたステージはすべて消えます。コイン、スキン、特殊パック、実績は残ります。元に戻せません。', 'resetConfirm': 'はい、やり直す', 'resetCancel': '進行を残す', 'graphicsHints': {
       'auto': '遅い端末では自動でエフェクトを減らします。',
       'full': 'すべてのエフェクトを常に表示。',
       'reduced': '動くエフェクトを減らして、遅い端末でも滑らかに。'

@@ -16,7 +16,11 @@ export const gumdrops: StageDef = {
     player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), ...row([2.3, 5.7], 6.2)],
     npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), ...row([2.3, 5.7], 1.8)]
   },
-  mechanics: [{ id: 'gum', params: { drops: [[2.3, 4, 0.55], [5.7, 4, 0.55], [4, 3.1, 0.45], [4, 4.9, 0.45]] } }],
+  // World 2's crates return: two small ones, mirrored.
+  mechanics: [
+    { id: 'gum', params: { drops: [[2.3, 4, 0.55], [5.7, 4, 0.55], [4, 3.1, 0.45], [4, 4.9, 0.45]] }, scatter: { key: 'drops', amount: 0.2 } },
+    { id: 'crates', params: { crates: [[0.9, 3.4, 0.8, 0.8], [7.1, 4.6, 0.8, 0.8]] } }
+  ],
   ai: { level: 2, profile: 'planner', specials: { glue: 1 } },
   opener: 'player',
   newIdea: 'w4_1',
@@ -66,8 +70,8 @@ export const fizz: StageDef = {
   index: 19,
   units: 8,
   formation: {
-    player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), ...row([2.3, 5.7], 6.2)],
-    npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), ...row([2.3, 5.7], 1.8)]
+    player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), { x: 2.3, y: 6.2 }, { x: 5.7, y: 6.2 }, { x: 0.55, y: 5.9, unit: 'bomb' }],
+    npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), { x: 2.3, y: 1.8 }, { x: 5.7, y: 1.8 }, { x: 7.45, y: 2.1, unit: 'bomb' }]
   },
   mechanics: [{ id: 'wind', params: { lanes: [[4, 3.2, 8, 1.1, 6, 0], [4, 4.8, 8, 1.1, -6, 0]] } }],
   ai: { level: 2, profile: 'planner', specials: { orbit: 1 } },
@@ -90,7 +94,7 @@ export const kingGummy: StageDef = {
     { id: 'spawner', params: { every: 3, max: 2 } },
     { id: 'gum', params: { drops: [[1.7, 4, 0.45], [6.3, 4, 0.45]] } }
   ],
-  ai: { level: 2, profile: 'planner', specials: { bomb: 1 } },
+  ai: { level: 2.6, profile: 'planner', specials: { bomb: 1 } },
   opener: 'player',
   newIdea: 'w4_5',
   stars: { pucksLeft: 4, shots: 5 }

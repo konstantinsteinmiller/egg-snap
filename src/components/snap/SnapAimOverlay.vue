@@ -39,18 +39,22 @@ const props = withDefaults(defineProps<{
   hidePath?: boolean
 }>(), { slide: 0, hidePath: false })
 
-const INK = '#161a40'
-const WELL = '#1b2a3a'
-const ICE = '#eef5ff'
-const TEAM = '#2fbf6a'
-const TEAM_HI = '#8af0b0'
-const TEAM_LO = '#17803f'
-const BERRY = '#f2306b'
-const BERRY_HI = '#ff5c8f'
-const GREY = '#8a90a8'
-const GREY_HI = '#c3c7d6'
-const FILL = ['#ffd21a', '#ffae00', '#ff5c8f', '#f2306b'] as const
-const FILL_HI = ['#fff7a3', '#ffd21a', '#ffa3c4', '#ff5c8f'] as const
+// Storybook Gouache palette (owner 2026-12-20: the Tree Smashers pink, green
+// and navy did not belong): walnut ink, cream, the kit's amber for the band and
+// the arrow head, its ribbon red for danger, cancel and max power.
+const INK = '#2b1a10'
+const WELL = '#3a2414'
+const ICE = '#fff4dc'
+const TEAM = '#f5a524'
+const TEAM_HI = '#ffd769'
+const TEAM_LO = '#a8620c'
+const BERRY = '#b5462e'
+const BERRY_HI = '#e0674a'
+const GREY = '#8a7a66'
+const GREY_HI = '#b9aa92'
+// power: cream gold → amber → ember → ribbon red at full pull
+const FILL = ['#ffe07a', '#f5b02e', '#e0782a', '#c0412a'] as const
+const FILL_HI = ['#fff4c4', '#ffd769', '#f5a86a', '#e0674a'] as const
 const SEGMENTS = 5
 
 const tierOf = (r: number): 0 | 1 | 2 | 3 => (r >= 0.999 ? 3 : r >= 0.75 ? 2 : r >= 0.4 ? 1 : 0)
@@ -170,9 +174,9 @@ const g = computed(() => {
 
     //- A bomb goes off at the first contact: show what its blast takes.
     g.aim-blast(v-if="g.blast")
-      circle(:cx="g.blast.x" :cy="g.blast.y" :r="g.blast.r" fill="rgba(255,138,31,0.22)" :stroke="INK" :stroke-width="5 * g.k")
-      circle(:cx="g.blast.x" :cy="g.blast.y" :r="g.blast.r" fill="none" stroke="#ff8a1f" :stroke-width="2.6 * g.k" :stroke-dasharray="`${7 * g.k} ${5 * g.k}`")
-      circle(:cx="g.blast.x" :cy="g.blast.y" :r="5 * g.k" fill="#ffd23f" :stroke="INK" :stroke-width="2 * g.k")
+      circle(:cx="g.blast.x" :cy="g.blast.y" :r="g.blast.r" fill="rgba(224,120,42,0.22)" :stroke="INK" :stroke-width="5 * g.k")
+      circle(:cx="g.blast.x" :cy="g.blast.y" :r="g.blast.r" fill="none" stroke="#e0782a" :stroke-width="2.6 * g.k" :stroke-dasharray="`${7 * g.k} ${5 * g.k}`")
+      circle(:cx="g.blast.x" :cy="g.blast.y" :r="5 * g.k" fill="#ffd769" :stroke="INK" :stroke-width="2 * g.k")
 
     //- Pull band + grip.
     g(v-if="g.band")
@@ -218,7 +222,7 @@ const g = computed(() => {
           circle.aim-burst(
             v-if="g.maxed"
             :cx="g.tip - 6 * g.k" cy="0" :r="14 * g.k"
-            fill="none" stroke="#ffd21a" :stroke-width="3 * g.k"
+            fill="none" stroke="#ffd769" :stroke-width="3 * g.k"
           )
 
 

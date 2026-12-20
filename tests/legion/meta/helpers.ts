@@ -6,7 +6,7 @@
 import type { BattleResult } from '@/game/legion/types'
 import type { LegionRunApi } from '@/use/useLegionRun'
 
-export const STATE_KEY = 'snap-duel-masters_state'
+export const STATE_KEY = 'egg-snap_state'
 
 export const result = (outcome: BattleResult['outcome']): BattleResult => ({
   outcome,

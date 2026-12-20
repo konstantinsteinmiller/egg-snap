@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Snap Duel Masters music (#base-78): six seamless loops composed in code —
+// Egg Snap music (#base-78): six seamless loops composed in code —
 // three gameplay beds and three boss tracks — for the owner to pick from.
 // Cozy tabletop, acoustic instruments only (General MIDI through the MuseScore
 // General SoundFont, MIT). Every track is in C major or A minor, the key the
@@ -248,7 +248,7 @@ for (const spec of SONGS) {
   if (process.env.ONLY && spec.id !== process.env.ONLY) continue
   const s = song(spec)
   const tempo = Math.round(60e6 / s.bpm)
-  const conductor = [meta(0, 0x03, str(s.name)), meta(0, 0x02, str('(c) 2026 Snap Duel Masters. Original composition.')), meta(0, 0x51, [(tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255]), meta(0, 0x58, [4, 2, 24, 8]), meta(0, 0x06, str('loopStart')), meta(tick(s.loopBeats), 0x06, str('loopEnd'))]
+  const conductor = [meta(0, 0x03, str(s.name)), meta(0, 0x02, str('(c) 2026 Egg Snap. Original composition.')), meta(0, 0x51, [(tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255]), meta(0, 0x58, [4, 2, 24, 8]), meta(0, 0x06, str('loopStart')), meta(tick(s.loopBeats), 0x06, str('loopEnd'))]
   const chunks = [chunk(conductor)]
   let slot = 0
   for (const tr of s.tracks) {

@@ -3,7 +3,7 @@
 // this folder mirror the shape. Vite ships each non-English locale as its own
 // lazy chunk (see `src/i18n/index.ts`).
 export default {
-  // Snap Duel Masters: the match HUD, banners, result card and shop.
+  // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
     'yourTurn': 'Your turn',
     'opponentTurn': 'Opponent\'s turn',
@@ -144,7 +144,8 @@ export default {
       'glue': { 'name': 'Glue Puck', 'desc': 'Sticks where it stops. Nothing can push it off.' },
       'orbit': { 'name': 'Orbit Puck', 'desc': 'After its first hit it curls around and sweeps the group.' }
     },
-    'specials': { 'title': 'Special pucks', 'tryIt': 'Try it!', 'have': 'You have {n}' },
+    'board': { 'title': 'Leaderboard', 'empty': 'The leaderboard loads with the next connection.', 'you': 'You', 'wins': '{n} wins' },
+    'specials': { 'title': 'Special pucks', 'tryIt': 'Try it!', 'have': 'You have {n}', 'packWhat': 'What does ×{n} mean?', 'packHelp': 'One buy gives you {n} × {name}. In a match, tap it, then one of your pucks.' },
     'multi': { 'double': 'Double!', 'triple': 'Triple!', 'mega': 'Mega!' },
     'pips': { 'you': 'Your pucks: {n}', 'them': 'Their pucks: {n}' },
     // #base-76: Big Yolk's boss presentation.
@@ -170,8 +171,8 @@ export default {
       'shareCrazy': 'CrazyGames friends',
       'shareCrazyHint': 'Your friends can now join you from the CrazyGames friends list.',
       'shareEmail': 'Email',
-      'shareMessage': 'Play Snap Duel Masters with me! Room {code}: {link}',
-      'shareSubject': 'A duel in Snap Duel Masters',
+      'shareMessage': 'Play Egg Snap with me! Room {code}: {link}',
+      'shareSubject': 'A duel in Egg Snap',
       'expires': 'Closes in {s} s',
       'connecting': 'Connecting…',
       'joiningName': 'Joining {name}\'s match…',
@@ -557,7 +558,7 @@ export default {
       'full': 'Full',
       'reduced': 'Reduced'
     },
-    'graphicsHints': {
+    'resetCampaign': 'Reset campaign', 'resetTitle': 'Start over?', 'resetBody': 'Back to stage 1: all stars and cleared stages are gone. Your coins, skins, special pucks and achievements stay. This cannot be undone.', 'resetConfirm': 'Yes, start over', 'resetCancel': 'Keep my progress', 'graphicsHints': {
       'auto': 'Switches to fewer effects by itself on slow devices.',
       'full': 'Every effect, always.',
       'reduced': 'Fewer moving effects for smoother play on slow devices.'

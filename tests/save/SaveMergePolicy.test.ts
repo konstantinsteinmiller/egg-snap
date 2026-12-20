@@ -83,7 +83,7 @@ describe('SaveMergePolicy.computeMeta', () => {
 })
 
 describe('SaveMergePolicy.computeMeta — Merge Legions progress', () => {
-  // Merge Legions keeps its progress INSIDE the single `snap-duel-masters_state` blob.
+  // Merge Legions keeps its progress INSIDE the single `egg-snap_state` blob.
   const blob = (fields: Record<string, unknown>): Record<string, string> =>
     ({ [STATE_KEY]: JSON.stringify(fields) })
   const hist = (n: number) => Array.from({ length: n }, (_, i) => ({ round: i + 1, outcome: 'win' }))

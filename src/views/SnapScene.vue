@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * SnapScene: the Snap Duel Masters match screen in the Merge Legions frame.
+ * SnapScene: the Egg Snap match screen in the Merge Legions frame.
  *
  * The board is drawn in a SMALL canvas (the board plus a thin margin, sized at
  * css × devicePixelRatio): everything else is DOM with CSS animation (felt
@@ -57,6 +57,7 @@ import FIconButton from '@/components/atoms/FIconButton.vue'
 import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import FReward from '@/components/atoms/FReward.vue'
 import SnapShop from '@/components/snap/SnapShop.vue'
+import SnapLeaderboard from '@/components/snap/SnapLeaderboard.vue'
 import SnapOpponent from '@/components/snap/SnapOpponent.vue'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import SnapDragLesson from '@/components/snap/SnapDragLesson.vue'
@@ -168,11 +169,16 @@ watch([layout, W, H], () => {
   engine.setStageBounds(W.value > 0 ? { left: -L.left, top: -L.top, right: W.value - L.left, bottom: H.value - L.top } : null)
 }, { immediate: true })
 
+/** Transparent room round the board box (css px): a puck resting on the
+ *  frame or dropping off it is drawn there instead of being cut by the canvas
+ *  edge (owner 2026-12-20). The engine still sees a side × side canvas; the
+ *  render translates by the bleed. The canvas takes no pointer events. */
+const bleed = computed(() => Math.round(cellPx.value * 1.25))
 const canvasStyle = computed(() => ({
-  left: `${layout.value.left}px`,
-  top: `${layout.value.top}px`,
-  width: `${layout.value.side}px`,
-  height: `${layout.value.side}px`
+  left: `${layout.value.left - bleed.value}px`,
+  top: `${layout.value.top - bleed.value}px`,
+  width: `${layout.value.side + bleed.value * 2}px`,
+  height: `${layout.value.side + bleed.value * 2}px`
 }))
 const eggStyle = computed(() => ({
   left: `${layout.value.egg.left}px`,
@@ -205,7 +211,7 @@ const sizeCanvas = (): void => {
   const c = canvasRef.value
   if (!c) return
   const dpr = Math.min(window.devicePixelRatio || 1, 3)
-  const px = Math.max(1, Math.round(layout.value.side * dpr))
+  const px = Math.max(1, Math.round((layout.value.side + bleed.value * 2) * dpr))
   if (c.width !== px || c.height !== px) { c.width = px; c.height = px; boardDirty = true }
 }
 
@@ -241,7 +247,12 @@ const renderLoop = (now: number): void => {
   if (!c || !ctx) return
   boardDirty = false
   const side = layout.value.side
-  ctx.setTransform(c.width / side, 0, 0, c.height / side, 0, 0)
+  const b = bleed.value
+  const k = c.width / (side + b * 2)
+  // the bleed is cleared here; the engine clears only its side × side box
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, c.width, c.height)
+  ctx.setTransform(k, 0, 0, k, b * k, b * k)
   engine.render(ctx, side, side, now / 1000, { ghost: showLesson.value })
 }
 
@@ -613,6 +624,17 @@ watch([showMap, showReward], ([map, reward]) => {
   campaignStats()?.at(orderNow.value, map ? 'map' : 'match')
 })
 
+/** Settings → Reset campaign: the save goes back to stage 1, then stage 1 starts
+ *  fresh (its "New!" card included). */
+const onResetCampaign = (): void => {
+  snap.resetCampaign()
+  showReward.value = false
+  showMap.value = false
+  stageOverride.value = null
+  pickedStage.value = null
+  buildMatch(true)
+}
+
 /** Plays a stage: the frontier as itself, anything else as a pick. */
 const playStage = (id: string): void => {
   stageOverride.value = null
@@ -937,7 +959,7 @@ watch([snap.equippedPuckSkin, snap.equippedBoardSkin], () => {
 const toBoard = (e: PointerEvent): { x: number; y: number } => {
   const r = canvasRef.value?.getBoundingClientRect()
   if (!r) return { x: -99, y: -99 }
-  return engine.pixelToBoard(e.clientX - r.left, e.clientY - r.top)
+  return engine.pixelToBoard(e.clientX - r.left - bleed.value, e.clientY - r.top - bleed.value)
 }
 const inputEl = ref<HTMLElement | null>(null)
 let musicStarted = false
@@ -1053,6 +1075,8 @@ const onBossDown = (x: number, y: number): void => {
 // ─── Settings / options ──────────────────────────────────────────────────────
 
 const showOptions = ref(false)
+/** The leaderboard window, opened from the HUD rank badge (owner 2026-12-20). */
+const showBoard = ref(false)
 const settingsIcon = prependBaseUrl('images/icons/settings-icon_128x128.webp')
 
 // ─── Boot ────────────────────────────────────────────────────────────────────
@@ -1308,6 +1332,11 @@ onBeforeUnmount(() => {
         div.npc-special(v-if="npcArmed" :key="npcArmed.puckId" role="status" :aria-label="t(`snap.special.${npcArmed.special}.name`)")
           SnapSpecialIcon.npc-special__icon(:id="npcArmed.special")
           span.npc-special__name.game-text {{ t(`snap.special.${npcArmed.special}.name`) }}
+        //- Under the egg on the paper plate (owner 2026-12-20: at the top it
+        //- slid under the puck counter once a side had nine pucks).
+        Transition(name="fade")
+          div.npc-label(v-if="isOpponentTurn && npcThinking" role="status")
+            span.npc-label__text.game-text {{ t('snap.opponentThinking') }}
         SnapOpponent(
           :emotion="npcEmotion"
           :palette="npcPalette"
@@ -1381,8 +1410,6 @@ onBeforeUnmount(() => {
       Transition(name="goal-pop")
         div.goal-banner(v-if="showGoal")
           span.goal-banner__text.game-text {{ t('snap.goalHint') }}
-      Transition(name="fade")
-        div.npc-label.game-text(v-if="isOpponentTurn && npcThinking") {{ t('snap.opponentThinking') }}
 
     //- HUD
     div.snap-hud(:style="{ paddingTop: 'calc(6px + env(safe-area-inset-top, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))' }")
@@ -1404,7 +1431,8 @@ onBeforeUnmount(() => {
       div.hud-right(v-if="!versus")
         //- The global rank from the second round on, left of the coins (owner 2026-12-20).
         div.hud-wallet
-          RankBadge.hud-rank(v-if="hudRankScore > 0" variant="chip" :score="hudRankScore")
+          button.hud-rank-btn(v-if="hudRankScore > 0" type="button" :aria-label="t('snap.board.title')" @click="showBoard = true")
+            RankBadge.hud-rank(variant="chip" :score="hudRankScore")
           CoinBadge(ref="coinBadgeRef")
         TreasureChest(:target-el="coinBadgeEl")
 
@@ -1506,7 +1534,8 @@ onBeforeUnmount(() => {
     SnapStageMap(v-if="showMap" v-model="showMap" :level="snap.level.value" :stars="snap.stars.value" @play="onMapPlay")
     SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" @answer="onGiftAnswer")
 
-    OptionsModal(v-if="loaderGone" :is-open="showOptions" :hide="['difficulty', 'musicTrack']" @close="showOptions = false")
+    SnapLeaderboard(v-if="loaderGone" v-model="showBoard" :score="hudRankScore")
+    OptionsModal(v-if="loaderGone" :is-open="showOptions" :hide="['difficulty', 'musicTrack']" :resettable="!online" @close="showOptions = false" @reset="onResetCampaign")
 </template>
 
 <style scoped lang="sass">
@@ -1764,6 +1793,16 @@ onBeforeUnmount(() => {
   background: none
   cursor: pointer
   text-align: start
+.hud-rank-btn
+  display: block
+  padding: 0
+  border: 0
+  background: none
+  cursor: pointer
+  pointer-events: auto
+  transition: transform 0.12s ease
+  &:active
+    transform: scale(0.94)
 .map-btn
   position: relative
   display: block
@@ -1975,14 +2014,28 @@ onBeforeUnmount(() => {
   text-shadow: 0 0.04em 0 rgba(255, 248, 228, 0.7)
 
 .npc-label
+  // the cream paper plate with dark ink, as the goal banner
   position: absolute
-  top: calc(64px + env(safe-area-inset-top, 0px))
+  left: 50%
+  bottom: 2%
+  z-index: 2
+  transform: translateX(-50%)
+  white-space: nowrap
+  font-size: clamp(0.72rem, 2.6vmin, 1.05rem)
+  padding: 0.45em 1em 0.5em
+  border: 1px solid transparent
+  border-image: var(--rk-tip-plate) 18% 8% fill / 0.55em 0.75em stretch
+  background: var(--rk-tip-plate-clear, #f3e3c0)
+  border-radius: var(--rk-tip-plate-clear, 0.6em)
+  // breathes in size, never fades (the ink keeps its contrast)
+  animation: label-breathe 1.4s ease-in-out infinite
+.npc-label__text
+  display: block
+  color: #2b1a10
   font-weight: 900
   text-transform: uppercase
-  font-size: clamp(0.8rem, 3vmin, 1.25rem)
-  color: #fff4dc
-  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0.06em 0.06em 0 #1a0d05, -0.06em 0.06em 0 #1a0d05, 0.06em -0.06em 0 #1a0d05, -0.06em -0.06em 0 #1a0d05, 0 0.13em 0 #1a0d05
-  animation: soft-pulse 1.4s ease-in-out infinite
+  line-height: 1.05
+  text-shadow: 0 0.04em 0 rgba(255, 248, 228, 0.7)
 
 .result-title
   font-weight: 900
@@ -2001,6 +2054,12 @@ onBeforeUnmount(() => {
     filter: drop-shadow(0 0.3em 0.5em rgba(0, 0, 0, 0.55)) drop-shadow(0 0 0.5em rgba(255, 200, 40, 0.35))
   50%
     filter: drop-shadow(0 0.3em 0.5em rgba(0, 0, 0, 0.55)) drop-shadow(0 0 0.9em rgba(255, 210, 60, 0.8))
+@keyframes label-breathe
+  0%, 100%
+    scale: 1
+  50%
+    scale: 1.05
+
 @keyframes soft-pulse
   0%, 100%
     opacity: 1
