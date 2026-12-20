@@ -133,6 +133,7 @@ const tap = (): void => {
 .tone-gold
   --rk-fill: var(--rk-grad-gold)
   --rk-lip: #c2700e
+  --fb-art: var(--rk-btn-primary)
   border-image: var(--rk-btn-primary) 26% 19% fill / 0.6em 1.3em stretch
   &:not(.is-custom)
     background: var(--rk-btn-primary-clear, var(--rk-grad-gold))
@@ -144,7 +145,23 @@ const tap = (): void => {
 .tone-gem
   --rk-fill: var(--rk-grad-gem)
   --rk-lip: #1a4aa8
+  --fb-art: var(--rk-btn-secondary)
   border-image: var(--rk-btn-secondary) 26% 19% fill / 0.6em 1.3em stretch
+
+// The seam mend (owner 2026-12-20): a 9-slice draws its nine pieces apart, and
+// at a fractional pixel ratio (125 % Windows scaling) or mid-scale (the hop, a
+// press) the browser antialiases both sides of every joint, so thin dark lines
+// show through the painted slab. A second copy on top, sliced 4 % further in
+// at the same scale, has its joints where the first is solid and vice versa:
+// together they cover every pixel. Under the label (the text comes later).
+.tone-gold, .tone-gem
+  &:not(.is-custom)::before
+    content: ''
+    position: absolute
+    inset: -0.11em
+    pointer-events: none
+    border: 1px solid transparent
+    border-image: var(--fb-art) 30% 23% fill / 0.6923em 1.5737em stretch
   &:not(.is-custom)
     background: var(--rk-btn-secondary-clear, var(--rk-grad-gem))
     box-shadow: var(--rk-btn-secondary-clear, inset 0 0 0 0.12em #1a4aa8, inset 0 -0.2em 0 #1a4aa8, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3))
@@ -171,6 +188,7 @@ const tap = (): void => {
 .is-off
   filter: saturate(0.25) brightness(0.8)
   &.tone-gold
+    --fb-art: var(--rk-btn-primary-off, var(--rk-btn-primary))
     border-image-source: var(--rk-btn-primary-off, var(--rk-btn-primary))
     filter: none
   @media (hover: hover)

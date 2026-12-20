@@ -268,16 +268,39 @@ defineExpose({ coinEl })
   font-weight: 800
   color: #fff
 .result__icon
-  font-size: 1.6rem
+  font-size: 2.1rem
 .result__name
   color: #ffd76a
 .result__new
-  padding: 0 0.35rem
-  border-radius: 0.4rem
-  font-size: 0.65rem
+  // The painted red ribbon (owner 2026-12-20: no drawn pills by painted art),
+  // 3-sliced so its forked ends keep their shape; cream lettering in an ink ring.
+  position: relative
+  padding: 0.28em 0.35em 0.34em
+  font-size: 0.7rem
   font-weight: 900
-  background: #e8336d
-  transform: rotate(6deg)
+  text-transform: uppercase
+  color: #fff4dc
+  text-shadow: 0.08em 0 0 #3a0f06, -0.08em 0 0 #3a0f06, 0 0.08em 0 #3a0f06, 0 -0.08em 0 #3a0f06, 0.06em 0.06em 0 #3a0f06, -0.06em 0.06em 0 #3a0f06, 0.06em -0.06em 0 #3a0f06, -0.06em -0.06em 0 #3a0f06
+  border-style: solid
+  border-color: transparent
+  border-width: 0 1.05em
+  border-image: var(--rk-ribbon) 0 28% fill / 0 1.05em stretch
+  background: var(--rk-ribbon-clear, #b5462e)
+  border-radius: var(--rk-ribbon-clear, 0.4em)
+  transform: rotate(5deg)
+  filter: drop-shadow(0 0.08em 0.08em rgba(0, 0, 0, 0.45))
+  // The seam mend (as on the painted buttons). The filter makes the tag its own
+  // stacking context, so z-index -1 lies over the ribbon and under the label.
+  &::before
+    content: ''
+    position: absolute
+    inset: 0 -1.05em
+    z-index: -1
+    pointer-events: none
+    border-style: solid
+    border-color: transparent
+    border-width: 0 1.2em
+    border-image: var(--rk-ribbon) 0 32% fill / 0 1.2em stretch
 .offer
   display: inline-flex
   align-items: center

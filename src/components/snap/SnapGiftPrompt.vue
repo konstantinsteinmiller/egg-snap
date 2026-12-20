@@ -8,16 +8,22 @@ import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import FButton from '@/components/atoms/FButton.vue'
 import { getPuckSkin } from '@/game/snap/cosmetics'
+import { puckArtSrc } from '@/game/snap/puckArt'
 
 const props = defineProps<{ skinId: string }>()
 const emit = defineEmits<{ (e: 'answer', equip: boolean): void }>()
 const { t } = useI18n()
 
 const skin = computed(() => getPuckSkin(props.skinId))
-const swatch = computed(() => ({
-  background: `radial-gradient(circle at 32% 30%, ${skin.value.player.light}, ${skin.value.player.base} 55%, ${skin.value.player.dark})`,
-  boxShadow: `inset 0 0 0 0.35rem ${skin.value.player.ring}, 0 0 1.6rem ${skin.value.player.glow}`
-}))
+const swatch = computed(() => {
+  // The painted puck when the skin has one (owner 2026-12-20), else its gradient.
+  const art = puckArtSrc(props.skinId, 'player')
+  if (art) return { background: `url("${art}") center / contain no-repeat`, boxShadow: 'none', filter: `drop-shadow(0 0 1.2rem ${skin.value.player.glow})` }
+  return {
+    background: `radial-gradient(circle at 32% 30%, ${skin.value.player.light}, ${skin.value.player.base} 55%, ${skin.value.player.dark})`,
+    boxShadow: `inset 0 0 0 0.35rem ${skin.value.player.ring}, 0 0 1.6rem ${skin.value.player.glow}`
+  }
+})
 const open = computed({ get: () => true, set: (v: boolean) => { if (!v) emit('answer', false) } })
 </script>
 

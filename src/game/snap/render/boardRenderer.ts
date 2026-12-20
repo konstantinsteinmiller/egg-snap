@@ -86,11 +86,85 @@ export const setBoardFrameArt = (art: BoardFrameArt | null): void => { frameArt 
 /** The skin the painted frame dresses. */
 export const PAINTED_FRAME_SKIN = 'wood'
 
+// ─── Painted pucks (owner 2026-12-20) ───────────────────────────────────────
+// The scene hands over a resolver (skin + side → URL, src/game/snap/puckArt.ts);
+// each picture loads the first time a puck of that skin is drawn and replaces
+// the drawn gradient once decoded. No resolver (tests, the balance sim): drawn.
+type PuckArtResolver = (skin: string, side: 'player' | 'npc') => string | null
+let puckArtResolver: PuckArtResolver | null = null
+const puckArt = new Map<string, HTMLImageElement | null>()
+export const setPuckArtResolver = (fn: PuckArtResolver | null): void => { puckArtResolver = fn; puckArt.clear() }
+const puckPicture = (skin: string, side: 'player' | 'npc'): HTMLImageElement | null => {
+  if (!puckArtResolver) return null
+  const key = skin + ':' + side
+  let img = puckArt.get(key)
+  if (img === undefined) {
+    const src = puckArtResolver(skin, side)
+    img = src && typeof Image !== 'undefined' ? new Image() : null
+    if (img && src) {
+      img.decoding = 'async'
+      img.src = src
+    }
+    puckArt.set(key, img)
+  }
+  return img && img.complete && img.naturalWidth > 0 ? img : null
+}
+
+/** Share of a corner piece, on its two inner sides, that fades into the edges under it. */
+const CORNER_FEATHER = 0.3
+const featherCache = new WeakMap<object, HTMLCanvasElement[] | null>()
+/**
+ * The four corner pieces with their inner sides feathered ALONG the bar
+ * (owner 2026-12-20: where a corner butted onto its edge strip, the grain
+ * jumped in one straight line that read as drawn on). The split follows the
+ * painted mitre: above the diagonal a pixel belongs to the horizontal bar and
+ * fades towards the top edge, below it to the vertical bar. Null if the
+ * picture cannot be read back (a tainted canvas): plain corners then.
+ */
+const featheredCorners = (art: BoardFrameArt): HTMLCanvasElement[] | null => {
+  const cached = featherCache.get(art.img)
+  if (cached !== undefined) return cached
+  let out: HTMLCanvasElement[] | null = null
+  try {
+    const sw = art.img.width
+    const sh = art.img.height
+    const bx = Math.round(sw * art.border)
+    const by = Math.round(sh * art.border)
+    out = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([cx, cy]) => {
+      const c = document.createElement('canvas')
+      c.width = bx
+      c.height = by
+      const g = c.getContext('2d')!
+      g.drawImage(art.img, cx ? sw - bx : 0, cy ? sh - by : 0, bx, by, 0, 0, bx, by)
+      const im = g.getImageData(0, 0, bx, by)
+      const d = im.data
+      const f0 = 1 - CORNER_FEATHER
+      for (let py = 0; py < by; py++) {
+        // 0 on the picture's outer side, 1 where the piece meets its edge strip
+        const v = (cy ? by - 1 - py : py) / (by - 1)
+        for (let px = 0; px < bx; px++) {
+          const u = (cx ? bx - 1 - px : px) / (bx - 1)
+          const k = v < u ? u : v
+          if (k <= f0) continue
+          const tt = Math.min(1, (k - f0) / CORNER_FEATHER)
+          const i = (py * bx + px) * 4 + 3
+          d[i] = d[i]! * (1 - tt * tt * (3 - 2 * tt))
+        }
+      }
+      g.putImageData(im, 0, 0)
+      return c
+    })
+  } catch { out = null }
+  featherCache.set(art.img, out)
+  return out
+}
+
 /**
  * The painted frame around the board: corners at one scale, and each edge
  * REPEATED at that scale (stretching it would pull the rivets and the grain
  * into ovals: the board is far larger against the frame than in the
- * painting). The centre is see-through.
+ * painting). The edges run on under the corners, each clipped to its mitred
+ * bar, and the corners fade into them on top. The centre is see-through.
  */
 const drawPaintedFrame = (ctx: CanvasRenderingContext2D, art: BoardFrameArt, x: number, y: number, size: number, pad: number): void => {
   const { img } = art
@@ -105,7 +179,10 @@ const drawPaintedFrame = (ctx: CanvasRenderingContext2D, art: BoardFrameArt, x: 
   const ox = x - pad - over * t
   const oy = y - pad - over * t
   const o = size + (pad + over * t) * 2
-  const len = o - 2 * t
+  const corners = featheredCorners(art)
+  // With feathered corners the edges start where the fade begins.
+  const reach = corners ? t * (1 - CORNER_FEATHER) : t
+  const len = o - 2 * reach
   // Sample the middle of each painted edge (its ends carry the corner's
   // mitre), and mirror every other copy so neighbours meet seamlessly.
   const ex = (sw - 2 * bx) * 0.7
@@ -115,30 +192,54 @@ const drawPaintedFrame = (ctx: CanvasRenderingContext2D, art: BoardFrameArt, x: 
   const nx = Math.max(1, Math.round(len / (ex * (t / by))))
   const ny = Math.max(1, Math.round(len / (ey * (t / bx))))
   const ov = 0.5 // overlap the repeats by half a pixel: no hairline seams
-  // corners
-  ctx.drawImage(img, 0, 0, bx, by, ox, oy, t, t)
-  ctx.drawImage(img, sw - bx, 0, bx, by, ox + o - t, oy, t, t)
-  ctx.drawImage(img, 0, sh - by, bx, by, ox, oy + o - t, t, t)
-  ctx.drawImage(img, sw - bx, sh - by, bx, by, ox + o - t, oy + o - t, t, t)
-  // top and bottom edges
+  const bar = (pts: number[]): void => {
+    ctx.beginPath()
+    ctx.moveTo(pts[0]!, pts[1]!)
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i]!, pts[i + 1]!)
+    ctx.closePath()
+    ctx.clip()
+  }
+  // top and bottom edges, each in its mitred bar
   const tw = len / nx
-  for (let i = 0; i < nx; i++) {
-    const dx = ox + t + i * tw
+  for (const bottom of [false, true]) {
     ctx.save()
-    if (i % 2) { ctx.translate(dx * 2 + tw, 0); ctx.scale(-1, 1) }
-    ctx.drawImage(img, sx0, 0, ex, by, dx, oy, tw + ov, t)
-    ctx.drawImage(img, sx0, sh - by, ex, by, dx, oy + o - t, tw + ov, t)
+    if (bottom) bar([ox, oy + o, ox + o, oy + o, ox + o - t, oy + o - t, ox + t, oy + o - t])
+    else bar([ox, oy, ox + o, oy, ox + o - t, oy + t, ox + t, oy + t])
+    for (let i = 0; i < nx; i++) {
+      const dx = ox + reach + i * tw
+      ctx.save()
+      if (i % 2) { ctx.translate(dx * 2 + tw, 0); ctx.scale(-1, 1) }
+      ctx.drawImage(img, sx0, bottom ? sh - by : 0, ex, by, dx, bottom ? oy + o - t : oy, tw + ov, t)
+      ctx.restore()
+    }
     ctx.restore()
   }
   // left and right edges
   const th = len / ny
-  for (let i = 0; i < ny; i++) {
-    const dy = oy + t + i * th
+  for (const right of [false, true]) {
     ctx.save()
-    if (i % 2) { ctx.translate(0, dy * 2 + th); ctx.scale(1, -1) }
-    ctx.drawImage(img, 0, sy0, bx, ey, ox, dy, t, th + ov)
-    ctx.drawImage(img, sw - bx, sy0, bx, ey, ox + o - t, dy, t, th + ov)
+    if (right) bar([ox + o, oy, ox + o, oy + o, ox + o - t, oy + o - t, ox + o - t, oy + t])
+    else bar([ox, oy, ox, oy + o, ox + t, oy + o - t, ox + t, oy + t])
+    for (let i = 0; i < ny; i++) {
+      const dy = oy + reach + i * th
+      ctx.save()
+      if (i % 2) { ctx.translate(0, dy * 2 + th); ctx.scale(1, -1) }
+      ctx.drawImage(img, right ? sw - bx : 0, sy0, bx, ey, right ? ox + o - t : ox, dy, t, th + ov)
+      ctx.restore()
+    }
     ctx.restore()
+  }
+  // corners last, over the edges' ends
+  if (corners) {
+    ctx.drawImage(corners[0]!, ox, oy, t, t)
+    ctx.drawImage(corners[1]!, ox + o - t, oy, t, t)
+    ctx.drawImage(corners[2]!, ox, oy + o - t, t, t)
+    ctx.drawImage(corners[3]!, ox + o - t, oy + o - t, t, t)
+  } else {
+    ctx.drawImage(img, 0, 0, bx, by, ox, oy, t, t)
+    ctx.drawImage(img, sw - bx, 0, bx, by, ox + o - t, oy, t, t)
+    ctx.drawImage(img, 0, sh - by, bx, by, ox, oy + o - t, t, t)
+    ctx.drawImage(img, sw - bx, sh - by, bx, by, ox + o - t, oy + o - t, t, t)
   }
 }
 
@@ -262,31 +363,40 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.stroke()
     ctx.restore()
   }
-  const g = ctx.createRadialGradient(-r * 0.32, -r * 0.36, r * 0.12, 0, 0, r * 1.05)
-  g.addColorStop(0, pal.light)
-  g.addColorStop(0.5, pal.base)
-  g.addColorStop(1, pal.dark)
-  ctx.fillStyle = g
-  ctx.beginPath()
-  ctx.arc(0, 0, r, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.strokeStyle = pal.ring
-  ctx.lineWidth = r * 0.12
-  ctx.beginPath()
-  ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.save()
-  ctx.rotate(p.spin)
-  ctx.strokeStyle = 'rgba(0,0,0,0.12)'
-  ctx.lineWidth = r * 0.06
-  ctx.beginPath()
-  ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.restore()
-  ctx.fillStyle = 'rgba(255,255,255,0.4)'
-  ctx.beginPath()
-  ctx.ellipse(-r * 0.3, -r * 0.34, r * 0.34, r * 0.22, -0.5, 0, Math.PI * 2)
-  ctx.fill()
+  const picture = puckPicture(p.skin, p.owner)
+  if (picture) {
+    // The painted puck turns with its spin: the ornament shows every knock.
+    ctx.save()
+    ctx.rotate(p.spin)
+    ctx.drawImage(picture, -r, -r, r * 2, r * 2)
+    ctx.restore()
+  } else {
+    const g = ctx.createRadialGradient(-r * 0.32, -r * 0.36, r * 0.12, 0, 0, r * 1.05)
+    g.addColorStop(0, pal.light)
+    g.addColorStop(0.5, pal.base)
+    g.addColorStop(1, pal.dark)
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(0, 0, r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = pal.ring
+    ctx.lineWidth = r * 0.12
+    ctx.beginPath()
+    ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.save()
+    ctx.rotate(p.spin)
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)'
+    ctx.lineWidth = r * 0.06
+    ctx.beginPath()
+    ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.restore()
+    ctx.fillStyle = 'rgba(255,255,255,0.4)'
+    ctx.beginPath()
+    ctx.ellipse(-r * 0.3, -r * 0.34, r * 0.34, r * 0.22, -0.5, 0, Math.PI * 2)
+    ctx.fill()
+  }
   // The shot's special, or the one armed for the grabbed puck.
   const npcArmed = !ghost && s.npcArmed && s.npcArmed.puckId === p.id ? s.npcArmed.special : null
   const special = p.special !== 'normal' ? p.special : npcArmed ?? (!ghost && p.id === s.selectedId && s.armed ? s.armed : 'normal')

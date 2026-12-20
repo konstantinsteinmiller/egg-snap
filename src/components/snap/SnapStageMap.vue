@@ -265,16 +265,34 @@ const pick = (id: string, unlocked: boolean): void => {
   font-weight: 900
   color: #c9d3ea
 .map-node__new
+  // The painted red ribbon, as on the result card (owner 2026-12-20).
   position: absolute
-  top: -0.55rem
-  right: 0
-  padding: 0 0.3rem
-  border-radius: 0.4rem
+  top: -0.6rem
+  right: -0.4rem
+  padding: 0.26em 0.3em 0.32em
   font-size: 0.6rem
   font-weight: 900
-  color: #fff
-  background: #e8336d
+  text-transform: uppercase
+  color: #fff4dc
+  text-shadow: 0.08em 0 0 #3a0f06, -0.08em 0 0 #3a0f06, 0 0.08em 0 #3a0f06, 0 -0.08em 0 #3a0f06, 0.06em 0.06em 0 #3a0f06, -0.06em 0.06em 0 #3a0f06, 0.06em -0.06em 0 #3a0f06, -0.06em -0.06em 0 #3a0f06
+  border-style: solid
+  border-color: transparent
+  border-width: 0 1.05em
+  border-image: var(--rk-ribbon) 0 28% fill / 0 1.05em stretch
+  background: var(--rk-ribbon-clear, #b5462e)
+  border-radius: var(--rk-ribbon-clear, 0.4em)
   transform: rotate(8deg)
+  filter: drop-shadow(0 0.08em 0.08em rgba(0, 0, 0, 0.45))
+  &::before
+    content: ''
+    position: absolute
+    inset: 0 -1.05em
+    z-index: -1
+    pointer-events: none
+    border-style: solid
+    border-color: transparent
+    border-width: 0 1.2em
+    border-image: var(--rk-ribbon) 0 32% fill / 0 1.2em stretch
 .map-node__stars
   display: flex
   gap: 0.05rem

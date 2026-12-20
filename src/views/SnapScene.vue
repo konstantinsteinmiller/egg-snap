@@ -61,7 +61,6 @@ import SnapOpponent from '@/components/snap/SnapOpponent.vue'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import SnapDragLesson from '@/components/snap/SnapDragLesson.vue'
 import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
-import SnapPullArrows from '@/components/snap/SnapPullArrows.vue'
 import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
 import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
 import SnapMultiKill from '@/components/snap/SnapMultiKill.vue'
@@ -77,7 +76,8 @@ import type { BlobEmotion } from '@/game/snap/blob'
 import type { SpecialPuckType } from '@/game/snap/types'
 import SnapAchievementsButton from '@/components/snap/SnapAchievementsButton.vue'
 import { shippedSrc, shippedSrcHiDpi } from '@/use/useArtOverrides'
-import { setBoardFrameArt } from '@/game/snap/render/boardRenderer'
+import { setBoardFrameArt, setPuckArtResolver } from '@/game/snap/render/boardRenderer'
+import { puckArtSrc } from '@/game/snap/puckArt'
 import { BUILT_WORLDS, campaignStageFor, isBossStage, lapOf, playFor, stageAfter } from '@/game/snap/stages/campaign'
 import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
 import { FIRST_WIN_GIFT, matchCoins, matchXp, multiKillBonus, multiKillOf } from '@/game/snap/economy'
@@ -91,8 +91,6 @@ let uninstallDevHandle: () => void = () => {}
 
 // Only Snap's own late UI and kit parts (#base-10), not the Merge Legions bundle.
 declareLateUi(SNAP_LATE_KIT)
-// The painted pull arrows show on the first turn: fetch them with the scene.
-if (typeof Image !== 'undefined') new Image().src = prependBaseUrl('images/snap/ui/pull-arrow_146x96.webp')
 const OptionsModal = lateComponent(loadOptionsModal)
 // #base-80: dialogs that are never on the first screen are late chunks too,
 // prefetched with the rest of the late UI the moment the loader is gone.
@@ -388,6 +386,15 @@ const turnBanner = computed(() => {
   if (online.value) return announceOwner.value === online.value.localSide ? t('snap.yourTurn') : t('snap.online.turnOf', { name: theirOnlineName.value })
   if (versus.value) return t('snap.versus.turn', { n: personAt(versus.value, announceOwner.value) === 'p1' ? 1 : 2 })
   return announceOwner.value === 'player' ? t('snap.yourTurn') : t('snap.opponentTurn')
+})
+/** The painted puck of the side whose turn it is, beside the banner's label. */
+const bannerPuck = computed(() => {
+  const side = announceOwner.value
+  if (!side) return null
+  const skin = online.value
+    ? (side === 'player' ? online.value.hostSkin : online.value.guestSkin)
+    : (side === 'player' ? snap.equippedPuckSkin.value : 'classic')
+  return puckArtSrc(skin, side)
 })
 /** Face to face (#base-59): on a portrait screen the top seat reads its UI
  *  upside down from the bottom's view, so its banner and chip turn 180°. */
@@ -923,8 +930,6 @@ const onPointerCancel = (): void => { if (isDragging.value) engine.forceRelease(
 const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value && !showIdea.value
   && (!snap.tutorialDone.value || snap.level.value <= 3))
 
-// The painted pull arrows orbit the suggested puck on an idle turn, world 1
-// only (#base-15); they make way for the drag lesson and any drag.
 const stageWorld = computed(() => { try { return getStage(stageId.value).world } catch { return 0 } })
 
 // The painted board frame (#base-114): the stage's world, world 1's in versus.
@@ -944,6 +949,8 @@ const BOARD_FRAMES: Record<number, { border: number; inset: number; overhang?: n
 // A world without its own painted frame yet keeps world 1's.
 const frameWorld = computed(() => (versus.value || online.value || !BOARD_FRAMES[stageWorld.value || 1] ? 1 : stageWorld.value || 1))
 const frameSrc = computed(() => shippedSrc(`images/snap/ui/board-frame-w${frameWorld.value}.webp`))
+// The painted pucks (owner 2026-12-20): each skin's picture loads when first drawn.
+setPuckArtResolver(puckArtSrc)
 watch(frameSrc, (src) => {
   if (!src) { setBoardFrameArt(null); return }
   const img = new Image()
@@ -952,13 +959,6 @@ watch(frameSrc, (src) => {
   // Keep the old frame until the new one has decoded: never a drawn frame in between.
   img.decode().then(() => { if (frameSrc.value === src) setBoardFrameArt({ img, ...cut }) }).catch(() => undefined)
 }, { immediate: true })
-const showPullArrows = computed(() => phase.value === 'player_turn' && !versus.value && !isDragging.value && !showLesson.value
-  && !showReward.value && stageWorld.value <= 1)
-const pullArrowPucks = computed(() => {
-  const s = suggested.value
-  if (!showPullArrows.value || !s) return []
-  return [{ ...unitToStage(s.x, s.y), r: s.r * cellPx.value }]
-})
 const aimOffset = computed(() => ({ x: layout.value.left, y: layout.value.top }))
 
 const npcPalette = computed(() => getPuckSkin('classic').npc)
@@ -1243,7 +1243,6 @@ onBeforeUnmount(() => {
 
     div.snap-shake(:style="shakeStyle" :class="{ 'is-slowmo': slowMotion }")
       canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true")
-      SnapPullArrows(v-if="pullArrowPucks.length" :pucks="pullArrowPucks")
       SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")
       //- The idle demo pull, drawn with the same aim kit (Tree Smashers' idle hint).
       SnapDragLesson(v-if="showLesson && hint" :hint="hint" :offset="aimOffset" :width="W" :height="H")
@@ -1321,6 +1320,7 @@ onBeforeUnmount(() => {
           :key="turnBanner"
           :class="announceOwner === 'player' ? 'is-player' : 'is-npc'"
         )
+          img.turn-banner__puck(v-if="bannerPuck" :src="bannerPuck" alt="" draggable="false")
           span.game-text {{ turnBanner }}
       Transition(name="goal-pop")
         div.goal-banner(v-if="showGoal")
@@ -1839,39 +1839,74 @@ onBeforeUnmount(() => {
     transform: rotate(180deg)
 
 .turn-banner
+  // The painted title plaque (owner 2026-12-20: the drawn pill did not fit the
+  // art): walnut face in a honey-wood rim, scroll caps with teal studs. The
+  // label is cream (gold on your turn) in a thick ink ring: readable on the
+  // walnut, on the board and on any table behind it.
   position: absolute
-  padding: 0.45rem 1.4rem
-  border-radius: 999px
-  border: 3px solid #0f1a30
+  display: flex
+  align-items: center
+  gap: 0.45em
+  padding: 0.55em 1.9em 0.62em
   font-weight: 900
   font-size: clamp(1.1rem, 4.2vmin, 2rem)
   text-transform: uppercase
   letter-spacing: 0.04em
-  color: #fff
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45)
+  color: #fff4dc
+  text-shadow: 0.09em 0 0 #1a0d05, -0.09em 0 0 #1a0d05, 0 0.09em 0 #1a0d05, 0 -0.09em 0 #1a0d05, 0.065em 0.065em 0 #1a0d05, -0.065em 0.065em 0 #1a0d05, 0.065em -0.065em 0 #1a0d05, -0.065em -0.065em 0 #1a0d05, 0 0.14em 0 #1a0d05
+  border: 1px solid transparent
+  border-image: var(--rk-title-plaque) 26% 13% fill / 0.8em 1.7em stretch
+  background: var(--rk-title-plaque-clear, linear-gradient(180deg, #4a2e1c, #2a180e))
+  border-radius: var(--rk-title-plaque-clear, 0.6em)
+  filter: drop-shadow(0 0.25em 0.35em rgba(0, 0, 0, 0.5))
+  // The seam mend (as on the painted buttons): a second copy sliced further in.
+  &::before
+    content: ''
+    position: absolute
+    inset: -1px
+    pointer-events: none
+    border: 1px solid transparent
+    border-image: var(--rk-title-plaque) 30% 17% fill / 0.923em 2.223em stretch
+  > *
+    position: relative
   &.is-player
-    background: linear-gradient(180deg, #5fe08a, #17a34a)
-  &.is-npc
-    background: linear-gradient(180deg, #ff7a8a, #d1314a)
+    color: #ffe066
+.turn-banner__puck
+  width: 1.15em
+  height: 1.15em
+  flex: none
+  filter: drop-shadow(0 0.06em 0.05em rgba(0, 0, 0, 0.6))
 
 .goal-banner
+  // The painted cream paper plate (owner 2026-12-20: no drawn pills by the
+  // painted art), dark ink lettering on it: the strongest contrast we have.
   position: absolute
   max-width: 92vw
-  padding: 0.9rem 1.5rem
-  border-radius: 1rem
-  background: linear-gradient(160deg, #ffd23f 0%, #ffb300 55%, #f7860a 100%)
-  border: 3px solid #0f1a30
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.55)
+  font-size: clamp(1.2rem, 5vmin, 2.2rem)
+  padding: 0.7em 1.3em 0.78em
+  border: 1px solid transparent
+  border-image: var(--rk-tip-plate) 18% 8% fill / 0.7em 0.9em stretch
+  background: var(--rk-tip-plate-clear, #f3e3c0)
+  border-radius: var(--rk-tip-plate-clear, 0.6em)
   animation: goal-glow 1.6s ease-in-out infinite
+  // the seam mend (as on the painted buttons)
+  &::before
+    content: ''
+    position: absolute
+    inset: -1px
+    pointer-events: none
+    border: 1px solid transparent
+    border-image: var(--rk-tip-plate) 22% 12% fill / 0.8556em 1.35em stretch
 .goal-banner__text
+  position: relative
   display: block
-  color: #fff
+  color: #2b1a10
   font-weight: 900
   text-transform: uppercase
   text-align: center
-  font-size: clamp(1.2rem, 5vmin, 2.2rem)
+  font-size: 1em
   line-height: 1.05
-  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000
+  text-shadow: 0 0.04em 0 rgba(255, 248, 228, 0.7)
 
 .npc-label
   position: absolute
@@ -1879,8 +1914,8 @@ onBeforeUnmount(() => {
   font-weight: 900
   text-transform: uppercase
   font-size: clamp(0.8rem, 3vmin, 1.25rem)
-  color: #fda4af
-  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000
+  color: #fff4dc
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0.06em 0.06em 0 #1a0d05, -0.06em 0.06em 0 #1a0d05, 0.06em -0.06em 0 #1a0d05, -0.06em -0.06em 0 #1a0d05, 0 0.13em 0 #1a0d05
   animation: soft-pulse 1.4s ease-in-out infinite
 
 .result-title
@@ -1897,9 +1932,9 @@ onBeforeUnmount(() => {
 
 @keyframes goal-glow
   0%, 100%
-    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 30px rgba(255, 200, 40, 0.45)
+    filter: drop-shadow(0 0.3em 0.5em rgba(0, 0, 0, 0.55)) drop-shadow(0 0 0.5em rgba(255, 200, 40, 0.35))
   50%
-    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.28), 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 56px rgba(255, 210, 60, 0.85)
+    filter: drop-shadow(0 0.3em 0.5em rgba(0, 0, 0, 0.55)) drop-shadow(0 0 0.9em rgba(255, 210, 60, 0.8))
 @keyframes soft-pulse
   0%, 100%
     opacity: 1

@@ -61,7 +61,44 @@ const RETURNS = {
   // After cutting it is centred on a 677 px square (body centre in the middle, 69 px for the overhangs): see BOARD_FRAMES in SnapScene.vue.
   'snap-board-frame-w3': { ground: [201, 70, 163] },
   // World 4's candy frame came back on a dull #D044A2 ground.
-  'snap-board-frame-w4': { ground: [208, 68, 162] }
+  'snap-board-frame-w4': { ground: [208, 68, 162] },
+  // 20 Dec: the idea icons came back with an English caption under each (the
+  // item labels): the caption bands are blanked before keying.
+  'snap-ideas-a': { clearRects: [[0, 258, 1200, 326], [0, 556, 1200, 622], [0, 812, 1200, 880]] },
+  'snap-ideas-c': { clearRects: [[0, 356, 1200, 452], [0, 778, 1200, 884]] }
+}
+
+// Owner 2026-12-20: the pucks, painted, one per skin and side. Both sides keep
+// their skin's colours (src/game/snap/cosmetics.ts), so the teams still read at
+// a glance. The opponent's sheet is painted on green: its pink and violet pucks
+// would key away on magenta. Cut by scripts/art/cut-pucks.py (circle-fitted).
+const PUCK_STYLE = `STYLE — "Storybook Gouache" game pieces for a cozy tabletop puck-flicking board game: hand-painted gouache with visible brush texture, loose confident dark-brown ink outlines, soft warm lamp light from the top left. Every puck is a perfectly round, flat, thick game disc (like a crokinole or carrom piece) seen exactly from straight above: a smooth bevelled rim carrying a delicate painted ornament band (tiny leaf scrolls, dots and little petals running all the way round), a slightly sunken inner face with a thin ring of small dots, and a plain calm centre (other marks are drawn on it later). All pucks are the same size, the same shape and the same ornament design; only the colours change. No shadow under the pucks, no perspective.`
+const GROUND_GREEN = GROUND.replace('one flat, pure magenta (#FF00FF)', 'one flat, pure green (#00FF00)').replace('wide magenta gaps', 'wide green gaps').replace('fades into the magenta', 'fades into the green')
+const pucks = () => {
+  const disc = (face, ornament) => `a round puck with a ${face} face and rim, its ornament band and dot ring painted in ${ornament}.`
+  const sheet = (id, intro, items, ground) => ({
+    id,
+    textOnly: true,
+    prompt: [intro, '', layout(3, 2), ...items.map((t, i) => `${i + 1}. ${t}`), '', PUCK_STYLE, '', ground, '', out(6)].join('\n')
+  })
+  return [
+    sheet('snap-pucks-player', 'Paint a sprite sheet of six game pucks for the PLAYER\'s side (light, bright colours).', [
+      disc('warm ivory-white (#fdfdfb to #d9d5c8)', 'honey-brown and soft gold'),
+      disc('bright mint-teal (#d6fff6 to #12a892)', 'deep teal and cream'),
+      disc('rich golden yellow (#fff3c4 to #c8920a)', 'dark bronze and cream'),
+      disc('warm coral red (#ffd9d2 to #c22a20)', 'deep crimson and cream'),
+      disc('fresh emerald green (#d6ffe4 to #10a04d)', 'dark forest green and cream'),
+      disc('soft violet (#e9d6ff to #5a2fb0) speckled with tiny cream stars', 'deep indigo and silver')
+    ], GROUND),
+    sheet('snap-pucks-npc', 'Paint a sprite sheet of six game pucks for the OPPONENT\'s side (deep, darker colours).', [
+      disc('deep charcoal grey (#5a5a64 to #141418)', 'antique brass gold'),
+      disc('hot pink (#ffd6f5 to #b00f86)', 'deep plum and cream'),
+      disc('periwinkle blue (#e6e9ff to #5560c8)', 'navy and silver'),
+      disc('royal blue (#d2e7ff to #1e5fc2)', 'navy and cream'),
+      disc('amethyst purple (#efe2ff to #6a2fc2)', 'deep purple and cream'),
+      disc('sky blue (#cde8ff to #1257b0) speckled with tiny white stars', 'dark navy and silver')
+    ], GROUND_GREEN)
+  ]
 }
 
 export const jobs = [
@@ -175,6 +212,44 @@ export const jobs = [
     'TRACK PATH, FILLED — exactly the same straight path segment, but its groove is filled with glowing golden ochre (#ffd36b to #e6a640) and the dashed line is cream-white. Both ends cut straight.',
     'PAPER NOTE — a wide sheet of cream paper (#f3e3c0 to #e6cf9f), three times as wide as tall, slightly uneven hand-cut edges, a faint paper texture, a dark ink outline, pinned by a small round teal pin at each top corner. The paper face is otherwise completely empty and evenly lit.'
   ], KIT_STYLE, [ui('pass-token'), ui('pass-token-ready'), ui('pass-token-milestone'), ui('pass-path'), ui('paper-note'), ui('pass-path-on')], 384),
+  // Owner 2026-12-20: painted pucks with ornaments (one per skin and side), the
+  // loading bar, and the idea icons the result card and the map show.
+  ...pucks(),
+  job('snap-loader', 1, 2, 'Paint a sprite sheet of the two parts of a loading bar.', [
+    'LOADING BAR FRAME — a long horizontal rail, six and a half times as wide as tall, fully rounded ends: thick honey painted wood with grain, a thin cream inner trim, a round brass cap with a tiny brick-red stud on each rounded end, a dark ink outline. Along its middle runs one long EMPTY sunken channel, about half the rail\'s height, deep dark walnut brown (#1e120a), plain and evenly dark from end to end.',
+    'LOADING BAR FILL — a long glossy bar of golden honey paint, seven and a half times as wide as tall, fully rounded ends: bright warm gold (#ffe27a at the top to #e08a00 at the bottom), a soft cream gloss streak along its upper third, a thin dark-gold edge. Same look along its whole length.'
+  ], KIT_STYLE, [ui('loader-frame'), ui('loader-fill')], 1280),
+  job('snap-ideas-a', 3, 3, 'Paint a sprite sheet of game icons, one for each board-game idea.', [
+    'FLICK — a round white-cream game puck flying to the upper right with three short motion streaks behind it.',
+    'BOMB PUCK — a round charcoal bomb with a short curled fuse on top and a bright yellow-orange spark at its tip.',
+    'WALL — a short thick honey-wood wall block lying sideways, a small white-cream puck bouncing off its top with a short curved dotted path.',
+    'BUMPER — a round springy bumper post seen from above: a brick-red centre inside cream and red rings, a few short burst lines around it.',
+    'BIG EGG BOSS — a big round egg-yolk yellow puck with stern dark eyebrows, two small eyes and a cream rim.',
+    'CRATE — a small square wooden crate with plank lines, a nail in each corner and a jagged crack across its front.',
+    'HOLE — a round dark pit in a wooden floor with a cream rim, a small brass screw lying beside it.',
+    'LIGHT PUCK — a small pale sky-blue puck with a little white feather on it and two speed lines behind it.',
+    'CONVEYOR BELT — a short horizontal conveyor belt seen from above, dark rubber with three cream chevrons pointing right, a grey roller at each end.'
+  ], ICON_STYLE, ['w1_1', 'w1_2', 'w1_3', 'w1_4', 'w1_5', 'w2_1', 'w2_2', 'w2_3', 'w2_4'].map((n) => ui(`ideas/${n}`)), 256),
+  job('snap-ideas-b', 4, 2, 'Paint a sprite sheet of game icons, one for each board-game idea.', [
+    'ROBOT ARM BOSS — a chunky grey steel arm bar pivoting on a round brass bolt hub, a curved arrow showing it turns.',
+    'BLACK ICE — a slick dark-blue patch of ice with white shine streaks and a small white-cream puck gliding across it.',
+    'SNOWDRIFT — a soft rounded heap of white snow with pale blue shadows.',
+    'THIN ICE — a square pale-blue ice tile with a white crack running across it.',
+    'FREEZER PUCK — a round icy pale-blue puck with a white six-pointed snowflake on it and a few frost crystals on its rim.',
+    'ICE QUEEN BOSS — a small sparkling ice-crystal crown above two pointed pale-blue ice wall pillars.',
+    'GUMDROP — a plump sugar-dusted green gumdrop candy.',
+    'JAWBREAKER — a round striped jawbreaker candy in cream, teal and ochre rings, split in two halves with a small gap.'
+  ], ICON_STYLE, ['w2_5', 'w3_1', 'w3_2', 'w3_3', 'w3_4', 'w3_5', 'w4_1', 'w4_2'].map((n) => ui(`ideas/${n}`)), 256),
+  job('snap-ideas-c', 4, 2, 'Paint a sprite sheet of game icons, one for each board-game idea.', [
+    'WORMHOLES — two small round swirling portals side by side, one teal and one orange, a tiny dotted arc jumping from one to the other.',
+    'FIZZ LANE — a short lane of rising soda bubbles in teal with two cream arrows pointing up.',
+    'GUMMY KING BOSS — a chubby orange gummy bear with a tiny golden crown on its head.',
+    'ATTRACT POST — a round steel post with a brick-red top showing a cream plus sign, three thin red rings closing in around it.',
+    'REPEL POST — a round steel post with a teal-blue top showing a cream minus sign, three thin blue rings spreading out around it.',
+    'HORSESHOE MAGNET — a brick-red horseshoe magnet with shiny steel tips, two small curved field lines between the tips.',
+    'TRAPDOOR — a round amber-yellow floor switch plate with a black and yellow hazard ring, a short steel gate bar standing behind it.',
+    'PROFESSOR EGG BOSS — a white egg face with wild white hair puffs, brass goggles with teal lenses pushed up on the forehead, and a small grey moustache.'
+  ], ICON_STYLE, ['w4_3', 'w4_4', 'w4_5', 'w5_1', 'w5_2', 'w5_3', 'w5_4', 'w5_5'].map((n) => ui(`ideas/${n}`)), 256),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [

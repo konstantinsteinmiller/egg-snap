@@ -11,6 +11,7 @@
  * Specials (#base-48): packs of three, bought as often as wanted, each row
  * saying what the puck does and how many the player holds.
  */
+import { puckArtSrc } from '@/game/snap/puckArt'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
@@ -77,10 +78,15 @@ const denyShake = (id: string): void => {
   window.setTimeout(() => { if (shakeId.value === id) shakeId.value = null }, 400)
 }
 
-const puckSwatch = (s: PuckSkin) => ({
-  background: `radial-gradient(circle at 32% 30%, ${s.player.light}, ${s.player.base} 55%, ${s.player.dark})`,
-  boxShadow: `inset 0 0 0 3px ${s.player.ring}, 0 2px 6px rgba(0,0,0,0.4)`
-})
+// The painted puck when the skin has one (owner 2026-12-20), else its gradient.
+const puckSwatch = (s: PuckSkin) => {
+  const art = puckArtSrc(s.id, 'player')
+  if (art) return { background: `url("${art}") center / contain no-repeat`, boxShadow: 'none', filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.45))' }
+  return {
+    background: `radial-gradient(circle at 32% 30%, ${s.player.light}, ${s.player.base} 55%, ${s.player.dark})`,
+    boxShadow: `inset 0 0 0 3px ${s.player.ring}, 0 2px 6px rgba(0,0,0,0.4)`
+  }
+}
 
 const buyPuck = (s: PuckSkin): void => {
   if (snap.equippedPuckSkin.value === s.id) return

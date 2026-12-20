@@ -4,12 +4,18 @@
  * drawn in the board's own look: a flicked puck, a bomb, a wall, a bumper, the
  * boss egg. Sized by the parent's font size (1em square). Decorative only.
  */
-defineProps<{ idea: string }>()
+import { computed } from 'vue'
+import { shippedSrc } from '@/use/useArtOverrides'
+
+const props = defineProps<{ idea: string }>()
+// The painted icon (owner 2026-12-20) when it has shipped; the glyph otherwise.
+const painted = computed(() => shippedSrc(`images/snap/ui/ideas/${props.idea}.webp`))
 </script>
 
 <template lang="pug">
   span.idea-icon(:class="'is-' + idea" aria-hidden="true")
-    template(v-if="idea === 'w1_1'")
+    img.ii-painted(v-if="painted" :src="painted" alt="" draggable="false")
+    template(v-else-if="idea === 'w1_1'")
       span.ii-trail
       span.ii-puck
     template(v-else-if="idea === 'w1_2'")
@@ -90,6 +96,16 @@ defineProps<{ idea: string }>()
   flex: none
   > span
     position: absolute
+
+.ii-painted
+  position: absolute
+  inset: -8%
+  width: 116%
+  height: 116%
+  object-fit: contain
+  pointer-events: none
+  user-select: none
+  filter: drop-shadow(0 0.04em 0.04em rgba(0, 0, 0, 0.45))
 
 .ii-puck
   left: 30%
