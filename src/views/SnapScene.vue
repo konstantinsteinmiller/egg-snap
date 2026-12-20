@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnLab, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { snapLayout } from '@/game/snap/layout'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
@@ -936,7 +936,10 @@ const BOARD_FRAMES: Record<number, { border: number; inset: number; overhang?: n
   // icicles (677 px): the body is 89 px of the 159 px strip, 27 % of it over the board.
   3: { border: 0.235, inset: 0.151, overhang: 0.434 },
   // World 4's candy frame (#worlds-13): a 100 px strip of 640, its cream trim over the board.
-  4: { border: 0.157, inset: 0.2 }
+  4: { border: 0.157, inset: 0.2 },
+  // World 5's steel frame (#worlds-19): a 130 px strip of 640, 31 px of it a margin
+  // for the magnet caps on the corners, the copper trim over the board's edge.
+  5: { border: 0.203, inset: 0.15, overhang: 0.24 }
 }
 // A world without its own painted frame yet keeps world 1's.
 const frameWorld = computed(() => (versus.value || online.value || !BOARD_FRAMES[stageWorld.value || 1] ? 1 : stageWorld.value || 1))
@@ -1096,6 +1099,13 @@ onMounted(() => {
     if (what === 'split') { playSound('snap/crate', 0.035, 1.5); triggerShake('small') }
     else if (what === 'portal') playSound('snap/orbit', 0.03, 1.25)
     else if (what === 'spawn') playSound('snap/max-power', 0.03, 1.2)
+  })
+  // World 5 (#worlds-19..24), reused cues like worlds 3 and 4.
+  setOnLab((what, strength) => {
+    if (what === 'attract') playSound('snap/clack', 0.02 + strength * 0.03, 0.8)
+    else if (what === 'repel') playSound('snap/bumper', 0.02 + strength * 0.03, 1.3)
+    else if (what === 'polarity') playSound('snap/orbit', 0.03, 0.75)
+    else playSound('snap/wall', 0.025, what === 'open' ? 0.7 : 0.6)
   })
   setOnFall((owner) => {
     if (owner === 'player' && phase.value === 'player_launched') campaignStats()?.selfKo()

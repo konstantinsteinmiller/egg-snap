@@ -57,6 +57,12 @@ export type SimEvent =
   | { kind: 'portal'; puck: Puck; x: number; y: number; tx: number; ty: number }
   /** King Gummy spawned a minion (#worlds-18). */
   | { kind: 'spawn'; puck: Puck }
+  /** A puck clacked onto (attract) or bounced off (repel) a magnet post (#worlds-20/21). */
+  | { kind: 'magnet'; x: number; y: number; impact: number; attract: boolean }
+  /** Dr. Ohm flipped every magnet (#worlds-24); sign -1 = flipped. */
+  | { kind: 'polarity'; sign: 1 | -1 }
+  /** The switch plates opened or closed the gates (#worlds-23). */
+  | { kind: 'gate'; open: boolean }
 
 export interface ShotInfo {
   puckId: number

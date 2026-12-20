@@ -161,6 +161,10 @@ export const jobs = [
   job('snap-board-frame-w4', 1, 1, 'Paint one square board frame.', [
     'BOARD FRAME, CANDY — a thick square picture frame seen straight from the front, its border one eighth of its width: glossy candy-striped wood in soft pink and cream diagonal stripes like a candy cane, a round boiled sweet in pastel mint, lemon, grape and strawberry set on each of the four corners, a thin cream inner trim along the inside edge, a dark ink outline. The inner edge of the frame is one clean straight line on all four sides: nothing on the inner trim or inside the opening. The square inside the frame is EMPTY: flat pure magenta.'
   ], KIT_STYLE, [ui('board-frame-w4')], 640),
+  // #worlds-19: world 5's frame.
+  job('snap-board-frame-w5', 1, 1, 'Paint one square board frame.', [
+    'BOARD FRAME, MAGNET LAB — a thick square picture frame seen straight from the front, its border one eighth of its width: brushed blue-grey steel plates joined by round rivets, a thin polished copper trim along the inside edge, a chunky magnet pole cap on each of the four corners (top-left and bottom-right painted red, top-right and bottom-left painted blue, each with a steel tip), a dark ink outline. The inner edge of the frame is one clean straight line on all four sides: nothing on the inner trim or inside the opening. The square inside the frame is EMPTY: flat pure magenta.'
+  ], KIT_STYLE, [ui('board-frame-w5')], 640),
   // #base-113: the battle pass tier track — tokens on a snaking wooden path, and a paper note.
   // (Targets in cut order: the paper note sits higher than the filled path, so it is cut fifth.)
   job('snap-pass-track', 3, 2, 'Paint a sprite sheet of six pieces for a board-game style reward track.', [
@@ -184,7 +188,10 @@ export const tables = [
   table('table-w3-port', '9:16 portrait', 'world 3 "Frozen Pond" — a pale, frost-dusted blue-grey wooden table on a winter porch in cool morning light, a little powdery snow drifted into the corners, a knitted red mitten, a few pine needles, a small pinecone and a steaming cup of cocoa near the top and bottom corners.'),
   // #worlds-13: world 4 "Candy Factory".
   table('table-w4-land', '16:9 landscape', 'world 4 "Candy Factory" — a smooth pale-mint and cream painted wooden counter in a sweet shop in soft warm light, a few scattered sugar sprinkles, a striped paper candy bag, two wrapped boiled sweets, a lollipop and a small dusting of powdered sugar near the corners.'),
-  table('table-w4-port', '9:16 portrait', 'world 4 "Candy Factory" — a smooth pale-mint and cream painted wooden counter in a sweet shop in soft warm light, a few scattered sugar sprinkles, a striped paper candy bag, two wrapped boiled sweets, a lollipop and a small dusting of powdered sugar near the top and bottom corners.')
+  table('table-w4-port', '9:16 portrait', 'world 4 "Candy Factory" — a smooth pale-mint and cream painted wooden counter in a sweet shop in soft warm light, a few scattered sugar sprinkles, a striped paper candy bag, two wrapped boiled sweets, a lollipop and a small dusting of powdered sugar near the top and bottom corners.'),
+  // #worlds-19: world 5 "Magnet Lab".
+  table('table-w5-land', '16:9 landscape', 'world 5 "Magnet Lab" — a smooth pale blue-grey laboratory workbench top with a faint white blueprint grid in soft cool light, a red horseshoe magnet, a small trail of iron filings, a coil of copper wire, two brass screws and a little glass flask near the corners.'),
+  table('table-w5-port', '9:16 portrait', 'world 5 "Magnet Lab" — a smooth pale blue-grey laboratory workbench top with a faint white blueprint grid in soft cool light, a red horseshoe magnet, a small trail of iron filings, a coil of copper wire, two brass screws and a little glass flask near the top and bottom corners.')
 ]
 jobs.push(...tables)
 

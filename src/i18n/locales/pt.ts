@@ -28,7 +28,12 @@ export default {
       'w4_2': 'Bata forte: a bala dura racha!',
       'w4_3': 'Entra num redemoinho, sai pelo outro!',
       'w4_4': 'O gás desvia as peças!',
-      'w4_5': 'O Rei Goma cria capangas!'
+      'w4_5': 'O Rei Goma cria capangas!',
+      'w5_1': 'Ímãs puxam as peças que passam!',
+      'w5_2': 'Repulsores empurram as peças!',
+      'w5_3': 'Ímãs arrastam as vizinhas!',
+      'w5_4': 'Placas trocam os portões!',
+      'w5_5': 'O Dr. Ohm inverte os ímãs!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Oficina',
       'world3': 'Lago congelado',
       'world4': 'Fábrica de doces',
+      'world5': 'Laboratório magnético',
       'round': 'Rodada {n}',
       'play': 'Jogar',
       'soon': 'Em breve',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Balas duras',
       'w4_3': 'Buracos de minhoca',
       'w4_4': 'Gás',
-      'w4_5': 'Rei Goma'
+      'w4_5': 'Rei Goma',
+      'w5_1': 'Atração',
+      'w5_2': 'Repulsão',
+      'w5_3': 'Polaridade',
+      'w5_4': 'Alçapões',
+      'w5_5': 'Dr. Ohm'
     },
     'pass': {
       'title': 'Passe de duelo',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'Quebra-gelo', 'desc': 'Vença 3 lutas contra chefes.' },
       'world3': { 'name': 'Herói do lago', 'desc': 'Conclua as 15 fases até o mundo 3.' },
       'boss4': { 'name': 'Quebra-açúcar', 'desc': 'Vença 4 lutas contra chefes.' },
-      'world4': { 'name': 'Herói da fábrica', 'desc': 'Conclua as 20 fases até o mundo 4.' }
+      'world4': { 'name': 'Herói da fábrica', 'desc': 'Conclua as 20 fases até o mundo 4.' },
+      'boss5': { 'name': 'Quebra-polos', 'desc': 'Vença 5 lutas contra chefes.' },
+      'world5': { 'name': 'Herói do laboratório', 'desc': 'Conclua as 25 fases até o mundo 5.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

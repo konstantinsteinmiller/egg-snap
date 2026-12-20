@@ -7,10 +7,11 @@ import { WORLD1_STAGES } from './world1'
 import { WORLD2_STAGES } from './world2'
 import { WORLD3_STAGES } from './world3'
 import { WORLD4_STAGES } from './world4'
+import { WORLD5_STAGES } from './world5'
 import type { StageDef } from './types'
 import { validateStage } from './validate'
 
-const STAGES: StageDef[] = [classicStage(8), ...WORLD1_STAGES, ...WORLD2_STAGES, ...WORLD3_STAGES, ...WORLD4_STAGES]
+const STAGES: StageDef[] = [classicStage(8), ...WORLD1_STAGES, ...WORLD2_STAGES, ...WORLD3_STAGES, ...WORLD4_STAGES, ...WORLD5_STAGES]
 
 export const listStages = (): StageDef[] => STAGES.slice()
 

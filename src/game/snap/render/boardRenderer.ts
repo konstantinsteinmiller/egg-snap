@@ -297,6 +297,8 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   else if (p.unit === 'splitter') drawJawbreakerMark(ctx, r, p.id)
   else if (p.unit === 'shard') drawShardMark(ctx, r, p.id)
   else if (p.unit === 'king') drawKingGummy(ctx, r, s.time)
+  else if (p.unit === 'magnet') drawMagnetMark(ctx, r, s.time, p.vx !== 0 || p.vy !== 0)
+  else if (p.unit === 'ohm') drawDrOhm(ctx, r, s.time, p.vx !== 0 || p.vy !== 0)
   else if (special === 'glue') drawGlueMark(ctx, r)
   else if (special === 'orbit') drawOrbitMark(ctx, r, s.time, (p.orbitT ?? 0) > 0)
   if (p.blasted && p.fallT < 0.35) {
@@ -446,6 +448,134 @@ const drawKingGummy = (ctx: CanvasRenderingContext2D, r: number, time: number): 
     ctx.arc(gx, r * 0.02, r * 0.045, 0, Math.PI * 2)
     ctx.fillStyle = col
     ctx.fill()
+  }
+  ctx.restore()
+}
+
+/** A moving magnet's field: rings running in toward it (#worlds-22). */
+const drawDragField = (ctx: CanvasRenderingContext2D, r: number, time: number, reach: number): void => {
+  ctx.save()
+  ctx.lineWidth = r * 0.07
+  for (let k = 0; k < 3; k++) {
+    const t = 1 - ((time * 1.6 + k / 3) % 1)
+    ctx.strokeStyle = `rgba(255, 110, 110, ${0.5 * Math.sin(t * Math.PI)})`
+    ctx.beginPath()
+    ctx.arc(0, 0, r * (1.05 + t * (reach - 1.05)), 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+/** Magnet unit (#worlds-22): a red horseshoe magnet with steel tips; while it
+ *  moves, its field shows how far it drags. */
+const drawMagnetMark = (ctx: CanvasRenderingContext2D, r: number, time: number, moving: boolean): void => {
+  if (moving) drawDragField(ctx, r, time, 4.2)
+  ctx.save()
+  ctx.lineCap = 'butt'
+  const arm = r * 0.42
+  // Ink outline, red body, then the steel tips.
+  for (const [col, w] of [['#2b1a10', 0.36], ['#e83a3a', 0.24]] as const) {
+    ctx.strokeStyle = col
+    ctx.lineWidth = r * w
+    ctx.beginPath()
+    ctx.moveTo(-arm, -r * 0.42)
+    ctx.lineTo(-arm, r * 0.02)
+    ctx.arc(0, r * 0.02, arm, Math.PI, 0, true)
+    ctx.lineTo(arm, -r * 0.42)
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#dfe6ec'
+  ctx.strokeStyle = '#2b1a10'
+  ctx.lineWidth = r * 0.06
+  for (const sx of [-1, 1]) {
+    ctx.beginPath()
+    ctx.rect(sx * arm - r * 0.12, -r * 0.6, r * 0.24, r * 0.2)
+    ctx.fill()
+    ctx.stroke()
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.5)'
+  ctx.beginPath()
+  ctx.ellipse(-arm * 0.95, -r * 0.05, r * 0.04, r * 0.16, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Dr. Ohm (#worlds-24): a lab-coat-white egg with brass goggles, wild
+ *  white hair and a spark that jumps between his hair tufts. */
+const drawDrOhm = (ctx: CanvasRenderingContext2D, r: number, time: number, moving: boolean): void => {
+  if (moving) drawDragField(ctx, r, time, 2.8)
+  ctx.save()
+  const body = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.08, 0, 0, r * 0.9)
+  body.addColorStop(0, '#ffffff')
+  body.addColorStop(0.6, '#cfe3ee')
+  body.addColorStop(1, '#6f8ea3')
+  ctx.fillStyle = body
+  ctx.beginPath()
+  ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2)
+  ctx.fill()
+  // Wild hair: puffs on both sides and on top.
+  ctx.fillStyle = '#fbfbf7'
+  ctx.strokeStyle = 'rgba(43, 26, 16, 0.7)'
+  ctx.lineWidth = r * 0.04
+  for (const [hx, hy, hr] of [[-0.62, -0.38, 0.2], [-0.72, -0.12, 0.17], [0.62, -0.38, 0.2], [0.72, -0.12, 0.17], [-0.2, -0.74, 0.17], [0.05, -0.8, 0.18], [0.3, -0.72, 0.16]] as const) {
+    ctx.beginPath()
+    ctx.arc(hx * r, hy * r, hr * r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+  }
+  // Goggles: brass rims, cyan lenses, a strap.
+  ctx.strokeStyle = '#4a3418'
+  ctx.lineWidth = r * 0.09
+  ctx.beginPath(); ctx.moveTo(-r * 0.78, -r * 0.12); ctx.lineTo(r * 0.78, -r * 0.12); ctx.stroke()
+  for (const sx of [-1, 1]) {
+    ctx.beginPath()
+    ctx.arc(sx * r * 0.27, -r * 0.1, r * 0.22, 0, Math.PI * 2)
+    ctx.fillStyle = '#d8a640'
+    ctx.fill()
+    ctx.lineWidth = r * 0.04
+    ctx.strokeStyle = '#2b1a10'
+    ctx.stroke()
+    const lens = ctx.createRadialGradient(sx * r * 0.27 - r * 0.05, -r * 0.15, r * 0.02, sx * r * 0.27, -r * 0.1, r * 0.17)
+    lens.addColorStop(0, '#e8ffff')
+    lens.addColorStop(1, '#2fb7d6')
+    ctx.fillStyle = lens
+    ctx.beginPath()
+    ctx.arc(sx * r * 0.27, -r * 0.1, r * 0.155, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#2b1a10'
+    ctx.beginPath()
+    ctx.arc(sx * r * 0.27, -r * 0.08, r * 0.055, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  // A grin under a bushy white moustache.
+  ctx.strokeStyle = '#2b1a10'
+  ctx.lineWidth = r * 0.045
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.arc(0, r * 0.28, r * 0.14, 0.15 * Math.PI, 0.85 * Math.PI)
+  ctx.stroke()
+  ctx.fillStyle = '#fbfbf7'
+  for (const sx of [-1, 1]) {
+    ctx.beginPath()
+    ctx.ellipse(sx * r * 0.12, r * 0.22, r * 0.14, r * 0.07, sx * 0.3, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.lineWidth = r * 0.03
+    ctx.strokeStyle = 'rgba(43, 26, 16, 0.6)'
+    ctx.stroke()
+  }
+  // The spark: a zigzag that jumps across his hair every second or so.
+  const ph = (time * 0.9) % 1
+  if (ph < 0.25) {
+    const sx = ph < 0.125 ? -1 : 1
+    ctx.strokeStyle = '#fff36b'
+    ctx.lineWidth = r * 0.06
+    ctx.lineJoin = 'round'
+    ctx.beginPath()
+    ctx.moveTo(sx * r * 0.55, -r * 0.55)
+    ctx.lineTo(sx * r * 0.75, -r * 0.75)
+    ctx.lineTo(sx * r * 0.65, -r * 0.8)
+    ctx.lineTo(sx * r * 0.9, -r * 1.02)
+    ctx.stroke()
   }
   ctx.restore()
 }

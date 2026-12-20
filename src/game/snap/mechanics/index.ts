@@ -16,4 +16,7 @@ import './gum'
 import './portals'
 import './wind'
 import './spawner'
+// World 5 "Magnet Lab" (#worlds-20..24).
+import './magnets'
+import './plates'
 export {}

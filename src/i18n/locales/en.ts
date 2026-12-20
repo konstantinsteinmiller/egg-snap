@@ -32,7 +32,12 @@ export default {
       'w4_2': 'Hit jawbreakers hard: they split!',
       'w4_3': 'Pucks jump between twin swirls!',
       'w4_4': 'Fizz bends a puck\'s path!',
-      'w4_5': 'King Gummy makes minions!'
+      'w4_5': 'King Gummy makes minions!',
+      'w5_1': 'Magnets pull passing pucks in!',
+      'w5_2': 'Repulsors push pucks away!',
+      'w5_3': 'Magnets drag their neighbours!',
+      'w5_4': 'Plates swap the standing gates!',
+      'w5_5': 'Dr. Ohm flips every magnet!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -55,6 +60,7 @@ export default {
       'world2': 'Workshop',
       'world3': 'Frozen Pond',
       'world4': 'Candy Factory',
+      'world5': 'Magnet Lab',
       'round': 'Round {n}',
       'play': 'Play',
       'soon': 'Coming soon',
@@ -81,7 +87,12 @@ export default {
       'w4_2': 'Jawbreakers',
       'w4_3': 'Wormholes',
       'w4_4': 'Fizz',
-      'w4_5': 'King Gummy'
+      'w4_5': 'King Gummy',
+      'w5_1': 'Attract',
+      'w5_2': 'Repel',
+      'w5_3': 'Polarity',
+      'w5_4': 'Trapdoors',
+      'w5_5': 'Dr. Ohm'
     },
     'pass': {
       'title': 'Duel Pass',
@@ -113,7 +124,9 @@ export default {
       'boss3': { 'name': 'Ice Breaker', 'desc': 'Win 3 boss matches.' },
       'world3': { 'name': 'Frozen Pond Hero', 'desc': 'Clear all 15 stages up to world 3.' },
       'boss4': { 'name': 'Sugar Crusher', 'desc': 'Win 4 boss matches.' },
-      'world4': { 'name': 'Candy Factory Hero', 'desc': 'Clear all 20 stages up to world 4.' }
+      'world4': { 'name': 'Candy Factory Hero', 'desc': 'Clear all 20 stages up to world 4.' },
+      'boss5': { 'name': 'Pole Breaker', 'desc': 'Win 5 boss matches.' },
+      'world5': { 'name': 'Magnet Lab Hero', 'desc': 'Clear all 25 stages up to world 5.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

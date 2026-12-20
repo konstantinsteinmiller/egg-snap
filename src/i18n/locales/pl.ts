@@ -28,7 +28,12 @@ export default {
       'w4_2': 'Uderz mocno twardy cukierek, a pęknie!',
       'w4_3': 'Wpadasz w jeden wir, wypadasz z innego!',
       'w4_4': 'Bąbelki zakrzywiają tor pionka!',
-      'w4_5': 'Król Żelek tworzy sługi!'
+      'w4_5': 'Król Żelek tworzy sługi!',
+      'w5_1': 'Magnesy przyciągają pionki!',
+      'w5_2': 'Odpychacze odpychają pionki!',
+      'w5_3': 'Magnesy ciągną sąsiadów!',
+      'w5_4': 'Płyty zamieniają bramy!',
+      'w5_5': 'Dr Ohm odwraca magnesy!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Warsztat',
       'world3': 'Zamarznięty staw',
       'world4': 'Fabryka słodyczy',
+      'world5': 'Laboratorium magnesów',
       'round': 'Runda {n}',
       'play': 'Graj',
       'soon': 'Wkrótce',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Twarde cukierki',
       'w4_3': 'Tunele',
       'w4_4': 'Bąbelki',
-      'w4_5': 'Król Żelek'
+      'w4_5': 'Król Żelek',
+      'w5_1': 'Przyciąganie',
+      'w5_2': 'Odpychanie',
+      'w5_3': 'Biegunowość',
+      'w5_4': 'Zapadnie',
+      'w5_5': 'Dr Ohm'
     },
     'pass': {
       'title': 'Przepustka pojedynków',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'Lodołamacz', 'desc': 'Wygraj 3 walki z bossami.' },
       'world3': { 'name': 'Bohater stawu', 'desc': 'Ukończ wszystkie 15 etapów do świata 3.' },
       'boss4': { 'name': 'Kruszyciel cukru', 'desc': 'Wygraj 4 walki z bossami.' },
-      'world4': { 'name': 'Bohater fabryki', 'desc': 'Ukończ wszystkie 20 etapów do świata 4.' }
+      'world4': { 'name': 'Bohater fabryki', 'desc': 'Ukończ wszystkie 20 etapów do świata 4.' },
+      'boss5': { 'name': 'Łamacz biegunów', 'desc': 'Wygraj 5 walk z bossami.' },
+      'world5': { 'name': 'Bohater laboratorium', 'desc': 'Ukończ wszystkie 25 etapów do świata 5.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

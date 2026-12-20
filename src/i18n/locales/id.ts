@@ -28,7 +28,12 @@ export default {
       'w4_2': 'Pukul keras, permen keras terbelah!',
       'w4_3': 'Masuk pusaran, keluar di kembarannya!',
       'w4_4': 'Soda membelokkan keping!',
-      'w4_5': 'Raja Jeli membuat anak buah!'
+      'w4_5': 'Raja Jeli membuat anak buah!',
+      'w5_1': 'Magnet menarik keping yang lewat!',
+      'w5_2': 'Penolak mendorong keping menjauh!',
+      'w5_3': 'Magnet menyeret tetangganya!',
+      'w5_4': 'Pelat menukar gerbang yang berdiri!',
+      'w5_5': 'Dr. Ohm membalik semua magnet!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Bengkel',
       'world3': 'Kolam Beku',
       'world4': 'Pabrik Permen',
+      'world5': 'Lab Magnet',
       'round': 'Putaran {n}',
       'play': 'Main',
       'soon': 'Segera hadir',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Permen Keras',
       'w4_3': 'Lubang Cacing',
       'w4_4': 'Soda',
-      'w4_5': 'Raja Jeli'
+      'w4_5': 'Raja Jeli',
+      'w5_1': 'Tarik',
+      'w5_2': 'Tolak',
+      'w5_3': 'Polaritas',
+      'w5_4': 'Pintu Jebakan',
+      'w5_5': 'Dr. Ohm'
     },
     'pass': {
       'title': 'Pass Duel',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'Pemecah Es', 'desc': 'Menangkan 3 laga bos.' },
       'world3': { 'name': 'Pahlawan Kolam', 'desc': 'Selesaikan semua 15 tahap hingga dunia 3.' },
       'boss4': { 'name': 'Penghancur Gula', 'desc': 'Menangkan 4 laga bos.' },
-      'world4': { 'name': 'Pahlawan Pabrik', 'desc': 'Selesaikan semua 20 tahap hingga dunia 4.' }
+      'world4': { 'name': 'Pahlawan Pabrik', 'desc': 'Selesaikan semua 20 tahap hingga dunia 4.' },
+      'boss5': { 'name': 'Pemecah Kutub', 'desc': 'Menangkan 5 laga bos.' },
+      'world5': { 'name': 'Pahlawan Lab Magnet', 'desc': 'Selesaikan semua 25 tahap hingga dunia 5.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

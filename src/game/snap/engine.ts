@@ -251,6 +251,10 @@ let onFrostCb: ((what: FrostWhat) => void) | null = null
  *  wall grew back, the egg armed a special, a frozen side sat its turn out. */
 export const setOnFrost = (cb: ((what: FrostWhat) => void) | null): void => { onFrostCb = cb }
 type CandyWhat = 'split' | 'portal' | 'spawn'
+type LabWhat = 'attract' | 'repel' | 'polarity' | 'open' | 'close'
+let onLabCb: ((what: LabWhat, strength: number) => void) | null = null
+/** World 5 (#worlds-20..24): magnet clacks, Dr. Ohm's flips, gates. */
+export const setOnLab = (cb: ((what: LabWhat, strength: number) => void) | null): void => { onLabCb = cb }
 let onCandyCb: ((what: CandyWhat) => void) | null = null
 /** World 4 (#worlds-13..18): a jawbreaker split, a puck went through a
  *  wormhole, King Gummy spawned a minion. */
@@ -412,7 +416,7 @@ const drainEvents = (): void => {
       spawnFallDust(vfx, e.x, e.y)
       lastFall.value = { owner: e.puck.owner, at: w.time }
       onFallCb?.(e.puck.owner)
-      if ((e.puck.unit === 'heavy' || e.puck.unit === 'king') && e.puck.owner === 'npc' && !hotSeat.value) {
+      if ((e.puck.unit === 'heavy' || e.puck.unit === 'king' || e.puck.unit === 'ohm') && e.puck.owner === 'npc' && !hotSeat.value) {
         spawnBossBurst(vfx, e.x, e.y)
         const px = boardToPixel(e.x, e.y)
         onBossDownCb?.(px.x, px.y)
@@ -468,6 +472,13 @@ const drainEvents = (): void => {
       spawnImpactVfx(vfx, e.puck.x, e.puck.y, 12, '#ff6fa8')
       startCounts.value = { ...startCounts.value, [e.puck.owner]: startCounts.value[e.puck.owner] + 1 }
       onCandyCb?.('spawn')
+    } else if (e.kind === 'magnet') {
+      spawnImpactVfx(vfx, e.x, e.y, Math.min(12, e.impact * 0.7), e.attract ? '#ff6b6b' : '#6bb4ff')
+      onLabCb?.(e.attract ? 'attract' : 'repel', Math.min(1, e.impact / 16))
+    } else if (e.kind === 'polarity') {
+      onLabCb?.('polarity', 1)
+    } else if (e.kind === 'gate') {
+      onLabCb?.(e.open ? 'open' : 'close', 1)
     }
   }
   w.events.length = 0

@@ -13,8 +13,9 @@ import { WORLD1_STAGES } from './world1'
 import { WORLD2_STAGES } from './world2'
 import { WORLD3_STAGES } from './world3'
 import { WORLD4_STAGES } from './world4'
+import { WORLD5_STAGES } from './world5'
 
-export const CAMPAIGN: readonly StageDef[] = [...WORLD1_STAGES, ...WORLD2_STAGES, ...WORLD3_STAGES, ...WORLD4_STAGES]
+export const CAMPAIGN: readonly StageDef[] = [...WORLD1_STAGES, ...WORLD2_STAGES, ...WORLD3_STAGES, ...WORLD4_STAGES, ...WORLD5_STAGES]
 /** Worlds with stages built so far (1..BUILT_WORLDS). */
 export const BUILT_WORLDS = Math.max(...CAMPAIGN.map((s) => s.world))
 /** Stages per world; the last one of each world is its boss. */

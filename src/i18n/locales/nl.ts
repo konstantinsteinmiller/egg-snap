@@ -28,7 +28,12 @@ export default {
       'w4_2': 'Raak een toverbal hard: hij splijt!',
       'w4_3': 'Van de ene draaikolk naar de andere!',
       'w4_4': 'Prik buigt de baan van een schijf!',
-      'w4_5': 'Koning Gummy maakt handlangers!'
+      'w4_5': 'Koning Gummy maakt handlangers!',
+      'w5_1': 'Magneten trekken schijven aan!',
+      'w5_2': 'Afstoters duwen schijven weg!',
+      'w5_3': 'Magneten slepen buren mee!',
+      'w5_4': 'Platen wisselen de poorten om!',
+      'w5_5': 'Dr. Ohm polt elke magneet om!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Werkplaats',
       'world3': 'Bevroren vijver',
       'world4': 'Snoepfabriek',
+      'world5': 'Magneetlab',
       'round': 'Ronde {n}',
       'play': 'Spelen',
       'soon': 'Binnenkort',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Toverballen',
       'w4_3': 'Wormgaten',
       'w4_4': 'Prik',
-      'w4_5': 'Koning Gummy'
+      'w4_5': 'Koning Gummy',
+      'w5_1': 'Aantrekken',
+      'w5_2': 'Afstoten',
+      'w5_3': 'Polariteit',
+      'w5_4': 'Valluiken',
+      'w5_5': 'Dr. Ohm'
     },
     'pass': {
       'title': 'Duelpas',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'IJsbreker', 'desc': 'Win 3 baasgevechten.' },
       'world3': { 'name': 'Held van de vijver', 'desc': 'Haal alle 15 etappes tot wereld 3.' },
       'boss4': { 'name': 'Suikerbreker', 'desc': 'Win 4 baasgevechten.' },
-      'world4': { 'name': 'Held van de snoepfabriek', 'desc': 'Haal alle 20 etappes tot wereld 4.' }
+      'world4': { 'name': 'Held van de snoepfabriek', 'desc': 'Haal alle 20 etappes tot wereld 4.' },
+      'boss5': { 'name': 'Poolbreker', 'desc': 'Win 5 baasgevechten.' },
+      'world5': { 'name': 'Held van het magneetlab', 'desc': 'Haal alle 25 etappes tot wereld 5.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

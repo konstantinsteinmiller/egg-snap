@@ -28,7 +28,12 @@ export default {
       'w4_2': 'Đánh mạnh kẹo cứng, nó sẽ vỡ đôi!',
       'w4_3': 'Vào xoáy này, ra xoáy kia!',
       'w4_4': 'Nước có ga bẻ cong đường đi của quân!',
-      'w4_5': 'Vua Kẹo Dẻo tạo ra tay sai!'
+      'w4_5': 'Vua Kẹo Dẻo tạo ra tay sai!',
+      'w5_1': 'Nam châm hút quân đi ngang!',
+      'w5_2': 'Cột đẩy đẩy quân ra xa!',
+      'w5_3': 'Nam châm kéo theo quân bên cạnh!',
+      'w5_4': 'Tấm công tắc đổi cổng đang dựng!',
+      'w5_5': 'Tiến sĩ Ohm đảo mọi nam châm!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Xưởng mộc',
       'world3': 'Ao Băng',
       'world4': 'Xưởng Kẹo',
+      'world5': 'Phòng Thí Nghiệm Từ',
       'round': 'Vòng {n}',
       'play': 'Chơi',
       'soon': 'Sắp ra mắt',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Kẹo Cứng',
       'w4_3': 'Lỗ Sâu',
       'w4_4': 'Nước Có Ga',
-      'w4_5': 'Vua Kẹo Dẻo'
+      'w4_5': 'Vua Kẹo Dẻo',
+      'w5_1': 'Hút',
+      'w5_2': 'Đẩy',
+      'w5_3': 'Phân Cực',
+      'w5_4': 'Cửa Sập',
+      'w5_5': 'Tiến sĩ Ohm'
     },
     'pass': {
       'title': 'Vé đấu',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'Phá Băng', 'desc': 'Thắng 3 trận trùm.' },
       'world3': { 'name': 'Anh Hùng Ao Băng', 'desc': 'Vượt hết 15 màn đến thế giới 3.' },
       'boss4': { 'name': 'Nghiền Đường', 'desc': 'Thắng 4 trận trùm.' },
-      'world4': { 'name': 'Anh Hùng Xưởng Kẹo', 'desc': 'Vượt hết 20 màn đến thế giới 4.' }
+      'world4': { 'name': 'Anh Hùng Xưởng Kẹo', 'desc': 'Vượt hết 20 màn đến thế giới 4.' },
+      'boss5': { 'name': 'Phá Cực', 'desc': 'Thắng 5 trận trùm.' },
+      'world5': { 'name': 'Anh Hùng Phòng Thí Nghiệm', 'desc': 'Vượt hết 25 màn đến thế giới 5.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

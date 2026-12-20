@@ -38,11 +38,13 @@ export interface DrawBlobOptions {
   /** A boss wears a crown (#base-74, Big Yolk). */
   crown?: boolean
   /** The world's headwear (#worlds-1): world 2's egg works in the Workshop. */
-  hat?: 'hardhat' | 'beanie' | 'candycap' | null
+  hat?: 'hardhat' | 'beanie' | 'candycap' | 'goggles' | null
   /** The boss crown's material: gold, or the Frost Queen's ice (#worlds-12). */
   crownIce?: boolean
   /** King Gummy's crown (#worlds-18): pink gummy with sugar gems. */
   crownCandy?: boolean
+  /** Dr. Ohm's crown (#worlds-24): copper with a blue spark gem. */
+  crownLab?: boolean
   /** Seconds since the current emotion began (drives one-shot moves). */
   since?: number
 }
@@ -77,6 +79,7 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     hat = null,
     crownIce = false,
     crownCandy = false,
+    crownLab = false,
     since = 99
   } = opts
 
@@ -483,6 +486,42 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.restore()
   }
 
+  // ── Magnet Lab goggles (world 5): a strap round the forehead, brass rims ──
+  if (hat === 'goggles') {
+    const top = cy - bh * 0.5
+    const gy = top + bh * 0.2
+    const lr = bh * 0.085
+    hatLift = bh * 0.02
+    ctx.save()
+    ctx.translate(cx, gy)
+    ctx.rotate(-0.05 + (emotion === 'hit' ? 0.2 * Math.max(0, 1 - since / 0.45) : 0))
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = '#2b1a10'
+    ctx.lineWidth = bh * 0.07
+    ctx.beginPath(); ctx.moveTo(-bw * 0.4, bh * 0.012); ctx.quadraticCurveTo(0, -bh * 0.03, bw * 0.4, bh * 0.012); ctx.stroke()
+    ctx.strokeStyle = '#5b3d1e'
+    ctx.lineWidth = bh * 0.045
+    ctx.stroke()
+    for (const sx of [-1, 1]) {
+      const lx = sx * bw * 0.15
+      ctx.beginPath(); ctx.arc(lx, 0, lr * 1.25, 0, Math.PI * 2)
+      ctx.fillStyle = '#d8a640'
+      ctx.fill()
+      ctx.lineWidth = Math.max(1.2, size * 0.018)
+      ctx.strokeStyle = '#2b1a10'
+      ctx.stroke()
+      const lens = ctx.createRadialGradient(lx - lr * 0.3, -lr * 0.35, lr * 0.1, lx, 0, lr)
+      lens.addColorStop(0, '#e8ffff')
+      lens.addColorStop(1, '#2fb7d6')
+      ctx.fillStyle = lens
+      ctx.beginPath(); ctx.arc(lx, 0, lr, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'
+      ctx.beginPath(); ctx.ellipse(lx - lr * 0.35, -lr * 0.35, lr * 0.28, lr * 0.16, -0.6, 0, Math.PI * 2); ctx.fill()
+    }
+    ctx.restore()
+  }
+
   // ── Boss crown, tipped a little, bobbing with the body ──
   if (crown) {
     const top = cy - bh * 0.5 - hatLift
@@ -492,11 +531,11 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.translate(cx + bw * 0.06, top + ch * 0.25)
     ctx.rotate(0.14 + (emotion === 'hit' ? -0.3 * Math.max(0, 1 - since / 0.45) : 0))
     const g = ctx.createLinearGradient(0, -ch, 0, ch * 0.4)
-    g.addColorStop(0, crownIce ? '#ffffff' : crownCandy ? '#ffd0e4' : '#fff3a6')
-    g.addColorStop(0.5, crownIce ? '#a8e0ff' : crownCandy ? '#ff6fa8' : '#ffc83d')
-    g.addColorStop(1, crownIce ? '#3f8ccc' : crownCandy ? '#b8235f' : '#c47a12')
+    g.addColorStop(0, crownIce ? '#ffffff' : crownCandy ? '#ffd0e4' : crownLab ? '#ffd9b8' : '#fff3a6')
+    g.addColorStop(0.5, crownIce ? '#a8e0ff' : crownCandy ? '#ff6fa8' : crownLab ? '#d9783a' : '#ffc83d')
+    g.addColorStop(1, crownIce ? '#3f8ccc' : crownCandy ? '#b8235f' : crownLab ? '#8a3f14' : '#c47a12')
     ctx.fillStyle = g
-    ctx.strokeStyle = crownIce ? '#1c3f66' : crownCandy ? '#6a1240' : '#7a4608'
+    ctx.strokeStyle = crownIce ? '#1c3f66' : crownCandy ? '#6a1240' : crownLab ? '#4a1e08' : '#7a4608'
     ctx.lineWidth = Math.max(1.2, size * 0.02)
     ctx.lineJoin = 'round'
     ctx.beginPath()
@@ -510,7 +549,7 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.closePath()
     ctx.fill()
     ctx.stroke()
-    ctx.fillStyle = crownIce ? '#e8f8ff' : crownCandy ? '#6fd6ff' : '#f2306b'
+    ctx.fillStyle = crownIce ? '#e8f8ff' : crownCandy ? '#6fd6ff' : crownLab ? '#5fd8ff' : '#f2306b'
     ctx.beginPath()
     ctx.arc(0, ch * 0.12, ch * 0.13, 0, Math.PI * 2)
     ctx.fill()

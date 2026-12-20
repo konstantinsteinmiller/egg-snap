@@ -5,6 +5,7 @@
 // cross the wall's middle line (property-tested over random shots).
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
+import type { World } from '../sim/world'
 import { closestOnSegment, rayCapsule } from '../sim/geom'
 import { emitEvent } from '../sim/world'
 import { touch } from '../sim/explosion'
@@ -25,12 +26,14 @@ export const WALL_RESTITUTION = 0.8
 const segs = (params: Record<string, unknown>): WallSegment[] => ((params as unknown as WallParams).segments ?? [])
 const half = (params: Record<string, unknown>): number => ((params as unknown as WallParams).thickness ?? WALL_THICKNESS) / 2
 
-const onStep = (ctx: MechanicContext, _dt: number): void => {
-  const w = ctx.world
-  const h = half(ctx.params)
+/** Bounce every puck off the bars in `list` (half-thickness h) that `up(i)`
+ *  says are standing. Shared with the gates of world 5 (mechanics/plates). */
+export const collideSegments = (w: World, list: WallSegment[], h: number, up: (i: number) => boolean = () => true): void => {
   for (const p of w.pucks) {
     if (!p.alive || p.falling) continue
-    for (const [ax, ay, bx, by] of segs(ctx.params)) {
+    for (let i = 0; i < list.length; i++) {
+      if (!up(i)) continue
+      const [ax, ay, bx, by] = list[i]!
       const c = closestOnSegment(p.x, p.y, ax, ay, bx, by)
       const dx = p.x - c.x
       const dy = p.y - c.y
@@ -57,6 +60,21 @@ const onStep = (ctx: MechanicContext, _dt: number): void => {
     }
   }
 }
+
+/** Aim preview against the standing bars of `list`. */
+export const castSegments = (
+  list: WallSegment[], h: number, up: (i: number) => boolean, ox: number, oy: number, nx: number, ny: number, radius: number
+): number | null => {
+  let best: number | null = null
+  list.forEach(([ax, ay, bx, by], i) => {
+    if (!up(i)) return
+    const t = rayCapsule(ox, oy, nx, ny, ax, ay, bx, by, radius + h)
+    if (t !== null && (best === null || t < best)) best = t
+  })
+  return best
+}
+
+const onStep = (ctx: MechanicContext, _dt: number): void => collideSegments(ctx.world, segs(ctx.params), half(ctx.params))
 
 const castRay = (ctx: MechanicContext, ox: number, oy: number, nx: number, ny: number, radius: number): number | null => {
   let best: number | null = null

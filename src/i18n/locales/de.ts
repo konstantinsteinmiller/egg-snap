@@ -28,7 +28,12 @@ export default {
       'w4_2': 'Harte Treffer spalten Kieferbrecher!',
       'w4_3': 'Steine springen von Wirbel zu Wirbel!',
       'w4_4': 'Brause lenkt Steine ab!',
-      'w4_5': 'König Gummi macht Diener!'
+      'w4_5': 'König Gummi macht Diener!',
+      'w5_1': 'Magnete ziehen Steine an!',
+      'w5_2': 'Abstoßer schubsen Steine weg!',
+      'w5_3': 'Magnete ziehen Nachbarn mit!',
+      'w5_4': 'Platten tauschen die Tore!',
+      'w5_5': 'Dr. Ohm polt alle Magnete um!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Werkstatt',
       'world3': 'Eisteich',
       'world4': 'Süßwarenfabrik',
+      'world5': 'Magnetlabor',
       'round': 'Runde {n}',
       'play': 'Spielen',
       'soon': 'Bald verfügbar',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Kieferbrecher',
       'w4_3': 'Wurmlöcher',
       'w4_4': 'Brause',
-      'w4_5': 'König Gummi'
+      'w4_5': 'König Gummi',
+      'w5_1': 'Anziehung',
+      'w5_2': 'Abstoßung',
+      'w5_3': 'Polarität',
+      'w5_4': 'Falltüren',
+      'w5_5': 'Dr. Ohm'
     },
     'pass': {
       'title': 'Duell-Pass',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'Eisbrecher', 'desc': 'Gewinne 3 Bosskämpfe.' },
       'world3': { 'name': 'Held des Eisteichs', 'desc': 'Schaffe alle 15 Etappen bis Welt 3.' },
       'boss4': { 'name': 'Zuckerbrecher', 'desc': 'Gewinne 4 Bosskämpfe.' },
-      'world4': { 'name': 'Held der Süßwarenfabrik', 'desc': 'Schaffe alle 20 Etappen bis Welt 4.' }
+      'world4': { 'name': 'Held der Süßwarenfabrik', 'desc': 'Schaffe alle 20 Etappen bis Welt 4.' },
+      'boss5': { 'name': 'Polbrecher', 'desc': 'Gewinne 5 Bosskämpfe.' },
+      'world5': { 'name': 'Held des Magnetlabors', 'desc': 'Schaffe alle 25 Etappen bis Welt 5.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

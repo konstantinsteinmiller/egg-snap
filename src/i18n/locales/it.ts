@@ -28,7 +28,12 @@ export default {
       'w4_2': 'Colpo forte: la caramella si spacca!',
       'w4_3': 'Entra in un vortice, esci dall\'altro!',
       'w4_4': 'Le bollicine deviano le pedine!',
-      'w4_5': 'Re Gommoso crea scagnozzi!'
+      'w4_5': 'Re Gommoso crea scagnozzi!',
+      'w5_1': 'Le calamite attirano le pedine!',
+      'w5_2': 'I repulsori respingono le pedine!',
+      'w5_3': 'Le calamite trascinano le vicine!',
+      'w5_4': 'Le piastre scambiano i cancelli!',
+      'w5_5': 'Il Dr. Ohm inverte le calamite!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Officina',
       'world3': 'Stagno ghiacciato',
       'world4': 'Fabbrica di dolci',
+      'world5': 'Laboratorio magnetico',
       'round': 'Giro {n}',
       'play': 'Gioca',
       'soon': 'In arrivo',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Caramelle dure',
       'w4_3': 'Wormhole',
       'w4_4': 'Bollicine',
-      'w4_5': 'Re Gommoso'
+      'w4_5': 'Re Gommoso',
+      'w5_1': 'Attrazione',
+      'w5_2': 'Repulsione',
+      'w5_3': 'Polarità',
+      'w5_4': 'Botole',
+      'w5_5': 'Dr. Ohm'
     },
     'pass': {
       'title': 'Pass duello',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'Rompighiaccio', 'desc': 'Vinci 3 sfide contro i boss.' },
       'world3': { 'name': 'Eroe dello stagno', 'desc': 'Supera tutte le 15 tappe fino al mondo 3.' },
       'boss4': { 'name': 'Spaccazucchero', 'desc': 'Vinci 4 sfide contro i boss.' },
-      'world4': { 'name': 'Eroe della fabbrica', 'desc': 'Supera tutte le 20 tappe fino al mondo 4.' }
+      'world4': { 'name': 'Eroe della fabbrica', 'desc': 'Supera tutte le 20 tappe fino al mondo 4.' },
+      'boss5': { 'name': 'Spaccapoli', 'desc': 'Vinci 5 sfide contro i boss.' },
+      'world5': { 'name': 'Eroe del laboratorio', 'desc': 'Supera tutte le 25 tappe fino al mondo 5.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

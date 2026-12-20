@@ -29,7 +29,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 /** The world whose plate and colours the badge wears (worlds past the last
  *  painted plate keep the last one's look). */
-const plateWorld = computed(() => Math.max(1, Math.min(4, props.world)))
+const plateWorld = computed(() => Math.max(1, Math.min(5, props.world)))
 /** The painted plate (kit sheet snap-kit-hud), worn at its own aspect so the
  *  round socket stays round; null draws the plate in the world's colours. */
 // World 3 (#worlds-7) has no painted plate yet (#worlds-32): its colours draw it.
@@ -181,6 +181,10 @@ watch(() => props.cleared, (now, before) => {
     background-image: linear-gradient(180deg, #ffd6e8, #ff8cc0 55%, #c8407e)
     box-shadow: inset 0 0 0 2px #fff0f6, 0 0 0 2px #5a1236, 0 3px 0 #5a1236
     --plate-socket: #5a1236
+  &.is-w5
+    background-image: linear-gradient(180deg, #e3ecf3, #8fa6ba 55%, #4d6478)
+    box-shadow: inset 0 0 0 2px #f4f8fb, 0 0 0 2px #1d2a36, 0 3px 0 #1d2a36
+    --plate-socket: #b8482a
 .stage-plate__num
   flex: none
   display: flex
@@ -200,7 +204,8 @@ watch(() => props.cleared, (now, before) => {
 .stage-plate.is-w2 .stage-plate__num
   background: var(--rk-stage-plate-w2-clear, var(--plate-socket))
 .stage-plate.is-w3 .stage-plate__num,
-.stage-plate.is-w4 .stage-plate__num
+.stage-plate.is-w4 .stage-plate__num,
+.stage-plate.is-w5 .stage-plate__num
   background: var(--plate-socket)
 .stage-plate__body
   display: flex

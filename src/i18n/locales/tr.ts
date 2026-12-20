@@ -28,7 +28,12 @@ export default {
       'w4_2': 'Akide şekerine sert vur, ikiye bölünür!',
       'w4_3': 'Bir girdaptan gir, öbüründen çık!',
       'w4_4': 'Gazoz taşın yolunu büker!',
-      'w4_5': 'Kral Jöle yardakçı yapar!'
+      'w4_5': 'Kral Jöle yardakçı yapar!',
+      'w5_1': 'Mıknatıslar geçen taşları çeker!',
+      'w5_2': 'İticiler taşları uzağa iter!',
+      'w5_3': 'Mıknatıslar komşularını sürükler!',
+      'w5_4': 'Plakalar duran kapıları değiştirir!',
+      'w5_5': 'Dr. Ohm tüm mıknatısları çevirir!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Atölye',
       'world3': 'Donmuş Gölet',
       'world4': 'Şeker Fabrikası',
+      'world5': 'Mıknatıs Laboratuvarı',
       'round': 'Tur {n}',
       'play': 'Oyna',
       'soon': 'Yakında',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Akide Şekerleri',
       'w4_3': 'Solucan Delikleri',
       'w4_4': 'Gazoz',
-      'w4_5': 'Kral Jöle'
+      'w4_5': 'Kral Jöle',
+      'w5_1': 'Çekim',
+      'w5_2': 'İtme',
+      'w5_3': 'Kutupluluk',
+      'w5_4': 'Tuzak Kapılar',
+      'w5_5': 'Dr. Ohm'
     },
     'pass': {
       'title': 'Düello Bileti',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'Buzkıran', 'desc': '3 boss maçı kazan.' },
       'world3': { 'name': 'Gölet Kahramanı', 'desc': '3. dünyaya kadar 15 aşamanın hepsini bitir.' },
       'boss4': { 'name': 'Şeker Kıran', 'desc': '4 boss maçı kazan.' },
-      'world4': { 'name': 'Fabrika Kahramanı', 'desc': '4. dünyaya kadar 20 aşamanın hepsini bitir.' }
+      'world4': { 'name': 'Fabrika Kahramanı', 'desc': '4. dünyaya kadar 20 aşamanın hepsini bitir.' },
+      'boss5': { 'name': 'Kutup Kıran', 'desc': '5 boss maçı kazan.' },
+      'world5': { 'name': 'Laboratuvar Kahramanı', 'desc': '5. dünyaya kadar 25 aşamanın hepsini bitir.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

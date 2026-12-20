@@ -62,6 +62,21 @@ defineProps<{ idea: string }>()
     template(v-else-if="idea === 'w4_5'")
       span.ii-king
       span.ii-crown
+    //- World 5 (#worlds-19): an attract post, a repel post, a magnet puck, a plate and gate, Dr. Ohm.
+    template(v-else-if="idea === 'w5_1'")
+      span.ii-field.is-attract
+      span.ii-pole.is-attract
+    template(v-else-if="idea === 'w5_2'")
+      span.ii-field.is-repel
+      span.ii-pole.is-repel
+    template(v-else-if="idea === 'w5_3'")
+      span.ii-horseshoe
+    template(v-else-if="idea === 'w5_4'")
+      span.ii-gate
+      span.ii-plate
+    template(v-else-if="idea === 'w5_5'")
+      span.ii-ohm
+      span.ii-crown.is-copper
     template(v-else)
       span.ii-puck
 </template>
@@ -312,6 +327,78 @@ defineProps<{ idea: string }>()
   height: 28%
   background: #ffd25f
   clip-path: polygon(0 100%, 0 20%, 25% 60%, 50% 0, 75% 60%, 100% 20%, 100% 100%)
+// ── World 5 (#worlds-19) ──
+.ii-field
+  left: 4%
+  top: 4%
+  width: 92%
+  height: 92%
+  border-radius: 50%
+  &.is-attract
+    background: repeating-radial-gradient(circle, rgba(255, 92, 92, 0.65) 0 0.035em, transparent 0.035em 0.11em)
+  &.is-repel
+    background: repeating-radial-gradient(circle, rgba(92, 170, 255, 0.7) 0 0.035em, transparent 0.035em 0.11em)
+.ii-pole
+  left: 30%
+  top: 30%
+  width: 40%
+  height: 40%
+  border-radius: 50%
+  box-shadow: 0 0 0 0.06em #c3ccd5, 0 0 0 0.1em #26303a
+  &.is-attract
+    background: linear-gradient(#fff, #fff) center / 64% 0.07em no-repeat, linear-gradient(#fff, #fff) center / 0.07em 64% no-repeat, radial-gradient(circle at 40% 35%, #ff8a8a, #a8141e)
+  &.is-repel
+    background: linear-gradient(#fff, #fff) center / 64% 0.07em no-repeat, radial-gradient(circle at 40% 35%, #8ac4ff, #14449a)
+.ii-horseshoe
+  left: 20%
+  top: 14%
+  width: 60%
+  height: 66%
+  box-sizing: border-box
+  border: 0.17em solid #e83a3a
+  border-top: none
+  border-radius: 0 0 50% 50% / 0 0 62% 62%
+  box-shadow: 0 0.04em 0 #2b1a10
+  background: linear-gradient(#dfe6ec, #dfe6ec) left top / 0.17em 0.15em no-repeat
+  &::before,
+  &::after
+    content: ''
+    position: absolute
+    top: -0.04em
+    width: 0.17em
+    height: 0.16em
+    background: #dfe6ec
+    box-shadow: inset 0 0 0 0.025em #2b1a10
+  &::before
+    left: -0.17em
+  &::after
+    right: -0.17em
+.ii-gate
+  left: 6%
+  top: 18%
+  width: 88%
+  height: 20%
+  border-radius: 0.06em
+  background: repeating-linear-gradient(-45deg, #ffc43a 0 0.08em, #5a6672 0.08em 0.16em)
+  box-shadow: inset 0 0 0 0.04em #1b2129
+.ii-plate
+  left: 28%
+  top: 48%
+  width: 44%
+  height: 44%
+  border-radius: 50%
+  background: linear-gradient(180deg, #ffc43a 50%, #46e1f0 50%) center / 58% 58% no-repeat, repeating-conic-gradient(#f4f1e6 0 36deg, #15171b 36deg 72deg)
+  box-shadow: inset 0 0 0 0.04em #15171b
+.ii-ohm
+  left: 14%
+  top: 24%
+  width: 72%
+  height: 72%
+  border-radius: 50%
+  background: radial-gradient(circle at 34% 44%, #2fb7d6 0 0.07em, #d8a640 0.08em 0.11em, transparent 0.12em), radial-gradient(circle at 66% 44%, #2fb7d6 0 0.07em, #d8a640 0.08em 0.11em, transparent 0.12em), radial-gradient(circle at 35% 30%, #ffffff, #cfe3ee 60%, #6f8ea3)
+  box-shadow: inset 0 0 0 0.05em #26303a
+.ii-crown.is-copper
+  background: #d9783a
 .ii-brow
   position: absolute
   top: 34%

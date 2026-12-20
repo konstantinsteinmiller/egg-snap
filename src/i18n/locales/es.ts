@@ -28,7 +28,12 @@ export default {
       'w4_2': '¡Un golpe fuerte parte el caramelo!',
       'w4_3': '¡Entra en un remolino, sale por otro!',
       'w4_4': '¡La gaseosa desvía las fichas!',
-      'w4_5': '¡El Rey Gomita crea esbirros!'
+      'w4_5': '¡El Rey Gomita crea esbirros!',
+      'w5_1': '¡Los imanes atraen las fichas!',
+      'w5_2': '¡Los repulsores alejan las fichas!',
+      'w5_3': '¡Los imanes arrastran a sus vecinos!',
+      'w5_4': '¡Las placas cambian las compuertas!',
+      'w5_5': '¡El Dr. Ohm invierte los imanes!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Taller',
       'world3': 'Estanque helado',
       'world4': 'Fábrica de dulces',
+      'world5': 'Laboratorio magnético',
       'round': 'Ronda {n}',
       'play': 'Jugar',
       'soon': 'Próximamente',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Caramelos duros',
       'w4_3': 'Agujeros de gusano',
       'w4_4': 'Gaseosa',
-      'w4_5': 'Rey Gomita'
+      'w4_5': 'Rey Gomita',
+      'w5_1': 'Atracción',
+      'w5_2': 'Repulsión',
+      'w5_3': 'Polaridad',
+      'w5_4': 'Trampillas',
+      'w5_5': 'Dr. Ohm'
     },
     'pass': {
       'title': 'Pase de duelo',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'Rompehielos', 'desc': 'Gana 3 combates contra jefes.' },
       'world3': { 'name': 'Héroe del estanque', 'desc': 'Supera las 15 etapas hasta el mundo 3.' },
       'boss4': { 'name': 'Trituraazúcar', 'desc': 'Gana 4 combates contra jefes.' },
-      'world4': { 'name': 'Héroe de la fábrica', 'desc': 'Supera las 20 etapas hasta el mundo 4.' }
+      'world4': { 'name': 'Héroe de la fábrica', 'desc': 'Supera las 20 etapas hasta el mundo 4.' },
+      'boss5': { 'name': 'Rompepolos', 'desc': 'Gana 5 combates contra jefes.' },
+      'world5': { 'name': 'Héroe del laboratorio', 'desc': 'Supera las 25 etapas hasta el mundo 5.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

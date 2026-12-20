@@ -191,6 +191,38 @@ const caption = computed(() => t(`snap.idea.${props.idea}`))
           div.pk.is-foe.is-king.a20-king
             div.king-crown
           div.pk.is-foe.a20-minion
+        //- Stage 21: the magnet bends a passing shot in and holds it.
+        template(v-else-if="idea === 'w5_1'")
+          div.mag-field.is-attract(style="left: 62%; top: 46%")
+          div.mag-post.is-attract(style="left: 62%; top: 46%")
+          div.pk.is-foe.a21-foe
+          div.pk.is-own.a21-own
+        //- Stage 22: the repulsor throws the shot back.
+        template(v-else-if="idea === 'w5_2'")
+          div.mag-field.is-repel(style="left: 50%; top: 40%")
+          div.mag-post.is-repel(style="left: 50%; top: 40%")
+          div.pk.is-foe.a22-foe
+          div.pk.is-own.a22-own
+        //- Stage 23: the magnet puck flies off and drags its neighbours along.
+        template(v-else-if="idea === 'w5_3'")
+          div.pk.is-foe.a23-l
+          div.pk.is-foe.a23-r
+          div.pk.is-foe.is-magnet.a23-mag
+          div.pk.is-own.a23-own
+        //- Stage 24: a puck on the plate sinks the gate; the lane behind opens.
+        template(v-else-if="idea === 'w5_4'")
+          div.lab-gate
+          div.lab-plate
+          div.pk.is-foe.a24-foe
+          div.pk.is-own.a24-first
+          div.pk.is-own.a24-own
+        //- Stage 25: Dr. Ohm flips every magnet.
+        template(v-else-if="idea === 'w5_5'")
+          div.mag-post.a25-l
+          div.mag-post.a25-r
+          div.a25-flash
+          div.pk.is-foe.is-ohm.a25-ohm
+            div.ohm-crown
       div.idea-caption.game-text {{ caption }}
 </template>
 
@@ -721,6 +753,289 @@ $dur: 2.4s
     top: 62%
     opacity: 1
     transform: scale(1)
+
+// ── World 5 (#worlds-19..24) ──
+.mag-post
+  position: absolute
+  width: 10%
+  aspect-ratio: 1
+  margin: -5% 0 0 -5%
+  border-radius: 50%
+  box-shadow: 0 0 0 0.12rem #c3ccd5, 0 0 0 0.24rem #26303a
+  &.is-attract
+    background: linear-gradient(#fff, #fff) center / 56% 0.14rem no-repeat, linear-gradient(#fff, #fff) center / 0.14rem 56% no-repeat, radial-gradient(circle at 40% 35%, #ff8a8a, #a8141e)
+  &.is-repel
+    background: linear-gradient(#fff, #fff) center / 56% 0.14rem no-repeat, radial-gradient(circle at 40% 35%, #8ac4ff, #14449a)
+.mag-field
+  position: absolute
+  width: 40%
+  aspect-ratio: 1
+  margin: -20% 0 0 -20%
+  border-radius: 50%
+  &::before, &::after
+    content: ''
+    position: absolute
+    inset: 0
+    border-radius: 50%
+    border: 0.12rem solid currentColor
+    animation: field-in 1.2s linear infinite
+  &::after
+    animation-delay: -0.6s
+  &.is-attract
+    color: rgba(255, 92, 92, 0.7)
+    background: radial-gradient(circle, rgba(255, 92, 92, 0.3), transparent 70%)
+  &.is-repel
+    color: rgba(92, 170, 255, 0.75)
+    background: radial-gradient(circle, rgba(92, 170, 255, 0.3), transparent 70%)
+    &::before, &::after
+      animation-name: field-out
+@keyframes field-in
+  0%
+    transform: scale(1)
+    opacity: 0
+  30%
+    opacity: 1
+  100%
+    transform: scale(0.25)
+    opacity: 0
+@keyframes field-out
+  0%
+    transform: scale(0.25)
+    opacity: 0
+  30%
+    opacity: 1
+  100%
+    transform: scale(1)
+    opacity: 0
+.a21-own
+  animation-name: a21-own
+.a21-foe
+  animation-name: a21-foe
+@keyframes a21-own
+  0%, 8%
+    left: 40%
+    top: 92%
+  // Shot straight up; the magnet bends it in and it clacks onto the post.
+  20%
+    left: 40%
+    top: 70%
+  28%
+    left: 45%
+    top: 58%
+  34%, 100%
+    left: 53%
+    top: 52%
+@keyframes a21-foe
+  0%, 100%
+    left: 40%
+    top: 16%
+.a22-own
+  animation-name: a22-own
+.a22-foe
+  animation-name: a22-foe
+@keyframes a22-own
+  0%, 8%
+    left: 50%
+    top: 92%
+  // Into the field, pushed back before it reaches the foe.
+  28%
+    left: 50%
+    top: 66%
+  36%
+    left: 50%
+    top: 60%
+  70%, 100%
+    left: 50%
+    top: 86%
+@keyframes a22-foe
+  0%, 100%
+    left: 50%
+    top: 16%
+.pk.is-magnet::after
+  content: ''
+  position: absolute
+  left: 22%
+  top: 18%
+  width: 56%
+  height: 58%
+  box-sizing: border-box
+  border: 0.2rem solid #e83a3a
+  border-top: none
+  border-radius: 0 0 50% 50% / 0 0 62% 62%
+.a23-own
+  animation-name: a23-own
+.a23-mag
+  animation-name: a23-mag
+.a23-l
+  animation-name: a23-l
+.a23-r
+  animation-name: a23-r
+@keyframes a23-own
+  0%, 8%
+    left: 50%
+    top: 92%
+  34%
+    left: 50%
+    top: 42%
+  60%, 100%
+    left: 50%
+    top: 48%
+@keyframes a23-mag
+  0%, 34%
+    left: 50%
+    top: 30%
+    opacity: 1
+  // Knocked up off the board, dragging its neighbours along.
+  62%
+    left: 50%
+    top: 2%
+    opacity: 1
+  72%, 100%
+    left: 50%
+    top: -12%
+    opacity: 0
+@keyframes a23-l
+  0%, 38%
+    left: 33%
+    top: 30%
+    opacity: 1
+  62%
+    left: 40%
+    top: 6%
+    opacity: 1
+  74%, 100%
+    left: 43%
+    top: -10%
+    opacity: 0
+@keyframes a23-r
+  0%, 38%
+    left: 67%
+    top: 30%
+    opacity: 1
+  62%
+    left: 60%
+    top: 6%
+    opacity: 1
+  74%, 100%
+    left: 57%
+    top: -10%
+    opacity: 0
+.lab-gate
+  position: absolute
+  left: 44%
+  top: 44%
+  width: 50%
+  height: 7%
+  border-radius: 0.2rem
+  border: 0.12rem solid #1b2129
+  background: repeating-linear-gradient(-45deg, #ffc43a 0 0.4rem, #8794a1 0.4rem 0.8rem)
+  animation: a24-gate $dur linear both
+.lab-plate
+  position: absolute
+  left: 26%
+  top: 70%
+  width: 14%
+  aspect-ratio: 1
+  margin: -7% 0 0 -7%
+  border-radius: 50%
+  background: linear-gradient(180deg, #ffc43a 50%, #46e1f0 50%) center / 56% 56% no-repeat, repeating-conic-gradient(#f4f1e6 0 36deg, #15171b 36deg 72deg)
+  box-shadow: 0 0 0 0.12rem #15171b
+@keyframes a24-gate
+  0%, 30%
+    opacity: 1
+    transform: scaleY(1)
+  // The puck lands on the plate: the gate sinks through its trapdoor.
+  36%, 100%
+    opacity: 0.12
+    transform: scaleY(0.3)
+.a24-first
+  animation-name: a24-first
+.a24-own
+  animation-name: a24-own
+.a24-foe
+  animation-name: a24-foe
+@keyframes a24-first
+  0%, 8%
+    left: 26%
+    top: 94%
+  30%, 100%
+    left: 26%
+    top: 70%
+@keyframes a24-own
+  0%, 38%
+    left: 70%
+    top: 92%
+  // Through the open lane onto the foe.
+  58%
+    left: 70%
+    top: 26%
+  80%, 100%
+    left: 70%
+    top: 32%
+@keyframes a24-foe
+  0%, 58%
+    left: 70%
+    top: 18%
+    opacity: 1
+  76%, 100%
+    left: 70%
+    top: -14%
+    opacity: 0
+.pk.is-ohm
+  width: 22%
+  margin: -11% 0 0 -11%
+  background: radial-gradient(circle at 34% 46%, #2fb7d6 0 0.22em, #d8a640 0.24em 0.34em, transparent 0.36em), radial-gradient(circle at 66% 46%, #2fb7d6 0 0.22em, #d8a640 0.24em 0.34em, transparent 0.36em), radial-gradient(circle at 35% 30%, #ffffff, #cfe3ee 60%, #6f8ea3)
+.ohm-crown
+  position: absolute
+  left: 26%
+  top: -34%
+  width: 48%
+  height: 40%
+  background: #d9783a
+  clip-path: polygon(0 100%, 0 20%, 25% 60%, 50% 0, 75% 60%, 100% 20%, 100% 100%)
+.a25-ohm
+  left: 50%
+  top: 28%
+// The posts swap colour halfway: the attract post repels and the other way round.
+.mag-post.a25-l
+  left: 26%
+  top: 64%
+  animation: a25-l $dur steps(1) both
+.mag-post.a25-r
+  left: 74%
+  top: 64%
+  animation: a25-r $dur steps(1) both
+.a25-flash
+  position: absolute
+  left: 50%
+  top: 64%
+  width: 70%
+  aspect-ratio: 2.4
+  margin: -14.5% 0 0 -35%
+  border-radius: 50%
+  border: 0.16rem solid #fff
+  opacity: 0
+  animation: a25-flash $dur linear both
+@keyframes a25-l
+  0%
+    background: linear-gradient(#fff, #fff) center / 56% 0.14rem no-repeat, linear-gradient(#fff, #fff) center / 0.14rem 56% no-repeat, radial-gradient(circle at 40% 35%, #ff8a8a, #a8141e)
+  50%
+    background: linear-gradient(#fff, #fff) center / 56% 0.14rem no-repeat, radial-gradient(circle at 40% 35%, #8ac4ff, #14449a)
+@keyframes a25-r
+  0%
+    background: linear-gradient(#fff, #fff) center / 56% 0.14rem no-repeat, radial-gradient(circle at 40% 35%, #8ac4ff, #14449a)
+  50%
+    background: linear-gradient(#fff, #fff) center / 56% 0.14rem no-repeat, linear-gradient(#fff, #fff) center / 0.14rem 56% no-repeat, radial-gradient(circle at 40% 35%, #ff8a8a, #a8141e)
+@keyframes a25-flash
+  0%, 48%
+    opacity: 0
+    transform: scale(0.4)
+  52%
+    opacity: 1
+    transform: scale(0.6)
+  70%, 100%
+    opacity: 0
+    transform: scale(1.2)
 
 // ── The mini board ──
 .idea-demo

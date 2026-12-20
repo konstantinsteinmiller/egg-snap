@@ -28,7 +28,12 @@ export default {
       'w4_2': 'Frappe fort : le bonbon se fend !',
       'w4_3': 'Un tourbillon mène à son jumeau !',
       'w4_4': 'Les bulles dévient les palets !',
-      'w4_5': 'Le Roi Gommeux crée des sbires !'
+      'w4_5': 'Le Roi Gommeux crée des sbires !',
+      'w5_1': 'Les aimants attirent les palets !',
+      'w5_2': 'Les répulseurs repoussent les palets !',
+      'w5_3': 'Les aimants entraînent leurs voisins !',
+      'w5_4': 'Les dalles inversent les portes !',
+      'w5_5': 'Le Dr Ohm inverse les aimants !'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Atelier',
       'world3': 'Étang gelé',
       'world4': 'Usine à bonbons',
+      'world5': 'Labo magnétique',
       'round': 'Manche {n}',
       'play': 'Jouer',
       'soon': 'Bientôt',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Casse-gueules',
       'w4_3': 'Trous de ver',
       'w4_4': 'Bulles',
-      'w4_5': 'Roi Gommeux'
+      'w4_5': 'Roi Gommeux',
+      'w5_1': 'Attraction',
+      'w5_2': 'Répulsion',
+      'w5_3': 'Polarité',
+      'w5_4': 'Trappes',
+      'w5_5': 'Dr Ohm'
     },
     'pass': {
       'title': 'Pass de duel',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'Brise-glace', 'desc': 'Gagne 3 combats de boss.' },
       'world3': { 'name': 'Héros de l\'étang', 'desc': 'Termine les 15 étapes jusqu\'au monde 3.' },
       'boss4': { 'name': 'Broyeur de sucre', 'desc': 'Gagne 4 combats de boss.' },
-      'world4': { 'name': 'Héros de l\'usine', 'desc': 'Termine les 20 étapes jusqu\'au monde 4.' }
+      'world4': { 'name': 'Héros de l\'usine', 'desc': 'Termine les 20 étapes jusqu\'au monde 4.' },
+      'boss5': { 'name': 'Brise-pôles', 'desc': 'Gagne 5 combats de boss.' },
+      'world5': { 'name': 'Héros du labo', 'desc': 'Termine les 25 étapes jusqu\'au monde 5.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

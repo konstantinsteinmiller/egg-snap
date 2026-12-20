@@ -28,7 +28,12 @@ export default {
       'w4_2': 'Qattiq ursang, konfet ikkiga bo\'linadi!',
       'w4_3': 'Bir girdobga kir, ikkinchisidan chiq!',
       'w4_4': 'Gazli suv tosh yo\'lini buradi!',
-      'w4_5': 'Jele qirol yordamchilar yaratadi!'
+      'w4_5': 'Jele qirol yordamchilar yaratadi!',
+      'w5_1': 'Magnitlar o\'tgan toshlarni tortadi!',
+      'w5_2': 'Itaruvchilar toshlarni uzoqlatadi!',
+      'w5_3': 'Magnitlar qo\'shnilarini sudraydi!',
+      'w5_4': 'Plitalar darvozalarni almashtiradi!',
+      'w5_5': 'Dr. Om barcha magnitlarni aylantiradi!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -51,6 +56,7 @@ export default {
       'world2': 'Ustaxona',
       'world3': 'Muzlagan hovuz',
       'world4': 'Konfet fabrikasi',
+      'world5': 'Magnit laboratoriyasi',
       'round': '{n}-davra',
       'play': 'O‘ynash',
       'soon': 'Tez orada',
@@ -77,7 +83,12 @@ export default {
       'w4_2': 'Qattiq konfetlar',
       'w4_3': 'Chuvalchang teshiklari',
       'w4_4': 'Gazli suv',
-      'w4_5': 'Jele qirol'
+      'w4_5': 'Jele qirol',
+      'w5_1': 'Tortish',
+      'w5_2': 'Itarish',
+      'w5_3': 'Qutblilik',
+      'w5_4': 'Tuzoq eshiklar',
+      'w5_5': 'Dr. Om'
     },
     'pass': {
       'title': 'Duel chiptasi',
@@ -109,7 +120,9 @@ export default {
       'boss3': { 'name': 'Muzyorar', 'desc': '3 ta boss jangida g\'olib bo\'ling.' },
       'world3': { 'name': 'Hovuz qahramoni', 'desc': '3-dunyogacha 15 bosqichning barchasini o\'ting.' },
       'boss4': { 'name': 'Shakar maydalagich', 'desc': '4 ta boss jangida g\'olib bo\'ling.' },
-      'world4': { 'name': 'Fabrika qahramoni', 'desc': '4-dunyogacha 20 bosqichning barchasini o\'ting.' }
+      'world4': { 'name': 'Fabrika qahramoni', 'desc': '4-dunyogacha 20 bosqichning barchasini o\'ting.' },
+      'boss5': { 'name': 'Qutb sindirgich', 'desc': '5 ta boss jangida g\'olib bo\'ling.' },
+      'world5': { 'name': 'Laboratoriya qahramoni', 'desc': '5-dunyogacha 25 bosqichning barchasini o\'ting.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {

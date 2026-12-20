@@ -22,6 +22,11 @@
 //   king    world 4's boss "King Gummy" (#worlds-18): a big gummy, heavy and
 //           slow to flick; a blast shoves it but can't destroy it. While it is
 //           on the board it spawns a minion every few turns (mechanics/spawner).
+//   magnet  world 5 (#worlds-22): a puck with a magnet in it. While it moves it
+//           drags the pucks around it along (mechanics/magnets; the stage must
+//           list the `magnets` mechanic).
+//   ohm     world 5's boss "Dr. Ohm" (#worlds-24): big, heavy, blast-proof and
+//           a magnet himself; on his stage every magnet flips each turn.
 import { PUCK_RADIUS } from '../physics'
 import type { UnitTypeId } from './types'
 
@@ -40,6 +45,8 @@ export interface UnitType {
   freezes?: boolean
   /** A hard hit breaks it into two light pucks (#worlds-15). */
   splits?: boolean
+  /** Drags its neighbours while it moves (#worlds-22, mechanics/magnets). */
+  magnet?: boolean
 }
 
 export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
@@ -50,7 +57,9 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
   freezer: { radius: PUCK_RADIUS, mass: 1.1, friction: 1, freezes: true },
   splitter: { radius: PUCK_RADIUS * 1.12, mass: 1.25, friction: 1, splits: true },
   shard: { radius: PUCK_RADIUS * 0.78, mass: 0.6, friction: 1.4 },
-  king: { radius: PUCK_RADIUS * 1.5, mass: 2, friction: 1.4, blastProof: true, launch: 0.45 }
+  king: { radius: PUCK_RADIUS * 1.5, mass: 2, friction: 1.4, blastProof: true, launch: 0.45 },
+  magnet: { radius: PUCK_RADIUS, mass: 1.15, friction: 1, magnet: true },
+  ohm: { radius: PUCK_RADIUS * 1.5, mass: 2.2, friction: 1.4, blastProof: true, launch: 0.45, magnet: true }
 }
 
 export const unitType = (id: UnitTypeId | undefined): UnitType => UNIT_TYPES[id ?? 'normal'] ?? UNIT_TYPES.normal
