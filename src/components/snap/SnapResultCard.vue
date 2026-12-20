@@ -15,6 +15,7 @@
  * it, with the film badge, under the same press guard. Keys never press it:
  * a video is always a deliberate tap.
  */
+import RankBadge from '@/components/atoms/RankBadge.vue'
 import { BUILT_WORLDS } from '@/game/snap/stages/campaign'
 import { isAnyModalOpen } from '@/use/useModalState'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -41,7 +42,9 @@ const props = withDefaults(defineProps<{
   /** The rewarded offer to show, if any (#base-85). */
   offer?: RewardedOffer
   armDelayMs?: number
-}>(), { newBest: false, next: null, offer: null, armDelayMs: 450 })
+  /** The ranked score (lifetime wins against the egg, #base-87); 0 = not ranked. */
+  rankScore?: number
+}>(), { newBest: false, next: null, offer: null, armDelayMs: 450, rankScore: 0 })
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -108,6 +111,8 @@ defineExpose({ coinEl })
     div.result__coins(ref="coinEl")
       IconCoin(class="w-7 h-7 sm:w-8 sm:h-8 text-yellow-300")
       span.game-text +{{ coins }}
+    //- The global rank (#base-87): renders nothing without a board or a placing.
+    RankBadge.result__rank(v-if="rankScore > 0" :score="rankScore")
     div.result__next.game-text(v-if="won")
       template(v-if="next")
         span {{ t('snap.result.next') }}

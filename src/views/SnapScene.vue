@@ -82,6 +82,8 @@ import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
 import { FIRST_WIN_GIFT, matchCoins, matchXp, multiKillBonus, multiKillOf } from '@/game/snap/economy'
 import type { MultiKill } from '@/game/snap/economy'
 import { installDevHandle } from '@/game/snap/devHandle'
+import { reportRun } from '@/use/useLeaderboard'
+import { snapRankScore, snapRankFlair } from '@/game/snap/leaderboard'
 import { getStage, listStages } from '@/game/snap/stages'
 
 let uninstallDevHandle: () => void = () => {}
@@ -391,6 +393,7 @@ const lastCoins = ref(0)
 const lastStars = ref<StarBreakdown>({ stars: 0, win: false, keep: false, quick: false })
 const lastThresholds = ref<{ pucksLeft: number; shots: number } | null>(null)
 const lastNewBest = ref(false)
+const lastRankScore = ref(0)
 /** "Next: <new thing>" after a win (#base-33); null after the world's boss. */
 const lastNext = ref<{ idea: string; isNew: boolean } | null>(null)
 let rewardGranted = false
@@ -427,6 +430,10 @@ watch(gameResult, (result) => {
     boss: matchCtx.boss,
     opener: matchCtx.opener
   })
+  // The global board (#base-87): lifetime wins against the egg, total stars as
+  // the tie-break. Posts only on a new record; never awaited, never throws.
+  lastRankScore.value = snapRankScore(snap.state.value)
+  void reportRun(lastRankScore.value, snapRankFlair(snap.state.value), { force: true })
   const coins = matchCoins({ result, knockedOff: knocked, stageIndex: matchCtx.index, lap: matchCtx.lap, newStars: outcome.newStars, multiBonus: matchBonus })
   tryBomb.value = false
   snap.addCoins(coins)
@@ -1350,6 +1357,7 @@ onBeforeUnmount(() => {
         :new-best="lastNewBest"
         :next="lastNext"
         :offer="resultOffer"
+        :rank-score="lastRankScore"
         @ad="onResultAd"
         @next="onResultNext"
         @rematch="onResultRematch"

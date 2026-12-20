@@ -110,7 +110,7 @@ const plausible = (score: number, flair: number): boolean =>
 
 const readBoard = async (env: Env): Promise<Board> => {
   const row = await env.DB
-    .prepare("SELECT json, updated_at FROM board_cache WHERE id = 'top'")
+    .prepare("SELECT json, updated_at FROM snap_board_cache WHERE id = 'top'")
     .first<{ json: string; updated_at: number }>()
   if (row?.json && Date.now() - row.updated_at < BOARD_TTL_MS) {
     try { return JSON.parse(row.json) as Board } catch { /* fall through */ }
@@ -139,7 +139,7 @@ const readBoard = async (env: Env): Promise<Board> => {
  */
 const rebuildBoard = async (env: Env): Promise<Board> => {
   const { results } = await env.DB
-    .prepare('SELECT name, score, flair FROM scores ORDER BY score DESC, updated_at ASC LIMIT ?')
+    .prepare('SELECT name, score, flair FROM snap_scores ORDER BY score DESC, updated_at ASC LIMIT ?')
     .bind(TOP_N)
     .all<{ name: string; score: number; flair: number }>()
 
@@ -168,7 +168,7 @@ const rebuildBoard = async (env: Env): Promise<Board> => {
   }
   await env.DB
     .prepare(
-      "INSERT INTO board_cache (id, json, updated_at) VALUES ('top', ?, ?)\n" +
+      "INSERT INTO snap_board_cache (id, json, updated_at) VALUES ('top', ?, ?)\n" +
       'ON CONFLICT(id) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at'
     )
     .bind(JSON.stringify(board), board.updatedAt)
@@ -200,12 +200,12 @@ const DIST_TTL_MS = 60 * 60_000
 
 const rebuildDist = async (env: Env): Promise<[number, number][]> => {
   const { results } = await env.DB
-    .prepare('SELECT score, COUNT(*) AS n FROM scores GROUP BY score ORDER BY score DESC')
+    .prepare('SELECT score, COUNT(*) AS n FROM snap_scores GROUP BY score ORDER BY score DESC')
     .all<{ score: number; n: number }>()
   const buckets: [number, number][] = (results ?? []).map((r) => [r.score, r.n])
   await env.DB
     .prepare(
-      "INSERT INTO board_cache (id, json, updated_at) VALUES ('dist', ?, ?)\n" +
+      "INSERT INTO snap_board_cache (id, json, updated_at) VALUES ('dist', ?, ?)\n" +
       'ON CONFLICT(id) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at'
     )
     .bind(JSON.stringify(buckets), Date.now())
@@ -215,7 +215,7 @@ const rebuildDist = async (env: Env): Promise<[number, number][]> => {
 
 const readDist = async (env: Env): Promise<[number, number][]> => {
   const row = await env.DB
-    .prepare("SELECT json, updated_at FROM board_cache WHERE id = 'dist'")
+    .prepare("SELECT json, updated_at FROM snap_board_cache WHERE id = 'dist'")
     .first<{ json: string; updated_at: number }>()
   if (row?.json && Date.now() - row.updated_at < DIST_TTL_MS) {
     try { return JSON.parse(row.json) as [number, number][] } catch { /* fall through */ }
@@ -358,7 +358,7 @@ export default {
 
       const now = Date.now()
       const existing = await env.DB
-        .prepare('SELECT name, score, updated_at FROM scores WHERE id = ?')
+        .prepare('SELECT name, score, updated_at FROM snap_scores WHERE id = ?')
         .bind(id)
         .first<{ name: string; score: number; updated_at: number }>()
 
@@ -374,20 +374,20 @@ export default {
       let changed = false
       if (!existing) {
         await env.DB
-          .prepare('INSERT INTO scores (id, name, score, flair, updated_at) VALUES (?, ?, ?, ?, ?)')
+          .prepare('INSERT INTO snap_scores (id, name, score, flair, updated_at) VALUES (?, ?, ?, ?, ?)')
           .bind(id, name, score, flair, now)
           .run()
         best = score
         changed = true
       } else if (score > existing.score) {
         await env.DB
-          .prepare('UPDATE scores SET name = ?, score = ?, flair = ?, updated_at = ? WHERE id = ?')
+          .prepare('UPDATE snap_scores SET name = ?, score = ?, flair = ?, updated_at = ? WHERE id = ?')
           .bind(name, score, flair, now, id)
           .run()
         best = score
         changed = true
       } else if (existing.name !== name) {
-        await env.DB.prepare('UPDATE scores SET name = ? WHERE id = ?').bind(name, id).run()
+        await env.DB.prepare('UPDATE snap_scores SET name = ? WHERE id = ?').bind(name, id).run()
         changed = true
       }
 
