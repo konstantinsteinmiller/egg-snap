@@ -117,9 +117,9 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
   --b: 40px
   height: var(--b)
   border: 0 solid transparent
-  border-image: var(--rk-hud-chip, var(--rk-hud-plate)) 25% 9% 25% 33% fill / calc(var(--b) * 0.25) calc(var(--b) * 0.21) calc(var(--b) * 0.25) calc(var(--b) * 0.75) stretch
-  background: var(--rk-hud-plate-clear, linear-gradient(180deg, #2f4262 0%, #1a2436 100%))
-  box-shadow: var(--rk-hud-plate-clear, 0 0 0 1px var(--rk-ink), inset 0 0 0 2px var(--rk-bronze))
+  border-image: var(--rk-hud-chip) 25% 9% 25% 33% fill / calc(var(--b) * 0.25) calc(var(--b) * 0.21) calc(var(--b) * 0.25) calc(var(--b) * 0.75) stretch
+  background: none
+  box-shadow: none
   padding-top: 0 !important
   padding-bottom: 0 !important
   // the socket (drawn in the plate's left end) holds the icon; the digits start after it

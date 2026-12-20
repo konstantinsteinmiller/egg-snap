@@ -289,7 +289,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   width: 0.7rem
   height: 0.7rem
   border-radius: 50%
-  background: var(--rk-badge-dot, #ef4444) center / 100% 100% no-repeat
+  background: var(--rk-badge-dot) center / 100% 100% no-repeat
   box-shadow: 0 0 0 2px #1a0d05
 .shop-card__swatch
   width: 3rem

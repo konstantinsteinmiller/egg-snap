@@ -202,8 +202,8 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   border: 2px solid var(--rk-bronze)
   border-radius: 999px
   border-image: var(--rk-chip) 0 25% fill / 0 1.5em stretch
-  background: var(--rk-chip-clear, linear-gradient(180deg, #2f4262, #1a2436))
-  box-shadow: var(--rk-chip-clear, inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.55))
+  background: none
+  box-shadow: none
   padding-left: 0.75em
   padding-right: 0.95em
   // the painted chip's slate face is ~60 % of its height: two lines of digits
@@ -248,8 +248,8 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   border-width: 0.62em 0.42em 0.58em 1.5em
   border-radius: 0.5em
   border-image: var(--rk-rank-plate) 24% 5.5% 22.5% 25% fill / 0.62em 0.42em 0.58em 1.5em stretch
-  background: var(--rk-rank-plate-clear, linear-gradient(180deg, #2f4262, #1a2436))
-  box-shadow: var(--rk-rank-plate-clear, inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink))
+  background: none
+  box-shadow: none
   filter: drop-shadow(0 2px 1.5px rgba(3, 6, 12, 0.6))
   padding: 0 calc(0.58em + 4px) 0 0
   transform-origin: 50% 0

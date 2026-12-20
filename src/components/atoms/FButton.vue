@@ -136,8 +136,8 @@ const tap = (): void => {
   --fb-art: var(--rk-btn-primary)
   border-image: var(--rk-btn-primary) 26% 19% fill / 0.6em 1.3em stretch
   &:not(.is-custom)
-    background: var(--rk-btn-primary-clear, var(--rk-grad-gold))
-    box-shadow: var(--rk-btn-primary-clear, inset 0 0 0 0.12em #c2700e, inset 0 -0.2em 0 #c2700e, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3))
+    background: none
+    box-shadow: none
   .f-button__text
     color: #fff8e0
     text-shadow: rk-outline(0.08em, #6a2e04), 0 0.1em 0 #4a1e02
@@ -153,10 +153,10 @@ const tap = (): void => {
 .tone-danger
   --rk-fill: var(--rk-grad-ember)
   --rk-lip: #8f2414
-  --fb-art: var(--rk-btn-danger, var(--rk-btn-primary))
-  border-image: var(--rk-btn-danger, var(--rk-btn-primary)) 26% 19% fill / 0.6em 1.3em stretch
+  --fb-art: var(--rk-btn-danger)
+  border-image: var(--rk-btn-danger) 26% 19% fill / 0.6em 1.3em stretch
   &:not(.is-custom)
-    background: var(--rk-btn-danger-clear, var(--rk-grad-ember))
+    background: none
   .f-button__text
     color: #fff4e0
     text-shadow: rk-outline(0.08em, #5a0f06), 0 0.1em 0 #3a0802
@@ -166,10 +166,10 @@ const tap = (): void => {
 .tone-leaf
   --rk-fill: var(--rk-grad-moss)
   --rk-lip: #4a7a12
-  --fb-art: var(--rk-btn-primary-on, var(--rk-btn-primary))
-  border-image: var(--rk-btn-primary-on, var(--rk-btn-primary)) 26% 19% fill / 0.6em 1.3em stretch
+  --fb-art: var(--rk-btn-primary-on)
+  border-image: var(--rk-btn-primary-on) 26% 19% fill / 0.6em 1.3em stretch
   &:not(.is-custom)
-    background: var(--rk-btn-primary-on-clear, var(--rk-grad-moss))
+    background: none
   .f-button__text
     color: #fff8e0
     text-shadow: rk-outline(0.08em, #26400a), 0 0.1em 0 #1a2e06
@@ -178,17 +178,17 @@ const tap = (): void => {
 // image without mipmaps, so the full slab in an 8 px slice shimmers and blurs.
 .size-sm
   &.tone-gold
-    --fb-art: var(--rk-btn-primary-sm, var(--rk-btn-primary))
-    border-image-source: var(--rk-btn-primary-sm, var(--rk-btn-primary))
+    --fb-art: var(--rk-btn-primary-sm)
+    border-image-source: var(--rk-btn-primary-sm)
   &.tone-gem
-    --fb-art: var(--rk-btn-secondary-sm, var(--rk-btn-secondary))
-    border-image-source: var(--rk-btn-secondary-sm, var(--rk-btn-secondary))
+    --fb-art: var(--rk-btn-secondary-sm)
+    border-image-source: var(--rk-btn-secondary-sm)
   &.tone-leaf
-    --fb-art: var(--rk-btn-primary-on-sm, var(--rk-btn-primary-on, var(--rk-btn-primary)))
-    border-image-source: var(--rk-btn-primary-on-sm, var(--rk-btn-primary-on, var(--rk-btn-primary)))
+    --fb-art: var(--rk-btn-primary-on-sm)
+    border-image-source: var(--rk-btn-primary-on-sm)
   &.tone-danger
-    --fb-art: var(--rk-btn-danger-sm, var(--rk-btn-danger, var(--rk-btn-primary)))
-    border-image-source: var(--rk-btn-danger-sm, var(--rk-btn-danger, var(--rk-btn-primary)))
+    --fb-art: var(--rk-btn-danger-sm)
+    border-image-source: var(--rk-btn-danger-sm)
 
 // The seam mend (owner 2026-12-20): a 9-slice draws its nine pieces apart, and
 // at a fractional pixel ratio (125 % Windows scaling) or mid-scale (the hop, a
@@ -205,8 +205,8 @@ const tap = (): void => {
     border: 1px solid transparent
     border-image: var(--fb-art) 30% 23% fill / 0.6923em 1.5737em stretch
   &:not(.is-custom)
-    background: var(--rk-btn-secondary-clear, var(--rk-grad-gem))
-    box-shadow: var(--rk-btn-secondary-clear, inset 0 0 0 0.12em #1a4aa8, inset 0 -0.2em 0 #1a4aa8, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3))
+    background: none
+    box-shadow: none
 
 .tone-moss
   --rk-fill: var(--rk-grad-moss)
@@ -230,12 +230,12 @@ const tap = (): void => {
 .is-off
   filter: saturate(0.25) brightness(0.8)
   &.tone-gold
-    --fb-art: var(--rk-btn-primary-off, var(--rk-btn-primary))
-    border-image-source: var(--rk-btn-primary-off, var(--rk-btn-primary))
+    --fb-art: var(--rk-btn-primary-off)
+    border-image-source: var(--rk-btn-primary-off)
     filter: none
   &.tone-gold.size-sm
-    --fb-art: var(--rk-btn-primary-off-sm, var(--rk-btn-primary-off, var(--rk-btn-primary)))
-    border-image-source: var(--rk-btn-primary-off-sm, var(--rk-btn-primary-off, var(--rk-btn-primary)))
+    --fb-art: var(--rk-btn-primary-off-sm)
+    border-image-source: var(--rk-btn-primary-off-sm)
   @media (hover: hover)
     &:hover
       filter: saturate(0.25) brightness(0.8)

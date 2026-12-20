@@ -53,7 +53,7 @@ $cycle: 1.2s
   top: 5.9%
   width: 100%
   height: 100%
-  background-image: var(--rk-tap-finger, none)
+  background-image: var(--rk-tap-finger)
   background-repeat: no-repeat
   background-size: 300% 100%
   background-position: 0% 0

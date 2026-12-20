@@ -169,7 +169,7 @@ const px = (v: number): string => `${v}px`
   height: calc(var(--w) * 660 / 300)
   margin-left: calc(var(--w) * -0.658)
   margin-top: calc(var(--w) * 660 / 300 * -0.941)
-  background-image: var(--rk-tap-finger, none)
+  background-image: var(--rk-tap-finger)
   background-repeat: no-repeat
   background-size: 300% 100%
   background-position: 0% 0

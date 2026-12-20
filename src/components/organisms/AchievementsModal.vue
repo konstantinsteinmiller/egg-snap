@@ -199,8 +199,8 @@ const checkArt = runeIconSrc('check')
   padding: 0.3rem
   +rk-art-whole(socket)
   border-radius: 0.55rem
-  background: var(--rk-socket-clear, linear-gradient(180deg, #141d2c, #1f2c42))
-  box-shadow: var(--rk-socket-clear, inset 0 0 0 0.1rem var(--rk-bronze-deep))
+  background: none
+  box-shadow: none
   color: var(--rk-gold)
   img, svg
     width: 100%
@@ -283,8 +283,8 @@ const checkArt = runeIconSrc('check')
   cursor: pointer
   +rk-candy(0.7rem)
   border-image: var(--rk-btn-primary) 26% 19% fill / 0.5em 1em stretch
-  background: var(--rk-btn-primary-clear, var(--rk-grad-gold))
-  box-shadow: var(--rk-btn-primary-clear, inset 0 0 0 0.12em #c2700e, inset 0 -0.2em 0 #c2700e, 0 0.16em 0 var(--rk-ink))
+  background: none
+  box-shadow: none
   +rk-display(0.8rem)
   color: #fff8e0
   text-shadow: rk-outline(0.08em, #6a2e04), 0 0.1em 0 #4a1e02
@@ -318,8 +318,8 @@ const checkArt = runeIconSrc('check')
   user-select: none
   border: 1px solid transparent
   border-image: var(--rk-btn-primary-off) 26% 19% fill / 0.5em 1em stretch
-  background: var(--rk-btn-primary-off-clear, linear-gradient(180deg, #8a7a66, #5e5244))
-  border-radius: var(--rk-btn-primary-off-clear, 0.6em)
+  background: none
+  border-radius: none
   +rk-display(0.8rem)
   color: #f3e6cc
   text-shadow: rk-outline(0.08em, #2b1a10), 0 0.1em 0 #1a0d05

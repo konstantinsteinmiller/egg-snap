@@ -192,7 +192,7 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
       background: var(--dr-check) center / contain no-repeat
   &.is-today
     cursor: pointer
-    background: radial-gradient(circle at 50% 45%, rgba(255, 215, 90, 0.55), transparent 72%), var(--rk-reward-tile-clear, var(--rk-grad-stone))
+    background: radial-gradient(circle at 50% 45%, rgba(255, 215, 90, 0.55), transparent 72%), none
     filter: drop-shadow(0 0 0.45rem rgba(255, 210, 90, 0.75))
     animation: today-bounce 1s ease-in-out infinite alternate
     animation-play-state: var(--rk-idle)

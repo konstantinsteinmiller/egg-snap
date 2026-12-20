@@ -213,7 +213,7 @@ const musicTrackList = computed(() => [
   padding: 0.9rem 1rem 1rem
   border: 1px solid transparent
   border-image: var(--rk-tip-plate) 18% 8% fill / 0.7rem 0.9rem stretch
-  background: var(--rk-tip-plate-clear, #f3e3c0)
+  background: none
   color: #2b1a10
   font-weight: 800
   font-size: clamp(0.85rem, 2.6vmin, 1rem)

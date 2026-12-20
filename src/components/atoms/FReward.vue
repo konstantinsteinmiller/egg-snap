@@ -171,8 +171,8 @@ onUnmounted(() => {
   min-height: clamp(2.7rem, 7.5vmin, 3.6rem)
   +rk-art(title-plaque, 26% 13%, 0.8em 1.7em)
   border-radius: var(--rk-r-md)
-  background: var(--rk-title-plaque-clear, var(--rk-grad-panel))
-  box-shadow: var(--rk-title-plaque-clear, var(--rk-rim), var(--rk-depth-2))
+  background: none
+  box-shadow: none
   display: flex
   align-items: center
   justify-content: center

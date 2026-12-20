@@ -63,8 +63,8 @@ const { t } = useI18n()
   position: relative
   border-radius: 50%
   +rk-art-whole(btn-round)
-  background: var(--rk-btn-round-clear, radial-gradient(circle at 50% 38%, #3e5170, #1a2436 72%))
-  box-shadow: var(--rk-btn-round-clear, inset 0 0 0 0.12em var(--rk-bronze), inset 0 0 0 0.2em var(--rk-bronze-deep), 0 0 0 0.08em var(--rk-ink), var(--rk-depth-1))
+  background: none
+  box-shadow: none
   +rk-press(1.08, 0.9)
   +rk-focus
 

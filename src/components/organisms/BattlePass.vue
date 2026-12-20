@@ -289,7 +289,7 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
     filter: drop-shadow(0 0 0.35rem rgba(255, 210, 90, 0.75))
     animation: bp-ready 1.4s ease-in-out infinite
     animation-play-state: var(--rk-idle)
-    background: radial-gradient(circle at 50% 45%, rgba(255, 215, 90, 0.5), transparent 70%), var(--rk-reward-tile-clear, var(--rk-grad-stone))
+    background: radial-gradient(circle at 50% 45%, rgba(255, 215, 90, 0.5), transparent 70%), none
 
   &.is-locked
     opacity: 0.55
@@ -298,7 +298,7 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
     filter: drop-shadow(0 0 0.3rem var(--rk-rune))
 
   &.is-chest
-    background: radial-gradient(circle at 50% 45%, rgba(185, 140, 255, 0.32), transparent 70%), var(--rk-reward-tile-clear, var(--rk-grad-stone))
+    background: radial-gradient(circle at 50% 45%, rgba(185, 140, 255, 0.32), transparent 70%), none
 
 .bp-card__stage
   +rk-display

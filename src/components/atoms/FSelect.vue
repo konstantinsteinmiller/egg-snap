@@ -199,8 +199,8 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
   // the painted chevron lives in the right cap: a wide right slice keeps it whole
   +rk-art(dropdown, 30% 24% 30% 6%, 0.6em 2.4em 0.6em 0.5em)
   border-radius: var(--rk-r-md)
-  background: var(--rk-dropdown-clear, var(--rk-grad-stone))
-  box-shadow: var(--rk-dropdown-clear, var(--rk-rim-thin), var(--rk-depth-1))
+  background: none
+  box-shadow: none
   +rk-press(1.02, 0.96)
   +rk-focus
 
@@ -217,7 +217,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
   width: 1.2em
   height: 1.2em
   color: var(--rk-bronze-hi)
-  display: var(--rk-dropdown-clear, block)
+  display: none
   transition: transform var(--rk-dur-2) var(--rk-ease-out)
   &.is-open
     transform: rotate(180deg)

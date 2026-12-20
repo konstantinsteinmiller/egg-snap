@@ -285,8 +285,8 @@ defineExpose({ coinEl })
   border-color: transparent
   border-width: 0 1.05em
   border-image: var(--rk-ribbon) 0 28% fill / 0 1.05em stretch
-  background: var(--rk-ribbon-clear, #b5462e)
-  border-radius: var(--rk-ribbon-clear, 0.4em)
+  background: none
+  border-radius: none
   transform: rotate(5deg)
   filter: drop-shadow(0 0.08em 0.08em rgba(0, 0, 0, 0.45))
   // The seam mend (as on the painted buttons). The filter makes the tag its own

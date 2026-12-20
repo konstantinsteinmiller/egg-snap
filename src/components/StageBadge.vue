@@ -168,12 +168,12 @@ watch(() => props.cleared, (now, before) => {
     height: 3rem
     min-width: 9rem
   &.is-w1
-    background-image: var(--rk-stage-plate-w1, linear-gradient(180deg, #f0c27a, #c98a3a 55%, #9a5e22))
-    box-shadow: var(--rk-stage-plate-w1-clear, inset 0 0 0 2px #6e4318, 0 0 0 2px #2b1a10, 0 3px 0 #2b1a10)
+    background-image: var(--rk-stage-plate-w1)
+    box-shadow: none
     --plate-socket: #3b2416
   &.is-w2
-    background-image: var(--rk-stage-plate-w2, linear-gradient(180deg, #8fb0ac, #5d7f7b 55%, #3d5755))
-    box-shadow: var(--rk-stage-plate-w2-clear, inset 0 0 0 2px #2d4341, 0 0 0 2px #2b1a10, 0 3px 0 #2b1a10)
+    background-image: var(--rk-stage-plate-w2)
+    box-shadow: none
     --plate-socket: #24282a
   &.is-w3
     background-image: linear-gradient(180deg, #d4efff, #7fb9e0 55%, #3f7bb0)
@@ -199,7 +199,7 @@ watch(() => props.cleared, (now, before) => {
   width: 2rem
   height: 2rem
   border-radius: 50%
-  background: var(--rk-stage-plate-w1-clear, var(--plate-socket))
+  background: none
   color: #fff3d6
   font-size: 1.05rem
   line-height: 1
@@ -208,7 +208,7 @@ watch(() => props.cleared, (now, before) => {
     height: 2.3rem
     font-size: 1.2rem
 .stage-plate.is-w2 .stage-plate__num
-  background: var(--rk-stage-plate-w2-clear, var(--plate-socket))
+  background: none
 .stage-plate.is-w3 .stage-plate__num,
 .stage-plate.is-w4 .stage-plate__num,
 .stage-plate.is-w5 .stage-plate__num,

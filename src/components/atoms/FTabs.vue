@@ -80,8 +80,8 @@ const onKey = (e: KeyboardEvent, i: number): void => {
   font-size: clamp(0.78rem, 2.4vmin, 1rem)
   +rk-art(tab, 30% 18% 8%, 0.7em 1em 0.3em)
   border-radius: var(--rk-r-md) var(--rk-r-md) 0 0
-  background: var(--rk-tab-clear, linear-gradient(180deg, #2f4262, #1a2436))
-  box-shadow: var(--rk-tab-clear, inset 0 0 0 0.11em var(--rk-bronze-deep), inset 0 0.14em 0 rgba(255, 255, 255, 0.08))
+  background: none
+  box-shadow: none
   opacity: 0.86
   transition: transform var(--rk-dur-2) var(--rk-ease-spring), opacity var(--rk-dur-1)
   +rk-focus
@@ -95,9 +95,9 @@ const onKey = (e: KeyboardEvent, i: number): void => {
     z-index: 1
     opacity: 1
     transform: translateY(-0.18em)
-    border-image-source: var(--rk-tab-on, var(--rk-tab))
-    background: var(--rk-tab-on-clear, var(--rk-grad-rune))
-    box-shadow: var(--rk-tab-on-clear, inset 0 0 0 0.12em var(--rk-bronze), inset 0 0.16em 0 rgba(255, 255, 255, 0.35), var(--rk-glow-rune))
+    border-image-source: var(--rk-tab-on)
+    background: none
+    box-shadow: none
     .f-tab__label
       color: #fff
       text-shadow: rk-outline(0.08em, #0a3a52), 0 0.1em 0 #0a3a52

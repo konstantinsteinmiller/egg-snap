@@ -770,8 +770,8 @@ const zIndex = 71
   padding: calc(var(--pip) * 0.34) calc(var(--pip) * 0.6)
   border-radius: 999px
 .trf-pips__row
-  background: var(--rk-rank-capsule-clear, var(--rk-ink))
-  box-shadow: var(--rk-rank-capsule-clear, 0 0 0 1.5px var(--rk-bronze-deep), 0 0 6px color-mix(in srgb, var(--pc) 60%, transparent), 0 2px 0 rgba(3, 6, 12, 0.6))
+  background: none
+  box-shadow: none
   // the painted bronze rank capsule (kit 17, ui-todo UI-03), else the drawn dark pill
   border-image: var(--rk-rank-capsule) 50% 24% fill / 50% calc(var(--pip) * 0.8) stretch
   animation: trf-pips-row 5s ease-out both

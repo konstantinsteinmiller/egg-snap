@@ -293,8 +293,8 @@ $dur: 2.4s
   padding: 2.2rem 1.5rem 1.4rem
   border: 1px solid transparent
   border-image: var(--rk-modal) 19% fill / 1.5rem stretch
-  border-radius: var(--rk-modal-clear, 1.1rem)
-  background: var(--rk-modal-clear, linear-gradient(180deg, #5a3a22 0%, #3a2414 100%))
+  border-radius: none
+  background: none
   filter: drop-shadow(0 0.6rem 1rem rgba(0, 0, 0, 0.55))
   text-align: center
   animation: idea-pop 0.32s cubic-bezier(0.2, 1.6, 0.4, 1) both
@@ -308,8 +308,8 @@ $dur: 2.4s
   padding: 0.25rem 1.5rem 0.4rem
   border: 1px solid transparent
   border-image: var(--rk-ribbon) 0 28% fill / 0 1.05em stretch
-  background: var(--rk-ribbon-clear, #b5462e)
-  border-radius: var(--rk-ribbon-clear, 0.4em)
+  background: none
+  border-radius: none
   color: #fff4dc
   font-size: 1.2rem
   letter-spacing: 0.04em
@@ -326,8 +326,8 @@ $dur: 2.4s
   padding: 0.5em 1.1em 0.58em
   border: 1px solid transparent
   border-image: var(--rk-tip-plate) 18% 8% fill / 0.6em 0.8em stretch
-  background: var(--rk-tip-plate-clear, #f3e3c0)
-  border-radius: var(--rk-tip-plate-clear, 0.6em)
+  background: none
+  border-radius: none
 .idea-caption__text
   display: block
   color: #2b1a10

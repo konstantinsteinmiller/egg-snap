@@ -2044,8 +2044,8 @@ onBeforeUnmount(() => {
   text-shadow: 0.09em 0 0 #1a0d05, -0.09em 0 0 #1a0d05, 0 0.09em 0 #1a0d05, 0 -0.09em 0 #1a0d05, 0.065em 0.065em 0 #1a0d05, -0.065em 0.065em 0 #1a0d05, 0.065em -0.065em 0 #1a0d05, -0.065em -0.065em 0 #1a0d05, 0 0.14em 0 #1a0d05
   border: 1px solid transparent
   border-image: var(--rk-title-plaque) 26% 13% fill / 0.8em 1.7em stretch
-  background: var(--rk-title-plaque-clear, linear-gradient(180deg, #4a2e1c, #2a180e))
-  border-radius: var(--rk-title-plaque-clear, 0.6em)
+  background: none
+  border-radius: none
   filter: drop-shadow(0 0.25em 0.35em rgba(0, 0, 0, 0.5))
   // The seam mend (as on the painted buttons): a second copy sliced further in.
   &::before
@@ -2074,8 +2074,8 @@ onBeforeUnmount(() => {
   padding: 0.7em 1.3em 0.78em
   border: 1px solid transparent
   border-image: var(--rk-tip-plate) 18% 8% fill / 0.7em 0.9em stretch
-  background: var(--rk-tip-plate-clear, #f3e3c0)
-  border-radius: var(--rk-tip-plate-clear, 0.6em)
+  background: none
+  border-radius: none
   animation: goal-glow 1.6s ease-in-out infinite
   // the seam mend (as on the painted buttons)
   &::before
@@ -2108,8 +2108,8 @@ onBeforeUnmount(() => {
   padding: 0.45em 1em 0.5em
   border: 1px solid transparent
   border-image: var(--rk-tip-plate) 18% 8% fill / 0.55em 0.75em stretch
-  background: var(--rk-tip-plate-clear, #f3e3c0)
-  border-radius: var(--rk-tip-plate-clear, 0.6em)
+  background: none
+  border-radius: none
   // breathes in size, never fades (the ink keeps its contrast)
   animation: label-breathe 1.4s ease-in-out infinite
 .npc-label__text

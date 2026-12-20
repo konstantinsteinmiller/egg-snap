@@ -308,8 +308,8 @@ const handleTabChange = (val: string | number) => {
   justify-content: center
   +rk-art(title-plaque, 26% 13%, 0.8em 1.7em)
   border-radius: var(--rk-r-md)
-  background: var(--rk-title-plaque-clear, var(--rk-grad-panel))
-  box-shadow: var(--rk-title-plaque-clear, var(--rk-rim), var(--rk-depth-2))
+  background: none
+  box-shadow: none
   font-size: clamp(0.9rem, 2.6vmin, 1.15rem)
   // the painted face is the plaque's inside: pull the text across the rim
   > .fm-plaque__text

@@ -279,8 +279,8 @@ const pick = (id: string, unlocked: boolean): void => {
   border-color: transparent
   border-width: 0 1.05em
   border-image: var(--rk-ribbon) 0 28% fill / 0 1.05em stretch
-  background: var(--rk-ribbon-clear, #b5462e)
-  border-radius: var(--rk-ribbon-clear, 0.4em)
+  background: none
+  border-radius: none
   transform: rotate(8deg)
   filter: drop-shadow(0 0.08em 0.08em rgba(0, 0, 0, 0.45))
   &::before

@@ -79,8 +79,8 @@
 =rk-window
   +rk-art(modal, 19%, var(--rk-frame-w))
   border-radius: var(--rk-r-lg)
-  background: var(--rk-modal-clear, var(--rk-grad-panel))
-  box-shadow: var(--rk-modal-clear, var(--rk-rim), var(--rk-glow-inner), var(--rk-depth-3))
+  background: none
+  box-shadow: none
 
 // A tooltip / info bubble: the painted panel frame (bronze, corner gems) at a
 // small rim, or the drawn slate panel. The drop shadow is a filter so it
@@ -90,8 +90,8 @@
   // frame was too chunky for a tip
   +rk-art(tip-plate, 18% 8%, $rim)
   border-radius: var(--rk-r-md)
-  background: var(--rk-tip-plate-clear, var(--rk-grad-panel))
-  box-shadow: var(--rk-tip-plate-clear, inset 0 0 0 2px var(--rk-bronze), 0 0 0 1.5px var(--rk-ink))
+  background: none
+  box-shadow: none
   filter: drop-shadow(0 6px 8px rgba(3, 6, 12, 0.55))
 
 // The tip's pointer: a bronze-rimmed slate gem standing on the frame's outer
@@ -108,7 +108,7 @@
     height: var(--rk-tip-arrow-h, 11px)
     background: var(--rk-tip-arrow-bg, #24334c)
     border: var(--rk-tip-arrow-border, 2px solid var(--rk-bronze))
-    box-shadow: var(--rk-tip-arrow-clear, 0 0 0 1.5px var(--rk-ink))
+    box-shadow: none
     translate: -50% 0
     rotate: var(--rk-tip-arrow-rot, 45deg)
   &.is-above::#{$pseudo}
@@ -142,23 +142,23 @@
 =rk-row
   +rk-art(row, 22% 8%, 0.55em 1.1em)
   border-radius: var(--rk-r-sm)
-  background: var(--rk-row-clear, var(--rk-grad-stone))
-  box-shadow: var(--rk-row-clear, var(--rk-rim-thin), 0 0.14em 0 rgba(3, 6, 12, 0.55))
+  background: none
+  box-shadow: none
 
 // A square reward / item tile (daily days, pass cells, armory items).
 =rk-tile($radius: var(--rk-r-sm))
   +rk-art(reward-tile, 20%, 0.7em)
   border-radius: $radius
-  background: var(--rk-reward-tile-clear, var(--rk-grad-stone))
-  box-shadow: var(--rk-reward-tile-clear, var(--rk-rim-thin), 0 0.14em 0 var(--rk-ink))
+  background: none
+  box-shadow: none
 
 // A small plate (HUD pills, toasts, stat chips, prices): the painted chip.
 =rk-chip($h: 1.9em)
   height: $h
   +rk-art(chip, 0 25%, 0 calc(#{$h} * 0.55))
   border-radius: var(--rk-r-pill)
-  background: var(--rk-chip-clear, linear-gradient(180deg, #2f4262, #19243a))
-  box-shadow: var(--rk-chip-clear, inset 0 0 0 0.11em var(--rk-bronze), inset 0 0 0 0.18em var(--rk-bronze-deep), 0 0.12em 0 rgba(3, 6, 12, 0.6))
+  background: none
+  box-shadow: none
 
 // A stone plate: the painted HUD plate (toasts, banners — ui-todo UI-07), or
 // the drawn slate plate with a thin bronze ring without the art.
@@ -192,8 +192,8 @@
   @else
     +rk-art(btn-primary, 26% 19%, 0.55em 1.15em)
   border-radius: 0
-  background: var(--rk-btn-primary-clear, var(--rk-grad-gold))
-  box-shadow: var(--rk-btn-primary-clear, inset 0 0 0 0.12em #c2700e, 0 0.16em 0 var(--rk-ink))
+  background: none
+  box-shadow: none
 
 // ── Gems (pressable faces) ──────────────────────────────────────────────────
 
@@ -237,8 +237,8 @@
   // over the rim's inner groove, as in a real gauge.
   border-width: 0.2em 0.45em
   border-radius: var(--rk-r-pill)
-  background: var(--rk-bar-well-clear, linear-gradient(180deg, #05080e 0%, #141d2c 100%))
-  box-shadow: var(--rk-bar-well-clear, inset 0 0.14em 0.3em rgba(0, 0, 0, 0.6), 0 0 0 0.1em var(--rk-bronze), 0 0 0 0.17em var(--rk-bronze-deep))
+  background: none
+  box-shadow: none
   padding: 0
   overflow: hidden
 
@@ -252,13 +252,13 @@
   // The painted amber liquid (`bar-liquid`, cut from bar-fill.webp without its
   // own rim: it sits inside the painted well). The drawn gem is the fallback.
   background: var(--rk-bar-liquid-bg, linear-gradient(180deg, var(--g-hi, #ffe27a) 0%, var(--g-hi, #ffe27a) 44%, var(--g-mid, #f5a524) 56%, var(--g-mid, #f5a524) 100%))
-  box-shadow: var(--rk-bar-liquid-clear, inset 0 0.09em 0 rgba(255, 255, 255, 0.45), inset 0 -0.13em 0 var(--g-rim, #b85e08), inset -0.14em 0 0 var(--g-rim, #b85e08))
+  box-shadow: none
 
 // The painted liquid recoloured to `$color` (a league's colour): the colour
 // layer keeps the liquid's gloss and shading (blend `color`).
 =rk-bar-fill-tint($color)
   +rk-bar-fill
-  background: linear-gradient(#{$color}, #{$color}), var(--rk-bar-liquid, linear-gradient(180deg, #fff 0%, #ddd 50%, #999 100%))
+  background: linear-gradient(#{$color}, #{$color}), var(--rk-bar-liquid)
   background-size: 100% 100%
   background-blend-mode: color
 

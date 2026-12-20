@@ -67,7 +67,7 @@ const press = (id: SpecialId): void => {
   height: 3.3rem
   border-radius: 50%
   padding: 0.42rem
-  background: var(--rk-special-ring, var(--rk-btn-round, rgba(15, 23, 42, 0.72))) center / 100% 100% no-repeat
+  background: var(--rk-special-ring, var(--rk-btn-round)) center / 100% 100% no-repeat
   border: 0
   filter: drop-shadow(0 0.15rem 0.2rem rgba(0, 0, 0, 0.5))
   cursor: pointer
@@ -87,10 +87,10 @@ const press = (id: SpecialId): void => {
   position: absolute
   inset: -0.55rem
   border-radius: 50%
-  background: var(--rk-select-ring, none) center / 100% 100% no-repeat
+  background: var(--rk-select-ring) center / 100% 100% no-repeat
   border: 3px #ffe066
-  border-style: var(--rk-select-ring-clear, dashed)
-  box-shadow: var(--rk-select-ring-clear, 0 0 0 1px rgba(26, 13, 5, 0.6))
+  border-style: none
+  box-shadow: none
   animation: ring-turn 2.4s linear infinite
 .special-btn__count
   // On the kit's painted badge gem: cream numerals, thick ink outline.
@@ -101,7 +101,7 @@ const press = (id: SpecialId): void => {
   height: 1.45rem
   padding: 0 0.2rem
   border-radius: 50%
-  background: var(--rk-badge-dot, #b5462e) center / 100% 100% no-repeat
+  background: var(--rk-badge-dot) center / 100% 100% no-repeat
   color: #fff4dc
   font-size: 0.78rem
   font-weight: 900
@@ -119,8 +119,8 @@ const press = (id: SpecialId): void => {
   padding: 0.4rem 0.8rem 0.45rem
   border: 1px solid transparent
   border-image: var(--rk-tip-plate) 18% 8% fill / 0.55em 0.7em stretch
-  background: var(--rk-tip-plate-clear, #f3e3c0)
-  border-radius: var(--rk-tip-plate-clear, 0.6em)
+  background: none
+  border-radius: none
   color: #2b1a10
   font-size: 0.85rem
   font-weight: 900

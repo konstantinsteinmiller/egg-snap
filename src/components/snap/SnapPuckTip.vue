@@ -62,8 +62,8 @@ $ink: #2b1a10
   font-size: clamp(0.78rem, 2.4vmin, 0.95rem)
   border: 1px solid transparent
   border-image: var(--rk-tip-plate) 18% 8% fill / 0.55em 0.75em stretch
-  background: var(--rk-tip-plate-clear, #f3e3c0)
-  border-radius: var(--rk-tip-plate-clear, 0.6em)
+  background: none
+  border-radius: none
   filter: drop-shadow(0 0.2em 0.35em rgba(0, 0, 0, 0.45))
   // above the puck: lifted by its own height (the translate property leaves
   // `transform` free for the entry animation)
