@@ -5,6 +5,7 @@
 // off it. The sim applies the patch's friction to every puck whose centre is
 // over it (`friction` hook); the aim guide integrates it along the path, so
 // the stop marker lands where the puck really stops.
+import { drawNine, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 
@@ -77,6 +78,24 @@ export const iceMechanic = registerMechanic({
       const W = w * view.cell
       const H = h * view.cell
       g.save()
+      // The painted black-ice patch (EL-02), with the drawn shine sweeping over it.
+      const art = elementArt('ice')
+      if (art) {
+        g.globalAlpha = 0.92
+        drawNine(g, art, x - W / 2, y - H / 2, W, H, 0.2)
+        g.globalAlpha = 1
+        g.beginPath(); g.roundRect(x - W / 2, y - H / 2, W, H, Math.min(W, H) * 0.12); g.clip()
+        const t = ((view.time * 0.18 + i * 0.37) % 1.6) - 0.3
+        const sx = x - W / 2 + t * W
+        const shine = g.createLinearGradient(sx - view.cell * 0.5, 0, sx + view.cell * 0.5, 0)
+        shine.addColorStop(0, 'rgba(255,255,255,0)')
+        shine.addColorStop(0.5, 'rgba(255,255,255,0.22)')
+        shine.addColorStop(1, 'rgba(255,255,255,0)')
+        g.fillStyle = shine
+        g.fillRect(x - W / 2, y - H / 2, W, H)
+        g.restore()
+        return
+      }
       outline(g, x, y, W, H, i + 1, view.cell * 0.12)
       // Dark, glassy ice: the board shows through, deep blue at the edges.
       const body = g.createLinearGradient(x - W / 2, y - H / 2, x + W / 2, y + H / 2)
@@ -126,6 +145,14 @@ export const snowMechanic = registerMechanic({
       const W = w * view.cell
       const H = h * view.cell
       g.save()
+      const art = elementArt('snow')
+      if (art) {
+        g.fillStyle = 'rgba(40, 50, 70, 0.2)'
+        g.beginPath(); g.roundRect(x - W / 2 + view.cell * 0.05, y - H / 2 + view.cell * 0.08, W, H, Math.min(W, H) * 0.2); g.fill()
+        drawNine(g, art, x - W / 2, y - H / 2, W, H, 0.22)
+        g.restore()
+        return
+      }
       // A soft drift: shadow, then a heaped white body with blue-grey shading.
       g.fillStyle = 'rgba(40, 50, 70, 0.22)'
       outline(g, x + view.cell * 0.05, y + view.cell * 0.08, W, H, i + 7, view.cell * 0.2)

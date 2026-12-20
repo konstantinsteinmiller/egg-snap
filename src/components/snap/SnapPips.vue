@@ -1,11 +1,16 @@
 <script setup lang="ts">
 /**
- * Pucks left for both sides (#base-42): a row of pips per side, filled while
- * the puck is on the table, hollow once it is gone; the newest loss pops.
- * The player's row on top in their colour, the egg's below in its own.
+ * Pucks left for both sides (#base-42), on a painted badge plate (owner
+ * 2026-12-20: "use a UI element from F-Components … make the puck counters
+ * stand out with high contrast"). Each side gets one row: its own painted puck,
+ * the count in big cream numerals with a thick ink outline, then a pip per
+ * puck: a little painted puck while it is on the table, an empty socket once
+ * it is gone (the newest loss pops). The player's row on top.
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { puckArtSrc } from '@/game/snap/puckArt'
+import { snapUiUrl } from '@/game/snap/uiArt'
 
 const props = defineProps<{
   player: number
@@ -14,60 +19,115 @@ const props = defineProps<{
   npcTotal: number
   playerColor: string
   npcColor: string
+  /** Puck skins on the two seats (the painted puck per row). */
+  playerSkin?: string
+  npcSkin?: string
 }>()
 const { t } = useI18n()
 
+// ui-todo UI-01: the counter plate and socket; the kit's inset panel until then.
+const plate = snapUiUrl('counter-plate') ?? snapUiUrl('inset-panel')
+const socket = snapUiUrl('pip-socket')
+
 const rows = computed(() => [
-  { side: 'player', left: props.player, total: props.playerTotal, color: props.playerColor, label: t('snap.pips.you', { n: props.player }) },
-  { side: 'npc', left: props.npc, total: props.npcTotal, color: props.npcColor, label: t('snap.pips.them', { n: props.npc }) }
+  { side: 'player', left: props.player, total: props.playerTotal, color: props.playerColor, art: puckArtSrc(props.playerSkin ?? 'classic', 'player'), label: t('snap.pips.you', { n: props.player }) },
+  { side: 'npc', left: props.npc, total: props.npcTotal, color: props.npcColor, art: puckArtSrc(props.npcSkin ?? 'classic', 'npc'), label: t('snap.pips.them', { n: props.npc }) }
 ])
 </script>
 
 <template lang="pug">
-  div.pips
+  div.pips(:class="{ 'is-painted': plate }" :style="plate ? { '--plate': plate } : undefined")
     div.pips__row(v-for="r in rows" :key="r.side" :class="`is-${r.side}`" role="img" :aria-label="r.label")
-      span.pip(
-        v-for="i in r.total"
-        :key="i"
-        :class="{ 'is-gone': i > r.left }"
-        :style="{ '--pip': r.color }"
-      )
+      span.pips__puck(:style="r.art ? { backgroundImage: `url('${r.art}')` } : { '--pip': r.color }" :class="{ 'is-drawn': !r.art }" aria-hidden="true")
+      span.pips__count.game-text(aria-hidden="true") {{ r.left }}
+      span.pips__dots(aria-hidden="true")
+        span.pip(
+          v-for="i in r.total"
+          :key="i"
+          :class="{ 'is-gone': i > r.left, 'is-drawn': !r.art }"
+          :style="i > r.left ? (socket ? { backgroundImage: socket } : undefined) : (r.art ? { backgroundImage: `url('${r.art}')` } : { '--pip': r.color })"
+        )
 </template>
 
 <style scoped lang="sass">
+$ink: #1a0d05
 .pips
   display: flex
   flex-direction: column
-  gap: 0.2rem
-  margin-top: 0.45rem
-  padding: 0.25rem 0.4rem
-  border-radius: 0.6rem
-  background: rgba(10, 14, 30, 0.55)
+  gap: 0.18rem
+  margin-top: 0.4rem
+  padding: 0.3rem 0.6rem 0.35rem 0.45rem
+  border-radius: 0.7rem
+  background: linear-gradient(180deg, #4a3020, #24150c)
+  box-shadow: inset 0 0 0 0.12rem #c98a3a, 0 0 0 0.1rem $ink, 0 0.15rem 0.3rem rgba(0, 0, 0, 0.45)
   pointer-events: none
+  // The painted plate (9-slice): its rim replaces the CSS one.
+  &.is-painted
+    border-radius: 0
+    background: none
+    box-shadow: none
+    border: 1px solid transparent
+    border-image: var(--plate) 28% fill / 0.55rem stretch
+    filter: drop-shadow(0 0.12rem 0.2rem rgba(0, 0, 0, 0.45))
 .pips__row
   display: flex
-  gap: 0.18rem
+  align-items: center
+  gap: 0.28rem
+.pips__puck
+  flex: none
+  width: 1.25rem
+  height: 1.25rem
+  background: center / contain no-repeat
+  &.is-drawn
+    border-radius: 50%
+    background: var(--pip)
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 0 0 1.5px $ink
+// The count: the high-contrast part. Cream on the dark plate, thick ink outline.
+.pips__count
+  min-width: 1.1em
+  color: #fff4dc
+  font-size: 1.1rem
+  font-weight: 900
+  line-height: 1
+  text-align: center
+  font-variant-numeric: tabular-nums
+  text-shadow: 0.08em 0 0 $ink, -0.08em 0 0 $ink, 0 0.08em 0 $ink, 0 -0.08em 0 $ink, 0.06em 0.06em 0 $ink, -0.06em 0.06em 0 $ink, 0 0.12em 0 $ink
+.is-npc .pips__count
+  color: #ffd27a
+.pips__dots
+  display: flex
+  gap: 0.12rem
 .pip
-  width: 0.6rem
-  height: 0.6rem
+  width: 0.62rem
+  height: 0.62rem
   border-radius: 50%
-  background: var(--pip)
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 0 0 1.5px rgba(0, 0, 0, 0.6)
-  transition: background 0.2s ease
+  background: center / contain no-repeat
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55))
+  transition: opacity 0.2s ease
+  &.is-drawn:not(.is-gone)
+    background: var(--pip)
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 0 0 1.5px $ink
+  // An empty socket: sunk into the plate, a thin bronze rim.
   &.is-gone
-    background: transparent
-    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35)
+    background-color: rgba(0, 0, 0, 0.55)
+    box-shadow: inset 0 0.1rem 0.15rem rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(214, 160, 80, 0.55)
+    filter: none
     animation: pip-pop 0.45s ease-out
 @keyframes pip-pop
   0%
     transform: scale(1.8)
-    box-shadow: 0 0 0 3px #fff
+    box-shadow: 0 0 0 3px #fff4dc
   100%
     transform: scale(1)
 @media (min-width: 640px)
   .pip
-    width: 0.7rem
-    height: 0.7rem
+    width: 0.72rem
+    height: 0.72rem
+  .pips__puck
+    width: 1.4rem
+    height: 1.4rem
+  .pips__count
+    font-size: 1.25rem
 @media (prefers-reduced-motion: reduce)
   .pip.is-gone
     animation: none

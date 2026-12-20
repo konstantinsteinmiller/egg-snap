@@ -6,6 +6,7 @@
 // then goes in. Open water swallows any puck afterwards, like a hole: the aim
 // guide ends there as a fall. Pucks that start the match on a tile have not
 // crossed it.
+import { drawNine, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { emitEvent } from '../sim/world'
@@ -173,6 +174,13 @@ export const thinIceMechanic = registerMechanic<ThinIceState>({
       const since = view.time - s.crackAt[i]!
       const jolt = s.crackAt[i]! >= 0 && since < 0.2 ? Math.sin(since * 80) * (1 - since / 0.2) * view.cell * 0.025 : 0
       g.translate(jolt, 0)
+      // The painted ice tile (EL-02): clear, then cracked once crossed.
+      const art = elementArt(s.crossed[i]! > 0 ? 'thin-ice-cracked' : 'thin-ice')
+      if (art) {
+        drawNine(g, art, x - W / 2 + inset, y - H / 2 + inset, W - inset * 2, H - inset * 2, 0.16)
+        g.restore()
+        return
+      }
       const slab = g.createLinearGradient(x - W / 2, y - H / 2, x + W / 2, y + H / 2)
       // Opaque enough that light and dark squares underneath read as one kind of tile.
       slab.addColorStop(0, 'rgba(236, 248, 255, 0.9)')

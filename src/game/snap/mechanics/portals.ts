@@ -7,6 +7,7 @@
 //
 // The aim guide ends at a mouth (the path changes there); the hint and the
 // egg plan through the sim, so they see the jump.
+import { drawRound, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { emitEvent } from '../sim/world'
@@ -126,6 +127,24 @@ export const portalMechanic = registerMechanic<PortalState>({
         const flash = since >= 0 && since < 0.5 ? 1 - since / 0.5 : 0
         g.save()
         g.translate(x, y)
+        // The painted swirl (EL-02): one colour per pair (teal, then orange),
+        // the two mouths turning opposite ways so the pair reads as in and out.
+        const art = elementArt(i % 2 ? 'portal-b' : 'portal-a')
+        if (art) {
+          g.save()
+          g.rotate(view.time * (e === 0 ? 1.6 : -1.6))
+          drawRound(g, art, 0, 0, r * 2.4)
+          g.restore()
+          if (flash > 0) {
+            g.beginPath()
+            g.arc(0, 0, r * (1.15 + (1 - flash) * 0.6), 0, Math.PI * 2)
+            g.strokeStyle = `rgba(255, 255, 255, ${flash * 0.8})`
+            g.lineWidth = Math.max(2, view.cell * 0.08) * flash
+            g.stroke()
+          }
+          g.restore()
+          continue
+        }
         // The swirl: a dark well ringed in candy, its arms turning (A one
         // way, B the other, so the pair reads as in and out).
         const well = g.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.15)

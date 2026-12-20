@@ -3,6 +3,7 @@
 // kick, capped at BUMPER_MAX_SPEED. A puck gets at most BUMPER_MAX_BOOSTS
 // boosts per shot (then the post is plain rubber), so two posts can never
 // juggle a puck forever: friction always wins in the end.
+import { drawRound, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { rayCircle } from '../sim/geom'
@@ -104,6 +105,17 @@ export const bumpersMechanic = registerMechanic<BumperState>({
       g.fillStyle = 'rgba(0,0,0,0.3)'
       g.beginPath(); g.ellipse(R * 0.15, R * 0.4, R * 1.05, R * 0.7, 0, 0, Math.PI * 2); g.fill()
       g.scale(sq, 2 - sq)
+      const art = elementArt('bumper')
+      if (art) {
+        drawRound(g, art, 0, 0, R * 2.1)
+        if (k > 0) {
+          g.globalAlpha = k * 0.5
+          g.fillStyle = '#fff3b0'
+          g.beginPath(); g.arc(0, 0, R * 0.55, 0, Math.PI * 2); g.fill()
+        }
+        g.restore()
+        return
+      }
       // Rubber ring (berry) around a cream cap, ink rim.
       g.fillStyle = '#f2306b'
       g.strokeStyle = '#2a0b16'

@@ -10,6 +10,7 @@
 // A gate bounces a puck exactly like a wall (mechanics/walls); the aim guide
 // stops at a standing gate. The hint and the egg plan through the sim, so
 // they see the swap.
+import { drawRound, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { closestOnSegment } from '../sim/geom'
@@ -116,16 +117,23 @@ export const platesMechanic = registerMechanic<PlateState>({
       const x = view.x + px * cell
       const y = view.y + py * cell
       g.save()
-      g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2)
-      g.fillStyle = '#23272e'
-      g.fill()
-      g.lineWidth = R * 0.22
-      for (let k = 0; k < 10; k++) {
-        g.strokeStyle = k % 2 ? '#15171b' : '#f4f1e6'
-        g.beginPath(); g.arc(x, y, R * 0.86, (k / 10) * Math.PI * 2, ((k + 1) / 10) * Math.PI * 2); g.stroke()
+      // The painted hazard ring (EL-03) under the drawn two-set pad, which
+      // still says which set of gates stands.
+      const art = elementArt(s.on[i]!.length ? 'plate-on' : 'plate')
+      if (art) {
+        drawRound(g, art, x, y, R * 2.1)
+      } else {
+        g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2)
+        g.fillStyle = '#23272e'
+        g.fill()
+        g.lineWidth = R * 0.22
+        for (let k = 0; k < 10; k++) {
+          g.strokeStyle = k % 2 ? '#15171b' : '#f4f1e6'
+          g.beginPath(); g.arc(x, y, R * 0.86, (k / 10) * Math.PI * 2, ((k + 1) / 10) * Math.PI * 2); g.stroke()
+        }
       }
       const turn = flash >= 0 && flash < 1 ? Math.PI * (1 - flash) : 0
-      const pr = R * (s.on[i]!.length ? 0.56 : 0.62)
+      const pr = R * (art ? 0.4 : s.on[i]!.length ? 0.56 : 0.62)
       g.translate(x, y)
       g.rotate(turn + view.time * 0.4)
       for (const k of [0, 1] as const) {

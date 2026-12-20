@@ -11,6 +11,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { drawBlob, type BlobEmotion } from '@/game/snap/blob'
 import type { PuckPalette } from '@/game/snap/cosmetics'
 import { lowFx } from '@/use/useQuality'
+import { createEggRigState, drawEggRig, eggKey } from '@/game/snap/eggRig'
 
 const props = defineProps<{
   emotion: BlobEmotion
@@ -28,6 +29,8 @@ const props = defineProps<{
   world?: number
 }>()
 
+/** The canvas is this much taller than the egg's box, all of it above. */
+const HEADROOM = 1.45
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let raf: number | null = null
 let reactUntil = 0
@@ -37,6 +40,8 @@ let cssH = 0
 /** Reduced tier (#base-53): the egg breathes at 30 fps; nobody reads a blink at 60. */
 let lastDraw = 0
 let shownEmotion: BlobEmotion | null = null
+/** The painted egg's transition state (eggRig.ts). */
+const rig = createEggRigState()
 let emotionSince = 0
 
 watch(() => props.fall, (f) => {
@@ -83,10 +88,25 @@ const frame = (now: number): void => {
   // World 5: lab goggles on every egg; Dr. Ohm wears a copper crown over his.
   const hat = props.world === 2 ? 'hardhat' as const : props.world === 3 && !props.boss ? 'beanie' as const : props.world === 4 && !props.boss ? 'candycap' as const : props.world === 5 ? 'goggles' as const : null
   const fit = hat && props.boss ? 0.74 : hat ? 0.82 : 0.9
-  const size = Math.min(cssH * fit, cssW * 0.9)
+  // The canvas reaches HEADROOM × the egg's box upwards (see the style), so a
+  // win hop or a crown never meets its top edge (owner 2026-12-20: cut off).
+  const boxH = cssH / HEADROOM
+  // The painted egg of the stage's world (owner 2026-12-20); the drawn one
+  // below until its paintings have decoded, and in versus (no world).
+  if ((props.world ?? 0) >= 1 && drawEggRig(ctx, rig, {
+    key: eggKey(props.world ?? 1, !!props.boss),
+    x: cssW / 2,
+    baseY: cssH - boxH * 0.06,
+    shellPx: Math.min(boxH * (props.boss ? 0.56 : 0.6), cssW * 0.72),
+    emotion,
+    lookAt: look,
+    t: now / 1000,
+    since: (now - emotionSince) / 1000
+  })) return
+  const size = Math.min(boxH * fit, cssW * 0.9)
   drawBlob(ctx, {
     x: cssW / 2,
-    baseY: cssH * 0.96,
+    baseY: cssH - boxH * 0.04,
     size,
     palette: { light: props.palette.light, base: props.palette.base, dark: props.palette.dark },
     emotion,
@@ -122,8 +142,13 @@ onBeforeUnmount(() => {
 
 <style scoped lang="sass">
 .snap-opponent
+  // Grows upwards out of its box (HEADROOM): the egg stands on the box's floor
+  // and hops into the space above it.
+  position: absolute
+  left: 0
+  bottom: 0
   display: block
   width: 100%
-  height: 100%
+  height: 145%
   pointer-events: none
 </style>

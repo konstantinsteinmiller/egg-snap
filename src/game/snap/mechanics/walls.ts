@@ -3,6 +3,7 @@
 // moves a puck at most MAX speed / 120 ≈ 0.25 units, less than a puck's radius,
 // so a puck is always caught inside the wall's reach before its centre could
 // cross the wall's middle line (property-tested over random shots).
+import { drawBar, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import type { World } from '../sim/world'
@@ -113,6 +114,14 @@ export const wallsMechanic = registerMechanic({
       g.beginPath()
       g.roundRect(-h + h * 0.35, -h + h * 0.7, len + h * 2, h * 2, h)
       g.fill()
+      // The painted toy-block wall (EL-01), caps kept, middle stretched.
+      const art = elementArt('wall')
+      if (art) {
+        g.translate(-h * 1.15, 0)
+        drawBar(g, art, len + h * 2.3, h * 2.3, 0.42)
+        g.restore()
+        continue
+      }
       // Toy block: warm painted wood, lighter top face, dark ink rim.
       const grad = g.createLinearGradient(0, -h, 0, h)
       grad.addColorStop(0, '#ffd37a')

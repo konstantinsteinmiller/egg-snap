@@ -1,0 +1,79 @@
+# Snap Duel Masters: paint to-do
+
+Every painting still owed, so a run can resume after a Gemini limit or a failed paint.
+
+- **Paint:** `node scripts/art/art-concepts.mjs scripts/art/jobs/snap-kit.mjs --only <sheet>`. It writes to `art-sheets/painted/snap-kit/<sheet>.jpg`.
+- **Cut:** `node scripts/art/cut-magenta.mjs scripts/art/jobs/snap-kit.mjs --only <sheet>`. Pucks are cut by `scripts/art/cut-pucks.py`.
+- **Daily cap:** 120 paints on the default `~/.art-desk/gemini-chrome` profile.
+- **Style:** Storybook Gouache. No letters in any painting.
+- **Status:** `todo` → `painted` → `cut` → `wired` (shown in the game).
+
+## Resume (Gemini's daily limit stopped the 2026-12-20 batch after 7 sheets)
+
+```bash
+node scripts/art/art-concepts.mjs scripts/art/jobs/snap-kit.mjs --only snap-ui-parts,snap-ui-icons2,snap-boss-pucks,snap-pucks2-player,snap-pucks2-npc,snap-board-tiles-a,snap-board-tiles-b,snap-board-elven,snap-board-wild,snap-board-dark,snap-board-high,snap-board-steam,snap-board-stone
+```
+
+Then per sheet: look at it for captions (Gemini captions most sheets: add `clearRects` in the job file's RETURNS), cut with `node scripts/art/cut-magenta.mjs scripts/art/jobs/snap-kit.mjs --only <id>`, run `python scripts/art/despill-green.py <files>` on green-ground cuts, restart Vite (the shipped-file list is built at start-up).
+
+Requested by the owner on 20 Dec 2026, in one batch.
+
+## Egg opponents (one per world, plus the bosses)
+
+The egg is rigged like this:
+- The body (shell, hat, uniform) is one painting with an **empty face**.
+- The eyes, brows and mouths are painted parts placed by code, with painted in-between mouths.
+- Every emotion change therefore runs through the same transition frames, for every character.
+
+The drawn egg stays as the fallback.
+
+| id | what | sheet | targets | status |
+|---|---|---|---|---|
+| EGG-01 | World eggs, bodies without faces: Toy Table (w1), Workshop (w2), Frozen Pond (w3), Candy Factory (w4), Magnet Lab (w5), Masters' Table (w6) | `snap-eggs-world` | `images/snap/eggs/egg-w1..w6.webp` | wired |
+| EGG-02 | Boss eggs, bodies without faces: Big Yolk, Clank, Frost Queen, King Gummy, Dr. Ohm, Grandmaster | `snap-eggs-boss` | `images/snap/eggs/boss-w1..w6.webp` | wired |
+| EGG-03 | Face parts: eye white, pupil, blink, happy arc, squeezed eye, angry brow, sad brow, tear; mouths: smile, half-open, laugh, flat, frown, wail, O, tongue-out | `snap-egg-faces` | `images/snap/eggs/face-*.webp` | wired (green fringe removed by `scripts/art/despill-green.py`) |
+
+## Board elements and units (also used by the "NEW!" tutorial cards)
+
+| id | what | sheet | targets | status |
+|---|---|---|---|---|
+| EL-01 | Crate, crate cracked, crate plank, toy wall block bar, bumper, hole, conveyor belt, Clank's arm, trapdoor gate bar | `snap-el-a` | `images/snap/el/*.webp` | wired; conveyor stays drawn (its chevrons are baked in, the moving drawn ones show the direction); plank and gate cut, not drawn yet |
+| EL-02 | Black-ice patch, snowdrift patch, thin-ice tile, thin-ice cracked, ice-wall block, gumdrop, portal teal, portal orange, fizz-lane patch | `snap-el-b` | `images/snap/el/*.webp` | wired |
+| EL-03 | Attract post, repel post, switch plate off, switch plate on, gummy spawner hatch, bomb zone ring | `snap-el-c` | `images/snap/el/*.webp` | wired; the strawberry, orange and grape gumdrops came back side-on, so they are hue-shifted from the top-down lime (`scripts/art/hue-variants.py`); the gates keep their drawn set stripes |
+| UN-01 | Unit emblems drawn on a puck: bomb, light (feather), freezer (snowflake), jawbreaker, shard, magnet, glue, orbit | `snap-units` | `images/snap/units/*.webp` | wired (bosses keep their drawn faces until BOSS-01) |
+| BOSS-01 | Boss pucks, the board's boss badge: Big Yolk, King Gummy, Dr. Ohm, Grandmaster | `snap-boss-pucks` | `images/snap/pucks/boss-*.webp` | todo |
+
+## Puck skins (worth buying: material and mandala, not only colour)
+
+Classic keeps its current painting.
+
+| id | what | sheet | targets | status |
+|---|---|---|---|---|
+| PK-01 | Player side of the shop skins:<br>- Neon Pulse: glowing glass with a circuit mandala<br>- Royal Gold: hammered gold with a sun mandala<br>- Ruby Fire: a faceted ruby with flame filigree<br>- Emerald: carved jade with a lotus mandala<br>- Galaxy: deep-space enamel with a constellation mandala | `snap-pucks2-player` | `images/snap/pucks/<skin>-player.webp` | todo |
+| PK-02 | Opponent side of the same five (darker twins, for online play) | `snap-pucks2-npc` | `images/snap/pucks/<skin>-npc.webp` | todo |
+
+## Board skins (six themed boards replace the four drawn ones)
+
+Each theme gets a painted frame plus a light and a dark square tile, so the 8×8 grid stays exact. The shop swatch is built from the tiles.
+
+| id | what | sheet | targets | status |
+|---|---|---|---|---|
+| BD-01 | Elvenwood (high-elf forest realm): silver birch, leaf filigree, moonstones | `snap-board-elven` | `images/snap/boards/elven-frame.webp` | todo |
+| BD-02 | Wild Kingdom (animals): carved jungle wood, animal heads on the corners, paw prints | `snap-board-wild` | `images/snap/boards/wild-frame.webp` | todo |
+| BD-03 | Shadow Keep (dark fantasy): black iron, bone, thorns, violet runes | `snap-board-dark` | `images/snap/boards/dark-frame.webp` | todo |
+| BD-04 | Sky Citadel (high fantasy): white marble, gold, sapphires, crystal spires | `snap-board-high` | `images/snap/boards/high-frame.webp` | todo |
+| BD-05 | Clockwork (steampunk): brass, gears, rivets, copper pipes | `snap-board-steam` | `images/snap/boards/steam-frame.webp` | todo |
+| BD-06 | Stone Age: rough stone slabs, rope lashing, mammoth-tusk corners | `snap-board-stone` | `images/snap/boards/stone-frame.webp` | todo |
+| BD-07 | Square tiles, light and dark, for classic wood and the six themes | `snap-board-tiles-a` (wood, elven, wild, dark), `snap-board-tiles-b` (high, steam, stone) | `images/snap/boards/<theme>-light/-dark.webp` | todo |
+
+## Interface parts
+
+| id | what | sheet | targets | status |
+|---|---|---|---|---|
+| UI-01 | Number pill, map node disc (open), map node disc (locked), map node disc (boss), puck counter plate, empty puck socket, boss warning marker, special button ring, shop card frame | `snap-ui-parts` | `images/snap/ui/*.webp` | todo |
+| UI-02 | Icons: campaign, two players, play a friend, CrazyGames friends, chat message, paper plane, ghost, envelope, link, glue puck, bomb puck, orbit puck | `snap-ui-icons2` | `images/snap/ui/icons/*.webp` | todo |
+
+## Not painted on purpose
+
+- **Share buttons:** WhatsApp, Telegram and Snapchat get generic painted symbols (chat bubble, paper plane, ghost) plus the service's name as a label, never a repainted brand logo.
+- **"NEW!" tutorial card:** moves onto the painted F-Modal frame that already exists, so it needs no new frame painting. Its mini board shows the painted tiles, pucks and elements from this list.

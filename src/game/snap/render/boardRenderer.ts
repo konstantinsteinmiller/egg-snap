@@ -93,6 +93,24 @@ export const PAINTED_FRAME_SKIN = 'wood'
 type PuckArtResolver = (skin: string, side: 'player' | 'npc') => string | null
 let puckArtResolver: PuckArtResolver | null = null
 const puckArt = new Map<string, HTMLImageElement | null>()
+const markArt = new Map<string, HTMLImageElement | null>()
+/** A painted unit emblem (images/snap/units), decoded, or null. */
+const paintedMark = (name: string | null | undefined): HTMLImageElement | null => {
+  if (!name || !puckArtResolver || typeof Image === 'undefined') return null
+  if (!markArt.has(name)) {
+    const src = unitArtResolver?.(`images/snap/units/${name}.webp`) ?? null
+    if (!src) { markArt.set(name, null); return null }
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = src
+    markArt.set(name, img)
+  }
+  const img = markArt.get(name)
+  return img && img.complete && img.naturalWidth > 0 ? img : null
+}
+let unitArtResolver: ((path: string) => string | null) | null = null
+/** Set by the scene: the build's shipped-file lookup for the unit emblems. */
+export const setUnitArtResolver = (fn: ((path: string) => string | null) | null): void => { unitArtResolver = fn; markArt.clear() }
 export const setPuckArtResolver = (fn: PuckArtResolver | null): void => { puckArtResolver = fn; puckArt.clear() }
 const puckPicture = (skin: string, side: 'player' | 'npc'): HTMLImageElement | null => {
   if (!puckArtResolver) return null
@@ -306,6 +324,9 @@ const drawElements: Layer = (ctx, s) => {
   }
 }
 
+/** Share of an edge fall spent sliding across the frame before the drop. */
+export const FALL_SLIDE = 0.4
+
 const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost = false): void => {
   const { cell } = s.rect
   const c = toPx(s, p.x, p.y)
@@ -324,9 +345,13 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     scale = 1 + p.fallT * 0.5
     alpha = 1 - p.fallT
   } else if (p.falling) {
-    scale = 1 - p.fallT * 0.8
-    alpha = 1 - p.fallT
-    dropY = p.fallT * p.fallT * cell * 3.2
+    // Off the board, the puck first slides on across the frame at full size
+    // (owner 2026-12-20: it used to shrink on the frame's inner seam, as if
+    // the wood were a hole), and only drops past the frame's outer edge.
+    const k = Math.max(0, (p.fallT - FALL_SLIDE) / (1 - FALL_SLIDE))
+    scale = 1 - k * 0.8
+    alpha = 1 - k
+    dropY = k * k * cell * 3.2
   }
   if (scale <= 0.02 || alpha <= 0) return
   // A ghost multiplies its own see-through alpha into every part.
@@ -342,7 +367,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   ctx.scale(scale, scale)
   // A stuck glue puck sits in a puddle of green goo (#base-45).
   if (!ghost && !p.falling && isAnchored(p)) drawGlueSplat(ctx, r, p.id)
-  if (!p.falling) {
+  if (!p.falling || (!p.holed && !p.blasted && p.fallT < FALL_SLIDE)) {
     ctx.save()
     ctx.globalAlpha = alpha * 0.3
     ctx.fillStyle = '#000'
@@ -351,8 +376,9 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.fill()
     ctx.restore()
   }
-  const hinted = s.hint && !p.falling && p.owner === 'player' && p.x === s.hint.x && p.y === s.hint.y
-  if (!ghost && (p.id === s.selectedId || hinted || p.id === s.hoverId)) {
+  // No ring on the suggested puck (owner 2026-12-20): the idle demo pull says
+  // which puck and how. Only the grabbed and the hovered puck are ringed.
+  if (!ghost && (p.id === s.selectedId || p.id === s.hoverId)) {
     const pulse = 1 + Math.sin(s.time * 6) * 0.12
     ctx.save()
     ctx.globalAlpha = alpha * 0.5
@@ -400,7 +426,29 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   // The shot's special, or the one armed for the grabbed puck.
   const npcArmed = !ghost && s.npcArmed && s.npcArmed.puckId === p.id ? s.npcArmed.special : null
   const special = p.special !== 'normal' ? p.special : npcArmed ?? (!ghost && p.id === s.selectedId && s.armed ? s.armed : 'normal')
-  if (p.unit === 'bomb' || special === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
+  // Painted emblems (owner 2026-12-20, ui-todo UN-01) where they have decoded;
+  // the drawn marks stay the fallback and carry the bosses' faces.
+  const mark = paintedMark(p.unit === 'bomb' || special === 'bomb' ? 'bomb'
+    : p.unit === 'light' || p.unit === 'freezer' || p.unit === 'splitter' || p.unit === 'shard' || p.unit === 'magnet' ? p.unit
+      : p.unit && p.unit !== 'normal' ? null : special === 'glue' ? 'glue' : special === 'orbit' ? 'orbit' : null)
+  if (mark) {
+    const k = p.unit === 'bomb' || special === 'bomb' ? 1.3 : p.unit === 'shard' ? 1.05 : 1.2
+    ctx.save()
+    if (p.unit === 'freezer') ctx.rotate(s.time * 0.6)
+    else if (p.unit === 'splitter' || special === 'orbit') ctx.rotate(p.spin + (special === 'orbit' && (p.orbitT ?? 0) > 0 ? s.time * 6 : 0))
+    else if (p.unit === 'magnet' && (p.vx !== 0 || p.vy !== 0)) ctx.rotate(Math.sin(s.time * 30) * 0.12)
+    const w = r * k
+    const h = (w * mark.naturalHeight) / mark.naturalWidth
+    ctx.drawImage(mark, -w / 2, -h / 2 + (p.unit === 'bomb' || special === 'bomb' ? r * 0.06 : 0), w, h)
+    ctx.restore()
+    if ((p.unit === 'bomb' || special === 'bomb') && p.lit) {
+      // Lit: the fuse's red pulse, the same telegraph as the drawn bomb.
+      const pulse = 0.5 + 0.5 * Math.sin(s.time * 18)
+      ctx.strokeStyle = `rgba(255, 70, 40, ${0.5 + 0.5 * pulse})`
+      ctx.lineWidth = r * 0.14
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2); ctx.stroke()
+    }
+  } else if (p.unit === 'bomb' || special === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
   else if (p.unit === 'heavy') drawEggFace(ctx, r, p.owner === 'npc')
   else if (p.unit === 'light') drawLightMark(ctx, r)
   else if (p.unit === 'freezer') drawFreezerMark(ctx, r, s.time)

@@ -3,6 +3,7 @@
 // board edge (more than half of it over the gap). Fast or slow, it is gone:
 // the hole is a second edge in the middle of the board, for both sides. The
 // aim preview ends at a hole like it ends at the edge.
+import { drawRound, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { rayCircle } from '../sim/geom'
@@ -61,6 +62,24 @@ export const holesMechanic = registerMechanic({
       const x = view.x + hx * view.cell
       const y = view.y + hy * view.cell
       const R = hr * view.cell
+      // The painted hole (EL-01): a dark pit in a wooden collar; the pit is
+      // ~62 % of the painting, so the painting is drawn so the pit matches r.
+      const art = elementArt('hole')
+      if (art) {
+        // Only the round collar: the painting's square plate is clipped off.
+        g.save()
+        g.fillStyle = 'rgba(0,0,0,0.3)'
+        g.beginPath(); g.arc(x + R * 0.12, y + R * 0.2, R * 1.24, 0, Math.PI * 2); g.fill()
+        g.beginPath(); g.arc(x, y, R * 1.24, 0, Math.PI * 2); g.clip()
+        drawRound(g, art, x, y, R * 2 / 0.64)
+        g.restore()
+        g.save()
+        g.strokeStyle = '#2b1a10'
+        g.lineWidth = Math.max(1.5, R * 0.09)
+        g.beginPath(); g.arc(x, y, R * 1.22, 0, Math.PI * 2); g.stroke()
+        g.restore()
+        continue
+      }
       g.save()
       // Brass collar around the hole, then the dark pit with an inner shadow.
       const rim = g.createRadialGradient(x - R * 0.3, y - R * 0.4, R * 0.2, x, y, R * 1.25)

@@ -4,6 +4,7 @@
 // shoves every puck in its way: pucks near its tips can be swept off the
 // board, either side's. Its next position is always drawn as a dashed ghost,
 // so the sweep is telegraphed a whole turn ahead.
+import { drawBar, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { closestOnSegment, rayCapsule } from '../sim/geom'
@@ -149,6 +150,15 @@ export const armMechanic = registerMechanic<ArmState>({
       }
       g.fillStyle = 'rgba(0,0,0,0.32)'
       g.beginPath(); g.roundRect(-h + h * 0.4, -h + h * 0.8, len + 2 * h, 2 * h, h); g.fill()
+      // The painted riveted steel arm (EL-01): its brass hub is painted at the
+      // middle, so it is drawn only over a two-sided arm's pivot.
+      const art = elementArt('arm')
+      if (art && !P(ctx.params).single) {
+        g.translate(-h * 1.2, 0)
+        drawBar(g, art, len + h * 2.4, h * 2.4, 0.5)
+        g.restore()
+        return
+      }
       const grad = g.createLinearGradient(0, -h, 0, h)
       grad.addColorStop(0, '#d9dde2')
       grad.addColorStop(0.45, '#8d959e')

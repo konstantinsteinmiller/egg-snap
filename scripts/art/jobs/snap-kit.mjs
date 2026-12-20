@@ -23,11 +23,11 @@ const layout = (cols, rows) => `LAYOUT: exactly ${cols} columns × ${rows} rows 
 
 const out = (n) => `OUTPUT: one image, 4:3 landscape, exactly ${n} separate elements, no more.`
 
-const job = (id, cols, rows, intro, items, style, targets, maxPx = 512) => ({
+const job = (id, cols, rows, intro, items, style, targets, maxPx = 512, ground = GROUND) => ({
   id,
   textOnly: true,
-  prompt: [intro, '', layout(cols, rows), ...items.map((t, i) => `${i + 1}. ${t}`), '', style, '', GROUND, '', out(cols * rows)].join('\n'),
-  cut: { count: cols * rows, maxPx, targets }
+  prompt: [intro, '', layout(cols, rows), ...items.map((t, i) => `${i + 1}. ${t}`), '', style, '', ground, '', out(cols * rows)].join('\n'),
+  cut: { count: cols * rows, maxPx, targets, ...(ground === GROUND ? {} : { ground: [0, 255, 0] }) }
 })
 
 const ui = (n) => `images/snap/ui/${n}`
@@ -65,7 +65,20 @@ const RETURNS = {
   // 20 Dec: the idea icons came back with an English caption under each (the
   // item labels): the caption bands are blanked before keying.
   'snap-ideas-a': { clearRects: [[0, 258, 1200, 326], [0, 556, 1200, 622], [0, 812, 1200, 880]] },
-  'snap-ideas-c': { clearRects: [[0, 356, 1200, 452], [0, 778, 1200, 884]] }
+  'snap-ideas-c': { clearRects: [[0, 356, 1200, 452], [0, 778, 1200, 884]] },
+  // The egg rows stand only ~23 px apart: the default dilation bridged them.
+  'snap-eggs-world': { dilate: 1 },
+  'snap-eggs-boss': { dilate: 1 },
+  // Elements A: dull magenta ground; the cracked crate's chips are part of it.
+  'snap-el-a': { maxPx: 800, ground: [195, 58, 146], joinRects: [[440, 30, 735, 300]] },
+  // Elements B: captioned under every piece.
+  'snap-el-b': { maxPx: 600, clearRects: [[0, 280, 1200, 322], [470, 508, 730, 550], [0, 562, 1200, 602], [0, 834, 1200, 884]] },
+  // Elements C: two-line captions under both rows.
+  'snap-el-c': { clearRects: [[0, 318, 1200, 428], [0, 768, 1200, 880]] },
+  // Unit emblems: several are painted in pieces (speed lines, chips, two arrows, drops).
+  'snap-units': { joinRects: [[4, 4, 396, 295], [404, 4, 796, 295], [804, 4, 1196, 295], [4, 303, 396, 594], [404, 303, 796, 594], [804, 303, 1196, 594], [4, 602, 396, 893], [404, 602, 796, 893], [804, 602, 1196, 893]] },
+  // The face parts came back captioned too.
+  'snap-egg-faces': { clearRects: [[0, 212, 1200, 258], [0, 412, 1200, 460], [0, 622, 1200, 668], [0, 834, 1200, 884]] }
 }
 
 // Owner 2026-12-20: the pucks, painted, one per skin and side. Both sides keep
@@ -100,6 +113,116 @@ const pucks = () => {
     ], GROUND_GREEN)
   ]
 }
+
+// ── Owner batch 2026-12-20 (ui-todo.md) ──
+const el = (n) => `images/snap/el/${n}`
+const PIECE_STYLE = `STYLE — "Storybook Gouache" board-game pieces: hand-painted gouache with visible brush texture, loose confident dark-brown ink outlines (#2b1a10), a muted warm palette, one soft warm highlight from the top left. Everything is seen exactly from straight above, flat, with no perspective, no cast shadow and no ground under it. Bars are perfectly straight and horizontal.`
+
+// The egg opponents: a body painting per character (shell + costume) with an
+// EMPTY face, and one sheet of face parts placed by code (SnapOpponent).
+const EGG_STYLE = `STYLE — "Storybook Gouache" cartoon characters for a cozy tabletop game: hand-painted gouache with visible brush texture, loose confident dark-brown ink outlines (#2b1a10), soft warm lamp light from the top left, one soft highlight on the shell. Every character is a plump upright egg seen straight from the front, standing on its round bottom, all eggs the same size and shape (about two thirds as wide as tall), arms and legs NOT shown. THE FACE IS EMPTY: the upper-middle front of every shell (between one third and two thirds of its height) is smooth, blank and evenly lit — NO eyes, NO eyebrows, NO mouth, NO nose, NO cheeks, NO moustache, nothing drawn there (a face is added later). Headwear sits on top of the egg; collars, scarves and capes sit around its lower half. No cast shadow under the eggs.`
+const eggs = () => {
+  const egg = (shell, costume) => `an egg with a ${shell} shell, wearing ${costume}.`
+  return [
+    job('snap-eggs-world', 3, 2, 'Paint a sprite sheet of six different cute egg characters, the opponents of six game worlds. Each one must be instantly recognisable by its shell colour and its outfit.', [
+      egg('smooth charcoal-slate (#5a5a64 to #24242a)', 'a red and cream striped propeller beanie with a little teal propeller, and a small red bow tie (a toy-box kid)'),
+      egg('warm stone-grey', 'a yellow builder\'s hard hat and blue denim overalls with a small wrench sticking out of the bib pocket (a workshop mechanic)'),
+      egg('pale icy-blue', 'a knitted teal bobble hat with a cream pompom, fluffy cream ear muffs and a red and cream striped scarf (a skater on a frozen pond)'),
+      egg('soft strawberry-pink', 'a tall white paper confectioner\'s cap with candy stripes and a pastel mint apron with a lollipop in its pocket (a candy-factory worker)'),
+      egg('clean ivory-white', 'brass lab goggles with teal lenses pushed up on top of the shell and the collar of a white lab coat with two pens in the breast pocket (a lab assistant)'),
+      egg('deep plum', 'a burgundy velvet beret and a golden medal hanging on a blue ribbon (a tournament champion)')
+    ], EGG_STYLE, ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'].map((w) => `images/snap/eggs/egg-${w}`), 512, GROUND_GREEN),
+    job('snap-eggs-boss', 3, 2, 'Paint a sprite sheet of six different cute BOSS egg characters, each a little grander than a normal egg and instantly recognisable by its shell and its regal outfit.', [
+      egg('glossy golden yolk-yellow', 'a tall golden crown with a red gem and a short red royal cape with a white fur collar (Big Yolk, the toy-table king)'),
+      egg('brushed steel-grey with rows of rivets and bolted plates', 'a yellow hard hat with a small iron crown welded on top and a chunky brass gear on a chain round its middle (Clank, the workshop robot boss)'),
+      egg('pale crystal-blue with white frost swirls', 'a tall jagged crown of clear ice crystals and a white snow cape with a fluffy fur collar (the Frost Queen)'),
+      egg('glossy translucent orange gummy candy', 'a soft pink gummy crown with sugar-crystal gems and a sprinkle of sugar on the shell (King Gummy)'),
+      egg('clean ivory-white', 'wild white hair puffs on both sides of the shell, brass goggles with teal lenses on the top, a copper crown with a blue spark gem and the collar of a white lab coat (Dr. Ohm, the mad professor)'),
+      egg('polished ebony-black', 'a tall gold king\'s crown topped with a small round orb and a long purple robe with a gold checkerboard trim (the Grandmaster)')
+    ], EGG_STYLE, ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'].map((w) => `images/snap/eggs/boss-${w}`), 512, GROUND_GREEN),
+    job('snap-egg-faces', 4, 4, 'Paint a sprite sheet of separate cartoon FACE PARTS for one cute egg character, all painted at the same scale as if they belonged to the same face.', [
+      'EYE WHITE — one big round cartoon eyeball: a cream-white ball with a dark ink outline and a soft shine, EMPTY (no iris, no pupil).',
+      'IRIS — one round amber-orange iris with a big black pupil and a small white shine dot, about half as wide as the eye white.',
+      'BLINK — one closed eye: a short, gently downward-curved dark ink line with two tiny lashes.',
+      'HAPPY EYE — one closed happy eye: a thick dark ink arch curving upwards like a little rainbow.',
+      'SQUEEZED EYE — one tightly squeezed eye: a thick dark ink sideways V chevron.',
+      'ANGRY BROW — one thick dark-brown eyebrow slanting steeply down towards its inner end.',
+      'SAD BROW — one thick dark-brown eyebrow slanting up towards its inner end.',
+      'TEAR — one light-blue teardrop with a white shine.',
+      'SMILE — a gentle closed smiling mouth: one dark ink curve.',
+      'SMILE, OPENING — a small open smile showing a dark mouth and a pink tongue.',
+      'LAUGH — a wide open laughing mouth shaped like a half moon, dark inside with a pink tongue.',
+      'FLAT MOUTH — a short straight determined mouth line.',
+      'FROWN — a closed downturned frowning mouth: one dark ink curve.',
+      'WAIL — a wide open downturned crying mouth, dark inside.',
+      'SURPRISED MOUTH — a small round open mouth, dark inside.',
+      'CHEEKY GRIN — a cheeky smile with a pink tongue sticking out.'
+    ], EGG_STYLE.replace(/Every character is a plump[\s\S]*$/, 'Every part stands alone: no egg, no head, no skin behind it.'), ['eye', 'iris', 'blink', 'happy', 'squeeze', 'brow-angry', 'brow-sad', 'tear', 'smile', 'smile-open', 'laugh', 'flat', 'frown', 'wail', 'o', 'tongue'].map((n) => `images/snap/eggs/face-${n}`), 256, GROUND_GREEN)
+  ]
+}
+
+// The shop's puck skins, repainted as things worth buying: each its own
+// material and mandala, not only a colour (cut by scripts/art/cut-pucks.py).
+const SKIN_STYLE = `STYLE — "Storybook Gouache" collectible game pieces for a cozy tabletop puck-flicking board game: hand-painted gouache with visible brush texture, loose confident dark-brown ink outlines, soft warm lamp light from the top left. Every puck is a perfectly round, flat, thick game disc seen exactly from straight above, all the same size. Each one is a DIFFERENT precious design: its own material, its own rim ornament and its own mandala pattern on the face. The very centre of every face is a small calm round medallion (a mark is drawn on it later). No shadow, no perspective.`
+const skins2 = () => {
+  const five = 'LAYOUT: exactly five pucks: three in the top row, two centred in the bottom row, each in its own space. Every puck is DIFFERENT. Reading order: top row left to right, then the bottom row:'
+  const sheet = (id, intro, items, ground) => ({
+    id,
+    textOnly: true,
+    prompt: [intro, '', five, ...items.map((t, i) => `${i + 1}. ${t}`), '', SKIN_STYLE, '', ground, '', 'OUTPUT: one image, 4:3 landscape, exactly 5 separate pucks, no more.'].join('\n')
+  })
+  return [
+    sheet('snap-pucks2-player', 'Paint a sprite sheet of five luxury collectible pucks (bright, light designs).', [
+      'NEON PULSE — glowing mint-teal glass with light shining from inside; the rim is a band of tiny glowing dots; the face carries a circuit-board mandala of thin bright lines and little nodes.',
+      'ROYAL GOLD — hammered polished gold; the rim is a braided rope of gold with tiny rubies; the face carries a radiant sun mandala of long and short rays.',
+      'RUBY FIRE — a faceted coral-red ruby gem cut into many glinting facets; the rim is dark gold filigree; the face carries a mandala of curling flame tongues.',
+      'EMERALD — carved polished emerald-green jade; the rim is a ring of carved leaves; the face carries an eight-petal lotus mandala in pale jade.',
+      'GALAXY — deep violet enamel full of tiny stars and a soft nebula glow; the rim is a thin silver band with small moons; the face carries a constellation mandala of dots joined by fine silver lines.'
+    ], GROUND),
+    sheet('snap-pucks2-npc', 'Paint a sprite sheet of five luxury collectible pucks (deep, darker designs: the rival\'s twins of a light set).', [
+      'NEON PULSE, RIVAL — glowing hot-pink glass with light shining from inside; the rim is a band of tiny glowing dots; the face carries a circuit-board mandala of thin bright lines and little nodes.',
+      'ROYAL GOLD, RIVAL — hammered periwinkle-blue steel; the rim is a braided rope of silver with tiny sapphires; the face carries a radiant sun mandala of long and short rays.',
+      'RUBY FIRE, RIVAL — a faceted royal-blue sapphire gem cut into many glinting facets; the rim is dark silver filigree; the face carries a mandala of curling flame tongues.',
+      'EMERALD, RIVAL — carved polished amethyst-purple stone; the rim is a ring of carved leaves; the face carries an eight-petal lotus mandala in pale lilac.',
+      'GALAXY, RIVAL — deep sky-blue enamel full of tiny stars and a soft nebula glow; the rim is a thin silver band with small moons; the face carries a constellation mandala of dots joined by fine silver lines.'
+    ], GROUND_GREEN)
+  ]
+}
+
+// Six themed board skins (inspired by wild chess-board designs): a frame per
+// theme plus a light and a dark square tile, so the 8×8 grid stays exact.
+const BOARD_THEMES = [
+  ['elven', 'ELVENWOOD — pale silver-birch wood carved with flowing leaf filigree and slender vines, a glowing moonstone set on each of the four corners'],
+  ['wild', 'WILD KINGDOM — warm carved jungle wood with paw prints and leaves along the sides, a carved cute animal head on each corner (a lion, an elephant, a monkey and a tiger)'],
+  ['dark', 'SHADOW KEEP — black wrought iron with bone inlays and twisting thorns, small glowing violet runes, a spiked iron cap with a violet gem on each corner'],
+  ['high', 'SKY CITADEL — gleaming white marble with gold inlay, small sapphires along the sides and a clear crystal spire standing on each corner'],
+  ['steam', 'CLOCKWORK — polished brass plates with rivets and copper pipes, a turning brass gear set on each corner'],
+  ['stone', 'STONE AGE — rough grey stone slabs bound with rope lashing, a curved mammoth-tusk ivory piece on each corner']
+]
+const boards = () => [
+  ...BOARD_THEMES.map(([id, look]) => job(`snap-board-${id}`, 1, 1, 'Paint one square board frame.', [
+    `BOARD FRAME, ${look}. A thick square picture frame seen straight from the front, its border one eighth of its width, a dark ink outline. The inner edge of the frame is one clean straight line on all four sides: nothing on the inner edge or inside the opening. The square inside the frame is EMPTY: flat pure magenta.`
+  ], KIT_STYLE, [`images/snap/boards/${id}-frame`], 640)),
+  job('snap-board-tiles-a', 4, 2, 'Paint a sprite sheet of square chessboard tiles: the top row holds the LIGHT tiles, the bottom row the DARK tiles of the same four themes (column by column).', [
+    'LIGHT HONEY WOOD tile — pale honey maple wood with fine grain.',
+    'LIGHT ELVENWOOD tile — pale silver birch with a faint leaf vein pattern.',
+    'LIGHT WILD KINGDOM tile — sandy savanna-gold wood with a faint leaf print.',
+    'LIGHT SHADOW KEEP tile — pale bone-grey stone with faint cracks.',
+    'DARK HONEY WOOD tile — warm walnut-brown wood with fine grain.',
+    'DARK ELVENWOOD tile — deep moss-green wood with a faint leaf vein pattern.',
+    'DARK WILD KINGDOM tile — deep jungle-brown wood with a faint tiger-stripe grain.',
+    'DARK SHADOW KEEP tile — black-violet slate with faint glowing violet veins.'
+  ], TILE_STYLE, ['wood', 'elven', 'wild', 'dark'].map((t) => `images/snap/boards/${t}-light`).concat(['wood', 'elven', 'wild', 'dark'].map((t) => `images/snap/boards/${t}-dark`)), 384),
+  job('snap-board-tiles-b', 3, 2, 'Paint a sprite sheet of square chessboard tiles: the top row holds the LIGHT tiles, the bottom row the DARK tiles of the same three themes (column by column).', [
+    'LIGHT SKY CITADEL tile — white marble with soft gold veins.',
+    'LIGHT CLOCKWORK tile — pale polished brass with a faint engraved gear pattern.',
+    'LIGHT STONE AGE tile — pale sandstone with rough chisel marks.',
+    'DARK SKY CITADEL tile — deep sapphire-blue marble with soft gold veins.',
+    'DARK CLOCKWORK tile — dark oxidised copper with a faint engraved gear pattern.',
+    'DARK STONE AGE tile — dark basalt stone with rough chisel marks.'
+  ], TILE_STYLE, ['high', 'steam', 'stone'].map((t) => `images/snap/boards/${t}-light`).concat(['high', 'steam', 'stone'].map((t) => `images/snap/boards/${t}-dark`)), 384)
+]
+const TILE_STYLE = `STYLE — "Storybook Gouache" board tiles: hand-painted gouache with visible brush texture, a muted palette, evenly and softly lit. Every tile is a PERFECTLY SQUARE flat tile seen exactly from straight above, all the same size, filling its square completely with sharp straight edges: NO outline, NO border, NO bevel, NO rounded corners, NO shadow. The surface texture is calm and even so a game piece on it stays readable.`
 
 export const jobs = [
   job('snap-kit-frames', 3, 3, 'Paint a sprite sheet of game-interface frames and controls.', [
@@ -250,6 +373,88 @@ export const jobs = [
     'TRAPDOOR — a round amber-yellow floor switch plate with a black and yellow hazard ring, a short steel gate bar standing behind it.',
     'PROFESSOR EGG BOSS — a white egg face with wild white hair puffs, brass goggles with teal lenses pushed up on the forehead, and a small grey moustache.'
   ], ICON_STYLE, ['w4_3', 'w4_4', 'w4_5', 'w5_1', 'w5_2', 'w5_3', 'w5_4', 'w5_5'].map((n) => ui(`ideas/${n}`)), 256),
+  // ── Owner batch 2026-12-20 (ui-todo.md): eggs, elements, units, bosses, skins, boards, parts ──
+  ...eggs(),
+  job('snap-el-a', 3, 3, 'Paint a sprite sheet of board-game pieces, all seen exactly from straight above (top-down), for a cozy tabletop puck-flicking game.', [
+    'CRATE — a square wooden crate seen from straight above: honey-coloured planks, a darker plank frame round the edge with one diagonal brace plank, a small iron nail in each corner.',
+    'CRATE, CRACKED — exactly the same square crate, but damaged: a jagged split running across the planks, one corner chipped off, small splinters.',
+    'PLANK — one single short loose honey-wood plank splinter, three times as long as wide.',
+    'TOY BLOCK WALL — a long straight horizontal bar of four toy building blocks in a row, FOUR times as long as wide: warm ochre-orange painted wood with a lighter top face, rounded outer ends, faint seams between the blocks.',
+    'BUMPER — a round pinball-style bumper seen from above: a thick glossy brick-red rubber ring around a raised cream centre cap with a small teal stud.',
+    'HOLE — a round hole cut into a wooden board, seen from above: deep dark brown-black inside with a soft inner shadow, a clean cream-ochre bevelled rim.',
+    'CONVEYOR BELT — a straight horizontal conveyor belt, THREE times as long as wide: dark grey rubber belt with three cream chevrons pointing right, a round grey steel roller at each end.',
+    'ROBOT ARM — a long straight horizontal riveted steel girder bar, FIVE times as long as wide, with a big round brass bolt hub in its exact centre and rounded steel tips at both ends.',
+    'GATE BAR — a short straight horizontal steel gate bar painted with diagonal black and yellow hazard stripes, THREE times as long as wide, rounded ends.'
+  ], PIECE_STYLE, ['crate', 'crate-cracked', 'plank', 'wall', 'bumper', 'hole', 'conveyor', 'arm', 'gate'].map(el), 384),
+  job('snap-el-b', 3, 3, 'Paint a sprite sheet of board-game floor pieces, all seen exactly from straight above (top-down), for a cozy tabletop puck-flicking game.', [
+    'BLACK ICE PATCH — a square patch of slick dark-blue ice with soft rounded corners and white shine streaks.',
+    'SNOWDRIFT PATCH — a square patch of soft white snow with soft lumpy rounded edges and pale blue shadows.',
+    'THIN ICE TILE — a square tile of clear pale-blue ice with faint white streaks.',
+    'THIN ICE TILE, CRACKED — exactly the same square ice tile, broken by bright white crack lines spreading from its centre.',
+    'ICE WALL — a long straight horizontal bar of clear blue ice blocks, FOUR times as long as wide, frosty white top edge.',
+    'PORTAL, TEAL — a round swirling portal seen from above: a teal spiral whirl inside a bright cream-teal glowing rim.',
+    'PORTAL, ORANGE — exactly the same round swirling portal, in warm orange.',
+    'FIZZ LANE PATCH — a square patch of teal soda water with rounded corners, many small rising bubbles.',
+    'LIME GUMDROP — a round plump sugar-dusted lime-green gumdrop candy seen from above, a soft shine on top.'
+  ], PIECE_STYLE, ['ice', 'snow', 'thin-ice', 'thin-ice-cracked', 'ice-wall', 'portal-a', 'portal-b', 'fizz', 'gum-lime'].map(el), 384),
+  job('snap-el-c', 4, 2, 'Paint a sprite sheet of board-game pieces, all seen exactly from straight above (top-down), for a cozy tabletop puck-flicking game.', [
+    'STRAWBERRY GUMDROP — a round plump sugar-dusted strawberry-pink gumdrop candy seen from above, a soft shine on top.',
+    'ORANGE GUMDROP — the same gumdrop in tangerine orange.',
+    'GRAPE GUMDROP — the same gumdrop in grape violet.',
+    'ATTRACT POST — a round steel post seen from above: a polished steel collar round a brick-red cap that shows a chunky cream plus sign.',
+    'REPEL POST — the same round steel post with a teal-blue cap that shows a chunky cream minus sign.',
+    'SWITCH PLATE — a round floor switch plate seen from above: a raised amber-yellow button inside a black and yellow hazard-striped ring.',
+    'SWITCH PLATE, PRESSED — exactly the same switch plate, its button pressed flat and glowing bright green.',
+    'GUMMY PIP — one small round glossy pink gummy candy.'
+  ], PIECE_STYLE, ['gum-strawberry', 'gum-orange', 'gum-grape', 'post-attract', 'post-repel', 'plate', 'plate-on', 'gummy-pip'].map(el), 384, GROUND_GREEN),
+  job('snap-units', 3, 3, 'Paint a sprite sheet of small emblems that are drawn on top of round game pucks.', [
+    'BOMB — a round black cartoon bomb with a short fuse and a bright yellow spark.',
+    'FEATHER — a white feather lying diagonally with two short speed lines behind it.',
+    'SNOWFLAKE — a six-armed white and pale-blue snowflake.',
+    'JAWBREAKER — a round candy ball with stripes in cream, teal and ochre swirling round its centre.',
+    'CANDY SHARD — a small jagged broken piece of striped cream, teal and ochre candy.',
+    'MAGNET — a brick-red horseshoe magnet with shiny steel tips, opening upwards.',
+    'GLUE — a round blob of glossy green glue with three drips.',
+    'ORBIT — two curved blue arrows chasing each other round in a circle.',
+    'GLUE SPLAT — a flat irregular splat of glossy green glue with a few small droplets around it.'
+  ], ICON_STYLE, ['bomb', 'light', 'freezer', 'splitter', 'shard', 'magnet', 'glue', 'orbit', 'glue-splat'].map((n) => `images/snap/units/${n}`), 256),
+  // The board's boss badges: full boss pucks with their faces (cut by cut-pucks.py).
+  { id: 'snap-boss-pucks', textOnly: true, prompt: ['Paint a sprite sheet of four BOSS pucks for a cozy tabletop puck-flicking game, each one a grand round game disc with a character face painted on it.', '', layout(2, 2), ...[
+    'BIG YOLK — a thick charcoal-black rim with a brass laurel ornament band around a glossy golden yolk face with a stubborn frowning cartoon face and a tiny golden crown at its top edge.',
+    'KING GUMMY — a pink candy-striped rim around a glossy orange gummy-bear face with round ears, a cheeky grin and a small pink gummy crown.',
+    'DR. OHM — a polished copper rim with blue spark gems around an ivory egg face with wild white hair puffs at the sides, brass goggles with teal lenses and a sly smile.',
+    'GRANDMASTER — an ebony-black rim with a gold checkerboard band around a deep purple face with a calm wise smile, a gold monocle and a small gold king\'s crown.'
+  ].map((t, i) => `${i + 1}. ${t}`), '', SKIN_STYLE.replace('The very centre of every face is a small calm round medallion (a mark is drawn on it later). ', ''), '', GROUND_GREEN, '', out(4)].join('\n') },
+  ...skins2(),
+  ...boards(),
+  job('snap-ui-parts', 4, 3, 'Paint a sprite sheet of game-interface parts.', [
+    'NUMBER PILL — a small round badge: deep walnut-brown face inside a thick honey-gold rim with a thin cream inner trim. Empty face.',
+    'MEDALLION — a round medallion: a thick honey-wood ring set with eight small brass studs around a warm cream-ochre sunken face. Empty face.',
+    'MEDALLION, LOCKED — exactly the same round medallion, but in cold grey stone with a dull iron ring and iron studs. Empty face.',
+    'MEDALLION, BOSS — exactly the same round medallion, with a deep crimson-red ring, gold trim and small golden crown spikes standing round its top half. Empty face.',
+    'COUNTER PLAQUE — a wide plaque THREE times as wide as tall with rounded ends: deep walnut face inside a honey-wood rim, a small brass stud at each end. Empty face.',
+    'EMPTY SOCKET — a small round sunken socket hole in dark walnut wood with a thin ink ring, empty.',
+    'BOSS WARNING — a downward-pointing triangular warning shield in brick-red enamel with a thick cream and gold rim and a small cream skull painted in its middle.',
+    'ROUND BUTTON — a round button: a thick honey-gold rim with four small brass studs around a deep walnut sunken face. Empty face.',
+    'CARD — an upright card frame, three quarters as wide as tall: honey-wood rim with a brass stud in each corner and a thin cream trim, deep walnut-brown evenly lit face. Empty face.',
+    'CARD, CHOSEN — exactly the same card frame, its rim bright polished gold with a warm golden glow along the inner edge. Empty face.',
+    'CODE SLOT — a wide recessed slot plate FOUR times as wide as tall: dark walnut sunken face inside a honey rim with a brass rivet at each end. Empty face.',
+    'SIGN PLANK — a wide horizontal wooden sign plank FOUR AND A HALF times as wide as tall, rounded ends: honey wood rim around a deep walnut inset face, a brass stud at each end. Empty face.'
+  ], KIT_STYLE, ['number-pill', 'node-disc', 'node-disc-locked', 'node-disc-boss', 'counter-plate', 'pip-socket', 'boss-marker', 'special-ring', 'card', 'card-on', 'code-slot', 'sign-plank'].map(ui), 512),
+  job('snap-ui-icons2', 4, 3, 'Paint a sprite sheet of game icons.', [
+    'CAMPAIGN — a small rolled-open treasure map with a dotted path and a white puck on it.',
+    'TWO PLAYERS — a cream puck and a charcoal puck facing each other with a small spark between them.',
+    'PLAY A FRIEND — a cream puck and a charcoal puck joined by a glowing wire running over a small globe.',
+    'FRIENDS — two small cute egg heads side by side, one cream and one charcoal.',
+    'CHAT — a teal-green round speech bubble with three cream dots.',
+    'PAPER PLANE — a light sky-blue folded paper plane flying up to the right.',
+    'GHOST — a small cute round white ghost waving.',
+    'ENVELOPE — a cream envelope closed with a red wax seal.',
+    'LINK — two chunky brass chain links joined together.',
+    'GLUE PUCK — a round lime-green puck dripping glossy glue.',
+    'BOMB PUCK — a round brick-orange puck with a black cartoon bomb on it, its fuse sparking.',
+    'ORBIT PUCK — a round sky-blue puck with two white curved arrows circling round it.'
+  ], ICON_STYLE, ['campaign', 'versus', 'online', 'friends', 'chat', 'plane', 'ghost', 'mail', 'link', 'special-glue', 'special-bomb', 'special-orbit'].map((n) => ui(`icons/${n}`)), 256),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [

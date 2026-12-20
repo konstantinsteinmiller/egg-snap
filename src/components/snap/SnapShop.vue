@@ -16,6 +16,8 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import FHudSquare from '@/components/atoms/FHudSquare.vue'
+import FButton from '@/components/atoms/FButton.vue'
+import { snapUiUrl } from '@/game/snap/uiArt'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { vFitText } from '@/directives/fitText'
 import useSnapState from '@/use/useSnapState'
@@ -111,6 +113,19 @@ const cards = computed<Card[]>(() => activeTab.value === 'pucks'
     key: 'board-' + s.id, id: s.id, name: t(`snap.boardSkin.${s.id}`), price: s.price, rare: !!s.rare,
     owned: snap.ownsBoardSkin(s.id), equipped: snap.equippedBoardSkin.value === s.id, isNew: unseenThisVisit.value.has('board-' + s.id), buy: () => buyBoard(s)
   })))
+// Painted card plates (owner 2026-12-20, ui-todo UI-01): the snap card and its
+// lit twin when they ship, the kit's walnut reward tile until then.
+const cardArt = snapUiUrl('card') ?? snapUiUrl('reward-tile')
+const cardOnArt = snapUiUrl('card-on') ?? cardArt
+const rowArt = snapUiUrl('row')
+const cardStyle = (on: boolean) => {
+  const art = on ? cardOnArt : cardArt
+  return art ? { '--card': art } : undefined
+}
+/** choose / active / price: one painted F-button tone per state, never a CSS pill. */
+// Short of coins: the painted dull slab (FButton off), which refuses with a shake.
+const toneOf = (c: Card): 'gold' | 'gem' => c.owned && !c.equipped ? 'gem' : 'gold'
+const isShort = (c: Card): boolean => !c.owned && coins.value < c.price
 const boardOf = (id: string): BoardSkin => BOARD_SKINS.find((b) => b.id === id)!
 const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
 </script>
@@ -139,11 +154,11 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
           IconCoin(class="w-5 h-5 sm:w-6 sm:h-6 text-yellow-300")
           span.text-yellow-300.font-black.game-text(class="text-base sm:text-xl") {{ coins }}
         div.specials(v-if="activeTab === 'specials'" class="max-h-[46vh] overflow-y-auto px-1")
-          button.special-row(
+          div.special-row(
             v-for="r in specialRows"
             :key="r.key"
-            type="button"
-            :class="{ 'is-denied': shakeId === r.key }"
+            :class="{ 'is-denied': shakeId === r.key, 'is-painted': rowArt }"
+            :style="rowArt ? { '--row': rowArt } : undefined"
             :data-special="r.id"
             @click="buySpecial(r.s)"
           )
@@ -155,16 +170,18 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
               span.special-row__have {{ t('snap.specials.have', { n: r.have }) }}
             span.special-row__buy
               span.special-row__pack.game-text ×{{ r.s.pack }}
-              span.shop-card__action.game-text(:class="coins >= r.s.price ? 'is-afford' : 'is-short'")
-                span {{ r.s.price }}
-                IconCoin.inline(class="ml-0.5 w-3 h-3 text-yellow-200")
+              span(@click.stop)
+                FButton(size="sm" tone="gold" :is-disabled="coins < r.s.price" @click="buySpecial(r.s)")
+                  span.price-row
+                    span.price {{ r.s.price }}
+                    IconCoin.price-coin(aria-hidden="true")
             span.shop-card__new(v-if="r.isNew" aria-hidden="true")
         div.grid.grid-cols-3.gap-2(v-else class="sm:grid-cols-4 max-h-[46vh] overflow-y-auto px-1")
-          button.shop-card(
+          div.shop-card(
             v-for="c in cards"
             :key="c.key"
-            type="button"
-            :class="{ 'is-equipped': c.equipped, 'is-owned': c.owned, 'is-denied': shakeId === c.key }"
+            :class="{ 'is-equipped': c.equipped, 'is-owned': c.owned, 'is-denied': shakeId === c.key, 'is-painted': cardArt }"
+            :style="cardStyle(c.equipped)"
             @click="c.buy()"
           )
             span.shop-card__swatch(v-if="activeTab === 'pucks'" :style="puckSwatch(puckOf(c.id))")
@@ -176,14 +193,15 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
             span.shop-card__new(v-if="c.isNew && !c.owned" aria-hidden="true")
             span.shop-card__name.game-text(v-fit-text) {{ c.name }}
             span.shop-card__rare(v-if="c.rare") ★ {{ t('snap.shop.rare') }}
-            span.shop-card__action.game-text(
-              :class="c.equipped ? 'is-on' : c.owned ? 'is-equip' : coins >= c.price ? 'is-afford' : 'is-short'"
-            )
-              template(v-if="c.equipped") {{ t('snap.shop.equipped') }}
-              template(v-else-if="c.owned") {{ t('snap.shop.equip') }}
-              template(v-else)
-                span {{ c.price }}
-                IconCoin.inline(class="ml-0.5 w-3 h-3 text-yellow-200")
+            span.shop-card__action(@click.stop)
+              FButton(size="sm" :tone="toneOf(c)" :is-disabled="isShort(c)" :aria-label="c.name" @click="c.buy()")
+                template(v-if="c.equipped")
+                  span.check(aria-hidden="true") ✔
+                  | {{ t('snap.shop.equipped') }}
+                template(v-else-if="c.owned") {{ t('snap.shop.equip') }}
+                span.price-row(v-else)
+                  span.price {{ c.price }}
+                  IconCoin.price-coin(aria-hidden="true")
 </template>
 
 <style scoped lang="sass">
@@ -219,28 +237,34 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   flex-direction: column
   align-items: center
   gap: 0.15rem
-  padding: 0.5rem
+  padding: 0.7rem 0.45rem 0.55rem
   border-radius: 0.75rem
-  border: 2px solid #475569
-  background: rgba(30, 41, 59, 0.5)
+  border: 2px solid #6b4a2a
+  background: linear-gradient(180deg, #5a3a22, #3a2414)
   cursor: pointer
-  transition: transform 0.1s ease
+  transition: transform 0.1s ease, filter 0.15s ease
   &:active
     transform: scale(0.95)
+  // The painted walnut plate (UI-01) replaces the CSS one.
+  &.is-painted
+    border-radius: 0
+    background: none
+    border: 1px solid transparent
+    border-image: var(--card) 22% fill / 0.9rem stretch
+  // Active: a warm gold glow round the plate, plus the gold ✔ button.
   &.is-equipped
-    border-color: #4ade80
-    background: rgba(20, 83, 45, 0.3)
+    filter: drop-shadow(0 0 0.25rem rgba(255, 214, 90, 0.95)) drop-shadow(0 0 0.6rem rgba(255, 170, 40, 0.6))
   &.is-denied
     animation: deny 0.4s ease
 .shop-card__new
   position: absolute
   top: 0.3rem
   right: 0.3rem
-  width: 0.6rem
-  height: 0.6rem
+  width: 0.7rem
+  height: 0.7rem
   border-radius: 50%
-  background: #ef4444
-  border: 1px solid #fff
+  background: var(--rk-badge-dot, #ef4444) center / 100% 100% no-repeat
+  box-shadow: 0 0 0 2px #1a0d05
 .shop-card__swatch
   width: 3rem
   height: 3rem
@@ -259,39 +283,39 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   // The card's width, not the longest word's: lets v-fit-text see the overflow
   // ("Классическое" in a 320 px card, #base-83).
   max-width: 100%
-  color: #fff
-  font-weight: 700
-  font-size: 0.7rem
+  color: #fff4dc
+  font-weight: 900
+  font-size: 0.72rem
   line-height: 1.1
   text-align: center
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
 .shop-card__rare
-  color: #fcd34d
+  color: #ffe066
   font-weight: 900
-  font-size: 0.55rem
+  font-size: 0.58rem
   text-transform: uppercase
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05
 .shop-card__action
-  margin-top: 0.2rem
-  padding: 0.1rem 0.5rem
-  border-radius: 0.5rem
-  font-weight: 900
-  font-size: 0.7rem
-  text-transform: uppercase
+  margin-top: 0.25rem
+  :deep(.f-button)
+    min-width: 0
+    padding: 0.35em 0.8em 0.5em
+.check
+  margin-right: 0.25em
+  color: #fff8e0
+.price-row
   display: inline-flex
   align-items: center
-  &.is-on
-    background: #16a34a
-    color: #fff
-  &.is-equip
-    background: #2563eb
-    color: #fff
-  // White like every other label: the game font's black outline turns dark
-  // text into a blot.
-  &.is-afford
-    background: #f59e0b
-    color: #fff
-  &.is-short
-    background: #475569
-    color: #cbd5e1
+  white-space: nowrap
+.price
+  font-variant-numeric: tabular-nums
+.price-coin
+  flex: none
+  width: 1em
+  height: 1em
+  margin-left: 0.2em
+  color: #ffe066
+  filter: drop-shadow(0 0.06em 0 #4a1e02)
 .specials
   display: flex
   flex-direction: column
@@ -302,12 +326,18 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   align-items: center
   gap: 0.6rem
   width: 100%
-  padding: 0.5rem 0.6rem
+  padding: 0.55rem 0.8rem
   border-radius: 0.75rem
-  border: 2px solid #475569
-  background: rgba(30, 41, 59, 0.5)
+  border: 2px solid #6b4a2a
+  background: linear-gradient(180deg, #5a3a22, #3a2414)
   text-align: left
   cursor: pointer
+  // The painted walnut row plate from the kit.
+  &.is-painted
+    border-radius: 0
+    background: none
+    border: 1px solid transparent
+    border-image: var(--row) 30% 8% fill / 0.8rem 1.4rem stretch
   transition: transform 0.1s ease
   &:active
     transform: scale(0.97)
@@ -324,17 +354,19 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   flex-direction: column
   gap: 0.1rem
 .special-row__name
-  color: #fff
+  color: #fff4dc
   font-weight: 900
   font-size: 0.85rem
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
 .special-row__desc
-  color: #cbd5e1
+  color: #f3e2c4
   font-size: 0.7rem
+  font-weight: 700
   line-height: 1.2
 .special-row__have
-  color: #93c5fd
-  font-size: 0.65rem
-  font-weight: 700
+  color: #ffe066
+  font-size: 0.68rem
+  font-weight: 900
 .special-row__buy
   flex: none
   display: flex
@@ -342,9 +374,10 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   align-items: center
   gap: 0.1rem
 .special-row__pack
-  color: #fff
+  color: #fff4dc
   font-weight: 900
-  font-size: 0.8rem
+  font-size: 0.85rem
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
 @keyframes deny
   0%, 100%
     transform: translateX(0)

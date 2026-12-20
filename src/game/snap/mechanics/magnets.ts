@@ -25,6 +25,7 @@
 // blinks in its next colour. A field adds no energy over a closed path
 // (it pulls in as much as it slows on the way out), so friction still ends
 // every shot.
+import { drawRound, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { rayCircle } from '../sim/geom'
@@ -238,10 +239,15 @@ export const magnetsMechanic = registerMechanic<MagnetState>({
       const pr = core * sq
       g.fillStyle = 'rgba(0,0,0,0.3)'
       g.beginPath(); g.ellipse(x + pr * 0.15, y + pr * 0.35, pr * 1.05, pr * 0.7, 0, 0, Math.PI * 2); g.fill()
+      // The painted post (EL-03): plus cap pulls, minus cap pushes; about to
+      // flip, it blinks to the other cap.
+      const art = elementArt(attract !== warn ? 'post-attract' : 'post-repel')
+      if (art) drawRound(g, art, x, y, pr * 2.15)
       const steel = g.createRadialGradient(x - pr * 0.35, y - pr * 0.4, pr * 0.1, x, y, pr * 1.1)
       steel.addColorStop(0, '#ffffff')
       steel.addColorStop(0.5, '#b9c4cf')
       steel.addColorStop(1, '#5d6b78')
+      if (!art) {
       g.fillStyle = steel
       g.beginPath(); g.arc(x, y, pr, 0, Math.PI * 2); g.fill()
       g.lineWidth = Math.max(1.2, pr * 0.14)
@@ -262,6 +268,7 @@ export const magnetsMechanic = registerMechanic<MagnetState>({
       g.moveTo(x - pr * 0.3, y); g.lineTo(x + pr * 0.3, y)
       if (attract !== warn) { g.moveTo(x, y - pr * 0.3); g.lineTo(x, y + pr * 0.3) }
       g.stroke()
+      }
       // The swap: a white flash ring bursting out of every post.
       if (swap >= 0 && swap < 1) {
         g.strokeStyle = `rgba(255, 255, 255, ${1 - swap})`

@@ -5,6 +5,7 @@
 // it crossed, so a drop catches a shot, and a puck resting on one is hard to
 // shift. A puck grazing the rim slows and slides on. The aim guide integrates
 // the friction along the path, so its stop marker lands on the drop.
+import { drawRound, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 
@@ -30,6 +31,7 @@ const drops = (params: Record<string, unknown>): Drop[] => ((params as unknown a
 
 export const insideDrop = ([cx, cy, r]: Drop, x: number, y: number): boolean => (x - cx) ** 2 + (y - cy) ** 2 <= r * r
 
+const FLAVOURS = ['strawberry', 'lime', 'orange', 'grape'] as const
 const COLORS: [string, string, string][] = [
   ['#ff8fb8', '#e2457f', '#9c1f4f'], // strawberry
   ['#b8f07a', '#6fbf2f', '#3c7a16'], // lime
@@ -73,6 +75,17 @@ export const gumMechanic = registerMechanic<GumState>({
       g.save()
       g.translate(x, y)
       g.scale(sx, sy)
+      // The painted gumdrop (EL-02/03) in the drop's flavour.
+      const art = elementArt(`gum-${FLAVOURS[i % FLAVOURS.length]}`)
+      if (art) {
+        g.beginPath()
+        g.arc(R * 0.05, R * 0.08, R * 1.02, 0, Math.PI * 2)
+        g.fillStyle = 'rgba(60, 20, 30, 0.22)'
+        g.fill()
+        drawRound(g, art, 0, 0, R * 2.06)
+        g.restore()
+        return
+      }
       // Shadow ring, then the jelly body: light from the top left.
       g.beginPath()
       g.arc(R * 0.05, R * 0.08, R * 1.02, 0, Math.PI * 2)

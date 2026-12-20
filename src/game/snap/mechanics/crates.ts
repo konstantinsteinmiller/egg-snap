@@ -12,6 +12,7 @@ import { rayCapsule } from '../sim/geom'
 import { emitEvent } from '../sim/world'
 import type { World } from '../sim/world'
 import { touch } from '../sim/explosion'
+import { drawNine, elementArt } from '../render/elementArt'
 
 /** A crate: centre (x, y) and full size (w, h), board units. */
 export type CrateBox = [number, number, number, number]
@@ -193,6 +194,14 @@ export const cratesMechanic = registerMechanic<CrateState>({
       g.beginPath()
       g.roundRect(-W / 2 + W * 0.06, -H / 2 + H * 0.1, W, H, W * 0.06)
       g.fill()
+      // The painted crate (ui-todo EL-01): whole, then cracked once it has
+      // taken a hit; corners kept on long crates (9-slice).
+      const art = elementArt(full - hp > 0 ? 'crate-cracked' : 'crate')
+      if (art) {
+        drawNine(g, art, -W / 2, -H / 2, W, H, 0.2)
+        g.restore()
+        return
+      }
       // Box body: planks with a frame and a cross brace.
       const grad = g.createLinearGradient(0, -H / 2, 0, H / 2)
       grad.addColorStop(0, PLANK_HI)

@@ -23,7 +23,7 @@ const props = defineProps<{
   enabled: boolean
   tryId?: SpecialId | null
 }>()
-const emit = defineEmits<{ (e: 'arm', id: SpecialId | null): void; (e: 'deny'): void }>()
+const emit = defineEmits<{ (e: 'arm', id: SpecialId | null): void; (e: 'deny'): void; (e: 'hover', id: SpecialId): void }>()
 const { t } = useI18n()
 
 const owned = computed(() => ORDER.filter((id) => (props.counts[id] ?? 0) > 0 || props.armed === id))
@@ -45,6 +45,7 @@ const press = (id: SpecialId): void => {
       :aria-label="t(`snap.special.${id}.name`)"
       :data-special="id"
       @click="press(id)"
+      @pointerenter="$event.pointerType === 'mouse' && emit('hover', id)"
     )
       span.special-btn__ring(v-if="armed === id" aria-hidden="true")
       SnapSpecialIcon(:id="id")

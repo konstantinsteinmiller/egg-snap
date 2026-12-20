@@ -60,6 +60,7 @@ import SnapShop from '@/components/snap/SnapShop.vue'
 import SnapOpponent from '@/components/snap/SnapOpponent.vue'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import SnapDragLesson from '@/components/snap/SnapDragLesson.vue'
+import SnapSpecialLesson from '@/components/snap/SnapSpecialLesson.vue'
 import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
 import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
 import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
@@ -76,7 +77,8 @@ import type { BlobEmotion } from '@/game/snap/blob'
 import type { SpecialPuckType } from '@/game/snap/types'
 import SnapAchievementsButton from '@/components/snap/SnapAchievementsButton.vue'
 import { shippedSrc, shippedSrcHiDpi } from '@/use/useArtOverrides'
-import { setBoardFrameArt, setPuckArtResolver } from '@/game/snap/render/boardRenderer'
+import { setBoardFrameArt, setPuckArtResolver, setUnitArtResolver } from '@/game/snap/render/boardRenderer'
+import { setElementArtResolver } from '@/game/snap/render/elementArt'
 import { puckArtSrc } from '@/game/snap/puckArt'
 import { BUILT_WORLDS, campaignStageFor, isBossStage, lapOf, playFor, stageAfter } from '@/game/snap/stages/campaign'
 import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
@@ -85,6 +87,7 @@ import type { MultiKill } from '@/game/snap/economy'
 import { installDevHandle } from '@/game/snap/devHandle'
 import { reportRun } from '@/use/useLeaderboard'
 import { snapRankScore, snapRankFlair } from '@/game/snap/leaderboard'
+import RankBadge from '@/components/atoms/RankBadge.vue'
 import { getStage, listStages } from '@/game/snap/stages'
 
 let uninstallDevHandle: () => void = () => {}
@@ -250,8 +253,39 @@ const inMatch = computed(() => ['deciding_turn', 'player_turn', 'player_launched
 
 /** The one-time "try it" bubble on the free bomb of match 2 (#base-47). */
 const tryBomb = ref(false)
+// The wordless special lesson (owner 2026-12-20): the first two times a player
+// hovers a special button or taps one, a hand shows button → puck → pull.
+type SpecialId = Exclude<SpecialPuckType, 'normal'>
+const SPECIAL_LESSON_KEY = 'specialLesson'
+const SPECIAL_LESSON_TIMES = 2
+const specialLesson = ref<{ id: SpecialId; from: { x: number; y: number }; to: { x: number; y: number; r: number }; at: number } | null>(null)
+let specialLessonThisMatch = false
+const playSpecialLesson = (id: SpecialId): void => {
+  if (specialLesson.value || specialLessonThisMatch || versus.value) return
+  if (snap.getMisc(SPECIAL_LESSON_KEY) >= SPECIAL_LESSON_TIMES) return
+  const root = stageEl.value
+  const btn = root?.querySelector<HTMLElement>(`.special-btn[data-special="${id}"]`)
+  if (!root || !btn) return
+  const rr = root.getBoundingClientRect()
+  const br = btn.getBoundingClientRect()
+  const sug = suggested.value
+  const at = sug ?? { x: BOARD_UNITS / 2, y: BOARD_UNITS - 0.7, r: 0.4 }
+  const c = unitToStage(at.x, at.y)
+  specialLessonThisMatch = true
+  snap.setMisc(SPECIAL_LESSON_KEY, snap.getMisc(SPECIAL_LESSON_KEY) + 1)
+  specialLesson.value = {
+    id,
+    from: { x: br.left + br.width / 2 - rr.left, y: br.top + br.height / 2 - rr.top },
+    to: { x: c.x, y: c.y, r: at.r * cellPx.value },
+    at: performance.now()
+  }
+}
+watch(stageId, () => { specialLessonThisMatch = false; specialLesson.value = null })
+watch(isDragging, (d) => { if (d) specialLesson.value = null })
+
 const onArm = (id: Exclude<SpecialPuckType, 'normal'> | null): void => {
   engine.armSpecial(id)
+  if (id) playSpecialLesson(id)
   if (id) {
     tryBomb.value = false
     playSound('snap/tap', 0.035, 1.25)
@@ -409,6 +443,11 @@ const lastStars = ref<StarBreakdown>({ stars: 0, win: false, keep: false, quick:
 const lastThresholds = ref<{ pucksLeft: number; shots: number } | null>(null)
 const lastNewBest = ref(false)
 const lastRankScore = ref(0)
+/** The HUD's rank chip: shown once a round is behind the player (round 2 on). */
+const hudRankScore = computed(() => {
+  const st = snap.state.value
+  return st.wins + st.losses + st.draws >= 1 ? snapRankScore(st) : 0
+})
 /** "Next: <new thing>" after a win (#base-33); null after the world's boss. */
 const lastNext = ref<{ idea: string; isNew: boolean } | null>(null)
 let rewardGranted = false
@@ -737,6 +776,10 @@ const onVersusCampaign = (): void => leaveVersusResult(() => {
 const seatColors = computed<[string, string]>(() => online.value
   ? [getPuckSkin(online.value.hostSkin).player.base, getPuckSkin(online.value.guestSkin).npc.base]
   : [playerPipColor.value, npcPalette.value.base])
+/** The puck skin on each seat, for the painted pucks in the counter. */
+const seatSkins = computed<[string, string]>(() => online.value
+  ? [online.value.hostSkin, online.value.guestSkin]
+  : [snap.equippedPuckSkin.value, 'classic'])
 const myOnlineName = computed(() => pvp.localName.value ?? t('snap.online.you'))
 const theirOnlineName = computed(() => pvp.opponent.value?.name ?? t('snap.online.friend'))
 /** The chip of the person on a seat (#base-59): name, series wins, turn glow,
@@ -927,8 +970,9 @@ const onPointerCancel = (): void => { if (isDragging.value) engine.forceRelease(
 // ─── Drag lesson + opponent egg ──────────────────────────────────────────────
 
 // The lesson waits for the goal banner, so the two never overlap (#base-20).
-const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value && !showIdea.value
-  && (!snap.tutorialDone.value || snap.level.value <= 3))
+// It shows on every stage now (owner 2026-12-20): the suggested puck used to get
+// only a ring after stage 3, and the demo pull says far more clearly what to do.
+const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value && !showIdea.value)
 
 const stageWorld = computed(() => { try { return getStage(stageId.value).world } catch { return 0 } })
 
@@ -951,6 +995,9 @@ const frameWorld = computed(() => (versus.value || online.value || !BOARD_FRAMES
 const frameSrc = computed(() => shippedSrc(`images/snap/ui/board-frame-w${frameWorld.value}.webp`))
 // The painted pucks (owner 2026-12-20): each skin's picture loads when first drawn.
 setPuckArtResolver(puckArtSrc)
+// Painted board elements and unit emblems (EL/UN): the mechanics stay Node-safe.
+setElementArtResolver(shippedSrc)
+setUnitArtResolver(shippedSrc)
 watch(frameSrc, (src) => {
   if (!src) { setBoardFrameArt(null); return }
   const img = new Image()
@@ -1271,6 +1318,14 @@ onBeforeUnmount(() => {
           :paused="isGamePaused"
         )
 
+    SnapSpecialLesson(
+      v-if="specialLesson"
+      :key="specialLesson.at"
+      :special="specialLesson.id"
+      :from="specialLesson.from"
+      :to="specialLesson.to"
+      @done="specialLesson = null"
+    )
     SnapMultiKill(v-if="multiCall" :call="multiCall")
     //- Every puck of the side to play is frozen: its turn passes (#worlds-11).
     div.frozen-skip(v-if="skipping" :key="skipping" aria-live="polite")
@@ -1341,10 +1396,15 @@ onBeforeUnmount(() => {
           :npc-total="startCounts.npc"
           :player-color="seatColors[0]"
           :npc-color="seatColors[1]"
+          :player-skin="seatSkins[0]"
+          :npc-skin="seatSkins[1]"
         )
       //- Versus pays no coins: no coin badge or chest to tap mid-round.
       div.hud-right(v-if="!versus")
-        CoinBadge(ref="coinBadgeRef")
+        //- The global rank from the second round on, left of the coins (owner 2026-12-20).
+        div.hud-wallet
+          RankBadge.hud-rank(v-if="hudRankScore > 0" variant="chip" :score="hudRankScore")
+          CoinBadge(ref="coinBadgeRef")
         TreasureChest(:target-el="coinBadgeEl")
 
     div.snap-corner.is-left(:style="{ bottom: `calc(8px + ${bottomInset})`, left: 'calc(8px + env(safe-area-inset-left, 0px))' }")
@@ -1388,6 +1448,7 @@ onBeforeUnmount(() => {
         :enabled="phase === 'player_turn' && !isDragging"
         :try-id="specialTryId"
         @arm="onArm"
+        @hover="playSpecialLesson"
         @deny="playSound('snap/deny', 0.03)"
       )
       div.meta-row(v-else-if="!versus")
@@ -1681,6 +1742,10 @@ onBeforeUnmount(() => {
   flex-direction: column
   align-items: flex-end
   gap: 0.5rem
+.hud-wallet
+  display: flex
+  align-items: center
+  gap: 0.4rem
 
 .snap-corner
   position: absolute

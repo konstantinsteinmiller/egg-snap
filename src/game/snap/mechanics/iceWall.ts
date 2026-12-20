@@ -7,6 +7,7 @@
 //
 // Telegraph: a broken block leaves a frosted outline that fills one pip per
 // turn, so the player sees when it comes back.
+import { drawBar, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { emitEvent } from '../sim/world'
@@ -157,6 +158,17 @@ export const iceWallMechanic = registerMechanic<IceWallState>({
       // Shadow, a cold translucent body, a bright top rim and inner facets.
       g.fillStyle = 'rgba(10, 30, 60, 0.28)'
       g.beginPath(); g.roundRect(-W / 2 + W * 0.04, -H / 2 + H * 0.12, W, H, r); g.fill()
+      // The painted ice-block wall (EL-02), along its long side.
+      const art = elementArt('ice-wall')
+      if (art) {
+        if (H > W) g.rotate(Math.PI / 2)
+        const long = Math.max(W, H)
+        const thick = Math.min(W, H)
+        g.translate(-long / 2, 0)
+        drawBar(g, art, long, thick * 1.12, 0.45)
+        g.restore()
+        return
+      }
       const body = g.createLinearGradient(0, -H / 2, 0, H / 2)
       body.addColorStop(0, 'rgba(236, 250, 255, 0.95)')
       body.addColorStop(0.45, 'rgba(150, 210, 240, 0.9)')

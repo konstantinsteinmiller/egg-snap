@@ -12,6 +12,8 @@ import FModal from '@/components/molecules/FModal.vue'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
 import { VERSUS_ARENAS } from '@/game/snap/stages/versus'
 import useSounds from '@/use/useSound'
+import { snapUiUrl } from '@/game/snap/uiArt'
+import { puckArtSrc } from '@/game/snap/puckArt'
 
 const props = defineProps<{
   modelValue: boolean
@@ -45,13 +47,23 @@ const pickArena = (id: string, unlocked: boolean): void => {
   playSound('snap/tap', 0.035)
   emit('versus', id)
 }
+// Painted plates (owner 2026-12-20, Image 17/18): the kit's amber and teal gem
+// slabs and the walnut plank, the painted card for the arenas, painted pucks.
+const plateVars = {
+  '--plate-amber': snapUiUrl('btn-primary'),
+  '--plate-teal': snapUiUrl('btn-secondary'),
+  '--plate-wood': snapUiUrl('sign-plank') ?? snapUiUrl('row'),
+  '--plate-card': snapUiUrl('card') ?? snapUiUrl('reward-tile')
+}
+const puckLight = puckArtSrc('classic', 'player')
+const puckDark = puckArtSrc('classic', 'npc')
 const toArenas = (): void => { playSound('snap/tap', 0.03); page.value = 'arenas' }
 const friend = (): void => { if (props.friendReady) emit('friend'); else deny('friend') }
 </script>
 
 <template lang="pug">
   FModal(v-model="open" :title="page === 'modes' ? t('snap.versus.title') : t('snap.versus.arenaTitle')")
-    div.modes(v-if="page === 'modes'")
+    div.modes(v-if="page === 'modes'" :style="plateVars")
       button.mode-card.is-campaign(type="button" @click="emit('campaign')")
         span.mode-card__icon(aria-hidden="true")
           SnapIdeaIcon(idea="w1_1")
@@ -59,8 +71,10 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
           span.mode-card__name.game-text {{ t('snap.versus.campaign') }}
       button.mode-card.is-versus(type="button" @click="toArenas")
         span.mode-card__icon.is-two(aria-hidden="true")
-          span.duo-puck.is-light
-          span.duo-puck.is-dark
+          img.duo-img(v-if="puckLight" :src="puckLight" alt="" draggable="false")
+          span.duo-puck.is-light(v-else)
+          img.duo-img(v-if="puckDark" :src="puckDark" alt="" draggable="false")
+          span.duo-puck.is-dark(v-else)
         span.mode-card__text
           span.mode-card__name.game-text {{ t('snap.versus.twoPlayers') }}
           span.mode-card__hint.game-text {{ t('snap.versus.twoHint') }}
@@ -71,13 +85,15 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
         @click="friend"
       )
         span.mode-card__icon.is-two(aria-hidden="true")
-          span.duo-puck.is-light
+          img.duo-img(v-if="puckLight" :src="puckLight" alt="" draggable="false")
+          span.duo-puck.is-light(v-else)
           span.duo-link
-          span.duo-puck.is-dark
+          img.duo-img(v-if="puckDark" :src="puckDark" alt="" draggable="false")
+          span.duo-puck.is-dark(v-else)
         span.mode-card__text
           span.mode-card__name.game-text {{ t('snap.versus.friend') }}
           span.mode-card__hint.game-text(v-if="!friendReady") {{ t('snap.map.soon') }}
-    div.arenas(v-else)
+    div.arenas(v-else :style="plateVars")
       div.arenas__best.game-text {{ t('snap.versus.bestOf') }}
       ul.arenas__list
         li(v-for="a in arenas" :key="a.id")
@@ -101,28 +117,49 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
   gap: 0.6rem
   padding: 0.6rem 0.2rem 0.3rem
 .mode-card
+  position: relative
   display: flex
   align-items: center
   gap: 0.8rem
   width: 100%
-  min-height: 3.6rem
-  padding: 0.55rem 0.9rem
-  border: 0
-  border-radius: 0.9rem
-  background: linear-gradient(180deg, #3b5bdb, #2b3f9e)
-  box-shadow: inset 0 -0.25rem 0 rgba(0, 0, 0, 0.28), 0 0.2rem 0.5rem rgba(0, 0, 0, 0.3)
-  color: #fff
+  min-height: 3.9rem
+  padding: 0.6rem 1.2rem 0.75rem
+  border: 1px solid transparent
+  // A painted plate per mode (9-slice), its CSS look only as the fallback.
+  --plate: var(--plate-wood)
+  background: linear-gradient(180deg, #6a4526, #3e2614)
+  border-image: var(--plate) 26% 19% fill / 0.95rem 1.9rem stretch
+  color: #fff4dc
   text-align: left
   cursor: pointer
   transition: transform 0.12s ease, filter 0.12s ease
+  filter: drop-shadow(0 0.2rem 0.25rem rgba(0, 0, 0, 0.4))
+  // The seam mend (as on FButton): a second copy sliced further in covers
+  // the 9-slice joints at fractional zoom.
+  &::before
+    content: ''
+    position: absolute
+    inset: -0.15rem
+    pointer-events: none
+    border: 1px solid transparent
+    border-image: var(--plate) 30% 23% fill / 1.09rem 2.3rem stretch
+    z-index: 0
+  > *
+    position: relative
+    z-index: 1
   &:hover
-    filter: brightness(1.08)
+    filter: drop-shadow(0 0.2rem 0.25rem rgba(0, 0, 0, 0.4)) brightness(1.06)
   &:active
     transform: translateY(0.12rem)
+  &:focus-visible
+    outline: 3px solid #ffe066
+    outline-offset: 3px
   &.is-campaign
-    background: linear-gradient(180deg, #2fb36a, #1d7f48)
+    --plate: var(--plate-amber)
+  &.is-versus
+    --plate: var(--plate-teal)
   &.is-friend
-    background: linear-gradient(180deg, #a35ad8, #6f3aa0)
+    --plate: var(--plate-wood)
   &.is-locked
     filter: grayscale(0.85) brightness(0.7)
     cursor: default
@@ -147,6 +184,11 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
     background: radial-gradient(circle at 35% 30%, #fff, #e8e2d4 60%, #b9b09c)
   &.is-dark
     background: radial-gradient(circle at 35% 30%, #6a6a78, #2a2a34 60%, #121218)
+.duo-img
+  width: 1.45rem
+  height: 1.45rem
+  object-fit: contain
+  filter: drop-shadow(0 0.08rem 0.08rem rgba(0, 0, 0, 0.5))
 .duo-link
   width: 0.5rem
   height: 0.2rem
@@ -157,21 +199,26 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
   flex-direction: column
   min-width: 0
 .mode-card__name
-  font-size: 1.15rem
+  color: #fff4dc
+  font-size: 1.2rem
   font-weight: 900
   line-height: 1.15
+  text-shadow: 0.09em 0 0 #1a0d05, -0.09em 0 0 #1a0d05, 0 0.09em 0 #1a0d05, 0 -0.09em 0 #1a0d05, 0.065em 0.065em 0 #1a0d05, -0.065em 0.065em 0 #1a0d05, 0 0.13em 0 #1a0d05
 .mode-card__hint
+  color: #ffe9b8
   font-size: 0.8rem
-  opacity: 0.85
+  font-weight: 800
   line-height: 1.2
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
 
 .arenas
   padding: 0.4rem 0.1rem 0.2rem
 .arenas__best
   margin-bottom: 0.5rem
-  color: #ffd76a
+  color: #ffe066
   font-weight: 900
   text-align: center
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
 .arenas__list
   display: grid
   grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr))
@@ -187,11 +234,11 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
   width: 100%
   min-height: 7rem
   padding: 0.6rem 0.4rem
-  border: 0
-  border-radius: 0.9rem
+  border: 1px solid transparent
   background: linear-gradient(180deg, #8a5a33, #5e3a1f)
-  box-shadow: inset 0 0 0 0.18rem rgba(255, 220, 150, 0.35), inset 0 -0.25rem 0 rgba(0, 0, 0, 0.3)
-  color: #fff
+  // The painted walnut card (UI-01 / the kit's reward tile).
+  border-image: var(--plate-card) 22% fill / 0.9rem stretch
+  color: #fff4dc
   cursor: pointer
   transition: transform 0.12s ease, filter 0.12s ease
   &:hover
@@ -213,11 +260,14 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
   font-weight: 900
   text-align: center
   line-height: 1.1
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
 .arena-card__lock
+  color: #ffe9b8
   font-size: 0.7rem
+  font-weight: 800
   text-align: center
   line-height: 1.15
-  opacity: 0.9
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05
 @keyframes picker-deny
   0%, 100%
     transform: translateX(0)

@@ -10,6 +10,7 @@
 //
 // The aim guide stops where the path enters a lane (it bends there); the hint
 // and the egg plan through the sim, so they see the curve.
+import { drawNine, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { STOP_SPEED } from '../physics'
@@ -91,6 +92,14 @@ export const windMechanic = registerMechanic({
       const uy = fy / f
       g.save()
       const rr = Math.min(W, H) * 0.3
+      // The painted soda patch (EL-02) under the drawn bubble stream, which
+      // still shows the push.
+      const art = elementArt('fizz')
+      if (art) {
+        g.globalAlpha = 0.78
+        drawNine(g, art, x, y, W, H, 0.2)
+        g.globalAlpha = 1
+      }
       g.beginPath()
       g.roundRect(x, y, W, H, rr)
       // Pale cola-pink soda, brighter along the push.
@@ -98,12 +107,14 @@ export const windMechanic = registerMechanic({
       body.addColorStop(0, 'rgba(255, 190, 220, 0.16)')
       body.addColorStop(1, 'rgba(255, 140, 200, 0.42)')
       g.fillStyle = body
-      g.fill()
-      g.setLineDash([view.cell * 0.14, view.cell * 0.1])
-      g.lineWidth = Math.max(1, view.cell * 0.035)
-      g.strokeStyle = 'rgba(255, 245, 250, 0.75)'
-      g.stroke()
-      g.setLineDash([])
+      if (!art) {
+        g.fill()
+        g.setLineDash([view.cell * 0.14, view.cell * 0.1])
+        g.lineWidth = Math.max(1, view.cell * 0.035)
+        g.strokeStyle = 'rgba(255, 245, 250, 0.75)'
+        g.stroke()
+        g.setLineDash([])
+      }
       g.clip()
       // Bubbles streaming along the push, wobbling a little across it.
       const len = Math.abs(ux) > Math.abs(uy) ? W : H

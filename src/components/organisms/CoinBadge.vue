@@ -185,8 +185,12 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
   &.is-gain
     animation: chest-gain 0.7s cubic-bezier(0.3, 1.5, 0.5, 1)
 .coin-badge__coin
-  width: 82%
-  height: 82%
+  // Covers the plate's painted cream socket whole (owner 2026-12-20: at 82 %
+  // a cream ring showed round the coin and read as a white cut-out).
+  width: 112%
+  height: 112%
+  max-width: none
+  flex: none
 .coin-badge__chest
   width: 112%
   height: 112%
