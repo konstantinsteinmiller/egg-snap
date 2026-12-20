@@ -44,7 +44,9 @@ const HERE = resolve(REPO_ROOT, 'tools', 'preview-video')
 // ─── Loading the game-specific half ─────────────────────────────────────────
 
 async function loadConfig(log) {
-  const file = join(HERE, 'preview.config.mjs')
+  // `PREVIEW_CONFIG` picks another config beside this one (Snap: snap.config.mjs
+  // via snap.mjs; preview.config.mjs is the donor's, kept for #cleanup).
+  const file = join(HERE, process.env.PREVIEW_CONFIG || 'preview.config.mjs')
   if (!existsSync(file)) {
     throw new Error(
       `Missing ${relative(REPO_ROOT, file)}.\n` +
@@ -328,7 +330,7 @@ async function recordVariant({ browser, variant, scenario, config, opts, baseUrl
 
 // ─── Run ────────────────────────────────────────────────────────────────────
 
-async function main() {
+export async function main() {
   const argv = process.argv.slice(2)
   if (wantsHelp(argv)) { printHelp(); return 0 }
 

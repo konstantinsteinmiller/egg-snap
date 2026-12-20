@@ -46,8 +46,8 @@
     "art:measure": "python scripts/art/measure-art.py",
     "art:desk": "node scripts/art/art-desk/server.mjs",
     "art:promotion": "node --import ./scripts/art/ts-resolve.mjs scripts/art/art-promotion.mjs",
-    "preview:video": "node tools/preview-video/record.mjs",
-    "preview:video:cg": "node tools/preview-video/record.mjs --formats crazygames",
+    "preview:video": "node tools/preview-video/snap.mjs",
+    "preview:video:cg": "node tools/preview-video/snap.mjs --formats crazygames",
     "cinematic-trailer": "node tools/preview-video/cinematic-trailer.mjs"
   },
   "dependencies": {
