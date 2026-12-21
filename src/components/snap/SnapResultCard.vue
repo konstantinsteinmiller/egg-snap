@@ -20,6 +20,7 @@ import { BUILT_WORLDS } from '@/game/snap/stages/campaign'
 import { isAnyModalOpen } from '@/use/useModalState'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vRibbonInk } from '@/use/ribbonInk'
 import FButton from '@/components/atoms/FButton.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
@@ -120,7 +121,7 @@ defineExpose({ coinEl })
         span {{ t('snap.result.next') }}
         SnapIdeaIcon.result__icon(:idea="next.idea")
         span.result__name {{ t('snap.stageName.' + next.idea) }}
-        span.result__new(v-if="next.isNew") {{ t('snap.idea.new') }}
+        span.result__new(v-ribbon-ink v-if="next.isNew") {{ t('snap.idea.new') }}
       span(v-else) {{ t('snap.result.worldSoon', { n: BUILT_WORLDS + 1 }) }}
     div.result__offer(v-if="offer" @pointerdown.capture="onPress('ad')")
       FButton(
@@ -145,6 +146,7 @@ defineExpose({ coinEl })
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/snap-ribbon' as *
 .result
   // Its own stacking context: the rays sit at -1, behind every row of the card.
   isolation: isolate
@@ -276,32 +278,21 @@ defineExpose({ coinEl })
   // The painted red ribbon (owner 2026-12-20: no drawn pills by painted art),
   // 3-sliced so its forked ends keep their shape; cream lettering in an ink ring.
   position: relative
-  padding: 0.28em 0.35em 0.34em
+  padding-left: 0.35em
+  padding-right: 0.35em
   font-size: 0.7rem
   font-weight: 900
   text-transform: uppercase
   color: #fff4dc
   text-shadow: 0.08em 0 0 #3a0f06, -0.08em 0 0 #3a0f06, 0 0.08em 0 #3a0f06, 0 -0.08em 0 #3a0f06, 0.06em 0.06em 0 #3a0f06, -0.06em 0.06em 0 #3a0f06, 0.06em -0.06em 0 #3a0f06, -0.06em -0.06em 0 #3a0f06
-  border-style: solid
-  border-color: transparent
-  border-width: 0 1.05em
-  border-image: var(--rk-ribbon) 0 28% fill / 0 1.05em stretch
-  background: none
-  border-radius: none
+  // centred on the painted band (_snap-ribbon.sass + v-ribbon-ink)
+  +snap-ribbon-label(1.35em, true)
   transform: rotate(5deg)
   filter: drop-shadow(0 0.08em 0.08em rgba(0, 0, 0, 0.45))
   // The seam mend (as on the painted buttons). The filter makes the tag its own
   // stacking context, so z-index -1 lies over the ribbon and under the label.
   &::before
-    content: ''
-    position: absolute
-    inset: 0 -1.05em
-    z-index: -1
-    pointer-events: none
-    border-style: solid
-    border-color: transparent
-    border-width: 0 1.2em
-    border-image: var(--rk-ribbon) 0 32% fill / 0 1.2em stretch
+    +snap-ribbon-seam(1.35em)
 .offer
   display: inline-flex
   align-items: center

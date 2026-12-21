@@ -4,6 +4,7 @@
 // cream ink-outlined text, centred on the board, pointer-events none.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vRibbonInk } from '@/use/ribbonInk'
 
 const props = defineProps<{ call: { what: 'ring' | 'phase'; n: number; at: number } }>()
 const { t } = useI18n()
@@ -12,10 +13,11 @@ const text = computed(() => (props.call.what === 'phase' ? t('snap.masters.phase
 
 <template lang="pug">
   div.table-call(:class="`is-${call.what}`" aria-live="polite")
-    span.table-call__word.game-text {{ text }}
+    span.table-call__word.game-text(v-ribbon-ink="{ fit: true }") {{ text }}
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/snap-ribbon' as *
 .table-call
   position: absolute
   left: 50%
@@ -25,19 +27,19 @@ const text = computed(() => (props.call.what === 'phase' ? t('snap.masters.phase
   animation: table-call-pop 1.8s cubic-bezier(0.2, 1.4, 0.4, 1) forwards
 .table-call__word
   display: block
-  padding: 0.35rem 2.1rem 0.5rem
-  border: 1px solid transparent
-  border-image: var(--rk-ribbon) 0 28% fill / 0 1.05em stretch
-  background: none
+  padding-left: 1em
+  padding-right: 1em
+  // centred on the painted band (_snap-ribbon.sass + v-ribbon-ink, which
+  // also shrinks a long line to the viewport through --ribbon-fit)
+  +snap-ribbon-label(1.3em)
   color: #fff4dc
-  font-size: 2.1rem
+  font-size: calc(2.1rem * var(--ribbon-fit, 1))
   font-weight: 900
-  white-space: nowrap
   filter: drop-shadow(0 0.3rem 0.5rem rgba(0, 0, 0, 0.55))
   text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0.06em 0.06em 0 #1a0d05, -0.06em 0.06em 0 #1a0d05, 0 0.12em 0 #1a0d05
 .is-phase .table-call__word
   color: #ffe08a
-  font-size: 2.5rem
+  font-size: calc(2.5rem * var(--ribbon-fit, 1))
 @keyframes table-call-pop
   0%
     opacity: 0

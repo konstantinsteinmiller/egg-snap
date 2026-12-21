@@ -1318,6 +1318,16 @@ const drawUnits: Layer = (ctx, s) => {
   drawTrails(ctx, s, pucks)
   for (const p of pucks) if (p.alive && !p.falling) drawPuck(ctx, s, p)
   for (const p of pucks) if (p.alive && p.falling) drawPuck(ctx, s, p)
+  // markers that sit over the pieces (a tall boss painting would hide them)
+  const w = s.world
+  if (!w) return
+  const view = { x: s.rect.x, y: s.rect.y, cell: s.rect.cell, units: s.units, time: w.time }
+  for (const m of w.mechanics) {
+    if (!m.def.drawOver) continue
+    ctx.save()
+    m.def.drawOver(ctx, ctxOf(w, m), view)
+    ctx.restore()
+  }
 }
 
 const drawVfx: Layer = (ctx, s) => {

@@ -357,6 +357,35 @@ export const jobs = [
     'LIGHT RAYS — a round sunburst of sixteen solid, opaque, pointed cream-gold light rays (#fff1c4 to #f2c14e) radiating from an empty centre, every ray a crisp flat shape with a thin ink edge, the gaps between the rays flat pure magenta, no glow.',
     'RIBBON — a wide horizontal cloth ribbon banner, four times as wide as tall: a brick-red painted cloth band (#c4553a to #8f3221) with a cream trim line along both long edges and a folded swallow-tail end on each side. Its centre band is plain and empty.'
   ], KIT_STYLE, [ui('day-tile'), ui('day-tile-gold'), ui('reward-rays'), ui('reward-ribbon')], 512),
+  // Owner 21 Dec 2026: a label ribbon for in-game callouts (Ouch ×N, New!,
+  // Phase N, the result card), whose cloth band sits level in the vertical
+  // middle of the picture, so a label centred on the picture sits centred on
+  // the cloth (the old ribbon's tails hang down, so its band rides high).
+  // Four takes on one sheet; the best-measured one becomes label-ribbon.
+  job('snap-label-ribbon', 2, 2, 'Paint a sprite sheet of four label ribbons for a game interface.', [
+    'LABEL RIBBON, NOTCHED — a perfectly level, symmetric brick-red cloth banner (#c4553a to #8f3221), five times as wide as tall, seen straight from the front. Its top and bottom edges are straight, parallel and horizontal along the whole length; a cream stitch line runs just inside both long edges. Each end is cut with a small V-shaped notch (a swallow-tail) that stays exactly on the same level as the band: nothing hangs down, nothing folds behind, no curl, no wave. The band is plain and empty.',
+    'LABEL RIBBON, FOLDED TABS — the same level brick-red cloth band with cream stitch lines, five times as wide as tall, but each end finishes in a short square tab folded back a little darker, the tab exactly as tall as the band and on the same level (centred top to bottom with the band). Perfectly symmetric left to right and top to bottom. The band is plain and empty.',
+    'LABEL RIBBON, SHORT — the same level, notched brick-red cloth banner with cream stitch lines, but only three and a half times as wide as tall, for short words. Straight parallel top and bottom edges, the notched ends on the same level as the band, perfectly symmetric. Empty.',
+    'LABEL RIBBON, LONG — the same level, notched brick-red cloth banner with cream stitch lines, seven times as wide as tall, for long words. Straight parallel top and bottom edges, the notched ends on the same level as the band, perfectly symmetric. Empty.'
+  ], KIT_STYLE, [ui('label-ribbon'), ui('label-ribbon-tabs'), ui('label-ribbon-short'), ui('label-ribbon-long')], 512),
+  // Owner 21 Dec 2026: the turn badge ("Your turn" / "Egg's turn") had the
+  // modal title plaque stretched wide, scroll caps and all ("looks ugly").
+  // A clean capsule badge per side: level, symmetric, its face plain so the
+  // label and the puck icon sit centred on it.
+  job('snap-turn-badge', 2, 2, 'Paint a sprite sheet of four turn badges for a game interface.', [
+    'TURN BADGE, TEAL — a wide capsule-shaped badge, five times as wide as tall, perfectly level and symmetric, seen straight from the front: a smooth glossy deep teal enamel face (#3a8079 at the top to #1f4c48 at the bottom) with a soft cream gloss streak along its upper edge, inside a slim bevelled honey-gold rim of even width all the way round; fully rounded ends. No studs, no scrolls, no ornaments. The face is plain and empty.',
+    'TURN BADGE, BRICK — exactly the same capsule badge, same proportions and gold rim, but its enamel face is brick red (#c4553a at the top to #7f2a1b at the bottom). Plain and empty.',
+    'TURN BADGE, WALNUT — exactly the same capsule badge, same proportions and gold rim, but its face is smooth polished walnut-brown wood (#6b4126 to #3e2414) with a faint grain. Plain and empty.',
+    'TURN BADGE, PLUM — exactly the same capsule badge, same proportions and gold rim, but its enamel face is deep plum purple (#7a4a8f to #45285a). Plain and empty.'
+  ], KIT_STYLE, [ui('turn-badge-player'), ui('turn-badge-npc'), ui('turn-badge-walnut'), ui('turn-badge-plum')], 512),
+  // Owner 21 Dec 2026 (Image 80): King Gummy's spawn counter. The thin drawn
+  // dots hid behind his painting; chunky candy pips that match the bosses.
+  job('snap-spawn-pips', 2, 2, 'Paint a sprite sheet of four round counter pips for a game board.', [
+    'PIP, EMPTY — a chunky round socket seen straight from the front: a thick honey-gold rim around a sunken dark walnut-brown hollow, a soft cream highlight on the upper rim. Empty.',
+    'PIP, FILLED — exactly the same chunky gold-rimmed socket, filled with a glossy round strawberry-pink gummy candy (#ff6fa8 to #c2306a) that bulges a little, with a bright cream gloss spot at its upper left.',
+    'PIP, READY — the same socket filled with the pink gummy candy, glowing brighter and warmer (a soft pink-gold glow around the rim) with three tiny cream sparkles round it.',
+    'PIP, FILLED, LIME — the same chunky gold-rimmed socket filled with a glossy lime-green gummy candy (#9be35a to #4f9a24) with a cream gloss spot.'
+  ], KIT_STYLE, [el('spawn-pip-off'), el('spawn-pip-on'), el('spawn-pip-ready'), el('spawn-pip-lime')], 384),
   // #base-114: the board frame per world, on its own sheet so it is cut big.
   job('snap-board-frames', 2, 1, 'Paint a sprite sheet of two square board frames.', [
     'BOARD FRAME, HONEY WOOD — a thick square picture frame seen straight from the front, its border one eighth of its width: honey painted wood with grain, a thin cream inner trim along the inside edge, a small round brass cap on each of the four corners, a dark ink outline. The square inside the frame is EMPTY: flat pure magenta.',

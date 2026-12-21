@@ -60,6 +60,9 @@ export interface MechanicDef<S = unknown> {
   overlaps?: (params: Record<string, unknown>, x: number, y: number, r: number) => boolean
   /** Board canvas, "elements" layer (above the board, below the units). */
   draw?: (g: CanvasRenderingContext2D, ctx: MechanicContext<S>, view: BoardView) => void
+  /** Board canvas, over the units: counters and markers a piece's painting
+   *  must never hide (King Gummy's spawn pips, owner 21 Dec 2026). */
+  drawOver?: (g: CanvasRenderingContext2D, ctx: MechanicContext<S>, view: BoardView) => void
 }
 
 export interface MechanicInstance {

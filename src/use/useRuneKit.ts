@@ -63,7 +63,13 @@ export const RUNE_KIT_PARTS = [
   'sq-teal', 'sq-ochre', 'sq-sage', 'sq-brick', 'sq-plum', 'stage-plate-w1', 'stage-plate-w2', 'stage-plate-w3', 'stage-plate-w4', 'stage-plate-w5', 'stage-plate-w6',
   'day-tile', 'day-tile-gold', 'reward-rays', 'reward-ribbon',
   // #base-113: the battle pass tier track (tokens, path, filled path) and its paper note.
-  'pass-token', 'pass-token-ready', 'pass-token-milestone', 'pass-path', 'pass-path-on', 'paper-note'
+  'pass-token', 'pass-token-ready', 'pass-token-milestone', 'pass-path', 'pass-path-on', 'paper-note',
+  // Owner 21 Dec 2026: the level label ribbon for in-game callouts (Ouch ×N, New!,
+  // Phase N, the result card); its cloth band sits in the picture's vertical middle.
+  'label-ribbon',
+  // Owner 21 Dec 2026: the turn badge, a level enamel capsule in a gold rim
+  // per side (the stretched title plaque "looked ugly").
+  'turn-badge-player', 'turn-badge-npc'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
 

@@ -1,0 +1,81 @@
+// The painted label ribbon (owner 21 Dec 2026: "Ouch ×N" and "New!" sat off
+// the ribbon's middle). The old ribbon art was not a full-height band — its
+// fabric sat high (rows 4..90 of 124) with folds and tails hanging below — so
+// centring a label in the image box put it low on the fabric. Every ribbon
+// label therefore uses ONE mixin, driven by the art and its MEASURED band
+// (rows of the image, from the alpha of the band's middle columns, tails and
+// notches excluded):
+//
+//   +snap-ribbon-label(1.45em)          on the element that holds the text
+//   +snap-ribbon-label(1.3em, true)     … with the notched ends in its border
+//   +snap-ribbon-seam(1.3em)            on its ::before, for a seam mend layer
+//   v-ribbon-ink                        (src/use/ribbonInk.ts) on the element
+//
+// The box is a fixed em height; the band is its content box (padding above
+// and below take the art's margins) and the line box is exactly the band.
+// `--ribbon-ink`, set by v-ribbon-ink from the rendered string's real glyph
+// bounds, moves the ink centre onto the line-box centre for whatever face the
+// browser drew (display face, Arabic, Devanagari, Thai, CJK fallbacks).
+// Without it the display face's own cap offset is the fallback.
+//
+// Switching the art = change the block below (art, its height, band rows,
+// end slice) — nothing in the components.
+@use 'sass:math'
+
+// label-ribbon.webp, 872×202 (owner 21 Dec 2026, level and symmetric with
+// notched ends): band rows 6..198, notch 66 px deep, its stitching inside 100 px.
+$snap-ribbon-art: var(--rk-label-ribbon)
+$snap-ribbon-img-h: 202
+$snap-ribbon-band-top: 6
+$snap-ribbon-band-bottom: 198
+$snap-ribbon-slice: 100
+// the seam mend layer: a wider end slice drawn under the label, over the joins
+$snap-ribbon-seam-slice: 116
+// (the old ribbon.webp, 328×124: art var(--rk-ribbon), img-h 124, band 4..90,
+// slice 92, seam slice 105 — its folds hang below the band)
+
+// Fallback before/without v-ribbon-ink: the display face ('Angry', upm 2048,
+// ascent 1921, descent 436, cap 1603) draws its caps 0.029em above the centre
+// of its line box.
+$snap-ribbon-cap-shift: 0.029em
+
+@function snap-ribbon-px($height, $px)
+  @return math.div($height * $px, $snap-ribbon-img-h)
+
+=snap-ribbon-label($height, $ends-in-border: false)
+  $top: snap-ribbon-px($height, $snap-ribbon-band-top)
+  $bottom: $height - snap-ribbon-px($height, $snap-ribbon-band-bottom)
+  $tail: snap-ribbon-px($height, $snap-ribbon-slice)
+  box-sizing: border-box
+  height: $height
+  padding-top: calc(#{$top} + var(--ribbon-ink, #{$snap-ribbon-cap-shift}))
+  padding-bottom: calc(#{$bottom} - var(--ribbon-ink, #{$snap-ribbon-cap-shift}))
+  border-style: solid
+  border-color: transparent
+  border-top-width: 0
+  border-bottom-width: 0
+  @if $ends-in-border
+    border-left-width: $tail
+    border-right-width: $tail
+  // the ends keep the art's own proportions (slice px → the same share of the height)
+  border-image: $snap-ribbon-art 0 $snap-ribbon-slice fill / 0 $tail stretch
+  background: none
+  border-radius: 0
+  line-height: $height - $top - $bottom
+  white-space: nowrap
+
+// The seam mend: a second ribbon layer under the label (z-index -1 inside the
+// tag's own stacking context), with wider ends, over the joins of the 3-slice.
+// For a label made with `$ends-in-border: true` at the same $height.
+=snap-ribbon-seam($height)
+  $tail: snap-ribbon-px($height, $snap-ribbon-slice)
+  $seam: snap-ribbon-px($height, $snap-ribbon-seam-slice)
+  content: ''
+  position: absolute
+  inset: 0 calc(-1 * #{$tail})
+  z-index: -1
+  pointer-events: none
+  border-style: solid
+  border-color: transparent
+  border-width: 0 $seam
+  border-image: $snap-ribbon-art 0 $snap-ribbon-seam-slice fill / 0 $seam stretch

@@ -3,13 +3,16 @@
 // his side pops out next to him, on the first free spot around him, the side
 // facing the player first. At most `max` minions stand at once (default 3).
 // Knock the king off and the spawning stops; his minions stay to be cleared.
-// A row of pips over the king counts the turns to the next one.
+// A row of pips over the king counts the turns to the next one: chunky painted
+// candy sockets above his painting, drawn over the pieces (owner 21 Dec 2026,
+// Image 80: the thin dots hid behind his tiara).
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { emitEvent, makePuck } from '../sim/world'
 import type { World } from '../sim/world'
 import { unitType } from '../stages/units'
 import type { Puck } from '../types'
+import { elementArt } from '../render/elementArt'
 
 export interface SpawnerParams {
   every?: number
@@ -68,20 +71,38 @@ export const spawnerMechanic = registerMechanic<SpawnerState>({
     st.minions.push(q.id)
     emitEvent(w, { kind: 'spawn', puck: q })
   },
-  draw(g, ctx, view) {
+  drawOver(g, ctx, view) {
     const king = kingOf(ctx.world)
-    if (!king || !ctx.state) return
+    if (!king || !ctx.state || king.falling) return
     const left = turnsToSpawn(ctx.state, ctx.params)
     const n = every(ctx.params)
     const x = view.x + king.x * view.cell
-    const y = view.y + (king.y - king.radius - 0.22) * view.cell
-    const s = view.cell * 0.09
+    // The king's painting stands ~1.9 radii above his centre (tiara
+    // included): the pips ride just over its tip.
+    const s = view.cell * 0.19
+    const y = view.y + (king.y - king.radius * 1.9) * view.cell - s * 0.8
+    const off = elementArt('spawn-pip-off')
+    const on = elementArt('spawn-pip-on')
+    const ready = elementArt('spawn-pip-ready')
     for (let i = 0; i < n; i++) {
-      const px = x + (i - (n - 1) / 2) * s * 2.6
+      const px = x + (i - (n - 1) / 2) * s * 2.25
+      const lit = i < n - left
+      const last = left === 1 && i === n - 1
+      const art = lit ? on : last ? (ready ?? on) : off
+      if (art && off && on) {
+        const pulse = last ? 1 + 0.08 * Math.sin(view.time * 7) : 1
+        const d = s * 2 * pulse * (art === ready ? 384 / 340 : 1)
+        g.save()
+        g.shadowColor = 'rgba(30, 14, 4, 0.55)'
+        g.shadowBlur = s * 0.4
+        g.shadowOffsetY = s * 0.15
+        g.drawImage(art, px - d / 2, y - d / 2, d, d)
+        g.restore()
+        continue
+      }
       g.beginPath()
       g.arc(px, y, s, 0, Math.PI * 2)
       // Filled pips are the turns already counted; the last one pulses.
-      const lit = i < n - left
       const pulse = left === 1 && i === n - 1 ? 0.5 + 0.5 * Math.sin(view.time * 7) : 0
       g.fillStyle = lit ? '#ff6fa8' : `rgba(255, 255, 255, ${0.35 + pulse * 0.5})`
       g.fill()

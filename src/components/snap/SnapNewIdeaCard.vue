@@ -20,6 +20,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { shippedSrc } from '@/use/useArtOverrides'
 import { puckArtSrc } from '@/game/snap/puckArt'
+import { vRibbonInk } from '@/use/ribbonInk'
 
 const props = defineProps<{
   /** The stage's idea id (`StageDef.newIdea`), e.g. `w1_2`. */
@@ -108,7 +109,32 @@ const PIECES: Record<string, string | null> = {
   repel: shippedSrc('images/snap/el/post-repel.webp'),
   plate: shippedSrc('images/snap/el/plate.webp'),
   master: W6.master,
-  burst: W6.burst
+  burst: W6.burst,
+  // Round 2 (owner 21 Dec 2026, Image 77): the rest of the hazards, board
+  // elements, effects and unit types, as the board paints them.
+  blast: shippedSrc('images/snap/el/fx/blast-flash.webp'),
+  yolk: shippedSrc('images/snap/pucks/eggboss-w1.webp'),
+  king: shippedSrc('images/snap/pucks/eggboss-w4.webp'),
+  ohm: shippedSrc('images/snap/pucks/eggboss-w5.webp'),
+  crateCracked: shippedSrc('images/snap/el/crate-cracked.webp'),
+  belt: shippedSrc('images/snap/el/belt.webp'),
+  beltArrow: shippedSrc('images/snap/el/fx/belt-arrow-tile.webp'),
+  armWarn: shippedSrc('images/snap/el/fx/arm-warn.webp'),
+  thinCracked: shippedSrc('images/snap/el/thin-ice-cracked.webp'),
+  water: shippedSrc('images/snap/el/fx/open-water.webp'),
+  shell: shippedSrc('images/snap/el/fx/frozen-shell.webp'),
+  jaw: shippedSrc('images/snap/units/splitter.webp'),
+  fizz: shippedSrc('images/snap/el/fizz.webp'),
+  sodaArrow: shippedSrc('images/snap/el/fx/soda-arrow-tile.webp'),
+  fieldIn: shippedSrc('images/snap/el/fx/field-in.webp'),
+  fieldOut: shippedSrc('images/snap/el/fx/field-out.webp'),
+  gate: shippedSrc('images/snap/el/gate.webp'),
+  plateOn: shippedSrc('images/snap/el/plate-on.webp'),
+  swapFlash: shippedSrc('images/snap/el/fx/swap-flash.webp'),
+  table6: shippedSrc('images/snap/table/w6-port.webp'),
+  edgeH: shippedSrc('images/snap/el/w6/edge-strip.webp'),
+  edgeV: shippedSrc('images/snap/el/w6/edge-strip-v.webp'),
+  tileCracked: shippedSrc('images/snap/el/w6/tile-cracked.webp')
 }
 const demoArt = (() => {
   const style: Record<string, string> = {}
@@ -131,7 +157,7 @@ const demoArt = (() => {
     @pointerdown.stop.prevent="onPress"
   )
     div.idea-card
-      div.idea-badge.game-text {{ t('snap.idea.new') }}
+      div.idea-badge.game-text(v-ribbon-ink) {{ t('snap.idea.new') }}
       div.idea-demo(:key="pass" :class="[`is-${idea}`, ...demoArt.cls]" :style="demoArt.style" aria-hidden="true")
         div.idea-board
         //- Stage 1: flick an enemy off the far edge.
@@ -327,6 +353,7 @@ const demoArt = (() => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/snap-ribbon' as *
 $ink: #161a40
 $sun: #ffd23f
 $orange: #ff8a1f
@@ -409,15 +436,13 @@ $dur: 2.4s
   top: -0.85rem
   left: 50%
   transform: translateX(-50%) rotate(-4deg)
-  padding: 0.25rem 1.5rem 0.4rem
-  border: 1px solid transparent
-  border-image: var(--rk-ribbon) 0 28% fill / 0 1.05em stretch
-  background: none
-  border-radius: none
+  padding-left: 1.5rem
+  padding-right: 1.5rem
+  // centred on the painted band (_snap-ribbon.sass + v-ribbon-ink)
+  +snap-ribbon-label(1.4em)
   color: #fff4dc
   font-size: 1.2rem
   letter-spacing: 0.04em
-  white-space: nowrap
   text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0.06em 0.06em 0 #1a0d05, -0.06em 0.06em 0 #1a0d05, 0 0.12em 0 #1a0d05
 
 .idea-caption
@@ -1563,6 +1588,198 @@ $dur: 2.4s
   &.art-plate .lab-plate
     background: var(--art-plate) center / contain no-repeat
     border-color: transparent
+
+// ── Painted pieces, round 2 (owner 21 Dec 2026, Image 77): every hazard,
+// board element, effect and unit type wears the painting the board draws it
+// with; the CSS drawing above stays only where a painting is missing.
+.idea-demo
+  &.art-blast .boom
+    background: var(--art-blast) center / contain no-repeat
+  &.art-yolk .pk.is-egg, &.art-king .pk.is-king, &.art-ohm .pk.is-ohm
+    border-color: transparent
+    border-radius: 0
+  &.art-yolk .pk.is-egg
+    background: var(--art-yolk) center / contain no-repeat
+    &::after
+      display: none
+  &.art-king .pk.is-king
+    background: var(--art-king) center / contain no-repeat
+    .king-crown
+      display: none
+  &.art-ohm .pk.is-ohm
+    background: var(--art-ohm) center / contain no-repeat
+    .ohm-crown
+      display: none
+  &.art-jaw .pk.is-jaw
+    border-color: transparent
+    background: var(--art-jaw) center / contain no-repeat
+  &.art-shard .pk.is-shard
+    border-color: transparent
+    border-radius: 0
+    background: var(--art-shard) center / contain no-repeat
+  // the unit marks: the painting replaces the drawn glyph
+  &.art-light .pk.is-light::after, &.art-freezer .pk.is-freezer::after
+    content: ''
+  &.art-magnet .pk.is-magnet::after
+    left: 0
+    top: 0
+    width: 100%
+    height: 100%
+    border: none
+  &.art-crateCracked .crate::after
+    left: 0
+    width: 100%
+    transform: none
+    background: var(--art-crateCracked) center / 100% 100% no-repeat
+  &.art-belt .belt
+    border: none
+    background: var(--art-belt) center / 100% 100% no-repeat
+    animation: none
+  &.art-belt.art-beltArrow .belt::after
+    content: ''
+    position: absolute
+    inset: 24% 5%
+    background: var(--art-beltArrow) 0 50% / 1.6rem auto repeat-x
+    animation: a9-belt $dur linear both
+  &.art-armWarn .arm-ghost
+    border: none
+    border-radius: 0
+    background: var(--art-armWarn) center / 100% 100% no-repeat
+  // the painted arm carries its own brass hub
+  &.art-arm .hub
+    display: none
+  &.art-thinCracked .thin-crack
+    background: var(--art-thinCracked) center / 100% 100% no-repeat
+    &.is-2
+      display: none
+  &.art-water .thin-water
+    background: var(--art-water) center / 100% 100% no-repeat
+  &.art-shell .frost-shell
+    border: none
+    border-radius: 0
+    background: var(--art-shell) center / contain no-repeat
+  &.art-fizz .fizz-lane
+    border: 0.5em solid transparent
+    border-image: var(--art-fizz) 22% fill / 0.5em stretch
+    background: none
+    animation: none
+  &.art-fizz.art-sodaArrow .fizz-lane::before
+    content: ''
+    position: absolute
+    inset: -0.2em -0.5em
+    background: var(--art-sodaArrow) 0 50% / 2.6em auto repeat-x
+    animation: fizz-arrows 1.1s linear infinite
+  &.art-fieldIn .mag-field.is-attract, &.art-fieldOut .mag-field.is-repel
+    &::before, &::after
+      border: none
+      border-radius: 0
+  &.art-fieldIn .mag-field.is-attract
+    &::before, &::after
+      background: var(--art-fieldIn) center / contain no-repeat
+  &.art-fieldOut .mag-field.is-repel
+    &::before, &::after
+      background: var(--art-fieldOut) center / contain no-repeat
+  &.art-gate .lab-gate
+    border: none
+    border-radius: 0
+    background: var(--art-gate) center / 100% 100% no-repeat
+  &.art-plateOn .lab-plate::after
+    content: ''
+    position: absolute
+    inset: 0
+    background: var(--art-plateOn) center / contain no-repeat
+    animation: a24-plate $dur linear both
+  &.art-swapFlash .a25-flash
+    border: none
+    border-radius: 0
+    background: var(--art-swapFlash) 0 50% / auto 100% no-repeat, var(--art-swapFlash) 100% 50% / auto 100% no-repeat
+  // World 6: the void shows the painted baize of the Masters' Table, the
+  // mahogany lip runs along every edge where the board ends next to it.
+  &.art-table6 .void
+    background: var(--art-table6) center / 520% auto
+    box-shadow: inset 0 0 0.5rem rgba(0, 0, 0, 0.55)
+  // the bridge is plain board between the two gaps, as on the table
+  &.art-table6 .bridge
+    display: none
+  &.art-edgeH.art-edgeV
+    .void::after
+      content: ''
+      position: absolute
+      inset: -0.3rem
+      pointer-events: none
+      background-repeat: no-repeat
+    .void.is-tl::after
+      background-image: var(--art-edgeV), var(--art-edgeH)
+      background-position: right top, left bottom
+      background-size: 0.6rem 100%, 100% 0.6rem
+    .void.is-tr::after
+      background-image: var(--art-edgeV), var(--art-edgeH)
+      background-position: left top, left bottom
+      background-size: 0.6rem 100%, 100% 0.6rem
+    .void.is-bl::after
+      background-image: var(--art-edgeV), var(--art-edgeH)
+      background-position: right top, left top
+      background-size: 0.6rem 100%, 100% 0.6rem
+    .void.is-br::after
+      background-image: var(--art-edgeV), var(--art-edgeH)
+      background-position: left top, left top
+      background-size: 0.6rem 100%, 100% 0.6rem
+    .void.is-gap-top::after
+      background-image: var(--art-edgeV), var(--art-edgeV), var(--art-edgeH)
+      background-position: left top, right top, left bottom
+      background-size: 0.6rem 100%, 0.6rem 100%, 100% 0.6rem
+    .void.is-gap-bottom::after
+      background-image: var(--art-edgeV), var(--art-edgeV), var(--art-edgeH)
+      background-position: left top, right top, left top
+      background-size: 0.6rem 100%, 0.6rem 100%, 100% 0.6rem
+  // The crumbling ring: one cell wide, its tiles crack, then it falls away
+  // to the baize.
+  &.art-tileCracked .ring
+    box-shadow: none
+    padding: 12.5%
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)
+    -webkit-mask-composite: xor
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)
+    animation: a28-shake $dur linear both
+    &::before, &::after
+      content: ''
+      position: absolute
+      inset: 0
+    &::before
+      background: var(--art-tileCracked) 0 0 / 12.5% 16.667% repeat
+      animation: a28-crack $dur linear both
+  &.art-tileCracked.art-table6 .ring::after
+    background: var(--art-table6) center / 300% auto
+    animation: a28-fall $dur linear both
+@keyframes fizz-arrows
+  from
+    background-position: 0 50%
+  to
+    background-position: 2.6em 50%
+@keyframes a24-plate
+  0%, 31%
+    opacity: 0
+  35%, 100%
+    opacity: 1
+@keyframes a28-shake
+  0%, 30%, 44%, 100%
+    transform: none
+  34%, 40%
+    transform: translateX(0.06rem)
+  37%
+    transform: translateX(-0.06rem)
+@keyframes a28-crack
+  0%, 20%
+    opacity: 0
+  28%, 52%
+    opacity: 0.9
+  58%, 100%
+    opacity: 0
+@keyframes a28-fall
+  0%, 50%
+    opacity: 0
+  58%, 100%
+    opacity: 1
 
 .idea-overlay.is-paused, .idea-overlay.is-paused *
   animation-play-state: paused !important

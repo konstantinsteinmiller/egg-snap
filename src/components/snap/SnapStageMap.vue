@@ -9,6 +9,7 @@
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vRibbonInk } from '@/use/ribbonInk'
 import FModal from '@/components/molecules/FModal.vue'
 import FButton from '@/components/atoms/FButton.vue'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
@@ -16,6 +17,7 @@ import { BUILT_WORLDS, lapOf, mapNodes, mapWorlds } from '@/game/snap/stages/cam
 import useSounds from '@/use/useSound'
 import { snapUiUrl } from '@/game/snap/uiArt'
 import { runeIconSrc } from '@/use/useRuneKit'
+import { eggPuckSkin, puckArtSrc } from '@/game/snap/puckArt'
 
 const props = defineProps<{
   modelValue: boolean
@@ -37,6 +39,12 @@ const discVars = discUrl
   ? { '--disc': discUrl, '--disc-locked': snapUiUrl('node-disc-locked') ?? discUrl, '--disc-boss': snapUiUrl('node-disc-boss') ?? discUrl, '--pill': snapUiUrl('number-pill') }
   : undefined
 /** The locked medallion has its own painted keyhole: no lock icon on it. */
+/** The egg that plays the stage (owner 21 Dec 2026, Image 78): its world's
+ *  baby egg, the boss on a boss stage, peeking over the medallion's corner. */
+const eggOf = (id: string, boss: boolean): string | null => {
+  const skin = eggPuckSkin(id, boss)
+  return skin === 'classic' ? null : puckArtSrc(skin, 'npc')
+}
 const keyholeDisc = !!discUrl && !!snapUiUrl('node-disc-locked')
 const { playSound } = useSounds()
 
@@ -91,7 +99,8 @@ const pick = (id: string, unlocked: boolean): void => {
                 img.map-node__lock-art(v-else-if="lockArt" :src="lockArt" alt="" draggable="false")
                 span.map-node__lock(v-else)
                 span.map-node__num.game-text {{ n.stage.index }}
-              span.map-node__new.game-text(v-if="n.stage.id === previewId") {{ t('snap.idea.new') }}
+                img.map-node__egg(v-if="n.stage.id !== previewId && eggOf(n.stage.id, n.boss)" :src="eggOf(n.stage.id, n.boss) ?? undefined" alt="" draggable="false")
+              span.map-node__new.game-text(v-ribbon-ink v-if="n.stage.id === previewId") {{ t('snap.idea.new') }}
               span.map-node__stars(v-if="n.unlocked")
                 template(v-if="starArt")
                   img.map-star-art(v-for="k in 3" :key="k" :src="starArt" :class="{ 'is-on': n.stars >= k }" alt="" draggable="false")
@@ -126,6 +135,7 @@ const pick = (id: string, unlocked: boolean): void => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/snap-ribbon' as *
 .map
   display: flex
   flex-direction: column
@@ -283,6 +293,26 @@ const pick = (id: string, unlocked: boolean): void => {
   color: #fff4dc
   background: var(--pill) center / 100% 100% no-repeat
   text-shadow: 0 0.06rem 0 #2a180e, 0 0 0.12rem #2a180e
+// The stage's egg (owner 21 Dec 2026): a small figure on the top-right rim,
+// mostly outside the medallion so the stage's picture stays clear. The
+// "New!" ribbon owns that corner on the preview stop, so no egg there.
+.map-node__egg
+  position: absolute
+  right: -0.62rem
+  top: -0.58rem
+  width: 1.5rem
+  height: 1.5rem
+  object-fit: contain
+  pointer-events: none
+  filter: drop-shadow(0 0.08rem 0.05rem rgba(30, 14, 4, 0.7))
+  transform: rotate(10deg)
+  .is-boss &
+    width: 1.75rem
+    height: 1.75rem
+    right: -0.72rem
+    top: -0.62rem
+  .map-node.is-locked:not(.is-preview) &
+    filter: grayscale(0.85) brightness(0.7) drop-shadow(0 0.08rem 0.05rem rgba(30, 14, 4, 0.7))
 // Painted lock and stars (#base-110/#base-112), drawn ones without the art.
 .map-node__lock-art
   width: 1.25rem
@@ -327,30 +357,19 @@ const pick = (id: string, unlocked: boolean): void => {
   position: absolute
   top: -0.6rem
   right: -0.4rem
-  padding: 0.26em 0.3em 0.32em
+  padding-left: 0.3em
+  padding-right: 0.3em
   font-size: 0.6rem
   font-weight: 900
   text-transform: uppercase
   color: #fff4dc
   text-shadow: 0.08em 0 0 #3a0f06, -0.08em 0 0 #3a0f06, 0 0.08em 0 #3a0f06, 0 -0.08em 0 #3a0f06, 0.06em 0.06em 0 #3a0f06, -0.06em 0.06em 0 #3a0f06, 0.06em -0.06em 0 #3a0f06, -0.06em -0.06em 0 #3a0f06
-  border-style: solid
-  border-color: transparent
-  border-width: 0 1.05em
-  border-image: var(--rk-ribbon) 0 28% fill / 0 1.05em stretch
-  background: none
-  border-radius: none
+  // centred on the painted band (_snap-ribbon.sass + v-ribbon-ink)
+  +snap-ribbon-label(1.35em, true)
   transform: rotate(8deg)
   filter: drop-shadow(0 0.08em 0.08em rgba(0, 0, 0, 0.45))
   &::before
-    content: ''
-    position: absolute
-    inset: 0 -1.05em
-    z-index: -1
-    pointer-events: none
-    border-style: solid
-    border-color: transparent
-    border-width: 0 1.2em
-    border-image: var(--rk-ribbon) 0 32% fill / 0 1.2em stretch
+    +snap-ribbon-seam(1.35em)
 .map-node__stars
   display: flex
   gap: 0.05rem
