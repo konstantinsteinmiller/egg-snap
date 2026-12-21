@@ -724,8 +724,8 @@ const boardInView = computed(() =>
 // pass, daily rewards, free coins) is one instance that docks on the result
 // card or on the stage map while either is open, and sits in the corner
 // between matches otherwise. Its menus that arrive by a win (achievements,
-// daily) therefore appear at once, on the card; the rest wait for the board.
-const META_UNLOCKS: ReadonlySet<SnapUnlockId> = new Set(['achievements', 'daily'])
+// the duel pass, daily) therefore appear at once, on the card; the rest wait for the board.
+const META_UNLOCKS: ReadonlySet<SnapUnlockId> = new Set(['achievements', 'pass', 'daily'])
 const resultDock = shallowRef<HTMLElement | null>(null)
 const mapDock = shallowRef<HTMLElement | null>(null)
 const setResultDock = (el: unknown): void => { resultDock.value = (el as HTMLElement | null) ?? null }
@@ -1850,7 +1850,8 @@ onBeforeUnmount(() => {
         div.meta-row(:class="{ 'is-docked': !!metaDock }")
           span.unlock-slot(v-if="unlocked('achievements')" :class="revealClass('achievements')" @click.capture="markUnlockUsed('achievements')")
             SnapAchievementsButton(@coins-awarded="fireCoinExplosion")
-          BattlePass(v-if="loaderGone" :snap="true" @coins-awarded="fireCoinExplosion")
+          span.unlock-slot(v-if="loaderGone && unlocked('pass')" :class="revealClass('pass')" @click.capture="markUnlockUsed('pass')")
+            BattlePass(:snap="true" @coins-awarded="fireCoinExplosion")
           span.unlock-slot(v-if="loaderGone && unlocked('daily')" :class="revealClass('daily')" @click.capture="markUnlockUsed('daily')")
             DailyRewards(@coins-awarded="fireCoinExplosion")
           //- Never a video in an online match: the friend would wait behind it

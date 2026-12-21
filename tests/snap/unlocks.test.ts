@@ -9,7 +9,7 @@ const ROOT = join(__dirname, '..', '..')
 
 describe('menu unlock schedule (#16)', () => {
   it('follows the owner\'s order', () => {
-    expect(UNLOCK_AFTER).toEqual({ map: 1, modes: 1, specials: 2, rank: 2, shop: 4, daily: 6, achievements: 7 })
+    expect(UNLOCK_AFTER).toEqual({ map: 1, modes: 1, specials: 2, rank: 2, pass: 3, shop: 4, daily: 6, achievements: 7 })
   })
 
   it('a first-time player sees none of them', () => {
@@ -21,7 +21,7 @@ describe('menu unlock schedule (#16)', () => {
   it('each win brings only its own menus', () => {
     expect(newlyUnlocked(0, 1)).toEqual(['map', 'modes'])
     expect(newlyUnlocked(1, 2)).toEqual(['specials', 'rank'])
-    expect(newlyUnlocked(2, 3)).toEqual([])
+    expect(newlyUnlocked(2, 3)).toEqual(['pass'])
     expect(newlyUnlocked(3, 4)).toEqual(['shop'])
     expect(newlyUnlocked(5, 6)).toEqual(['daily'])
     expect(newlyUnlocked(6, 7)).toEqual(['achievements'])
@@ -42,6 +42,7 @@ describe('menu unlock schedule (#16)', () => {
     expect(scene).toMatch(/template\(v-if="inMatch && !versus"\)\s+SnapSpecialBar\(\s+v-if="unlocked\('specials'\)"/)
     expect(scene).toMatch(/hud-rank-btn\(v-if="hudRankScore > 0 && unlocked\('rank'\)"/)
     expect(scene).toMatch(/unlocked\('shop'\)[^\n]*\n\s+SnapShop/)
+    expect(scene).toMatch(/unlocked\('pass'\)[^\n]*\n\s+BattlePass/)
     expect(scene).toMatch(/unlocked\('daily'\)[^\n]*\n\s+DailyRewards/)
     expect(scene).toMatch(/unlocked\('achievements'\)[^\n]*\n\s+SnapAchievementsButton/)
   })

@@ -8,16 +8,18 @@
  *
  *   stage 1 won  → the stage map (level selector) and the game-mode picker
  *   stage 2 won  → the special pucks bar (bought pucks) and the rank badge
+ *   stage 3 won  → the duel pass (owner 21 Dec 2026)
  *   stage 4 won  → the shop (skins, boards, specials)
  *   stage 6 won  → daily rewards
  *   stage 7 won  → achievements
  *
  * Pure: the scene feeds the stages won so far (`clearedStages`) and gets the
- * answer. What is unlocked stays unlocked: a campaign reset keeps the high-water
+ * answer. The treasure chest by the coins is never gated: it is there from the
+ * first match (owner 21 Dec 2026). What is unlocked stays unlocked: a campaign reset keeps the high-water
  * mark (`UNLOCK_MARK_KEY` in the progress `misc` numbers).
  */
 
-export type SnapUnlockId = 'map' | 'modes' | 'specials' | 'rank' | 'shop' | 'daily' | 'achievements'
+export type SnapUnlockId = 'map' | 'modes' | 'specials' | 'rank' | 'pass' | 'shop' | 'daily' | 'achievements'
 
 /** Campaign stages that must be won before each menu shows. */
 export const UNLOCK_AFTER: Readonly<Record<SnapUnlockId, number>> = Object.freeze({
@@ -25,6 +27,7 @@ export const UNLOCK_AFTER: Readonly<Record<SnapUnlockId, number>> = Object.freez
   modes: 1,
   specials: 2,
   rank: 2,
+  pass: 3,
   shop: 4,
   daily: 6,
   achievements: 7
