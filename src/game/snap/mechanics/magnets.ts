@@ -216,10 +216,20 @@ export const magnetsMechanic = registerMechanic<MagnetState>({
       g.fillStyle = disc
       g.beginPath(); g.arc(x, y, F, 0, Math.PI * 2); g.fill()
       g.lineWidth = Math.max(1, view.cell * 0.03)
-      for (let k = 0; k < 3; k++) {
-        let t = (view.time * 0.55 + k / 3) % 1
+      // The painted arrow ring (owner 21 Dec 2026, FX-07): red arrows running in
+      // on a pulling post, blue ones running out on a pushing post.
+      const arrows = elementArt(attract ? 'fx/field-in' : 'fx/field-out')
+      for (let k = 0; k < (arrows ? 2 : 3); k++) {
+        let t = (view.time * 0.55 + k / (arrows ? 2 : 3)) % 1
         if (attract) t = 1 - t
         const rr = core + (F - core) * t
+        if (arrows) {
+          g.globalAlpha = 0.85 * Math.sin(t * Math.PI)
+          const d = (rr * 2) / 0.82
+          g.drawImage(arrows, x - d / 2, y - d / 2, d, d)
+          g.globalAlpha = 1
+          continue
+        }
         g.strokeStyle = `rgba(${hot}, ${0.55 * Math.sin(t * Math.PI)})`
         g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.stroke()
       }
@@ -270,7 +280,13 @@ export const magnetsMechanic = registerMechanic<MagnetState>({
       g.stroke()
       }
       // The swap: a white flash ring bursting out of every post.
-      if (swap >= 0 && swap < 1) {
+      const flash = swap >= 0 && swap < 1 ? elementArt('fx/swap-flash') : null
+      if (flash) {
+        g.globalAlpha = 1 - swap
+        const d = (core + (F - core) * swap) * 2.2
+        g.drawImage(flash, x - d / 2, y - d / 2, d, d)
+        g.globalAlpha = 1
+      } else if (swap >= 0 && swap < 1) {
         g.strokeStyle = `rgba(255, 255, 255, ${1 - swap})`
         g.lineWidth = Math.max(1.5, view.cell * 0.06 * (1 - swap))
         g.beginPath(); g.arc(x, y, core + (F - core) * swap, 0, Math.PI * 2); g.stroke()

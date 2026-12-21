@@ -29,6 +29,7 @@
  */
 import { computed } from 'vue'
 import type { AimView } from '@/game/snap/engine'
+import { shippedSrc } from '@/use/useArtOverrides'
 
 const props = withDefaults(defineProps<{
   aim: AimView
@@ -56,6 +57,16 @@ const GREY_HI = '#b9aa92'
 const FILL = ['#ffe07a', '#f5b02e', '#e0782a', '#c0412a'] as const
 const FILL_HI = ['#fff4c4', '#ffd769', '#f5a86a', '#e0674a'] as const
 const SEGMENTS = 5
+// The painted aim marks (owner 21 Dec 2026, FX-08): cream guide pebbles, a
+// star where the shot meets an enemy, a target where it stops on anything
+// else, and the kit's red cancel badge. The drawn marks stay as the fallback,
+// and the red danger bar stays drawn: it is a warning, not decoration.
+const ART = {
+  dot: shippedSrc('images/snap/el/fx/aim-dot.webp'),
+  hit: shippedSrc('images/snap/el/fx/hit-mark.webp'),
+  stop: shippedSrc('images/snap/el/fx/stop-mark.webp'),
+  cancel: shippedSrc('images/snap/el/fx/cancel-badge.webp')
+}
 
 const tierOf = (r: number): 0 | 1 | 2 | 3 => (r >= 0.999 ? 3 : r >= 0.75 ? 2 : r >= 0.4 ? 1 : 0)
 
@@ -149,7 +160,7 @@ const g = computed(() => {
   return {
     k, ox, oy, fx, fy, deg, tier, maxed, rightWay, blast,
     arrowPath, segs, segY: -hw + pad, segH, head, headHi, tip,
-    band, dots, endX, contactX, danger, showStop,
+    band, dots, endX, contactX, danger, showStop, onPuck: a.end === 'puck',
     restRing: !a.blocked && (a.end === 'rest' || a.end === 'puck'),
     badgeY: oy - a.r - 15 * k
   }
@@ -189,16 +200,28 @@ const g = computed(() => {
     g(v-if="!aim.cancel && aim.ratio > 0 && !g.rightWay" :transform="`translate(${g.ox} ${g.oy}) rotate(${g.deg})`")
       //- Guide dots and the stop marker.
       g.aim-dots(v-if="!hidePath")
-        circle(
-          v-for="(d, i) in g.dots" :key="i"
-          :cx="d.x" cy="0" :r="d.r" :fill="ICE" :stroke="INK" :stroke-width="2.2 * g.k" :opacity="d.o"
-        )
+        template(v-if="ART.dot")
+          image(
+            v-for="(d, i) in g.dots" :key="i"
+            :href="ART.dot" :x="d.x - d.r * 1.35" :y="-d.r * 1.35" :width="d.r * 2.7" :height="d.r * 2.7" :opacity="d.o"
+          )
+        template(v-else)
+          circle(
+            v-for="(d, i) in g.dots" :key="i"
+            :cx="d.x" cy="0" :r="d.r" :fill="ICE" :stroke="INK" :stroke-width="2.2 * g.k" :opacity="d.o"
+          )
         circle(
           v-if="g.restRing"
           :cx="g.endX" cy="0" :r="aim.r"
           fill="none" :stroke="ICE" :stroke-width="2 * g.k" :stroke-dasharray="`${4 * g.k} ${3.5 * g.k}`" opacity="0.8"
         )
-        g(v-if="g.showStop")
+        image.aim-mark(
+          v-if="g.showStop && !g.danger && (g.onPuck ? ART.hit : ART.stop)"
+          :href="g.onPuck ? ART.hit : ART.stop"
+          :x="g.contactX - 13 * g.k" :y="-13 * g.k" :width="26 * g.k" :height="26 * g.k"
+          :transform="`rotate(${-g.deg} ${g.contactX} 0)`"
+        )
+        g(v-else-if="g.showStop")
           line(:x1="g.contactX" :y1="-10.5 * g.k" :x2="g.contactX" :y2="10.5 * g.k" :stroke="INK" :stroke-width="7.5 * g.k" stroke-linecap="round")
           line(:x1="g.contactX" :y1="-10.5 * g.k" :x2="g.contactX" :y2="10.5 * g.k" :stroke="g.danger ? BERRY_HI : ICE" :stroke-width="3.4 * g.k" stroke-linecap="round")
 
@@ -233,7 +256,11 @@ const g = computed(() => {
       circle(:cx="g.rightWay.gx" :cy="g.rightWay.gy" :r="9 * g.k" :fill="ICE" :stroke="INK" :stroke-width="2.6 * g.k")
       circle(:cx="g.rightWay.gx" :cy="g.rightWay.gy" :r="4 * g.k" :fill="TEAM")
     //- …and the finger's grip says "not this way".
-    g(v-if="g.rightWay")
+    image(
+      v-if="g.rightWay && ART.cancel"
+      :href="ART.cancel" :x="g.fx - 13 * g.k" :y="g.fy - 13 * g.k" :width="26 * g.k" :height="26 * g.k"
+    )
+    g(v-else-if="g.rightWay")
       circle(:cx="g.fx" :cy="g.fy + 2.5 * g.k" :r="12.1 * g.k" :fill="INK")
       circle(:cx="g.fx" :cy="g.fy" :r="9.5 * g.k" :fill="BERRY" :stroke="INK" :stroke-width="5.2 * g.k" paint-order="stroke")
       path(
@@ -245,6 +272,11 @@ const g = computed(() => {
     g(v-if="aim.cancel")
       circle(:cx="g.ox" :cy="g.oy" :r="aim.r + 2.5 * g.k" fill="none" :stroke="INK" :stroke-width="6.4 * g.k")
       circle(:cx="g.ox" :cy="g.oy" :r="aim.r + 2.5 * g.k" fill="none" :stroke="BERRY" :stroke-width="3.2 * g.k")
+    image(
+      v-if="aim.cancel && ART.cancel"
+      :href="ART.cancel" :x="g.ox - 13 * g.k" :y="g.badgeY - 13 * g.k" :width="26 * g.k" :height="26 * g.k"
+    )
+    g(v-else-if="aim.cancel")
       circle(:cx="g.ox" :cy="g.badgeY + 2.5 * g.k" :r="12.1 * g.k" :fill="INK")
       circle(:cx="g.ox" :cy="g.badgeY" :r="9.5 * g.k" :fill="BERRY" :stroke="INK" :stroke-width="5.2 * g.k" paint-order="stroke")
       path(

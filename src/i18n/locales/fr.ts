@@ -251,7 +251,10 @@ export default {
       'specials': 'Spéciaux',
       'equip': 'Équiper',
       'equipped': 'Actif',
-      'rare': 'Rare'
+      'rare': 'Rare',
+      'eggs': 'Œufs',
+      'watch': 'Regarder',
+      'noVideo': 'Pas de vidéo'
     },
     'skin': {
       'classic': 'Classique',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'Feu de rubis',
       'emerald': 'Émeraude',
       'galaxy': 'Galaxie'
+    },
+    'eggSkin': {
+      'elf': 'Lutin du Père Noël',
+      'halloween': 'Halloween',
+      'boiled': 'Œuf dur',
+      'galactic': 'Spécimen galactique',
+      'chick': 'Poussin',
+      'cracked': 'Coquille fêlée',
+      'santa': 'Père Noël',
+      'candy': 'Cornet sucré',
+      'unicorn': 'Licorne',
+      'yolk': 'Jaune soleil',
+      'eggtastic': 'Œuftastique',
+      'easter': 'Œuf de Pâques'
     },
     'boardSkin': {
       'wood': 'Bois classique',

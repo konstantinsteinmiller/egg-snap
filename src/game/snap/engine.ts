@@ -446,27 +446,27 @@ const drainEvents = (): void => {
       lastFall.value = { owner: e.puck.owner, at: w.time }
       feelForLoss(w, e.puck.owner)
     } else if (e.kind === 'glued') {
-      spawnImpactVfx(vfx, e.puck.x, e.puck.y, 6, '#7cd66b')
+      spawnImpactVfx(vfx, e.puck.x, e.puck.y, 6, '#7cd66b', 'glue')
       onSpecialCb?.('glued', 'glue')
     } else if (e.kind === 'orbit') {
       onSpecialCb?.('orbit', 'orbit')
     } else if (e.kind === 'wall') {
-      spawnImpactVfx(vfx, e.x, e.y, Math.min(12, e.impact * 0.6), '#ffd37a')
+      spawnImpactVfx(vfx, e.x, e.y, Math.min(12, e.impact * 0.6), '#ffd37a', 'wall')
       if (e.impact > 2) onWallCb?.(Math.min(1, e.impact / 20))
     } else if (e.kind === 'bump') {
-      spawnImpactVfx(vfx, e.x, e.y, Math.min(14, e.impact * 0.8), '#ff7aa2')
+      spawnImpactVfx(vfx, e.x, e.y, Math.min(14, e.impact * 0.8), '#ff7aa2', 'bump')
       onBumpCb?.(Math.min(1, e.impact / 18))
     } else if (e.kind === 'crate') {
-      spawnImpactVfx(vfx, e.x, e.y, e.broken ? 16 : Math.min(10, e.impact * 0.7), '#c98a4b')
+      spawnImpactVfx(vfx, e.x, e.y, e.broken ? 16 : Math.min(10, e.impact * 0.7), '#c98a4b', 'wall')
       if (e.broken) beatHitStop(HITSTOP_HIT)
       onCrateCb?.(e.broken, Math.min(1, e.impact / 18))
     } else if (e.kind === 'machine') {
       onMachineCb?.(e.id)
     } else if (e.kind === 'frozen') {
-      spawnImpactVfx(vfx, e.puck.x, e.puck.y, 12, '#cfeeff')
+      spawnImpactVfx(vfx, e.puck.x, e.puck.y, 12, '#cfeeff', 'frost')
       onFrostCb?.('frozen')
     } else if (e.kind === 'ice') {
-      if (e.what !== 'crack') spawnImpactVfx(vfx, e.x, e.y, e.what === 'break' ? 18 : 10, '#dff4ff')
+      if (e.what !== 'crack') spawnImpactVfx(vfx, e.x, e.y, e.what === 'break' ? 18 : 10, '#dff4ff', 'frost')
       onFrostCb?.(e.what)
     } else if (e.kind === 'split') {
       spawnImpactVfx(vfx, e.x, e.y, 16, '#ff9ad0')
@@ -475,15 +475,15 @@ const drainEvents = (): void => {
       startCounts.value = { ...startCounts.value, [e.puck.owner]: startCounts.value[e.puck.owner] + 1 }
       onCandyCb?.('split')
     } else if (e.kind === 'portal') {
-      spawnImpactVfx(vfx, e.x, e.y, 8, '#e7b6ff')
-      spawnImpactVfx(vfx, e.tx, e.ty, 10, '#e7b6ff')
+      spawnImpactVfx(vfx, e.x, e.y, 8, '#e7b6ff', 'portal')
+      spawnImpactVfx(vfx, e.tx, e.ty, 10, '#e7b6ff', 'portal')
       onCandyCb?.('portal')
     } else if (e.kind === 'spawn') {
-      spawnImpactVfx(vfx, e.puck.x, e.puck.y, 12, '#ff6fa8')
+      spawnImpactVfx(vfx, e.puck.x, e.puck.y, 12, '#ff6fa8', 'pop')
       startCounts.value = { ...startCounts.value, [e.puck.owner]: startCounts.value[e.puck.owner] + 1 }
       onCandyCb?.('spawn')
     } else if (e.kind === 'magnet') {
-      spawnImpactVfx(vfx, e.x, e.y, Math.min(12, e.impact * 0.7), e.attract ? '#ff6b6b' : '#6bb4ff')
+      spawnImpactVfx(vfx, e.x, e.y, Math.min(12, e.impact * 0.7), e.attract ? '#ff6b6b' : '#6bb4ff', e.attract ? 'pull' : 'push')
       onLabCb?.(e.attract ? 'attract' : 'repel', Math.min(1, e.impact / 16))
     } else if (e.kind === 'polarity') {
       onLabCb?.('polarity', 1)

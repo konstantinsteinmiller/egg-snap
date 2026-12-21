@@ -732,7 +732,9 @@ const buildVersusMatch = (): void => {
       stage: versusArena(o.arenaId).stage,
       playerFirst: o.firstTurn === 'player',
       playerSkin: o.hostSkin,
-      npcSkin: o.guestSkin,
+      // An egg skin has one picture for both sides: the same egg twice would
+      // make the two teams one, so the guest's side plays the classic pucks.
+      npcSkin: o.guestSkin === o.hostSkin && o.guestSkin.startsWith('egg-') ? 'classic' : o.guestSkin,
       boardSkin: snap.equippedBoardSkin.value,
       autoStart: true,
       online: {
@@ -1303,6 +1305,7 @@ onMounted(() => {
     openMap: () => openMap(),
     addPassXp: (n: number) => battlePass.awardXp(n),
     addSpecial: (id: string, n = 1) => snap.addSpecial(id, n),
+    setPuckSkin: (id: string) => { snap.grantPuckSkin(id); snap.equipPuckSkin(id) },
     stages: () => listStages().map((x) => x.id),
     loadStage: (id: string) => {
       getStage(id)

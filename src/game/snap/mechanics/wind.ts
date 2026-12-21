@@ -133,6 +133,9 @@ export const windMechanic = registerMechanic({
           ? y + lane + wob
           : (uy > 0 ? y + along : y + H - along)
         const br = view.cell * (0.035 + seed * 0.05)
+        // painted soda bubbles (owner 21 Dec 2026, FX-08)
+        const bub = elementArt('fx/bubble')
+        if (bub) { g.drawImage(bub, bx - br * 1.2, by - br * 1.2, br * 2.4, br * 2.4); continue }
         g.beginPath()
         g.arc(bx, by, br, 0, Math.PI * 2)
         g.fillStyle = 'rgba(255, 255, 255, 0.55)'
@@ -141,7 +144,25 @@ export const windMechanic = registerMechanic({
         g.strokeStyle = 'rgba(255, 120, 180, 0.6)'
         g.stroke()
       }
-      // Chevrons drifting along the push: which way it carries.
+      // Chevrons drifting along the push: which way it carries (painted arrows, FX-08).
+      const arrow = elementArt('fx/soda-arrow')
+      if (arrow) {
+        const steps = Math.max(1, Math.floor(len / view.cell))
+        const ang = Math.atan2(uy, ux)
+        const s = view.cell * 0.42
+        for (let k = 0; k < steps; k++) {
+          const t = ((k + view.time * 0.8) % steps) / steps
+          const cxp = x + W / 2 + ux * (t - 0.5) * (len - view.cell * 0.4)
+          const cyp = y + H / 2 + uy * (t - 0.5) * (len - view.cell * 0.4)
+          g.globalAlpha = 0.85 * Math.sin(t * Math.PI)
+          g.save(); g.translate(cxp, cyp); g.rotate(ang)
+          g.drawImage(arrow, -s / 2, -s * 0.43, s, s * 0.85)
+          g.restore()
+        }
+        g.globalAlpha = 1
+        g.restore()
+        return
+      }
       g.strokeStyle = 'rgba(255, 255, 255, 0.7)'
       g.lineWidth = Math.max(1.5, view.cell * 0.05)
       g.lineCap = 'round'

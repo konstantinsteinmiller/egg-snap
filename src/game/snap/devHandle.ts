@@ -47,6 +47,8 @@ export interface SnapDevHandle {
   /** Adds battle-pass XP (100 per tier), for checking the tier track (#base-113). */
   addPassXp?: (n: number) => void
   addSpecial?: (id: string, n?: number) => void
+  /** Grant and equip a puck or egg skin (from the next match on), for skin previews. */
+  setPuckSkin?: (id: string) => void
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])

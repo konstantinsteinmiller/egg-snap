@@ -137,6 +137,15 @@ export const armMechanic = registerMechanic<ArmState>({
       g.save()
       g.translate(x1, y1)
       g.rotate(Math.atan2(y2 - y1, x2 - x1))
+      const warnArt = ghost ? elementArt('fx/arm-warn') : null
+      if (warnArt) {
+        // Where it swings next: the painted warning outline (owner 21 Dec 2026, FX-08), blinking gently.
+        g.globalAlpha = 0.7 + 0.25 * Math.sin(view.time * 5)
+        g.translate(-h * 1.1, 0)
+        drawBar(g, warnArt, len + h * 2.2, h * 2.4, 0.5)
+        g.restore()
+        return
+      }
       if (ghost) {
         // Where it swings next: a dashed red outline.
         g.setLineDash([h * 0.9, h * 0.7])

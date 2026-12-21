@@ -33,6 +33,11 @@ export interface PuckSkin {
   npc: PuckPalette
   /** Marks premium / flashy skins for sorting + a "rare" badge. */
   rare?: boolean
+  /** An egg piece the player unlocks (owner 21 Dec 2026, shop "Eggs" tab):
+   *  `images/snap/pucks/<id>.webp`, drawn upright like the opponent's eggs.
+   *  One rewarded video unlocks it on ad builds; `price` coins where rewarded
+   *  buys cost coins (`buffsCostCoins`: CrazyGames basic launch, localhost). */
+  egg?: true
 }
 
 export interface BoardSkin {
@@ -123,8 +128,32 @@ export const PUCK_SKINS: PuckSkin[] = [
   }
 ]
 
+// ─── Egg skins (owner 21 Dec 2026) ───────────────────────────────────────────
+// The player's pieces as eggs. Only the ones whose painting ships are offered
+// (`shopEggSkins`); more may come, some may be dropped after the owner's pick.
+const eggPal = (light: string, base: string, dark: string, glow: string): PuckPalette => ({ light, base, dark, ring: dark, glow })
+const egg = (id: string, price: number, pal: PuckPalette, rare = false): PuckSkin =>
+  ({ id: `egg-${id}`, name: id, price, player: pal, npc: pal, egg: true, ...(rare ? { rare } : {}) })
+export const EGG_SKINS: PuckSkin[] = [
+  egg('elf', 1500, eggPal('#fbf3e2', '#3f9a4a', '#b8322a', '#9fe0a0')),
+  egg('halloween', 1500, eggPal('#ffd9a8', '#f08a24', '#4a2a14', '#ffb25a')),
+  egg('boiled', 1500, eggPal('#ffffff', '#f4efe6', '#c9b9a0', '#fff7e0')),
+  egg('cracked', 2000, eggPal('#fbf3e2', '#e8dcc4', '#9a7a52', '#fff1cf')),
+  egg('chick', 2500, eggPal('#fff6c4', '#ffd84a', '#d89a10', '#ffe98a')),
+  egg('candy', 2500, eggPal('#fff0f6', '#ff9ac8', '#c8508a', '#ffc2de')),
+  egg('santa', 3000, eggPal('#fff4ee', '#d8342a', '#7a1410', '#ff9a8a')),
+  egg('easter', 3000, eggPal('#f6eeff', '#b89aff', '#6a7ac8', '#d6c4ff')),
+  egg('yolk', 3500, eggPal('#fff6d6', '#ffc22a', '#c88a0a', '#ffe27a')),
+  egg('unicorn', 4000, eggPal('#ffffff', '#f2d6ff', '#9a7ad8', '#ffd6f4'), true),
+  egg('galactic', 4500, eggPal('#cfe8ff', '#22305e', '#0c1430', '#6fe0e0'), true),
+  egg('eggtastic', 5000, eggPal('#fff3c4', '#ffcf3f', '#c22a20', '#ffe27a'), true)
+]
+/** The egg skins on sale: those whose painting this build ships. */
+export const shopEggSkins = (ships: (path: string) => boolean): PuckSkin[] =>
+  EGG_SKINS.filter((s) => ships(`images/snap/pucks/${s.id}.webp`))
+
 export const PUCK_SKIN_MAP: Record<string, PuckSkin> = Object.fromEntries(
-  PUCK_SKINS.map(s => [s.id, s])
+  [...PUCK_SKINS, ...EGG_SKINS].map(s => [s.id, s])
 )
 
 export const getPuckSkin = (id: string): PuckSkin => PUCK_SKIN_MAP[id] ?? PUCK_SKINS[0]!

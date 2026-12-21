@@ -251,7 +251,10 @@ export default {
       'specials': 'Maxsus',
       'equip': 'Tanlash',
       'equipped': 'Faol',
-      'rare': 'Noyob'
+      'rare': 'Noyob',
+      'eggs': 'Tuxumlar',
+      'watch': 'Koʻrish',
+      'noVideo': 'Video yoʻq'
     },
     'skin': {
       'classic': 'Klassik',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'Yoqut olovi',
       'emerald': 'Zumrad',
       'galaxy': 'Galaktika'
+    },
+    'eggSkin': {
+      'elf': 'Qorbobo elfi',
+      'halloween': 'Xellouin',
+      'boiled': 'Qaynatilgan tuxum',
+      'galactic': 'Galaktik namuna',
+      'chick': 'Joʻja',
+      'cracked': 'Yorilgan poʻchoq',
+      'santa': 'Qorbobo',
+      'candy': 'Konfet konusi',
+      'unicorn': 'Yakkashox',
+      'yolk': 'Quyoshli sarigʻ',
+      'eggtastic': 'Tuxumtastik',
+      'easter': 'Pasxa tuxumi'
     },
     'boardSkin': {
       'wood': 'Klassik yog‘och',

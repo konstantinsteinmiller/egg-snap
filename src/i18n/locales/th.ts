@@ -251,7 +251,10 @@ export default {
       'specials': 'พิเศษ',
       'equip': 'ใช้',
       'equipped': 'ใช้อยู่',
-      'rare': 'หายาก'
+      'rare': 'หายาก',
+      'eggs': 'ไข่',
+      'watch': 'ดู',
+      'noVideo': 'ไม่มีวิดีโอ'
     },
     'skin': {
       'classic': 'คลาสสิก',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'ไฟทับทิม',
       'emerald': 'มรกต',
       'galaxy': 'กาแล็กซี'
+    },
+    'eggSkin': {
+      'elf': 'เอลฟ์ซานต้า',
+      'halloween': 'ฮาโลวีน',
+      'boiled': 'ไข่ต้ม',
+      'galactic': 'ตัวอย่างจากกาแล็กซี',
+      'chick': 'ลูกเจี๊ยบ',
+      'cracked': 'เปลือกร้าว',
+      'santa': 'ซานต้า',
+      'candy': 'โคนลูกกวาด',
+      'unicorn': 'ยูนิคอร์น',
+      'yolk': 'ไข่แดงสดใส',
+      'eggtastic': 'ไข่สุดเจ๋ง',
+      'easter': 'ไข่อีสเตอร์'
     },
     'boardSkin': {
       'wood': 'ไม้คลาสสิก',

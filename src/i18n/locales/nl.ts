@@ -251,7 +251,10 @@ export default {
       'specials': 'Speciaal',
       'equip': 'Kiezen',
       'equipped': 'Actief',
-      'rare': 'Zeldzaam'
+      'rare': 'Zeldzaam',
+      'eggs': 'Eieren',
+      'watch': 'Bekijken',
+      'noVideo': 'Geen video'
     },
     'skin': {
       'classic': 'Klassiek',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'Robijnvuur',
       'emerald': 'Smaragd',
       'galaxy': 'Melkweg'
+    },
+    'eggSkin': {
+      'elf': 'Kerstelf',
+      'halloween': 'Halloween',
+      'boiled': 'Gekookt ei',
+      'galactic': 'Galactisch exemplaar',
+      'chick': 'Kuikentje',
+      'cracked': 'Gebarsten schaal',
+      'santa': 'Kerstman',
+      'candy': 'Snoephoorn',
+      'unicorn': 'Eenhoorn',
+      'yolk': 'Zonnige dooier',
+      'eggtastic': 'Eitastisch',
+      'easter': 'Paasei'
     },
     'boardSkin': {
       'wood': 'Klassiek hout',

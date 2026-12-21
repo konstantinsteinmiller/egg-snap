@@ -15,7 +15,7 @@ import { blastRadius } from '../sim/explosion'
 import { getBoardSkin, getPuckSkin } from '../cosmetics'
 import { ctxOf } from '../sim/mechanics'
 import type { World } from '../sim/world'
-import { BLAST_S, type Blast, type Vfx } from './vfx'
+import { BLAST_S, type Blast, type HitKind, type Vfx } from './vfx'
 import type { Playout } from '../sim/playout'
 
 export interface BoardScene {
@@ -130,6 +130,19 @@ type BombFx = Record<typeof BOMB_FX[number], HTMLImageElement>
 /** Start loading the bomb's paintings (a bomb is on the board or armed). */
 const primeBombFx = (): void => { for (const n of BOMB_FX) paintedAt(FX(n)); paintedAt(FX('blast-range')); paintedAt(FX('fuse-spark')); paintedAt('images/snap/el/scorch.webp') }
 const IMPACT_RINGS = ['images/snap/el/impact-ring.webp', 'images/snap/el/impact-ring-2.webp'] as const
+// One painting per hit kind (FX-06/07), early and late frame; `band` is where its
+// ring sits as a share of the picture's radius (a filled burst: 1).
+const HIT_ART: Record<HitKind, { early: string; late?: string; band: number }> = {
+  puck: { early: IMPACT_RINGS[0], late: IMPACT_RINGS[1], band: 0.58 },
+  frost: { early: FX('frost-ring'), late: FX('frost-ring-2'), band: 0.62 },
+  wall: { early: FX('hit-wall'), band: 0.55 },
+  bump: { early: FX('hit-bump'), band: 0.8 },
+  glue: { early: FX('hit-glue'), band: 0.6 },
+  pull: { early: FX('field-in'), band: 0.75 },
+  push: { early: FX('field-out'), band: 0.75 },
+  portal: { early: FX('portal-flash'), band: 1 },
+  pop: { early: FX('pop-puff'), band: 1 }
+}
 /** The whole painted blast set once decoded: never half painted, half drawn. */
 const bombFx = (): BombFx | null => {
   const out: Partial<BombFx> = {}
@@ -178,6 +191,8 @@ const drawPaintedBlast = (ctx: CanvasRenderingContext2D, art: BombFx, b: Blast, 
 
 /** The opponent's egg pieces (owner 2026-12-20, snap-egg-pucks): upright, not round. */
 const isEggSkin = (skin: string): boolean => skin.startsWith('egg')
+/** An egg skin the player unlocked (shop "Eggs"), not a campaign opponent's egg. */
+const isPlayerEggSkin = (skin: string): boolean => skin.startsWith('egg-') && !/^egg-w\d$/.test(skin)
 let unitArtResolver: ((path: string) => string | null) | null = null
 /** Set by the scene: the build's shipped-file lookup for the unit emblems. */
 export const setUnitArtResolver = (fn: ((path: string) => string | null) | null): void => { unitArtResolver = fn; markArt.clear(); tileArt.clear(); tilePatterns.clear() }
@@ -511,7 +526,22 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   }
   // No ring on the suggested puck (owner 2026-12-20): the idle demo pull says
   // which puck and how. Only the grabbed and the hovered puck are ringed.
-  if (!ghost && (p.id === s.selectedId || p.id === s.hoverId)) {
+  const grabbed = p.id === s.selectedId
+  const ringArt = !ghost && (grabbed || p.id === s.hoverId) ? paintedAt(FX(grabbed ? 'grab-ring' : 'hover-ring')) : null
+  if (ringArt) {
+    // The painted hover / grab ring (owner 21 Dec 2026, FX-07): it turns slowly
+    // and breathes a little, instead of the drawn ring swelling in and out.
+    ctx.save()
+    ctx.globalAlpha = alpha * (grabbed ? 0.95 : 0.85)
+    // An egg stands upright and would hide a ring round it: its ring lies flat
+    // on the floor round its feet instead, a little wider.
+    const upright = isEggSkin(p.skin)
+    if (upright) { ctx.translate(0, r * 0.72); ctx.scale(1, 0.46) }
+    ctx.rotate(s.time * (grabbed ? 0.9 : 0.5))
+    const d = r * (upright ? 3.1 : grabbed ? 2.7 : 2.6) * (1 + Math.sin(s.time * 3) * 0.025)
+    ctx.drawImage(ringArt, -d / 2, -d / 2, d, d)
+    ctx.restore()
+  } else if (!ghost && (p.id === s.selectedId || p.id === s.hoverId)) {
     const pulse = 1 + Math.sin(s.time * 6) * 0.12
     ctx.save()
     ctx.globalAlpha = alpha * 0.5
@@ -534,6 +564,14 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.drawImage(coat, -w / 2, -w * 0.5, w, h)
   }
   if (egg) drawCoat()
+  // The player's egg skins stand on a painted gold stand (ES-03), so they never
+  // read as the opponent's eggs (those stand on the board).
+  const stand = egg && isPlayerEggSkin(p.skin) ? paintedAt(FX('egg-stand')) : null
+  if (stand) {
+    const sw = r * 2.15
+    const sh = (sw * stand.naturalHeight) / stand.naturalWidth
+    ctx.drawImage(stand, -sw / 2, r * 0.98 - sh * 0.62, sw, sh)
+  }
   if (egg && picture) {
     // An egg stands upright on its puck's hitbox and rocks with the knocks;
     // its hat may rise above the circle.
@@ -651,7 +689,21 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.stroke()
     ctx.setLineDash([])
   }
-  if (npcArmed) {
+  const warnArt = npcArmed ? paintedAt(FX(`warn-${npcArmed}`)) : null
+  if (warnArt) {
+    // The painted warning ring of the egg's special (owner 21 Dec 2026, FX-08):
+    // it turns, and a second copy swells outward and fades, so it reads as coming.
+    const ph = (s.time * 1.2) % 1
+    ctx.save()
+    ctx.rotate(s.time * 0.8)
+    ctx.globalAlpha = alpha * 0.95
+    const d = r * 2.9
+    ctx.drawImage(warnArt, -d / 2, -d / 2, d, d)
+    ctx.globalAlpha = alpha * (1 - ph) * 0.6
+    const d2 = d * (1 + ph * 0.6)
+    ctx.drawImage(warnArt, -d2 / 2, -d2 / 2, d2, d2)
+    ctx.restore()
+  } else if (npcArmed) {
     // The egg's special is announced on the puck it will fire (#worlds-7): a
     // ring pulsing outward in its colour, so the player sees it coming.
     const ph = (s.time * 1.6) % 1
@@ -941,6 +993,40 @@ const drawFreezerMark = (ctx: CanvasRenderingContext2D, r: number, time: number)
 /** A frozen puck (#worlds-11): wrapped in a pale ice shell with facets; a
  *  burst of frost shards the moment it freezes. */
 const drawFrozenShell = (ctx: CanvasRenderingContext2D, r: number, time: number, at: number, id: number): void => {
+  const shell = paintedAt(FX('frozen-shell'))
+  if (shell) {
+    // The painted ice crystals (FX-06) round the frozen puck, a cold veil over
+    // its face, the glint sweeping across; shards fly as it freezes.
+    ctx.save()
+    ctx.globalAlpha = 0.35
+    ctx.fillStyle = '#dff4ff'
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.98, 0, Math.PI * 2); ctx.fill()
+    ctx.globalAlpha = 1
+    ctx.rotate(id * 0.7)
+    const d = r * 2.75
+    ctx.drawImage(shell, -d / 2, -d / 2, d, d)
+    ctx.restore()
+    // a glint twinkling round the crystals
+    const glint = paintedAt(FX('glint'))
+    const tw = Math.sin(time * 2.2 + id)
+    if (glint && tw > 0.2) {
+      const a = time * 0.9 + id
+      sprite(ctx, glint, Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05, r * 0.9, (tw - 0.2) / 0.8)
+    }
+    const since = time - at
+    const shard = since >= 0 && since < 0.45 ? paintedAt(FX('ice-shard')) : null
+    if (shard) {
+      const k = since / 0.45
+      ctx.save()
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + id
+        const dist = r * (1.1 + k * 1.2)
+        sprite(ctx, shard, Math.cos(a) * dist, Math.sin(a) * dist, r * 0.5, 1 - k, a + Math.PI / 2)
+      }
+      ctx.restore()
+    }
+    return
+  }
   ctx.save()
   const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.18)
   g.addColorStop(0, 'rgba(240, 252, 255, 0.78)')
@@ -1193,6 +1279,19 @@ const drawTrails = (ctx: CanvasRenderingContext2D, s: BoardScene, pucks: Puck[])
     const c = toPx(s, p.x, p.y)
     const r = p.radius * cell * 0.92
     const tail = { x: c.x - nx * (len + r), y: c.y - ny * (len + r) }
+    const streak = paintedAt(FX('trail'))
+    if (streak) {
+      // The painted speed streak (FX-07): its round head behind the puck, its tip trailing.
+      const a = Math.min(1, p.trail) * Math.min(1, (sp - TRAIL_MIN_SPEED) / 4) * (s.vfx.lite ? 0.45 : 0.7)
+      const L = len + r * 2
+      ctx.save()
+      ctx.globalAlpha = a
+      ctx.translate(c.x, c.y)
+      ctx.rotate(Math.atan2(-ny, -nx))
+      ctx.drawImage(streak, -r * 0.6, -r * 0.95, L, r * 1.9)
+      ctx.restore()
+      continue
+    }
     const skin = getPuckSkin(p.skin)
     const glow = (p.owner === 'player' ? skin.player : skin.npc).glow
     const g = ctx.createLinearGradient(c.x, c.y, tail.x, tail.y)
@@ -1256,24 +1355,27 @@ const drawVfx: Layer = (ctx, s) => {
     ctx.stroke()
   }
   ctx.fillStyle = '#cfc4ad'
+  const dustArt = dust.length ? paintedAt(FX('dust')) : null
   for (const d of dust) {
     if (art && d.bomb) continue
     const c = toPx(s, d.x, d.y)
+    if (dustArt) { sprite(ctx, dustArt, c.x, c.y, d.r * cell * 2.6, Math.max(0, d.life / d.max) * 0.6); continue }
     ctx.globalAlpha = Math.max(0, d.life / d.max) * 0.5
     ctx.beginPath()
     ctx.arc(c.x, c.y, d.r * cell, 0, Math.PI * 2)
     ctx.fill()
   }
   ctx.lineWidth = cell * 0.06
-  // The painted impact ring (EL-04), two frames over the ring's life.
-  // loaded from the first frame on: the first hit of a match gets the painting too
-  const ringArt = IMPACT_RINGS.map((path) => paintedAt(path))
+  // The painted hit ring of each kind (EL-04, FX-06/07), an early and a late
+  // frame over the ring's life. The puck ring loads from the first frame on, so
+  // the first hit of a match gets its painting too.
+  for (const path of IMPACT_RINGS) paintedAt(path)
   for (const r of rings) {
     const c = toPx(s, r.x, r.y)
-    const frameArt = r.impact ? ringArt[r.life > 0.2 ? 0 : 1] : null
-    if (frameArt) {
-      // its cream band sits at 58 % of the picture's radius
-      sprite(ctx, frameArt, c.x, c.y, (r.r * cell * 2) / 0.58, Math.max(0, r.life / 0.4) * 0.9)
+    const hit = r.kind ? HIT_ART[r.kind] : null
+    const frameArt = hit ? paintedAt(r.life <= 0.2 && hit.late ? hit.late : hit.early) : null
+    if (hit && frameArt) {
+      sprite(ctx, frameArt, c.x, c.y, (r.r * cell * 2) / hit.band, Math.max(0, r.life / 0.4) * 0.9)
       continue
     }
     ctx.globalAlpha = Math.max(0, r.life / 0.4) * 0.6
@@ -1282,11 +1384,19 @@ const drawVfx: Layer = (ctx, s) => {
     ctx.arc(c.x, c.y, r.r * cell, 0, Math.PI * 2)
     ctx.stroke()
   }
+  const sparkArt = sparks.length ? paintedAt(FX('spark')) : null
   for (const sp of sparks) {
     const c = toPx(s, sp.x, sp.y)
     if (art && sp.ember) {
       // a painted ember, its flame trailing behind it
       sprite(ctx, art.ember, c.x, c.y, sp.size * cell * 4.5, Math.max(0, sp.life / sp.max), Math.atan2(sp.vy, sp.vx) - Math.PI / 2)
+      continue
+    }
+    if (sparkArt) {
+      // the painted star spark (FX-04), turning as it flies; frost hits throw ice chips
+      const frosty = sp.color === '#cfeeff' || sp.color === '#dff4ff'
+      const art = (frosty && paintedAt(FX('ice-shard'))) || sparkArt
+      sprite(ctx, art, c.x, c.y, sp.size * cell * (frosty ? 3.6 : 3.2), Math.max(0, sp.life / sp.max), sp.life * 9)
       continue
     }
     ctx.globalAlpha = Math.max(0, sp.life / sp.max)

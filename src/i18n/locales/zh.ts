@@ -251,7 +251,10 @@ export default {
       'specials': '特殊',
       'equip': '装备',
       'equipped': '使用中',
-      'rare': '稀有'
+      'rare': '稀有',
+      'eggs': '蛋蛋',
+      'watch': '观看',
+      'noVideo': '暂无视频'
     },
     'skin': {
       'classic': '经典',
@@ -260,6 +263,20 @@ export default {
       'ruby': '红宝石之火',
       'emerald': '翡翠',
       'galaxy': '星系'
+    },
+    'eggSkin': {
+      'elf': '圣诞小精灵',
+      'halloween': '万圣节',
+      'boiled': '水煮蛋',
+      'galactic': '银河标本',
+      'chick': '小鸡',
+      'cracked': '裂壳蛋',
+      'santa': '圣诞老人',
+      'candy': '糖果甜筒',
+      'unicorn': '独角兽',
+      'yolk': '阳光蛋黄',
+      'eggtastic': '蛋蛋超棒',
+      'easter': '复活节彩蛋'
     },
     'boardSkin': {
       'wood': '经典木纹',

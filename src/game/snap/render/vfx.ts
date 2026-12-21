@@ -4,8 +4,10 @@
 import { PUCK_RADIUS } from '../physics'
 
 interface Spark { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; ember?: true }
-/** `impact`: a puck hit, drawn as the painted violet-pink ring once it ships (EL-04). */
-interface Ring { x: number; y: number; r: number; max: number; life: number; color: string; impact?: true }
+/** What a hit ring stands for: each kind has its own painting (EL-04, FX-06/07);
+ *  a ring without a kind (a refused shot) stays drawn. */
+export type HitKind = 'puck' | 'frost' | 'wall' | 'bump' | 'glue' | 'pull' | 'push' | 'portal' | 'pop'
+interface Ring { x: number; y: number; r: number; max: number; life: number; color: string; kind?: HitKind }
 /** `bomb`: part of a bomb's drawn blast, left out when the painted one draws (FX-05). */
 interface Dust { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number; bomb?: true }
 /** A bright disc that fades (blast core) and a thick expanding shock ring. */
@@ -78,14 +80,14 @@ export const spawnBossBurst = (v: Vfx, x: number, y: number): void => {
   }
 }
 
-export const spawnImpactVfx = (v: Vfx, x: number, y: number, strength: number, color: string): void => {
+export const spawnImpactVfx = (v: Vfx, x: number, y: number, strength: number, color: string, kind: HitKind = 'puck'): void => {
   const n = count(v, Math.min(14, 4 + Math.round(strength * 1.4)))
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2
     const sp = (0.6 + Math.random() * 1.8) * Math.min(1.6, 0.4 + strength * 0.08)
     v.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.32 + Math.random() * 0.18, max: 0.5, size: 0.04 + Math.random() * 0.05, color })
   }
-  v.rings.push({ x, y, r: PUCK_RADIUS * 0.6, max: PUCK_RADIUS * (2.4 + strength * 0.12), life: 0.4, color, impact: true })
+  v.rings.push({ x, y, r: PUCK_RADIUS * 0.6, max: PUCK_RADIUS * (2.4 + strength * 0.12), life: 0.4, color, kind })
 }
 
 /** A refused shot (#base-82 playtest: a muted player heard nothing): two red

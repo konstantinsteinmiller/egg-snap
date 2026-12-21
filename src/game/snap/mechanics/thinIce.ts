@@ -132,8 +132,43 @@ export const thinIceMechanic = registerMechanic<ThinIceState>({
       const inset = view.cell * 0.04
       g.save()
       if (s.brokeAt[i]! >= 0) {
-        // Open water: deep blue with a slow ripple, a ring of ice shards.
         const t = view.time - s.brokeAt[i]!
+        const waterArt = elementArt('fx/open-water')
+        if (waterArt) {
+          // The painted hole in the ice (owner 21 Dec 2026, FX-06): dark water in a
+          // jagged ice rim, a painted ripple drifting out, painted shards flying
+          // out to the rim in the break.
+          const fly = Math.min(1, t / THIN_ICE_BREAK_S)
+          const grow = 0.86 + 0.14 * fly
+          g.drawImage(waterArt, x - (W / 2) * grow, y - (H / 2) * grow, W * grow, H * grow)
+          const ripple = elementArt('fx/ripple')
+          if (ripple) {
+            for (let k = 0; k < 2; k++) {
+              const ph = ((view.time * 0.5 + k * 0.5 + i * 0.3) % 1)
+              const rw = W * (0.25 + ph * 0.45)
+              g.globalAlpha = (1 - ph) * 0.8
+              g.drawImage(ripple, x - rw / 2, y - rw / 4, rw, rw / 2)
+            }
+            g.globalAlpha = 1
+          }
+          const shard = fly < 1 ? elementArt('fx/ice-shard') : null
+          if (shard) {
+            g.globalAlpha = 1 - fly
+            for (let k = 0; k < 8; k++) {
+              const a = (k / 8) * Math.PI * 2 + i
+              const px = x + Math.cos(a) * (W / 2) * (0.3 + 0.9 * fly)
+              const py = y + Math.sin(a) * (H / 2) * (0.3 + 0.9 * fly)
+              const r = view.cell * 0.2
+              g.save(); g.translate(px, py); g.rotate(a + fly * 3)
+              g.drawImage(shard, -r / 2, -r / 2, r, r)
+              g.restore()
+            }
+            g.globalAlpha = 1
+          }
+          g.restore()
+          return
+        }
+        // Open water: deep blue with a slow ripple, a ring of ice shards.
         const water = g.createRadialGradient(x, y, view.cell * 0.05, x, y, Math.max(W, H) * 0.7)
         water.addColorStop(0, '#0b2a44')
         water.addColorStop(1, '#174b70')

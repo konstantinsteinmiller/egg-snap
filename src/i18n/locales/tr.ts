@@ -251,7 +251,10 @@ export default {
       'specials': 'Özel',
       'equip': 'Seç',
       'equipped': 'Aktif',
-      'rare': 'Nadir'
+      'rare': 'Nadir',
+      'eggs': 'Yumurtalar',
+      'watch': 'İzle',
+      'noVideo': 'Video yok'
     },
     'skin': {
       'classic': 'Klasik',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'Yakut Ateşi',
       'emerald': 'Zümrüt',
       'galaxy': 'Galaksi'
+    },
+    'eggSkin': {
+      'elf': 'Noel Baba Elfi',
+      'halloween': 'Cadılar Bayramı',
+      'boiled': 'Haşlanmış Yumurta',
+      'galactic': 'Galaktik Örnek',
+      'chick': 'Civciv',
+      'cracked': 'Çatlak Kabuk',
+      'santa': 'Noel Baba',
+      'candy': 'Şeker Külah',
+      'unicorn': 'Tek Boynuzlu At',
+      'yolk': 'Güneşli Sarı',
+      'eggtastic': 'Yumurtastik',
+      'easter': 'Paskalya Yumurtası'
     },
     'boardSkin': {
       'wood': 'Klasik Ahşap',

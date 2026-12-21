@@ -121,6 +121,17 @@ export const conveyorMechanic = registerMechanic<ConveyorState>({
       g.beginPath()
       g.rect(0, -W / 2 + W * 0.1, len, W * 0.8)
       g.clip()
+      // painted amber arrows riding the belt (owner 21 Dec 2026, FX-08)
+      const beltArrow = elementArt('fx/belt-arrow')
+      if (beltArrow) {
+        const gap = view.cell * 0.55
+        const off = ((travel * view.cell) % gap + gap) % gap
+        const aw = W * 0.5
+        for (let s = -gap + off; s < len + gap; s += gap) g.drawImage(beltArrow, s - aw / 2, -aw * 0.43, aw, aw * 0.85)
+        g.restore()
+        g.restore()
+        continue
+      }
       g.strokeStyle = '#f2b23a'
       g.lineWidth = Math.max(2, W * 0.11)
       g.lineJoin = 'round'

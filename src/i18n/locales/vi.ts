@@ -251,7 +251,10 @@ export default {
       'specials': 'Đặc biệt',
       'equip': 'Trang bị',
       'equipped': 'Đang dùng',
-      'rare': 'Hiếm'
+      'rare': 'Hiếm',
+      'eggs': 'Trứng',
+      'watch': 'Xem',
+      'noVideo': 'Không có video'
     },
     'skin': {
       'classic': 'Cổ điển',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'Lửa Hồng Ngọc',
       'emerald': 'Ngọc Lục Bảo',
       'galaxy': 'Thiên Hà'
+    },
+    'eggSkin': {
+      'elf': 'Yêu tinh ông già Noel',
+      'halloween': 'Halloween',
+      'boiled': 'Trứng luộc',
+      'galactic': 'Mẫu vật thiên hà',
+      'chick': 'Gà con',
+      'cracked': 'Vỏ nứt',
+      'santa': 'Ông già Noel',
+      'candy': 'Ốc quế kẹo',
+      'unicorn': 'Kỳ lân',
+      'yolk': 'Lòng đỏ nắng',
+      'eggtastic': 'Trứng tuyệt vời',
+      'easter': 'Trứng Phục Sinh'
     },
     'boardSkin': {
       'wood': 'Gỗ cổ điển',

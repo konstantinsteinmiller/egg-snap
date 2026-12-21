@@ -7,7 +7,7 @@
 //
 // Telegraph: a broken block leaves a frosted outline that fills one pip per
 // turn, so the player sees when it comes back.
-import { drawBar, elementArt } from '../render/elementArt'
+import { drawBar, drawNine, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { emitEvent } from '../sim/world'
@@ -111,6 +111,51 @@ export const iceWallMechanic = registerMechanic<IceWallState>({
       const H = h * view.cell
       const r = Math.min(W, H) * 0.18
       g.save()
+      const outline = s.hp[i]! <= 0 ? elementArt('fx/frost-outline') : null
+      const pip = outline ? elementArt('fx/frost-pip') : null
+      if (outline && pip) {
+        // The painted regrow telegraph (owner 21 Dec 2026, FX-06): a frost outline
+        // where the block comes back, firmer every turn, and a snowflake pip lit
+        // per turn already counted; painted shards fly in the shatter.
+        const t = (view.time - s.brokeAt[i]!) / 0.4
+        const shard = t >= 0 && t < 1 ? elementArt('fx/ice-shard') : null
+        if (shard) {
+          g.globalAlpha = 1 - t
+          for (let k = 0; k < 7; k++) {
+            const a = (k / 7) * Math.PI * 2 + i
+            const d = t * Math.max(W, H) * 0.8
+            const sz = view.cell * 0.22
+            g.save(); g.translate(x + Math.cos(a) * d, y + Math.sin(a) * d); g.rotate(a + t * 4)
+            g.drawImage(shard, -sz / 2, -sz / 2, sz, sz)
+            g.restore()
+          }
+          g.globalAlpha = 1
+        }
+        g.globalAlpha = 0.6 + 0.4 * (done / n)
+        g.save()
+        g.translate(x, y)
+        // the painting is a wide box: an upright block turns it a quarter; nine
+        // slices keep its frosty corners round on a long thin wall
+        if (H > W) g.rotate(Math.PI / 2)
+        const L = Math.max(W, H) + view.cell * 0.14
+        const T = Math.max(Math.min(W, H) + view.cell * 0.14, view.cell * 0.46)
+        drawNine(g, outline, -L / 2, -T / 2, L, T, 0.3)
+        g.restore()
+        g.globalAlpha = 1
+        const pr = Math.min(view.cell * 0.13, Math.max(W, H) / (n * 2.8))
+        for (let k = 0; k < n; k++) {
+          const px = W >= H ? x + (k - (n - 1) / 2) * pr * 2.4 : x
+          const py = W >= H ? y : y + (k - (n - 1) / 2) * pr * 2.4
+          const lit = k < done
+          const pulse = lit && k === done - 1 ? 1 + Math.sin(view.time * 6) * 0.08 : 1
+          g.globalAlpha = lit ? 1 : 0.5
+          const d = pr * 2 * pulse
+          g.drawImage(pip, px - d / 2, py - d / 2, d, d)
+        }
+        g.globalAlpha = 1
+        g.restore()
+        return
+      }
       if (s.hp[i]! <= 0) {
         const t = (view.time - s.brokeAt[i]!) / 0.4
         if (t >= 0 && t < 1) {

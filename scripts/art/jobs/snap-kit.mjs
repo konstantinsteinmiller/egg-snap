@@ -64,6 +64,10 @@ const RETURNS = {
   'snap-kit-frames': { ground: [215, 76, 195], clearRects: [[60, 400, 340, 450], [520, 246, 780, 290], [920, 286, 1190, 334], [0, 624, 1200, 674], [0, 830, 1200, 888]] },
   'snap-kit-small': { ground: [215, 76, 195] },
   'snap-ui-icons2': { joinRects: cellRects(4, 3, 1152, [[4, 284], [292, 572], [580, 860]]) },
+  // Round 5 (21 Dec 2026): the effect sheets carry loose sparkles and snowflakes round their rings: one element per cell.
+  'snap-fx-frost': { joinRects: cellRects(4, 2, 1152, [[4, 428], [436, 860]]) },
+  'snap-fx-rings': { joinRects: cellRects(4, 3, 1152, [[4, 284], [292, 572], [580, 860]]) },
+  'snap-fx-moves': { joinRects: cellRects(4, 3, 1152, [[4, 284], [292, 572], [580, 860]]) },
   'snap-board-tiles-a': { targets: [null, board('elven-light'), board('wild-light'), board('dark-light'), null, board('elven-dark'), board('wild-dark'), board('dark-dark')] },
   'snap-fx-bomb': { clearRects: [[0, 336, 1200, 440], [0, 782, 1200, 896]], joinRects: cellRects(4, 2, 1200, [[8, 334], [450, 780]]) },
   // The sunburst is sixteen separate rays: one element.
@@ -124,6 +128,38 @@ const pucks = () => {
       disc('amethyst purple (#efe2ff to #6a2fc2)', 'deep purple and cream'),
       disc('sky blue (#cde8ff to #1257b0) speckled with tiny white stars', 'dark navy and silver')
     ], GROUND_GREEN)
+  ]
+}
+
+// Owner round 5 (21 Dec 2026): egg skins the PLAYER unlocks (shop, eggs tab).
+// Drawn like the opponent's egg pieces: upright on the puck's hitbox, its hat
+// may rise above the circle. Light and cheerful (the player's side). The red,
+// pink and pastel ones are painted on green, the green ones on magenta.
+const playerEggs = () => {
+  const style = 'STYLE — "Storybook Gouache" cartoon characters for a cozy tabletop game: hand-painted gouache with visible brush texture, loose confident dark-brown ink outlines (#2b1a10), soft warm lamp light from the top left, one soft highlight on the shell. Every piece is a cute plump BABY EGG character standing upright, seen from the front and a little above, squat and round so it fits a circle, all pieces the same size, big round ink eyes, no arms unless named, no legs, no cast shadow, no ground under it.'
+  const sheet = (id, items, ground, targets) => ({
+    id,
+    textOnly: true,
+    prompt: ['Paint a sprite sheet of six different cute baby egg characters: the skins a player unlocks for their own game pieces. Each one must be instantly recognisable by its costume.', '', layout(3, 2), ...items.map((t, i) => `${i + 1}. ${t}`), '', style, '', ground, '', out(6)].join('\n'),
+    cut: { count: 6, maxPx: 384, ...(ground === GROUND ? {} : { ground: [0, 255, 0] }), targets: targets.map((n) => `images/snap/pucks/egg-${n}`) }
+  })
+  return [
+    sheet('snap-egg-skins-a', [
+      "SANTA'S ELF — a cream-white baby egg in a pointy green-and-red elf hat with a tiny gold bell, small pointy elf ears, a green collar with red-and-white candy-stripe trim, rosy cheeks, a cheeky grin.",
+      'HALLOWEEN — a pumpkin-orange baby egg with soft pumpkin ribs, a tiny black witch hat with an orange band tilted on top, a little black bat-wing bow tie, a mischievous grin with one small fang.',
+      'BOILED EGG — a smooth peeled hard-boiled egg: glossy pure-white egg white, a soft blush, a small piece of cracked brown shell still sitting on top like a tiny cap, a few black pepper flecks, a sleepy content smile.',
+      'GALACTIC SPECIMEN — a deep-navy space egg covered in tiny glowing teal and cream stars and a small swirling nebula, inside a round clear glass space helmet with a short antenna tipped by a glowing teal ball, star sparkles in its eyes, an amazed smile.',
+      'CHICK HATCHING — a cream eggshell cracked open at the top, a fluffy little yellow chick popping its head and two small wings out of the jagged opening, an orange beak, a joyful open-beak smile; the lower half is the cracked cream shell.',
+      'CRACKED SHELL — a cream egg covered in a web of zig-zag cracks, one small chip missing at the top, a little sticking plaster crossed over one crack, a brave wobbly smile.'
+    ], GROUND, ['elf', 'halloween', 'boiled', 'galactic', 'chick', 'cracked']),
+    sheet('snap-egg-skins-b', [
+      'SANTA — a cream baby egg in a red Santa hat with a white fur trim and pom-pom, a fluffy white beard round its lower half, a red coat collar with a gold buckle, rosy cheeks, a jolly smile.',
+      'CANDY — a glossy candy egg with pastel pink and cream swirl stripes like a lollipop, wearing a tall cone hat made of a swirled pink-and-cream striped sugar candy cone with rainbow sprinkles, a sweet smile.',
+      'UNICORN — a pearly white baby egg with a golden spiral unicorn horn, a flowing pastel mane in pink, lilac and sky blue, small white ears, long lashes, a dreamy smile, two tiny sparkle stars.',
+      'CRACKED UP, SHOWING YOLK — a cream egg whose top has cracked open with jagged edges, a glossy golden-yellow yolk showing in the opening like a sunny pool with one small drip, its eyes on the shell below the crack, a surprised happy grin.',
+      'EGGTASTIC — a superhero egg: a shiny golden egg with a flowing red cape, a small blue domino mask over its eyes, a cream star emblem on its front, a confident grin.',
+      'EASTER EGG — a pastel Easter egg painted with zig-zag bands, dots and little flowers in lilac, sky blue, butter yellow and coral, a happy smile.'
+    ], GROUND_GREEN, ['santa', 'candy', 'unicorn', 'yolk', 'eggtastic', 'easter'])
   ]
 }
 
@@ -534,6 +570,46 @@ export const jobs = [
     'BOMB PUCK — a round brick-orange puck with a black cartoon bomb on it, its fuse sparking.',
     'ORBIT PUCK — a round sky-blue puck with a small cream moon circling it on a dotted orbit ellipse and a short comet trail. No arrows.'
   ], ICON_STYLE, ['campaign', 'versus', 'online', 'friends', 'chat', 'plane', 'ghost', 'mail', 'link', 'special-glue', 'special-bomb', 'special-orbit'].map((n) => ui(`icons/${n}`)), 256),
+  // ── Owner round 5 (21 Dec 2026): player egg skins and every effect that was still drawn ──
+  ...playerEggs(),
+  job('snap-fx-frost', 4, 2, 'Paint a sprite sheet of frost and ice effects, all seen exactly from straight above, for a cozy tabletop puck-flicking game on a frozen pond.', [
+    'FROST RING — a hollow ring-shaped burst of thick painted strokes in icy pale blue and white (#cfeeff to #6fb6e8) with a cream inner edge and six small six-pointed snowflake sparks round it. The middle is EMPTY.',
+    'FROST RING, LATE — the same burst one moment later: wider, thinner strokes broken into separate arcs, the snowflakes drifting outward. The middle is EMPTY.',
+    'FROZEN SHELL — a ring of jagged pale-blue ice crystals made to lie around a round game piece: thick faceted ice chunks all the way round, frosty white tips, a few short icicle points outward. The round middle is EMPTY (the piece shows through).',
+    'ICE SHARD — one small sharp triangular shard of clear pale-blue ice with a white glint.',
+    'OPEN WATER — a square hole broken through ice: very dark blue water (#0b2a44 to #174b70) with two soft pale ripples, framed all round by a jagged border of broken white-blue ice edges; rounded corners.',
+    'RIPPLE — a thin oval water ripple, one pale blue-white painted stroke. The middle is EMPTY.',
+    'FROST OUTLINE — the outline of a long ice block about to grow back: a rectangle FOUR times as wide as tall drawn as a dashed line of frosty white-blue ice crystals and snow dots. The inside is EMPTY.',
+    'FROST PIP — a small round sparkling ice gem, pale ice blue with a white snowflake on it.'
+  ], PIECE_STYLE, ['frost-ring', 'frost-ring-2', 'frozen-shell', 'ice-shard', 'open-water', 'ripple', 'frost-outline', 'frost-pip'].map((n) => el(`fx/${n}`)), 384),
+  job('snap-fx-rings', 4, 3, 'Paint a sprite sheet of game effects, all seen exactly from straight above, for a cozy tabletop puck-flicking game.', [
+    'HOVER RING — a halo round the game piece under the pointer: a ring of warm cream-gold painted brush strokes with four tiny four-pointed sparkle stars on it, crisp outer edge. The middle is EMPTY.',
+    'GRAB RING — the piece being pulled back: a thicker honey-gold ring (#ffd769 to #f5a524) with an ink outline and four small chevrons on it pointing in towards the centre. The middle is EMPTY.',
+    'EGG STAND — a flat round stand a game piece stands on: a slim honey-gold disc with a cream rim and a tiny dot ornament, seen from straight above, an oval twice as wide as tall.',
+    'WALL HIT — a hollow ring burst of ochre-tan sawdust puffs and short motion strokes (#ffd37a to #c98a4b). The middle is EMPTY.',
+    'GLUE HIT — a hollow ring of lime-green glue splats (#7cd66b) with glossy cream highlights and a few flying drops. The middle is EMPTY.',
+    'BUMPER HIT — a hollow ring of warm coral-red and cream rubbery bounce strokes (#ff6b6b) with short curved motion lines. The middle is EMPTY.',
+    'TRAIL — a speed streak: one long tapering brush stroke of cream-white light, wide and round at its left end narrowing to a point at its right end, two thin speed lines beside it.',
+    'MAGNET PULL RING — a ring of twelve short red-orange arrows (#ff6a5a) with ink outlines, all pointing IN towards the centre. The middle is EMPTY.',
+    'MAGNET PUSH RING — a ring of twelve short sky-blue arrows (#5ab4ff) with ink outlines, all pointing OUT from the centre. The middle is EMPTY.',
+    'SWAP FLASH — a hollow ring of white-cream lightning strokes bursting outward with small zigzag sparks. The middle is EMPTY.',
+    'PORTAL FLASH — a round burst of swirling teal and cream sparkle spirals with a bright cream middle.',
+    'POP PUFF — a small round puff of candy-orange and cream sugar dust with a few star sparks.'
+  ], PIECE_STYLE, ['hover-ring', 'grab-ring', 'egg-stand', 'hit-wall', 'hit-glue', 'hit-bump', 'trail', 'field-in', 'field-out', 'swap-flash', 'portal-flash', 'pop-puff'].map((n) => el(`fx/${n}`)), 384),
+  job('snap-fx-moves', 4, 3, 'Paint a sprite sheet of game effects and aiming marks, all seen exactly from straight above, for a cozy tabletop puck-flicking game.', [
+    'BOMB WARNING RING — a ring of short thick brick-orange dashes (#e0782a) with ink outlines and three small flame tips standing on it. The middle is EMPTY.',
+    'GLUE WARNING RING — a ring of glossy lime-green glue (#7cd66b) with ink outline and three small drips hanging from it. The middle is EMPTY.',
+    'ORBIT WARNING RING — a ring of sky-blue dashes (#5ab4ff) with ink outlines and two tiny cream moons riding on it. The middle is EMPTY.',
+    'BUBBLE — one small round glossy soda bubble: clear pale cream with a thin ink outline and a white highlight.',
+    'SODA ARROW — one chunky rounded chevron arrow pointing right, pale cream with an ink outline.',
+    'BELT ARROW — one chunky rounded chevron arrow pointing right, amber (#f2b23a) with an ink outline.',
+    'ARM WARNING — the ghost of a steel bar that will swing here: the outline of a long horizontal bar SIX times as wide as tall, drawn in red-orange dashed brush strokes with two small warning chevrons. The inside is EMPTY.',
+    'AIM DOT — one small round cream pebble with an ink outline.',
+    'HIT MARK — one small cream-and-gold four-pointed impact star with an ink outline.',
+    'STOP MARK — one small target: a cream ring with an ink outline around a teal dot.',
+    'CANCEL BADGE — a round brick-red badge with a thick cream cross shape on it and an ink outline.',
+    'SPARKLE — one small round soft glint of cream light with four short rays.'
+  ], PIECE_STYLE, ['warn-bomb', 'warn-glue', 'warn-orbit', 'bubble', 'soda-arrow', 'belt-arrow', 'arm-warn', 'aim-dot', 'hit-mark', 'stop-mark', 'cancel-badge', 'glint'].map((n) => el(`fx/${n}`)), 256),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [

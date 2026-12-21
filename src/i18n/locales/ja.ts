@@ -251,7 +251,10 @@ export default {
       'specials': 'スペシャル',
       'equip': '装備',
       'equipped': '使用中',
-      'rare': 'レア'
+      'rare': 'レア',
+      'eggs': 'たまご',
+      'watch': '視聴',
+      'noVideo': '動画なし'
     },
     'skin': {
       'classic': 'クラシック',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'ルビーファイア',
       'emerald': 'エメラルド',
       'galaxy': 'ギャラクシー'
+    },
+    'eggSkin': {
+      'elf': 'サンタのエルフ',
+      'halloween': 'ハロウィン',
+      'boiled': 'ゆでたまご',
+      'galactic': '銀河の標本',
+      'chick': 'ひよこ',
+      'cracked': 'ひび割れたから',
+      'santa': 'サンタ',
+      'candy': 'キャンディコーン',
+      'unicorn': 'ユニコーン',
+      'yolk': 'お日さま黄身',
+      'eggtastic': 'エッグタスティック',
+      'easter': 'イースターエッグ'
     },
     'boardSkin': {
       'wood': 'クラシックウッド',

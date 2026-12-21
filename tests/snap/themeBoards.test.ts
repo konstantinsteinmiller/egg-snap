@@ -84,10 +84,19 @@ describe('EL-04 leftovers (21 Dec 2026)', () => {
     resetVfx(v)
     expect(v.scorches).toHaveLength(0)
   })
-  it('puck hits are tagged for the painted impact ring', () => {
+  it('puck hits are tagged for the painted impact ring, other hits for their own painting', () => {
     const v = createVfx()
     spawnImpactVfx(v, 1, 1, 5, '#fff')
-    expect(v.rings.every((r) => r.impact)).toBe(true)
+    expect(v.rings.every((r) => r.kind === 'puck')).toBe(true)
+    spawnImpactVfx(v, 1, 1, 5, '#cfeeff', 'frost')
+    expect(v.rings.at(-1)!.kind).toBe('frost')
+  })
+  it('every round-5 effect painting ships (FX-06/07/08, ES-03)', () => {
+    const names = ['frost-ring', 'frost-ring-2', 'frozen-shell', 'ice-shard', 'open-water', 'ripple', 'frost-outline', 'frost-pip',
+      'hover-ring', 'grab-ring', 'egg-stand', 'hit-wall', 'hit-glue', 'hit-bump', 'trail', 'field-in', 'field-out', 'swap-flash',
+      'portal-flash', 'pop-puff', 'warn-bomb', 'warn-glue', 'warn-orbit', 'bubble', 'soda-arrow', 'belt-arrow', 'arm-warn',
+      'aim-dot', 'hit-mark', 'stop-mark', 'cancel-badge', 'glint']
+    for (const n of names) expect(existsSync(join(__dirname, `../../public/images/snap/el/fx/${n}.webp`)), n).toBe(true)
   })
   it('both gate sets ship painted, the cyan set as a recoloured copy', () => {
     for (const n of ['gate', 'gate-cyan', 'gate-open', 'gate-open-cyan', 'belt', 'scorch', 'impact-ring', 'impact-ring-2']) {

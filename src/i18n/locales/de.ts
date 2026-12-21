@@ -251,7 +251,10 @@ export default {
       'specials': 'Spezial',
       'equip': 'Wählen',
       'equipped': 'Aktiv',
-      'rare': 'Selten'
+      'rare': 'Selten',
+      'eggs': 'Eier',
+      'watch': 'Ansehen',
+      'noVideo': 'Kein Video'
     },
     'skin': {
       'classic': 'Klassisch',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'Rubinfeuer',
       'emerald': 'Smaragd',
       'galaxy': 'Galaxie'
+    },
+    'eggSkin': {
+      'elf': 'Weihnachtself',
+      'halloween': 'Halloween',
+      'boiled': 'Gekochtes Ei',
+      'galactic': 'Galaktisches Exemplar',
+      'chick': 'Küken',
+      'cracked': 'Rissige Schale',
+      'santa': 'Weihnachtsmann',
+      'candy': 'Zuckerhut',
+      'unicorn': 'Einhorn',
+      'yolk': 'Sonniger Dotter',
+      'eggtastic': 'Eiertastisch',
+      'easter': 'Osterei'
     },
     'boardSkin': {
       'wood': 'Klassisches Holz',

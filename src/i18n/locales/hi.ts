@@ -251,7 +251,10 @@ export default {
       'specials': 'खास',
       'equip': 'चुनें',
       'equipped': 'सक्रिय',
-      'rare': 'दुर्लभ'
+      'rare': 'दुर्लभ',
+      'eggs': 'अंडे',
+      'watch': 'देखें',
+      'noVideo': 'कोई वीडियो नहीं'
     },
     'skin': {
       'classic': 'क्लासिक',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'माणिक अग्नि',
       'emerald': 'पन्ना',
       'galaxy': 'आकाशगंगा'
+    },
+    'eggSkin': {
+      'elf': 'सांता का एल्फ़',
+      'halloween': 'हैलोवीन',
+      'boiled': 'उबला अंडा',
+      'galactic': 'आकाशगंगा नमूना',
+      'chick': 'चूज़ा',
+      'cracked': 'चटका खोल',
+      'santa': 'सांता',
+      'candy': 'कैंडी कोन',
+      'unicorn': 'यूनिकॉर्न',
+      'yolk': 'धूप जैसी ज़र्दी',
+      'eggtastic': 'अंडेदार',
+      'easter': 'ईस्टर अंडा'
     },
     'boardSkin': {
       'wood': 'क्लासिक लकड़ी',

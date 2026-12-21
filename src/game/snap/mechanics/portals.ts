@@ -135,7 +135,8 @@ export const portalMechanic = registerMechanic<PortalState>({
           g.rotate(view.time * (e === 0 ? 1.6 : -1.6))
           drawRound(g, art, 0, 0, r * 2.4)
           g.restore()
-          if (flash > 0) {
+          // the painted portal burst (FX-07) plays as the hit ring; the drawn ring only without it
+          if (flash > 0 && !elementArt('fx/portal-flash')) {
             g.beginPath()
             g.arc(0, 0, r * (1.15 + (1 - flash) * 0.6), 0, Math.PI * 2)
             g.strokeStyle = `rgba(255, 255, 255, ${flash * 0.8})`

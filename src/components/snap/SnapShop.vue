@@ -23,7 +23,12 @@ import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import { vFitText } from '@/directives/fitText'
 import useSnapState from '@/use/useSnapState'
 import useSounds from '@/use/useSound'
-import { PUCK_SKINS, BOARD_SKINS, SPECIAL_PUCKS, shopBoardSkins, type PuckSkin, type BoardSkin, type SpecialPuck } from '@/game/snap/cosmetics'
+import { PUCK_SKINS, BOARD_SKINS, SPECIAL_PUCKS, EGG_SKINS, shopBoardSkins, shopEggSkins, type PuckSkin, type BoardSkin, type SpecialPuck } from '@/game/snap/cosmetics'
+import { isRewardedReady, showRewardedAd } from '@/use/useAds'
+import { adGraceOver } from '@/use/useAdGrace'
+import { noteExternalInterstitial } from '@/use/useBreakInterstitial'
+import { buffsCostCoins } from '@/use/useUser'
+import IconMovie from '@/components/icons/IconMovie.vue'
 import { shippedSrc } from '@/use/useArtOverrides'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import bagUrl from '@/assets/images/snap/bag.webp'
@@ -34,10 +39,13 @@ const snap = useSnapState()
 const { coins } = snap
 
 const open = ref(false)
-type Tab = 'pucks' | 'boards' | 'specials'
-const TABS: Tab[] = ['pucks', 'boards', 'specials']
+type Tab = 'pucks' | 'eggs' | 'boards' | 'specials'
+// Egg skins (owner 21 Dec 2026): only those whose painting ships are offered.
+const eggSkins = computed(() => shopEggSkins((path) => !!shippedSrc(path)))
+const TABS: Tab[] = ['pucks', 'eggs', 'boards', 'specials']
 const activeTab = ref<Tab>(TABS.includes(snap.state.value.shopTab as Tab) ? snap.state.value.shopTab as Tab : 'pucks')
 const keysOf = (tab: Tab): string[] => tab === 'pucks' ? PUCK_SKINS.map((p) => 'puck-' + p.id)
+  : tab === 'eggs' ? eggSkins.value.map((p) => 'puck-' + p.id)
   : tab === 'boards' ? BOARD_SKINS.filter((b) => !b.retired).map((b) => 'board-' + b.id)
     : SPECIAL_PUCKS.map((s) => 'special-' + s.id)
 const allKeys = (): string[] => TABS.flatMap(keysOf)
@@ -55,6 +63,7 @@ watch(activeTab, (tab) => {
 })
 const tabs = computed(() => [
   { label: t('snap.shop.pucks'), value: 'pucks' },
+  ...(eggSkins.value.length ? [{ label: t('snap.shop.eggs'), value: 'eggs' }] : []),
   { label: t('snap.shop.boards'), value: 'boards' },
   { label: t('snap.shop.specials'), value: 'specials' }
 ])
@@ -111,6 +120,33 @@ const buyPuck = (s: PuckSkin): void => {
   if (snap.spendCoins(s.price)) { snap.grantPuckSkin(s.id); snap.equipPuckSkin(s.id); playSound('snap/buy', 0.05) }
   else denyShake('puck-' + s.id)
 }
+/** An egg skin: one rewarded video on ad builds, its coin price where rewarded
+ *  buys cost coins (CrazyGames basic launch, localhost). A skipped or unfilled
+ *  video grants nothing. */
+let eggBusy = false
+/** A video can be offered now: it fills, the throttle allows it, the first-touch grace is over. */
+const eggAdReady = computed(() => isRewardedReady.value && adGraceOver.value)
+const buyEgg = async (s: PuckSkin): Promise<void> => {
+  if (snap.equippedPuckSkin.value === s.id) return
+  if (snap.ownsPuckSkin(s.id)) { snap.equipPuckSkin(s.id); playSound('snap/tap', 0.04, 1.2); return }
+  if (buffsCostCoins) {
+    if (snap.spendCoins(s.price)) { snap.grantPuckSkin(s.id); snap.equipPuckSkin(s.id); playSound('snap/buy', 0.05) }
+    else denyShake('puck-' + s.id)
+    return
+  }
+  if (eggBusy || !eggAdReady.value) { denyShake('puck-' + s.id); return }
+  eggBusy = true
+  try {
+    const granted = await showRewardedAd()
+    if (!granted) return
+    noteExternalInterstitial()
+    snap.grantPuckSkin(s.id)
+    snap.equipPuckSkin(s.id)
+    playSound('snap/buy', 0.05)
+  } finally {
+    eggBusy = false
+  }
+}
 const buyBoard = (s: BoardSkin): void => {
   if (snap.equippedBoardSkin.value === s.id) return
   if (snap.ownsBoardSkin(s.id)) { snap.equipBoardSkin(s.id); playSound('snap/tap', 0.04, 1.2); return }
@@ -118,11 +154,15 @@ const buyBoard = (s: BoardSkin): void => {
   else denyShake('board-' + s.id)
 }
 
-type Card = { key: string; id: string; name: string; price: number; rare: boolean; owned: boolean; equipped: boolean; isNew: boolean; buy: () => void }
+type Card = { key: string; id: string; name: string; price: number; rare: boolean; owned: boolean; equipped: boolean; isNew: boolean; buy: () => void; ad?: boolean }
 const cards = computed<Card[]>(() => activeTab.value === 'pucks'
   ? PUCK_SKINS.map((s) => ({
     key: 'puck-' + s.id, id: s.id, name: t(`snap.skin.${s.id}`), price: s.price, rare: !!s.rare,
     owned: snap.ownsPuckSkin(s.id), equipped: snap.equippedPuckSkin.value === s.id, isNew: unseenThisVisit.value.has('puck-' + s.id), buy: () => buyPuck(s)
+  }))
+  : activeTab.value === 'eggs' ? eggSkins.value.map((s) => ({
+    key: 'puck-' + s.id, id: s.id, name: t(`snap.eggSkin.${s.name}`), price: s.price, rare: !!s.rare, ad: !buffsCostCoins,
+    owned: snap.ownsPuckSkin(s.id), equipped: snap.equippedPuckSkin.value === s.id, isNew: unseenThisVisit.value.has('puck-' + s.id), buy: () => { void buyEgg(s) }
   }))
   : shopBoardSkins((id) => snap.ownsBoardSkin(id)).map((s) => ({
     key: 'board-' + s.id, id: s.id, name: t(`snap.boardSkin.${s.id}`), price: s.price, rare: !!s.rare,
@@ -141,7 +181,7 @@ const cardStyle = (on: boolean) => {
 // Short of coins: the painted dull slab (FButton off), which refuses with a shake.
 // the worn one: the leaf-green slab (owner 2026-12-20), owned: gem, for sale: gold
 const toneOf = (c: Card): 'gold' | 'gem' | 'leaf' => c.equipped ? 'leaf' : c.owned ? 'gem' : 'gold'
-const isShort = (c: Card): boolean => !c.owned && coins.value < c.price
+const isShort = (c: Card): boolean => !c.owned && (c.ad ? !eggAdReady.value : coins.value < c.price)
 const boardOf = (id: string): BoardSkin => BOARD_SKINS.find((b) => b.id === id)!
 /** The shop swatch from the board's own painted tiles (BD-07), its colours until they ship. */
 const tileFill = (id: string, tone: 'light' | 'dark'): string => {
@@ -151,7 +191,7 @@ const tileFill = (id: string, tone: 'light' | 'dark'): string => {
 }
 /** A themed board's painted frame round the swatch, or null. */
 const frameOf = (id: string): string | null => (boardOf(id).frameArt ? shippedSrc(`images/snap/boards/${id}-frame.webp`) : null)
-const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
+const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? EGG_SKINS.find((p) => p.id === id)!
 </script>
 
 <template lang="pug">
@@ -219,7 +259,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
             :style="cardStyle(c.equipped)"
             @click="c.buy()"
           )
-            span.shop-card__swatch(v-if="activeTab === 'pucks'" :style="puckSwatch(puckOf(c.id))")
+            span.shop-card__swatch(v-if="activeTab === 'pucks' || activeTab === 'eggs'" :class="{ 'is-egg': activeTab === 'eggs' }" :style="puckSwatch(puckOf(c.id))")
             span.shop-card__checker(v-else :class="{ 'is-framed': frameOf(c.id) }" :style="frameOf(c.id) ? undefined : { boxShadow: `0 0 0 3px ${boardOf(c.id).frame}` }")
               span(:style="{ background: tileFill(c.id, 'light') }")
               span(:style="{ background: tileFill(c.id, 'dark') }")
@@ -235,6 +275,10 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
                   span.check(aria-hidden="true") ✔
                   | {{ t('snap.shop.equipped') }}
                 template(v-else-if="c.owned") {{ t('snap.shop.equip') }}
+                //- ad builds: one rewarded video unlocks it (owner 21 Dec 2026)
+                span.price-row(v-else-if="c.ad")
+                  IconMovie.price-movie(aria-hidden="true")
+                  span.price {{ eggAdReady ? t('snap.shop.watch') : t('snap.shop.noVideo') }}
                 span.price-row(v-else)
                   span.price {{ c.price }}
                   IconCoin.price-coin(aria-hidden="true")
@@ -306,6 +350,11 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   height: 3rem
   border-radius: 50%
   margin-bottom: 0.15rem
+  // an egg skin stands taller than a puck: the whole egg shows, hat included
+  &.is-egg
+    border-radius: 0
+    transform: scale(1.18)
+    transform-origin: 50% 70%
 .shop-card__checker
   width: 3rem
   height: 3rem
@@ -357,6 +406,11 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   white-space: nowrap
 .price
   font-variant-numeric: tabular-nums
+.price-movie
+  flex: none
+  width: 1.15em
+  height: 1.15em
+  margin-right: 0.25em
 .price-coin
   flex: none
   width: 1em

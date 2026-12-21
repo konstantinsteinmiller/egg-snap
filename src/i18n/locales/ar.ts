@@ -251,7 +251,10 @@ export default {
       'specials': 'خاصة',
       'equip': 'تجهيز',
       'equipped': 'مُفعّل',
-      'rare': 'نادر'
+      'rare': 'نادر',
+      'eggs': 'البيض',
+      'watch': 'شاهد',
+      'noVideo': 'لا فيديو'
     },
     'skin': {
       'classic': 'كلاسيكي',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'نار الياقوت',
       'emerald': 'زمرد',
       'galaxy': 'المجرة'
+    },
+    'eggSkin': {
+      'elf': 'قزم سانتا',
+      'halloween': 'الهالوين',
+      'boiled': 'بيضة مسلوقة',
+      'galactic': 'عيّنة مجرّية',
+      'chick': 'كتكوت',
+      'cracked': 'قشرة مشقوقة',
+      'santa': 'سانتا',
+      'candy': 'مخروط الحلوى',
+      'unicorn': 'وحيد القرن',
+      'yolk': 'صفار مشمس',
+      'eggtastic': 'بيضة رائعة',
+      'easter': 'بيضة الفصح'
     },
     'boardSkin': {
       'wood': 'خشب كلاسيكي',

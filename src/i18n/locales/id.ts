@@ -251,7 +251,10 @@ export default {
       'specials': 'Spesial',
       'equip': 'Pakai',
       'equipped': 'Aktif',
-      'rare': 'Langka'
+      'rare': 'Langka',
+      'eggs': 'Telur',
+      'watch': 'Tonton',
+      'noVideo': 'Tidak ada video'
     },
     'skin': {
       'classic': 'Klasik',
@@ -260,6 +263,20 @@ export default {
       'ruby': 'Api Rubi',
       'emerald': 'Zamrud',
       'galaxy': 'Galaksi'
+    },
+    'eggSkin': {
+      'elf': 'Elf Sinterklas',
+      'halloween': 'Halloween',
+      'boiled': 'Telur Rebus',
+      'galactic': 'Spesimen Galaksi',
+      'chick': 'Anak Ayam',
+      'cracked': 'Cangkang Retak',
+      'santa': 'Sinterklas',
+      'candy': 'Kerucut Permen',
+      'unicorn': 'Unicorn',
+      'yolk': 'Kuning Cerah',
+      'eggtastic': 'Telurtastis',
+      'easter': 'Telur Paskah'
     },
     'boardSkin': {
       'wood': 'Kayu Klasik',

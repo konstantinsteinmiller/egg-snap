@@ -101,6 +101,22 @@ node scripts/art/art-concepts.mjs scripts/art/jobs/snap-kit.mjs --only snap-fx-b
 
 The themed boards' tiles (`snap-board-tiles-a/b`) now carry the same seamless rule.
 
+## Owner round 5 (21 Dec 2026): player egg skins and every effect still drawn by code
+
+Painted in the background after each other (`--only snap-egg-skins-a,snap-egg-skins-b,snap-fx-frost,snap-fx-rings,snap-fx-moves`). The egg skins go to a pick report in Brave first: the owner keeps, drops or re-rolls each one.
+
+| id | what | sheet | targets | status |
+|---|---|---|---|---|
+| ES-01 | Player egg skins, part A: Santa's Elf, Halloween, Boiled Egg, Galactic Specimen, Hatchling (a chick coming out of the egg), Cracked Shell | `snap-egg-skins-a` | `images/snap/pucks/egg-elf, egg-halloween, egg-boiled, egg-galactic, egg-chick, egg-cracked` | wired 21 Dec 2026: shop tab Eggs (coins on the basic launch and localhost, a rewarded video on ad builds); waiting on the owner's keep / drop / re-roll from the report |
+| ES-02 | Player egg skins, part B: Santa, Candy (with a candy cone), Unicorn, Cracked Up showing its yolk, Eggtastic, Easter Egg (an extra pick to keep or drop) | `snap-egg-skins-b` | `images/snap/pucks/egg-santa, egg-candy, egg-unicorn, egg-yolk, egg-eggtastic, egg-easter` | wired 21 Dec 2026, as ES-01 |
+| ES-03 | The stand a player's egg piece stands on, so the player's eggs never read as the opponent's | `snap-fx-rings` | `images/snap/el/fx/egg-stand` | wired 21 Dec 2026: under the player's egg skins only, never under the campaign eggs |
+| FX-06 | Frost: the freeze burst ring (two frames, replaces the pale-blue drawn ring in the owner's screenshot), the frozen shell round a frozen puck (crystals round an empty middle), a flying ice shard (the drawn triangles), the open water left by broken thin ice (the dark square with drawn spikes, owner screenshot), a water ripple, the ice wall's regrow outline (the drawn dashed box) and its turn pip (the drawn dots) | `snap-fx-frost` | `images/snap/el/fx/frost-ring, frost-ring-2, frozen-shell, ice-shard, open-water, ripple, frost-outline, frost-pip` | wired 21 Dec 2026: freeze and ice-break rings, the shell with a twinkling glint, ice chips instead of sparks on frost hits, open water with drifting ripples and flying shards, the ice wall's frost outline (nine-sliced) with snowflake pips lit per turn |
+| FX-07 | Rings and hits: the hover ring (replaces the drawn pulsing ring), the grab ring, a hit ring per kind (wall, glue, bumper; the violet ring stays for puck on puck), the speed trail, the magnet's pull and push rings, the magnet swap flash, the portal flash, the pop puff of a spawned minion | `snap-fx-rings` | `images/snap/el/fx/hover-ring, grab-ring, hit-wall, hit-glue, hit-bump, trail, field-in, field-out, swap-flash, portal-flash, pop-puff` | wired 21 Dec 2026: the hover and grab rings turn slowly (flat on the floor round an egg piece), every hit kind has its own ring, magnets run painted arrow rings in or out |
+| FX-08 | Moving marks: the egg's armed-special warning ring (bomb, glue, orbit), soda bubbles and soda arrows, the conveyor's moving arrows, the arm's next-swing warning, and the aiming marks (guide dot, hit mark, stop mark, cancel badge), a glint for sparkles | `snap-fx-moves` | `images/snap/el/fx/warn-bomb, warn-glue, warn-orbit, bubble, soda-arrow, belt-arrow, arm-warn, aim-dot, hit-mark, stop-mark, cancel-badge, glint` | wired 21 Dec 2026: the red danger bar of the aim stays drawn (a warning, not decoration); sparks and dust now draw the FX-04 paintings |
+| LOAD-01 | Loading screen: the Frost Queen egg and a second egg character instead of the two pucks | none (the shipped egg bodies and faces) | `images/snap/eggs/boss-w3` + one more | wired 21 Dec 2026: Frost Queen and King Gummy, happy faces, rendered from the egg rig to `images/snap/ui/loader-egg-frost` / `loader-egg-gummy` (+ @2x) |
+
+Still drawn by code after these sheets, because they are motion rather than pictures: the puck tumbling off the frame, sinking into a hole, puffing up in a blast (they move painted pucks), and the pull band of the aim (its rubber band follows the finger).
+
 ## Not painted on purpose
 
 - **Share buttons:** WhatsApp, Telegram and Snapchat get generic painted symbols (chat bubble, paper plane, ghost) plus the service's name as a label, never a repainted brand logo.

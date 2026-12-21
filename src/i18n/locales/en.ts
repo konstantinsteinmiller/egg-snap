@@ -256,7 +256,10 @@ export default {
       'specials': 'Specials',
       'equip': 'Equip',
       'equipped': 'Active',
-      'rare': 'Rare'
+      'rare': 'Rare',
+      'eggs': 'Eggs',
+      'watch': 'Watch',
+      'noVideo': 'No video'
     },
     'skin': {
       'classic': 'Classic',
@@ -265,6 +268,20 @@ export default {
       'ruby': 'Ruby Fire',
       'emerald': 'Emerald',
       'galaxy': 'Galaxy'
+    },
+    'eggSkin': {
+      'elf': 'Santa\'s Elf',
+      'halloween': 'Halloween',
+      'boiled': 'Boiled Egg',
+      'galactic': 'Galactic Specimen',
+      'chick': 'Hatchling',
+      'cracked': 'Cracked Shell',
+      'santa': 'Santa',
+      'candy': 'Candy Cone',
+      'unicorn': 'Unicorn',
+      'yolk': 'Sunny Yolk',
+      'eggtastic': 'Eggtastic',
+      'easter': 'Easter Egg'
     },
     'boardSkin': {
       'wood': 'Classic Wood',

@@ -251,7 +251,10 @@ export default {
       'specials': '스페셜',
       'equip': '장착',
       'equipped': '사용 중',
-      'rare': '희귀'
+      'rare': '희귀',
+      'eggs': '달걀',
+      'watch': '시청',
+      'noVideo': '영상 없음'
     },
     'skin': {
       'classic': '클래식',
@@ -260,6 +263,20 @@ export default {
       'ruby': '루비 파이어',
       'emerald': '에메랄드',
       'galaxy': '갤럭시'
+    },
+    'eggSkin': {
+      'elf': '산타의 요정',
+      'halloween': '핼러윈',
+      'boiled': '삶은 달걀',
+      'galactic': '은하 표본',
+      'chick': '병아리',
+      'cracked': '금 간 껍데기',
+      'santa': '산타',
+      'candy': '캔디 콘',
+      'unicorn': '유니콘',
+      'yolk': '햇살 노른자',
+      'eggtastic': '에그타스틱',
+      'easter': '부활절 달걀'
     },
     'boardSkin': {
       'wood': '클래식 우드',
