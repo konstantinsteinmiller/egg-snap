@@ -5,6 +5,8 @@
  * runner and the tests load the mechanics in Node): the scene injects the
  * resolver that knows which files the build ships.
  */
+import { noteFirstScreenArt } from './firstScreenArt'
+
 export type ArtResolver = (path: string) => string | null
 
 let resolve: ArtResolver | null = null
@@ -25,6 +27,7 @@ const load = (path: string): HTMLImageElement | null => {
     img.decoding = 'async'
     img.src = src
     cache.set(path, img)
+    noteFirstScreenArt(img)
   }
   const img = cache.get(path)
   return img && img.complete && img.naturalWidth > 0 ? img : null

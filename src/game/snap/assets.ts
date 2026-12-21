@@ -30,6 +30,17 @@ export const SNAP_FIRST_SCREEN = {
   icons: ['gear', 'sound', 'map', 'modes', 'trophy', 'pass', 'calendar', 'movie', 'bag', 'chest']
 }
 
+/**
+ * Art the first screen does not show but the first seconds of play do: the aim
+ * arrow and its power chips, the pull band and the lesson's hand (#hot-1). The
+ * scene fetches it the moment the loader is gone, before anything else waits
+ * in line, so it is decoded by the first drag or the first idle lesson.
+ */
+export const SNAP_AFTER_FIRST_SCREEN = [
+  'hand-pull', 'hand-open', 'pull-band', 'pull-knob', 'arrow-shaft', 'arrow-head', 'arrow-head-max',
+  'arrow-head-off', 'chip-1', 'chip-2', 'chip-3', 'chip-4'
+].map((n) => `images/snap/el/aim/${n}.webp`)
+
 /** Snap's own sound set (#base-77 picks, scripts/sfx/snap/): `snap/<cue>`. */
 export const SNAP_CUES = [
   'flick', 'clack', 'wall', 'bumper', 'fall', 'blast', 'crate', 'glue', 'orbit', 'final',

@@ -10,6 +10,7 @@
 // Reads the sim, never changes it.
 
 import type { BoardRect, Puck, SpecialPuckType } from '../types'
+import { noteFirstScreenArt } from './firstScreenArt'
 import { FRAME_UNITS, isAnchored } from '../physics'
 import { blastRadius } from '../sim/explosion'
 import { getBoardSkin, getPuckSkin } from '../cosmetics'
@@ -111,6 +112,10 @@ const markArt = new Map<string, HTMLImageElement | null>()
 const paintedMark = (name: string | null | undefined): HTMLImageElement | null =>
   name ? paintedAt(`images/snap/units/${name}.webp`) : null
 /** Any shipped painting by its public path, decoded, or null. */
+/** True while a painter primes pictures for later (not the frame it draws). */
+let priming = false
+/** The first screen is up: effects may load (primeBoardFx). */
+let ringsPrimed = false
 const paintedAt = (path: string): HTMLImageElement | null => {
   if (!puckArtResolver || typeof Image === 'undefined') return null
   if (!markArt.has(path)) {
@@ -120,6 +125,7 @@ const paintedAt = (path: string): HTMLImageElement | null => {
     img.decoding = 'async'
     img.src = src
     markArt.set(path, img)
+    if (!priming) noteFirstScreenArt(img)
   }
   const img = markArt.get(path)
   return img && img.complete && img.naturalWidth > 0 ? img : null
@@ -129,8 +135,25 @@ const FX = (n: string): string => `images/snap/el/fx/${n}.webp`
 const BOMB_FX = ['blast-flash', 'fireball', 'fireball-2', 'smoke', 'shock-ring', 'ember'] as const
 type BombFx = Record<typeof BOMB_FX[number], HTMLImageElement>
 /** Start loading the bomb's paintings (a bomb is on the board or armed). */
-const primeBombFx = (): void => { for (const n of BOMB_FX) paintedAt(FX(n)); paintedAt(FX('blast-range')); paintedAt(FX('fuse-spark')); paintedAt('images/snap/el/scorch.webp') }
+const primeBombFx = (): void => {
+  // not while the loader is up: the blast set is ~80 kB a first screen never shows
+  if (!ringsPrimed) return
+  priming = true
+  for (const n of BOMB_FX) paintedAt(FX(n))
+  paintedAt(FX('blast-range')); paintedAt(FX('fuse-spark')); paintedAt('images/snap/el/scorch.webp')
+  priming = false
+}
 const IMPACT_RINGS = ['images/snap/el/impact-ring.webp', 'images/snap/el/impact-ring-2.webp'] as const
+/** The puck's painted hit ring loads once the first screen is up (#hot-1: from
+ *  the first frame on, its 43 kB shared a slow link with the first screen's
+ *  art), long before the first shot lands. */
+export const primeBoardFx = (): void => {
+  if (ringsPrimed) return
+  ringsPrimed = true
+  priming = true
+  for (const path of IMPACT_RINGS) paintedAt(path)
+  priming = false
+}
 // One painting per hit kind (FX-06/07), early and late frame; `band` is where its
 // ring sits as a share of the picture's radius (a filled burst: 1).
 const HIT_ART: Record<HitKind, { early: string; late?: string; band: number }> = {
@@ -215,6 +238,7 @@ const paintedTile = (skin: string, tone: 'light' | 'dark'): HTMLImageElement | n
     img.decoding = 'async'
     img.src = src
     tileArt.set(key, img)
+    noteFirstScreenArt(img)
   }
   const img = tileArt.get(key)
   return img && img.complete && img.naturalWidth > 0 ? img : null
@@ -245,6 +269,7 @@ const puckPicture = (skin: string, side: 'player' | 'npc'): HTMLImageElement | n
     if (img && src) {
       img.decoding = 'async'
       img.src = src
+      noteFirstScreenArt(img)
     }
     puckArt.set(key, img)
   }
@@ -1378,9 +1403,9 @@ const drawVfx: Layer = (ctx, s) => {
   }
   ctx.lineWidth = cell * 0.06
   // The painted hit ring of each kind (EL-04, FX-06/07), an early and a late
-  // frame over the ring's life. The puck ring loads from the first frame on, so
-  // the first hit of a match gets its painting too.
-  for (const path of IMPACT_RINGS) paintedAt(path)
+  // frame over the ring's life. The puck ring is primed once the first screen
+  // is up (primeBoardFx), so the first hit of a match gets its painting too.
+  if (rings.length) primeBoardFx()
   for (const r of rings) {
     const c = toPx(s, r.x, r.y)
     const hit = r.kind ? HIT_ART[r.kind] : null

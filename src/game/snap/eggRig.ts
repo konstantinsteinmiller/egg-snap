@@ -15,6 +15,7 @@
  * The drawn egg stays the fallback until the paintings have decoded.
  */
 import { shippedSrc } from '@/use/useArtOverrides'
+import { noteFirstScreenArt } from './render/firstScreenArt'
 import type { BlobEmotion } from './blob'
 
 /** Where the face goes on a body painting (shares of the painting). */
@@ -151,6 +152,7 @@ const image = (path: string): HTMLImageElement | null => {
     img.decoding = 'async'
     img.src = src
     images.set(path, img)
+    noteFirstScreenArt(img)
   }
   const img = images.get(path)
   return img && img.complete && img.naturalWidth > 0 ? img : null
@@ -262,8 +264,11 @@ const currentMouth = (st: EggRigState, t: number): Mouth => {
 /** Draws the painted egg. Returns false when it is not ready (draw the fallback). */
 export const drawEggRig = (ctx: CanvasRenderingContext2D, st: EggRigState, o: EggRigDraw): boolean => {
   const anchor = EGG_ANCHORS[o.key]
+  // The face parts start loading with the body, not after it (#hot-1: they
+  // waited for the body and landed 3-4 s after the loader on a slow link).
+  const ready = eggRigReady(o.key)
   const body = image(`images/snap/eggs/${o.key}.webp`)
-  if (!anchor || !body || !eggRigReady(o.key)) return false
+  if (!anchor || !body || !ready) return false
   const { t, emotion, since } = o
 
   // Emotion change: the mouth walks from where it is now, the eyes blink once.

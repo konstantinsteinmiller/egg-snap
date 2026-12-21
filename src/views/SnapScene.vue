@@ -31,12 +31,12 @@ import { useScreenshake } from '@/use/useScreenshake'
 import { haptic } from '@/use/useHaptics'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { isAdShowing, isGamePaused, isPlatformPaused, isVisibilityHidden } from '@/use/useGamePause'
-import { markSceneReady, releaseDeferredLoading } from '@/use/useAssets'
+import { decodeSrc, markSceneReady, releaseDeferredLoading } from '@/use/useAssets'
 import { loaderGone, whenLoaderGone } from '@/use/useLoaderGone'
 import { startPlayClock } from '@/use/usePlayClock'
 import { declareLateUi, lateComponent, loadOptionsModal, loadDailyRewards, loadBattlePass } from '@/use/useLateUi'
 import { lowFx, noteBattleFrame } from '@/use/useQuality'
-import { SNAP_FIRST_SCREEN, SNAP_LATE_KIT, SNAP_SFX } from '@/game/snap/assets'
+import { SNAP_AFTER_FIRST_SCREEN, SNAP_FIRST_SCREEN, SNAP_LATE_KIT, SNAP_SFX } from '@/game/snap/assets'
 import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
 import { isBreakAdDue, noteExternalInterstitial, playCountdownInterstitial, tickBreakInterstitial } from '@/use/useBreakInterstitial'
 import { isRewardedReady, showRewardedAd } from '@/use/useAds'
@@ -97,6 +97,8 @@ import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
 import { FIRST_WIN_GIFT, matchCoins, matchXp, multiKillBonus, multiKillOf } from '@/game/snap/economy'
 import type { MultiKill } from '@/game/snap/economy'
 import { installDevHandle } from '@/game/snap/devHandle'
+import { closeFirstScreenArt, firstScreenArtSettled } from '@/game/snap/render/firstScreenArt'
+import { primeBoardFx } from '@/game/snap/render/boardRenderer'
 import { vFitText } from '@/directives/fitText'
 import { reportRun } from '@/use/useLeaderboard'
 import { snapRankScore, snapRankFlair } from '@/game/snap/leaderboard'
@@ -225,7 +227,12 @@ const bottomInset = computed(() => androidNavBarPx.value > 0
 // The world's painted table (#base-114, Storybook Gouache), under a lamp-light
 // shade so the board and the pucks stay the brightest thing on screen. The
 // board skin's felt colour shows until the painting is in (and without one).
+/** The first match is built (onMounted). Until then the engine holds its
+ *  placeholder stage (world 1): a returning player's table and frame waited
+ *  for it, or world 1's (~95 kB) downloaded first on a slow link (#hot-1). */
+const stageBuilt = ref(false)
 const tableSrc = computed(() => {
+  if (!stageBuilt.value) return null
   const world = Math.max(1, Math.min(BUILT_WORLDS, stageWorld.value || 1))
   return shippedSrcHiDpi(`images/snap/table/w${world}-${landscape.value ? 'land' : 'port'}.webp`)
 })
@@ -1266,7 +1273,7 @@ const BOARD_FRAMES: Record<number, { border: number; inset: number; overhang?: n
 }
 // A world without its own painted frame yet keeps world 1's.
 const frameWorld = computed(() => (versus.value || online.value || !BOARD_FRAMES[stageWorld.value || 1] ? 1 : stageWorld.value || 1))
-const frameSrc = computed(() => shippedSrc(`images/snap/ui/board-frame-w${frameWorld.value}.webp`))
+const frameSrc = computed(() => (stageBuilt.value ? shippedSrc(`images/snap/ui/board-frame-w${frameWorld.value}.webp`) : null))
 // The painted pucks (owner 2026-12-20): each skin's picture loads when first drawn.
 setPuckArtResolver(puckArtSrc)
 // Painted board elements and unit emblems (EL/UN): the mechanics stay Node-safe.
@@ -1347,23 +1354,56 @@ let ro: ResizeObserver | null = null
 
 const afterFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()))
 
-/** Decode the painted first-screen art (HUD squares, icons, the world plate,
- *  the table) before the loader leaves, capped so a slow link never holds the
- *  splash for it: the HUD then appears dressed, not drawn-then-painted. */
-const FIRST_ART_CAP_MS = 1500
+/** Every picture a scene element under `root` wears on screen: <img>s and the
+ *  url()s of backgrounds, border images and their ::before / ::after. */
+const domArtUrls = (root: HTMLElement | null): string[] => {
+  if (!root) return []
+  const out = new Set<string>()
+  const take = (v: string | null | undefined): void => {
+    for (const m of (v ?? '').matchAll(/url\("?([^")]+)"?\)/g)) if (!m[1]!.startsWith('data:')) out.add(m[1]!)
+  }
+  for (const el of root.querySelectorAll<HTMLElement>('*')) {
+    const r = el.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0) continue
+    if (el instanceof HTMLImageElement && el.currentSrc) out.add(el.currentSrc)
+    const cs = getComputedStyle(el)
+    take(cs.backgroundImage); take(cs.borderImageSource)
+    take(getComputedStyle(el, '::before').backgroundImage)
+    take(getComputedStyle(el, '::after').backgroundImage)
+  }
+  return [...out]
+}
+
+/** Decode the first match's art before the loader leaves, capped so a slow
+ *  link never holds the splash for it: the HUD square buttons, icons, world
+ *  plate, table and frame; the match HUD (the puck counter and its sockets,
+ *  both seats' pucks, the turn badges, for a first-timer the goal plate and
+ *  the lesson's hand); every picture the scene's DOM wears under the splash;
+ *  the egg's face rig and whatever the board painted on its first frames.
+ *  (#hot-1, 21 Dec 2026: on a 1.6 Mbit phone link the counter plate, the seat
+ *  pucks and the egg's face parts landed 2-9 s after the loader had gone.) */
+const FIRST_ART_CAP_MS = 4000
 const decodeFirstScreenArt = (): Promise<void> => {
   const srcs = [
     ...SNAP_FIRST_SCREEN.parts.map((p) => runeKitSrc(p)),
     ...SNAP_FIRST_SCREEN.icons.map((n) => runeIconSrc(n)),
     runeKitSrc(stageWorld.value >= 2 ? 'stage-plate-w2' : 'stage-plate-w1'),
     tableSrc.value,
-    frameSrc.value
+    frameSrc.value,
+    shippedSrc('images/snap/ui/counter-plate.webp') ?? shippedSrc('images/snap/ui/inset-panel.webp'),
+    shippedSrc('images/snap/ui/pip-socket.webp'),
+    puckArtSrc(seatSkins.value[0], 'player'),
+    puckArtSrc(seatSkins.value[1], 'npc'),
+    runeKitSrc('turn-badge-player'),
+    runeKitSrc('turn-badge-npc'),
+    ...(snap.goalSeen.value ? [] : [runeKitSrc('tip-plate')]),
+    ...domArtUrls(stageEl.value)
   ].filter((s): s is string => !!s)
-  const all = Promise.all(srcs.map((src) => {
-    const img = new Image()
-    img.src = src
-    return img.decode().catch(() => undefined)
-  })).then(() => undefined)
+  const all = Promise.all([
+    ...[...new Set(srcs)].map((src) => decodeSrc(src)),
+    // the board's painters request their art as they draw: two frames first
+    afterFrame().then(afterFrame).then(firstScreenArtSettled)
+  ]).then(() => undefined)
   return Promise.race([all, new Promise<void>((r) => window.setTimeout(r, FIRST_ART_CAP_MS))])
 }
 
@@ -1374,6 +1414,11 @@ const releaseWhenPainted = async (): Promise<void> => {
   await afterFrame()
   dressing.value = false
   markSceneReady()
+  closeFirstScreenArt()
+  // What the first seconds of play show, then the hit rings, on the link the
+  // first screen has freed.
+  for (const path of SNAP_AFTER_FIRST_SCREEN) { const src = shippedSrc(path); if (src) void decodeSrc(src) }
+  primeBoardFx()
   await afterFrame()
   const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
   const go = (): void => { window.setTimeout(() => releaseDeferredLoading({ artProbe: false, sfx: SNAP_SFX }), 1200) }
@@ -1495,6 +1540,7 @@ onMounted(() => {
   analytics = installSnapAnalytics({ first: st.wins + st.losses + st.draws === 0 })
   engine.startPhysics()
   buildMatch(false)
+  stageBuilt.value = true
   renderRaf = requestAnimationFrame(renderLoop)
   void releaseWhenPainted()
   startPlayClock()
