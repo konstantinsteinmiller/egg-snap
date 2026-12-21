@@ -51,9 +51,14 @@ turn-based duel, knock-off-the-board elimination, one new board mechanic per
 stage, boss fights every fifth stage, special pucks (bomb, glue, orbit), stars
 per stage, local 2 players.
 
+- arcade, board, skill, physics, cute
+
 ## CrazyGames
 
 - **Genre:** Board
 - **Tags:** 2 player, physics, skill, turn based, boss, cute, casual
 - Add "multiplayer" only once online play ships on CrazyGames.
 - **Preview videos:** `preview-videos/crazygames/` (open on the cover, `pnpm preview:video:cg`).
+
+## Playables/Playgama
+- arcade, physics
