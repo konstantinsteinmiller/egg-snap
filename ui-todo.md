@@ -40,6 +40,17 @@ The drawn egg stays as the fallback.
 | EL-04 | Crate half-broken and crate broken (replace the drawn cracks); a round hole without the square plate the current one is clipped from; the violet-pink impact ring (two frames); a plain belt for the conveyor (the drawn chevrons stay on top); the open gate; a blast scorch | `snap-el-d` | `images/snap/el/crate-half, crate-broken, hole-round, impact-ring, impact-ring-2, belt, gate-open, scorch` | painted and cut 2026-12-20, all wired 21 Dec 2026: crate-half, crate-broken, hole-round; the painted impact ring (two frames) on every puck hit; the plain belt under the conveyor's moving chevrons; the gate bar and its open trapdoor slot, amber plus a cyan copy (`scripts/art/hue-variants.py`, +143 degrees) for the second set; a scorch where each bomb went off, for the rest of the match |
 | BOSS-01 | Boss pucks, the board's boss badge: Big Yolk, King Gummy, Dr. Ohm, Grandmaster | `snap-boss-pucks` | `images/snap/pucks/boss-*.webp` | superseded 2026-12-20 by EGG-04: a boss plays with its own painted egg (`eggboss-w1..6`), so these are not painted |
 
+## World 6 "The Masters' Table" and Remix (21 Dec 2026, #worlds-25..31)
+
+Painted text-only on the default Art Desk profile; the board pieces, ending art and dice were upscaled with Real-ESRGAN x4plus and saved at twice the cut size, so a 3× phone never stretches them.
+
+| id | what | sheet | targets | status |
+|---|---|---|---|---|
+| W6-01 | The world 6 table: green baize, mahogany rim, a candle, chess pieces, a trophy and a book (landscape and portrait, @1x and @2x) | `table-w6-land`, `table-w6-port` | `images/snap/table/w6-land(@2x).webp`, `w6-port(@2x).webp` | wired |
+| W6-02 | The world 6 board frame (mahogany with brass studs) | `snap-board-frame-w6` | `images/snap/ui/board-frame-w6.webp` | wired (`BOARD_FRAMES[6]`) |
+| W6-03 | Board pieces: the mahogany lip along a cut-away edge and its corner block, a cracked tile (the ring that falls next turn), a crumbling tile, a dust cloud, the Grandmaster's phase burst, a master star, a countdown pip; ending art: trophy, laurel, confetti; the Remix dice | `snap-w6-kit` | `images/snap/el/w6/*.webp` | wired (voids and Grandmaster drawing, the ending card, the Remix button) |
+| W6-04 | Idea icons for Cross Board, Island Hop, Shrinking Board, Mirror Match, the Grandmaster and Remix (map nodes, result card, New! card) | `snap-ideas-d` | `images/snap/ui/ideas/w6_1..w6_5.webp`, `remix.webp` | wired |
+
 ## Puck skins (worth buying: material and mandala, not only colour)
 
 Classic keeps its current painting.
