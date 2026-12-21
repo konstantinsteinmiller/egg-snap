@@ -1194,6 +1194,13 @@ watch(phase, (now, before) => {
   bossIntroTimer = window.setTimeout(() => { bossIntro.value = 0 }, 2000)
 })
 const bossWarn = computed(() => isBossMatch.value && phase.value === 'npc_turn')
+/** The painted warning sign (UI-01 boss marker, owner 21 Dec 2026, Image 81). */
+const bossMarkerSrc = shippedSrc('images/snap/ui/boss-marker.webp')
+/** No room above the egg (desktop: it stands right under the HUD, whose
+ *  counter plate would cover the sign): the sign goes beside its head. */
+const bossWarnSide = computed(() => layout.value.egg.top < 140)
+/** The painted crown (UI-02 icons) on the boss intro and defeat callouts. */
+const bossCrownSrc = shippedSrc('images/snap/ui/icons/crown.webp')
 const bossDown = ref<{ x: number; y: number; at: number } | null>(null)
 let bossDownTimer: number | null = null
 const onBossDown = (x: number, y: number): void => {
@@ -1501,8 +1508,9 @@ onBeforeUnmount(() => {
       //- The opponent's live aim, online (#base-66).
       SnapAimOverlay.is-remote(v-if="remoteAim && !aim" :aim="remoteAim" :offset="aimOffset" :width="W" :height="H")
       div.snap-egg(v-if="layout.egg.w > 30 && !versus" :style="eggStyle" :class="{ 'is-aiming': isOpponentTurn }")
-        span.boss-warn(v-if="bossWarn" role="img" :aria-label="t('snap.bossShow.warn')")
-          svg(viewBox="0 0 48 44" aria-hidden="true")
+        span.boss-warn(v-if="bossWarn" role="img" :aria-label="t('snap.bossShow.warn')" :class="{ 'is-painted': bossMarkerSrc, 'is-side': bossWarnSide }")
+          img(v-if="bossMarkerSrc" :src="bossMarkerSrc" alt="" draggable="false")
+          svg(v-else viewBox="0 0 48 44" aria-hidden="true")
             path(d="M4 4 H44 L24 40 Z" fill="#e5484d" stroke="#fff" stroke-width="3" stroke-linejoin="round")
             circle(cx="24" cy="16" r="7" fill="#fff")
             rect(x="20" y="20" width="8" height="5" rx="1.5" fill="#fff")
@@ -1548,14 +1556,16 @@ onBeforeUnmount(() => {
       span.frozen-skip__text.game-text {{ t('snap.frost.skip') }}
     div.boss-intro(v-if="bossIntro" :key="bossIntro" aria-live="polite")
       span.boss-intro__crown(aria-hidden="true")
-        svg(viewBox="0 0 40 28")
+        img(v-if="bossCrownSrc" :src="bossCrownSrc" alt="" draggable="false")
+        svg(v-else viewBox="0 0 40 28")
           path(d="M3 25 V9 L12 17 L20 3 L28 17 L37 9 V25 Z" fill="#ffc83d" stroke="#7a4608" stroke-width="2.5" stroke-linejoin="round")
           circle(cx="20" cy="18" r="3" fill="#f2306b")
       span.boss-intro__label.game-text {{ t('snap.bossShow.title') }}
       span.boss-intro__name.game-text {{ bossName }}
     div.boss-down(v-if="bossDown" :key="bossDown.at" :style="{ left: `${bossDown.x}px`, top: `${bossDown.y}px` }" aria-live="polite")
       span.boss-down__crown(aria-hidden="true")
-        svg(viewBox="0 0 40 28")
+        img(v-if="bossCrownSrc" :src="bossCrownSrc" alt="" draggable="false")
+        svg(v-else viewBox="0 0 40 28")
           path(d="M3 25 V9 L12 17 L20 3 L28 17 L37 9 V25 Z" fill="#ffc83d" stroke="#7a4608" stroke-width="2.5" stroke-linejoin="round")
           circle(cx="20" cy="18" r="3" fill="#f2306b")
       span.boss-down__text.game-text {{ t('snap.bossShow.down', { name: bossName }) }}
@@ -1783,9 +1793,31 @@ onBeforeUnmount(() => {
   transform: translateX(-50%)
   animation: boss-warn-blink 0.5s steps(2, jump-none) infinite
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5))
-  svg
+  svg, img
     display: block
     width: 100%
+  // The painted skull sign rides over the boss painting (its crown or
+  // tiara rises above the egg's box): in front, and a little higher.
+  &.is-painted
+    z-index: 6
+    width: 34%
+    max-width: 3.6rem
+    bottom: calc(100% + 0.3rem)
+    animation: boss-warn-pulse 0.9s ease-in-out infinite
+    img
+      user-select: none
+    &.is-side
+      left: 96%
+      bottom: auto
+      top: 2%
+      width: 30%
+@keyframes boss-warn-pulse
+  0%, 100%
+    transform: translateX(-50%) scale(1)
+    opacity: 1
+  50%
+    transform: translateX(-50%) scale(1.12)
+    opacity: 0.55
 @keyframes boss-warn-blink
   50%
     opacity: 0.25
@@ -1856,28 +1888,34 @@ onBeforeUnmount(() => {
   flex-direction: column
   align-items: center
   padding: 0.6rem 2.4rem 0.8rem
-  border-radius: 1rem
-  background: linear-gradient(180deg, rgba(122, 20, 40, 0.94), rgba(60, 8, 22, 0.94))
-  box-shadow: 0 0 0 0.2rem #ffc83d, 0 1rem 2rem rgba(0, 0, 0, 0.5)
+  // The painted brick badge (owner 21 Dec 2026: no drawn plates by the
+  // painted art), its round caps kept by slicing at half the height.
+  border: 1px solid transparent
+  border-image: var(--rk-turn-badge-npc) 49% 15% fill / 50% 2.1rem stretch
+  filter: drop-shadow(0 0.6rem 1rem rgba(0, 0, 0, 0.5))
   pointer-events: none
   animation: boss-intro 2s cubic-bezier(0.2, 1.2, 0.4, 1) both
 .boss-intro__crown
   width: 3rem
   margin-top: -1.9rem
-  svg
+  svg, img
     display: block
     width: 100%
+  img
+    filter: drop-shadow(0 0.12rem 0.1rem rgba(30, 14, 4, 0.6))
 .boss-intro__label
-  color: #ffc83d
+  color: #ffd76a
   font-size: 1rem
   font-weight: 900
   letter-spacing: 0.3em
   text-transform: uppercase
+  text-shadow: 0.09em 0 0 #1a0d05, -0.09em 0 0 #1a0d05, 0 0.09em 0 #1a0d05, 0 -0.09em 0 #1a0d05, 0.065em 0.065em 0 #1a0d05, -0.065em 0.065em 0 #1a0d05, 0.065em -0.065em 0 #1a0d05, -0.065em -0.065em 0 #1a0d05
 .boss-intro__name
-  color: #fff
+  color: #fff4dc
   font-size: 2rem
   font-weight: 900
   line-height: 1.1
+  text-shadow: 0.09em 0 0 #1a0d05, -0.09em 0 0 #1a0d05, 0 0.09em 0 #1a0d05, 0 -0.09em 0 #1a0d05, 0.065em 0.065em 0 #1a0d05, -0.065em 0.065em 0 #1a0d05, 0.065em -0.065em 0 #1a0d05, -0.065em -0.065em 0 #1a0d05
 @keyframes boss-intro
   0%
     transform: translate(-50%, 0) scale(0.4)
@@ -1905,7 +1943,7 @@ onBeforeUnmount(() => {
   top: -1.5rem
   width: 3rem
   animation: boss-crown-off 1.4s cubic-bezier(0.3, 0, 0.6, 1) both
-  svg
+  svg, img
     display: block
     width: 100%
 .boss-down__text
