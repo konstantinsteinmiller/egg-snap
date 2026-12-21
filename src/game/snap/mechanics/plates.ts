@@ -10,7 +10,7 @@
 // A gate bounces a puck exactly like a wall (mechanics/walls); the aim guide
 // stops at a standing gate. The hint and the egg plan through the sim, so
 // they see the swap.
-import { drawRound, elementArt } from '../render/elementArt'
+import { drawBar, drawRound, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { closestOnSegment } from '../sim/geom'
@@ -166,20 +166,40 @@ export const platesMechanic = registerMechanic<PlateState>({
       const t = Math.min(1, Math.max(0, (view.time - s.movedAt[i]!) / GATE_SLIDE_S))
       const up = s.raised[i] ? t : 1 - t
       const col = SET_COLOR[set]
+      // Painted gate and its open trapdoor slot (EL-04), amber or the cyan copy
+      // (scripts/art/hue-variants.py, +143°) so the set still shows.
+      const tint = set === 1 ? '-cyan' : ''
+      const barArt = elementArt('gate' + tint)
+      const slotArt = elementArt('gate-open' + tint)
       g.save()
       g.translate(x1, y1)
       g.rotate(ang)
-      g.fillStyle = 'rgba(18, 22, 28, 0.78)'
-      g.beginPath(); g.roundRect(-h * 0.7, -h * 0.7, len + h * 1.4, h * 1.4, h * 0.5); g.fill()
-      g.strokeStyle = `rgba(${col}, 0.8)`
-      g.lineWidth = Math.max(1, h * 0.16)
-      g.stroke()
+      if (slotArt) {
+        g.save(); g.translate(-h * 0.7, 0)
+        drawBar(g, slotArt, len + h * 1.4, h * 1.4, 0.9)
+        g.restore()
+      } else {
+        g.fillStyle = 'rgba(18, 22, 28, 0.78)'
+        g.beginPath(); g.roundRect(-h * 0.7, -h * 0.7, len + h * 1.4, h * 1.4, h * 0.5); g.fill()
+        g.strokeStyle = `rgba(${col}, 0.8)`
+        g.lineWidth = Math.max(1, h * 0.16)
+        g.stroke()
+      }
       const lights = Math.max(2, Math.round(len / (cell * 0.45)))
       for (let k = 0; k < lights; k++) {
         g.fillStyle = `rgba(${col}, ${0.45 + 0.4 * Math.sin(view.time * 5 + k)})`
         g.beginPath(); g.arc(((k + 0.5) / lights) * len, 0, h * 0.26, 0, Math.PI * 2); g.fill()
       }
-      if (up > 0.01) {
+      if (up > 0.01 && barArt) {
+        // the painted bar rises out of its slot
+        g.globalAlpha = up
+        const hh = h * (0.45 + 0.55 * up)
+        g.fillStyle = 'rgba(0,0,0,0.3)'
+        g.beginPath(); g.roundRect(-h + h * 0.3, -hh + h * 0.6, len + h * 2, hh * 2, hh * 0.6); g.fill()
+        g.save(); g.translate(-h, 0)
+        drawBar(g, barArt, len + h * 2, hh * 2.3, 0.5)
+        g.restore()
+      } else if (up > 0.01) {
         g.globalAlpha = up
         const hh = h * (0.45 + 0.55 * up)
         g.fillStyle = 'rgba(0,0,0,0.3)'

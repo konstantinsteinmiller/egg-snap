@@ -128,7 +128,8 @@ const FX = (n: string): string => `images/snap/el/fx/${n}.webp`
 const BOMB_FX = ['blast-flash', 'fireball', 'fireball-2', 'smoke', 'shock-ring', 'ember'] as const
 type BombFx = Record<typeof BOMB_FX[number], HTMLImageElement>
 /** Start loading the bomb's paintings (a bomb is on the board or armed). */
-const primeBombFx = (): void => { for (const n of BOMB_FX) paintedAt(FX(n)); paintedAt(FX('blast-range')); paintedAt(FX('fuse-spark')) }
+const primeBombFx = (): void => { for (const n of BOMB_FX) paintedAt(FX(n)); paintedAt(FX('blast-range')); paintedAt(FX('fuse-spark')); paintedAt('images/snap/el/scorch.webp') }
+const IMPACT_RINGS = ['images/snap/el/impact-ring.webp', 'images/snap/el/impact-ring-2.webp'] as const
 /** The whole painted blast set once decoded: never half painted, half drawn. */
 const bombFx = (): BombFx | null => {
   const out: Partial<BombFx> = {}
@@ -428,6 +429,16 @@ const drawBoard: Layer = (ctx, s) => {
     g.addColorStop(1, 'rgba(0,0,0,0.28)')
     ctx.fillStyle = g
     ctx.fillRect(x, y, size, size)
+  }
+  // Scorches left by bombs this match (EL-04), on the squares, under the frame.
+  const scorch = s.vfx.scorches.length ? paintedAt('images/snap/el/scorch.webp') : null
+  if (scorch) {
+    ctx.save()
+    for (const sc of s.vfx.scorches) {
+      const c = toPx(s, sc.x, sc.y)
+      sprite(ctx, scorch, c.x, c.y, sc.r * cell * 1.25, 0.85 * Math.min(1, sc.age / 0.35), sc.turn)
+    }
+    ctx.restore()
   }
   if (painted) drawPaintedFrame(ctx, painted, x, y, size, pad)
 }
@@ -1254,8 +1265,17 @@ const drawVfx: Layer = (ctx, s) => {
     ctx.fill()
   }
   ctx.lineWidth = cell * 0.06
+  // The painted impact ring (EL-04), two frames over the ring's life.
+  // loaded from the first frame on: the first hit of a match gets the painting too
+  const ringArt = IMPACT_RINGS.map((path) => paintedAt(path))
   for (const r of rings) {
     const c = toPx(s, r.x, r.y)
+    const frameArt = r.impact ? ringArt[r.life > 0.2 ? 0 : 1] : null
+    if (frameArt) {
+      // its cream band sits at 58 % of the picture's radius
+      sprite(ctx, frameArt, c.x, c.y, (r.r * cell * 2) / 0.58, Math.max(0, r.life / 0.4) * 0.9)
+      continue
+    }
     ctx.globalAlpha = Math.max(0, r.life / 0.4) * 0.6
     ctx.strokeStyle = r.color
     ctx.beginPath()

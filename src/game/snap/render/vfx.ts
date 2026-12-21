@@ -4,7 +4,8 @@
 import { PUCK_RADIUS } from '../physics'
 
 interface Spark { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; ember?: true }
-interface Ring { x: number; y: number; r: number; max: number; life: number; color: string }
+/** `impact`: a puck hit, drawn as the painted violet-pink ring once it ships (EL-04). */
+interface Ring { x: number; y: number; r: number; max: number; life: number; color: string; impact?: true }
 /** `bomb`: part of a bomb's drawn blast, left out when the painted one draws (FX-05). */
 interface Dust { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number; bomb?: true }
 /** A bright disc that fades (blast core) and a thick expanding shock ring. */
@@ -15,6 +16,10 @@ interface Shock { x: number; y: number; r: number; max: number; life: number; to
 export interface Blast { x: number; y: number; r: number; t: number; spin: number; puffs: number[] }
 /** How long the painted blast runs, seconds. */
 export const BLAST_S = 1.1
+/** The scorch a blast leaves on the board for the rest of the match (EL-04). */
+export interface Scorch { x: number; y: number; r: number; age: number; turn: number }
+/** At most this many scorches stay (the oldest goes first). */
+export const MAX_SCORCHES = 8
 
 export interface Vfx {
   sparks: Spark[]
@@ -23,15 +28,16 @@ export interface Vfx {
   flashes: Flash[]
   shocks: Shock[]
   blasts: Blast[]
+  scorches: Scorch[]
   /** Reduced graphics tier (Options or the weak-device watchdog, #base-38):
    *  about a third of the sparks, no smoke. */
   lite: boolean
 }
 
-export const createVfx = (): Vfx => ({ sparks: [], rings: [], dust: [], flashes: [], shocks: [], blasts: [], lite: false })
+export const createVfx = (): Vfx => ({ sparks: [], rings: [], dust: [], flashes: [], shocks: [], blasts: [], scorches: [], lite: false })
 const count = (v: Vfx, n: number): number => (v.lite ? Math.max(1, Math.round(n * 0.35)) : n)
 
-export const resetVfx = (v: Vfx): void => { v.sparks = []; v.rings = []; v.dust = []; v.flashes = []; v.shocks = []; v.blasts = [] }
+export const resetVfx = (v: Vfx): void => { v.sparks = []; v.rings = []; v.dust = []; v.flashes = []; v.shocks = []; v.blasts = []; v.scorches = [] }
 
 /** A bomb going off (#base-21): flash, a shock ring out to the blast radius
  *  and a little past it, fire sparks and smoke. */
@@ -42,6 +48,8 @@ export const spawnBlastVfx = (v: Vfx, x: number, y: number, r: number): void => 
   const puffs: number[] = []
   for (let i = 0, n = v.lite ? 1 : 4; i < n; i++) puffs.push((i / n) * Math.PI * 2 + Math.random() * 0.8)
   v.blasts.push({ x, y, r, t: 0, spin: Math.random() * Math.PI * 2, puffs })
+  v.scorches.push({ x, y, r, age: 0, turn: Math.random() * Math.PI * 2 })
+  if (v.scorches.length > MAX_SCORCHES) v.scorches.shift()
   const colors = ['#fff3b0', '#ffd23f', '#ff8a1f', '#f2306b']
   for (let i = 0, n = count(v, 26); i < n; i++) {
     const a = Math.random() * Math.PI * 2
@@ -77,7 +85,7 @@ export const spawnImpactVfx = (v: Vfx, x: number, y: number, strength: number, c
     const sp = (0.6 + Math.random() * 1.8) * Math.min(1.6, 0.4 + strength * 0.08)
     v.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.32 + Math.random() * 0.18, max: 0.5, size: 0.04 + Math.random() * 0.05, color })
   }
-  v.rings.push({ x, y, r: PUCK_RADIUS * 0.6, max: PUCK_RADIUS * (2.4 + strength * 0.12), life: 0.4, color })
+  v.rings.push({ x, y, r: PUCK_RADIUS * 0.6, max: PUCK_RADIUS * (2.4 + strength * 0.12), life: 0.4, color, impact: true })
 }
 
 /** A refused shot (#base-82 playtest: a muted player heard nothing): two red
@@ -106,5 +114,6 @@ export const stepVfx = (v: Vfx, dt: number): void => {
   for (const s of v.shocks) { s.life -= dt; const k = 1 - s.life / s.total; s.r = s.max * (0.2 + 0.8 * (1 - (1 - k) * (1 - k))) }
   v.shocks = v.shocks.filter((s) => s.life > 0)
   for (const b of v.blasts) b.t += dt
+  for (const sc of v.scorches) sc.age = Math.min(sc.age + dt, 9)
   v.blasts = v.blasts.filter((b) => b.t < BLAST_S)
 }

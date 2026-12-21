@@ -8,6 +8,7 @@
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { isAnchored } from '../physics'
+import { drawBar, elementArt } from '../render/elementArt'
 
 /** A belt from (x1, y1) to (x2, y2): it carries towards (x2, y2). */
 export type Belt = [number, number, number, number]
@@ -96,21 +97,25 @@ export const conveyorMechanic = registerMechanic<ConveyorState>({
       g.save()
       g.translate(x1, y1)
       g.rotate(Math.atan2(y2 - y1, x2 - x1))
-      // Rubber strip in a steel frame.
+      // Rubber strip in a steel frame: the painted plain belt (EL-04) when it ships.
       g.fillStyle = 'rgba(0,0,0,0.28)'
       g.fillRect(W * 0.05, -W / 2 + W * 0.08, len, W)
-      const grad = g.createLinearGradient(0, -W / 2, 0, W / 2)
-      grad.addColorStop(0, '#4a4440')
-      grad.addColorStop(0.5, '#2e2a27')
-      grad.addColorStop(1, '#1f1c1a')
-      g.fillStyle = grad
-      g.fillRect(0, -W / 2, len, W)
-      g.strokeStyle = '#2b1a10'
-      g.lineWidth = Math.max(1.5, W * 0.05)
-      g.strokeRect(0, -W / 2, len, W)
-      g.fillStyle = '#9aa0a6'
-      g.fillRect(0, -W / 2, len, W * 0.09)
-      g.fillRect(0, W / 2 - W * 0.09, len, W * 0.09)
+      const beltArt = elementArt('belt')
+      if (beltArt) drawBar(g, beltArt, len, W * 1.08, 0.45)
+      else {
+        const grad = g.createLinearGradient(0, -W / 2, 0, W / 2)
+        grad.addColorStop(0, '#4a4440')
+        grad.addColorStop(0.5, '#2e2a27')
+        grad.addColorStop(1, '#1f1c1a')
+        g.fillStyle = grad
+        g.fillRect(0, -W / 2, len, W)
+        g.strokeStyle = '#2b1a10'
+        g.lineWidth = Math.max(1.5, W * 0.05)
+        g.strokeRect(0, -W / 2, len, W)
+        g.fillStyle = '#9aa0a6'
+        g.fillRect(0, -W / 2, len, W * 0.09)
+        g.fillRect(0, W / 2 - W * 0.09, len, W * 0.09)
+      }
       // Chevrons that move with the belt: they show which way it carries.
       g.save()
       g.beginPath()

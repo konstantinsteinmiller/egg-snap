@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BOARD_SKINS, shopBoardSkins } from '@/game/snap/cosmetics'
-import { BLAST_S, createVfx, resetVfx, spawnBlastVfx, stepVfx } from '@/game/snap/render/vfx'
+import { BLAST_S, MAX_SCORCHES, createVfx, resetVfx, spawnBlastVfx, spawnImpactVfx, stepVfx } from '@/game/snap/render/vfx'
 
 const PUB = join(__dirname, '..', '..', 'public')
 /** Width and height from a WebP header (VP8X, VP8 or VP8L). */
@@ -67,5 +67,31 @@ describe('painted bomb blast (FX-05)', () => {
     expect(v.blasts[0]!.puffs).toHaveLength(1)
     resetVfx(v)
     expect(v.blasts).toHaveLength(0)
+  })
+})
+
+describe('EL-04 leftovers (21 Dec 2026)', () => {
+  it('a blast leaves a scorch for the match: kept past the blast, capped, cleared by a reset', () => {
+    const v = createVfx()
+    spawnBlastVfx(v, 2, 2, 1.5)
+    for (let t = 0; t < 3; t += 1 / 60) stepVfx(v, 1 / 60)
+    expect(v.blasts).toHaveLength(0)
+    expect(v.scorches).toHaveLength(1)
+    expect(v.scorches[0]!.age).toBeGreaterThan(1)
+    for (let i = 0; i < MAX_SCORCHES + 3; i++) spawnBlastVfx(v, i, 1, 1)
+    expect(v.scorches).toHaveLength(MAX_SCORCHES)
+    expect(v.scorches[MAX_SCORCHES - 1]!.x).toBe(MAX_SCORCHES + 2)
+    resetVfx(v)
+    expect(v.scorches).toHaveLength(0)
+  })
+  it('puck hits are tagged for the painted impact ring', () => {
+    const v = createVfx()
+    spawnImpactVfx(v, 1, 1, 5, '#fff')
+    expect(v.rings.every((r) => r.impact)).toBe(true)
+  })
+  it('both gate sets ship painted, the cyan set as a recoloured copy', () => {
+    for (const n of ['gate', 'gate-cyan', 'gate-open', 'gate-open-cyan', 'belt', 'scorch', 'impact-ring', 'impact-ring-2']) {
+      expect(existsSync(join(PUB, 'images', 'snap', 'el', `${n}.webp`)), n).toBe(true)
+    }
   })
 })
