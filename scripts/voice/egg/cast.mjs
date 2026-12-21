@@ -32,6 +32,12 @@ export const CUES = [
     '[curious] Hmmm... boop-a?', '[thoughtful] Hmm-hmm, tikki-tak...', '[sly] Ooh-hoo... wiggle-wiggle...'] },
   { id: 'win', note: 'the egg wins the match', lines: [
     '[excited] Yippa-yappa! Eggo-champo-YAAA!', '[laughs] Wa-ha-ha! Eggy numero-uno!', '[cheering] Wooo-hoo! Shelly-shelly-yay!'] },
+  // Roadmap #17 (21 Dec 2026): the egg loses 2+ pucks in one shot and swears
+  // under its breath, cartoon-style: angry mumbled gibberish, never a real word.
+  { id: 'grumble', note: 'the egg lost 2+ of its pucks in one shot (angry mumbled swearing, short: about 2 s)', lines: [
+    '[angry muttering] Grrr... shmakka-bonk!',
+    '[grumbling] Hmph! Flubba-crunk!',
+    '[furious] Rrrgh! Shnick-SHMOOK! Bah!'] },
   { id: 'lose', note: 'the egg loses the match', lines: [
     '[crying] Waaah! Noo-wo-wo-woo!', '[dramatic] Bwaaa... eggy-crack... [sobs]', '[sad] Ooooh... plopp. [sighs] Bweh.'] }
 ]

@@ -370,7 +370,7 @@ watch(shotKills, (n) => {
   multiCall.value = { kind: multiKillOf(n)!, bonus: total, key: performance.now() }
   campaignStats()?.multi(multiCall.value.kind)
   playMultiKill(n)
-  reactEgg('sad', 1600)
+  // The egg's face and voice: it grumbles (noteEggPuckLost, roadmap #17).
   if (multiTimer !== null) clearTimeout(multiTimer)
   multiTimer = window.setTimeout(() => { multiCall.value = null }, 1400)
 })
@@ -384,8 +384,27 @@ const sayEgg = (cue: EggCue): void => {
   if (line) playSound(line, cue === 'win' || cue === 'lose' ? 0.06 : 0.05)
 }
 const reactEgg = (emotion: BlobEmotion, ms: number): void => {
+  // A grumble owns the face (and the voice) for its length: the "sad" of the
+  // same multi-kill must not cut in over it.
+  if (eggReact.value?.emotion === 'angry' && emotion !== 'angry' && performance.now() - eggReact.value.at < eggReact.value.ms) return
   eggReact.value = { emotion, ms, at: performance.now() }
   if (emotion === 'taunt' || emotion === 'sad' || emotion === 'hit' || emotion === 'happy') sayEgg(emotion)
+  else if (emotion === 'angry') sayEgg('grumble')
+}
+// Roadmap #17: two or more of the egg's own pucks gone in one shot (the
+// player's, or its own misfire) and it swears under its breath, angry face
+// on. Not on the shot that ends the match: the egg's "lose" wail takes that.
+let eggLostThisShot = 0
+const noteEggPuckLost = (): void => {
+  if (versus.value || (phase.value !== 'player_launched' && phase.value !== 'npc_launched')) return
+  eggLostThisShot++
+  if (eggLostThisShot !== 2) return
+  // A beat after the second loss: the counts have settled, and a bomb's short
+  // "Wah!" (the blast that caused the double) is out of the way.
+  window.setTimeout(() => {
+    if (phase.value === 'game_over' || engine.livePucks.value.npc <= 0) return
+    reactEgg('angry', 2600)
+  }, 450)
 }
 watch(npcEmotion, (e, before) => {
   if (e === 'win' || e === 'lose') sayEgg(e)
@@ -401,6 +420,7 @@ watch(phase, (now, before) => {
   if (now === 'player_launched') campaignStats()?.launch()
   if (now === 'player_launched' && !versus.value) snap.funnelFirstShot(performance.now() / 1000)
   if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
+  if (now === 'player_launched' || now === 'npc_launched') eggLostThisShot = 0
   if (before === 'player_launched' && now !== 'game_over' && shotKills.value === 0) reactEgg('taunt', 1300)
   if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value === pucksBeforeShot) reactEgg('sad', 900)
   // …and cheers when its shot knocked one of yours off (#base-79).
@@ -1342,6 +1362,7 @@ onMounted(() => {
     if (owner === 'player' && phase.value === 'player_launched' && !byRing) campaignStats()?.selfKo()
     // How the player loses pucks, per stage (#Analytics-1): whose shot, or the board between shots.
     if (owner === 'player') campaignStats()?.ownFall(byRing ? 'ring' : phase.value === 'player_launched' ? 'self' : phase.value === 'npc_launched' ? 'egg' : 'board')
+    if (owner === 'npc' && !byRing) noteEggPuckLost()
     playSound('snap/fall', 0.04)
     triggerShake(owner === 'npc' ? 'strong' : 'small')
     cameraPunch()

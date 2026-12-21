@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { AIM_GAP_S, EGG_CUES, EGG_VOICE_SFX, MIN_GAP_S, createEggVoice } from '@/game/snap/eggVoice'
+import { AIM_GAP_S, EGG_CUES, EGG_VOICE_SFX, GRUMBLE_GAP_S, MIN_GAP_S, createEggVoice } from '@/game/snap/eggVoice'
 import { SNAP_SFX } from '@/game/snap/assets'
 import { createRng } from '@/game/snap/sim/rng'
 
@@ -45,6 +45,22 @@ describe('egg voice', () => {
     const w = createEggVoice(() => 0)
     expect(w.pick('aim', 0)).not.toBeNull()
     expect(w.pick('aim', AIM_GAP_S - 1)).toBeNull()
+  })
+  it('a grumble speaks right after another line, but never twice within its own gap (roadmap #17)', () => {
+    const v = createEggVoice(createRng(5))
+    expect(v.pick('hit', 10)).not.toBeNull()
+    expect(v.pick('grumble', 10.45)).toMatch(/^snap\/egg-grumble-[123]$/)
+    expect(v.pick('grumble', 10.45 + GRUMBLE_GAP_S / 2)).toBeNull()
+    expect(v.pick('grumble', 10.45 + GRUMBLE_GAP_S + 0.01)).toMatch(/^snap\/egg-grumble-[123]$/)
+    // …and the other lines still keep their gap after it.
+    expect(v.pick('taunt', 10.45 + GRUMBLE_GAP_S + 0.01 + MIN_GAP_S / 2)).toBeNull()
+  })
+  it('the egg grumbles when it loses 2+ of its pucks in one shot, with an angry face (roadmap #17)', () => {
+    const scene = readFileSync(join(ROOT, 'src', 'views', 'SnapScene.vue'), 'utf8')
+    expect(scene).toMatch(/else if \(emotion === 'angry'\) sayEgg\('grumble'\)/)
+    expect(scene).toMatch(/if \(owner === 'npc' && !byRing\) noteEggPuckLost\(\)/)
+    expect(scene).toMatch(/if \(eggLostThisShot !== 2\) return/)
+    expect(scene).toMatch(/now === 'player_launched' \|\| now === 'npc_launched'\) eggLostThisShot = 0/)
   })
   it('the scene voices reactions, never in versus', () => {
     const scene = readFileSync(join(ROOT, 'src', 'views', 'SnapScene.vue'), 'utf8')

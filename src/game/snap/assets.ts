@@ -41,6 +41,6 @@ export const SNAP_SFX: readonly string[] = [
   ...SNAP_CUES.map((c) => `snap/${c}`),
   // Still borrowed: menus and coin flights that have no Snap cue yet.
   'modal-open', 'coin-pickup',
-  // The egg's voice (#base-79): 21 short babble lines.
+  // The egg's voice (#base-79): 24 short babble lines (the grumble: roadmap #17).
   ...EGG_VOICE_SFX
 ]

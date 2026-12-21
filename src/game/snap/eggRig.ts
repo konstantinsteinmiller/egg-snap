@@ -66,7 +66,9 @@ export const EGG_FACES: Record<BlobEmotion, Face> = {
   win: { eyes: 'happy', brows: 'none', mouth: 'laugh' },
   // a wail shuts the eyes ("waaah"): open eyes left the big mouth no room
   lose: { eyes: 'squeeze', brows: 'sad', mouth: 'wail', tear: true },
-  taunt: { eyes: 'wink', brows: 'none', mouth: 'tongue' }
+  taunt: { eyes: 'wink', brows: 'none', mouth: 'tongue' },
+  // Roadmap #17: two or more of its pucks gone in one shot, it grumbles.
+  angry: { eyes: 'squeeze', brows: 'angry', mouth: 'frown' }
 }
 
 // ── Face layout (pure: shell widths, measured from the body painting's top) ──
@@ -292,7 +294,7 @@ export const drawEggRig = (ctx: CanvasRenderingContext2D, st: EggRigState, o: Eg
   } else if (emotion === 'hit') {
     const k = Math.max(0, 1 - since / 0.3)
     sx = 1 + 0.12 * k; sy = 1 - 0.12 * k
-  } else if (emotion === 'sad' || emotion === 'lose') {
+  } else if (emotion === 'sad' || emotion === 'lose' || emotion === 'angry') {
     sx = 1.04; sy = 0.96
   } else if (emotion === 'aim') {
     sy = 1.03; sx = 0.99
@@ -317,6 +319,10 @@ export const drawEggRig = (ctx: CanvasRenderingContext2D, st: EggRigState, o: Eg
     tilt = Math.sin(t * 1.6) * 0.05
   } else if (emotion === 'aim') {
     tilt = Math.sin(t * 1.3) * 0.025
+  } else if (emotion === 'angry') {
+    // Seething: a fast small tremble.
+    dx = Math.sin(t * 38) * size * 0.012
+    tilt = Math.sin(t * 9) * 0.03
   }
 
   if (idle) lift += Math.sin(t * 2.1) * size * 0.014

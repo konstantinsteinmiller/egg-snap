@@ -10,7 +10,8 @@
 // for the in-arena duelists and any menu avatar. Pure draw routine — caller
 // owns timing/animation by passing `t` (seconds) and `emotion`.
 
-export type BlobEmotion = 'idle' | 'happy' | 'sad' | 'aim' | 'hit' | 'win' | 'lose' | 'taunt'
+/** `angry`: the egg lost 2+ of its pucks in one shot and grumbles (roadmap #17). */
+export type BlobEmotion = 'idle' | 'happy' | 'sad' | 'aim' | 'hit' | 'win' | 'lose' | 'taunt' | 'angry'
 
 export interface BlobPalette {
   light: string
@@ -97,7 +98,7 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
   } else if (emotion === 'hit') {
     squash = 1.16
     stretch = 0.84
-  } else if (emotion === 'sad' || emotion === 'lose') {
+  } else if (emotion === 'sad' || emotion === 'lose' || emotion === 'angry') {
     squash = 1.05
     stretch = 0.95
   } else if (emotion === 'aim') {
@@ -122,6 +123,10 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
   } else if (emotion === 'lose') {
     tilt = Math.sin(t * 1.6) * 0.05
     lift = -size * 0.02
+  } else if (emotion === 'angry') {
+    // Seething: a fast small tremble.
+    dx = Math.sin(t * 38) * size * 0.012
+    tilt = Math.sin(t * 9) * 0.03
   } else if (emotion === 'aim') {
     tilt = Math.sin(t * 1.3) * 0.025
   }
@@ -276,7 +281,7 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
   ctx.strokeStyle = palette.dark
   ctx.lineWidth = Math.max(1.6, size * 0.032)
   const e = eyeR
-  if (emotion === 'aim') { brow(-1, e * 0.35, -e * 0.1); brow(1, e * 0.35, -e * 0.1) }
+  if (emotion === 'aim' || emotion === 'angry') { brow(-1, e * 0.35, -e * 0.1); brow(1, e * 0.35, -e * 0.1) }
   else if (emotion === 'hit' || emotion === 'lose' || emotion === 'sad') { brow(-1, -e * 0.35, e * 0.15); brow(1, -e * 0.35, e * 0.15) }
   else if (emotion === 'taunt') { brow(-1, e * 0.2, e * 0.2); brow(1, -e * 0.25, -e * 0.45) }
   else if (emotion === 'win' || emotion === 'happy') { brow(-1, -e * 0.3, -e * 0.3); brow(1, -e * 0.3, -e * 0.3) }
@@ -322,7 +327,7 @@ export const drawBlob = (ctx: CanvasRenderingContext2D, opts: DrawBlobOptions): 
     ctx.beginPath()
     ctx.ellipse(cx, my + mw * 0.35, mw * 0.45, mw * 0.3, 0, 0, Math.PI)
     ctx.fill()
-  } else if (emotion === 'sad' || emotion === 'lose' || emotion === 'hit') {
+  } else if (emotion === 'sad' || emotion === 'lose' || emotion === 'hit' || emotion === 'angry') {
     ctx.arc(cx, my + mw * 0.7, mw, Math.PI + 0.18 * Math.PI, -0.18 * Math.PI)
     ctx.stroke()
   } else if (emotion === 'aim') {
