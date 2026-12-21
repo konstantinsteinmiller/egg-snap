@@ -367,7 +367,7 @@ describe('world 1 stages (#base-24..28)', () => {
   it('from stage 3 on, the full-power-at-the-nearest-puck habit loses (smoke; `pnpm balance` has the full sample)', () => {
     for (const id of ['w1-3', 'w1-4']) {
       let wins = 0
-      const N = 16
+      const N = 24
       for (let i = 0; i < N; i++) {
         if (playMatch({ stage: getStage(id), bot: straightBot, seed: 11 + i * 7919, playerFirst: true }).result === 'win') wins++
       }

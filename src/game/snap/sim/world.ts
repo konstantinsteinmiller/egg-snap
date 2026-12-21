@@ -100,6 +100,8 @@ export interface World {
 export const FREEZE_MIN = 0.6
 /** A jawbreaker breaks at this closing speed or more (a full shot is 27). */
 export const SPLIT_MIN = 12
+/** A hit this hard or harder (closing speed) makes a `hardHitSlide` unit slick. */
+export const HARD_HIT_MIN = 10
 
 /**
  * Break a jawbreaker into two shards of its side (#worlds-15): they come out
@@ -351,10 +353,11 @@ export const stepWorld = (w: World, dt: number): void => {
     p.y += p.vy * dt
     p.spin += p.spinVel * dt
     p.spinVel *= 0.985
-    const fr = unitType(p.unit).friction * (w.mechanics.length ? frictionAt(w, p.x, p.y) : 1)
+    const fr = unitType(p.unit).friction * (w.mechanics.length ? frictionAt(w, p.x, p.y) : 1) / (p.slick ?? 1)
     const f = fr === 1 ? applyFriction(p.vx, p.vy, dt) : applyFriction(p.vx, p.vy, dt, FRICTION_K * fr)
     p.vx = f.vx
     p.vy = f.vy
+    if (!f.moving && p.slick !== undefined) p.slick = undefined
     if (p.orbitT !== undefined && p.orbitT > 0) {
       // Curve: turn the velocity and keep it fast enough to sweep a loop.
       p.orbitT = Math.max(0, p.orbitT - dt)
@@ -398,6 +401,13 @@ export const stepWorld = (w: World, dt: number): void => {
       if (impact >= FREEZE_MIN) {
         if (unitType(a.unit).freezes) freeze(w, b)
         if (unitType(b.unit).freezes) freeze(w, a)
+      }
+      if (impact >= HARD_HIT_MIN) {
+        // Struck, not striking: the shot's own puck keeps its grip.
+        for (const p of [a, b]) {
+          const slide = unitType(p.unit).hardHitSlide
+          if (slide && w.shot?.puckId !== p.id) p.slick = slide
+        }
       }
       if (impact >= SPLIT_MIN) {
         if (unitType(a.unit).splits) (splits ??= []).push(a)

@@ -8,6 +8,13 @@
 //           flicked itself it rolls about 2.3 cells. A blast only shoves it.
 //           Mass tuned by `pnpm balance w1-5` (5: straight bot 27 %, 5.5:
 //           lookahead 58 %; 5.25: 22.6 % / 61.8 % over 1200 matches each).
+//           Struck hard (closing speed HARD_HIT_MIN or more) it slides 1.5×
+//           as far (owner 21 Dec 2026: with every other turn its own, it
+//           walked back to the middle and was too hard to beat without
+//           specials); its own flicks and soft nudges keep its full grip.
+//           A full-power hit now moves it 2.8 units (was 1.9). `pnpm balance
+//           w1-5`: lookahead bot 52.8 % → 72.7 % (the > 60 % target now
+//           holds), straight full-power bot 12.4 % → 44.8 % (over its < 25 %).
 //   light   world 2 (#worlds-4): a small, light puck on low friction. Flicked
 //           it slides about 1.4× as far; struck it flies off much faster.
 //   freezer world 3 (#worlds-11): a frost puck. Every puck it touches harder
@@ -50,12 +57,16 @@ export interface UnitType {
   splits?: boolean
   /** Drags its neighbours while it moves (#worlds-22, mechanics/magnets). */
   magnet?: boolean
+  /** Struck hard by another puck (closing speed HARD_HIT_MIN or more), it
+   *  slides this many times as far until it stops: its friction is divided
+   *  by it (the Big Yolk, owner 21 Dec 2026). */
+  hardHitSlide?: number
 }
 
 export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
   normal: { radius: PUCK_RADIUS, mass: 1, friction: 1 },
   bomb: { radius: PUCK_RADIUS, mass: 1, friction: 1, blast: 1.25 },
-  heavy: { radius: PUCK_RADIUS * 2, mass: 5.25, friction: 2.6, blastProof: true, launch: 0.35 },
+  heavy: { radius: PUCK_RADIUS * 2, mass: 5.25, friction: 2.6, blastProof: true, launch: 0.35, hardHitSlide: 1.5 },
   light: { radius: PUCK_RADIUS * 0.78, mass: 0.55, friction: 0.7 },
   freezer: { radius: PUCK_RADIUS, mass: 1.1, friction: 1, freezes: true },
   splitter: { radius: PUCK_RADIUS * 1.12, mass: 1.25, friction: 1, splits: true },

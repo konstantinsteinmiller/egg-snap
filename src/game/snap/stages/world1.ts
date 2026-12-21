@@ -69,8 +69,9 @@ export const pinballCorner: StageDef = {
     npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), { x: 2.9, y: 1.8 }, { x: 5.1, y: 1.8 }, { x: 7.45, y: 2.1, unit: 'bomb' }]
   },
   // Posts sit in the straight lanes: a full-power shot straight up comes back faster.
-  // Stage 2's bomb comes back, one per side (owner 2026-12-20).
-  mechanics: [{ id: 'bumpers', params: { posts: [[2.9, 4], [5.1, 4], [1.2, 3.4], [6.8, 3.4], [4, 2.9]] }, scatter: { key: 'posts', amount: 0.25 } }],
+  // Stage 2's bomb comes back, one per side (owner 2026-12-20). The centre post
+  // in front of the egg's lines is gone (owner 21 Dec 2026): four posts.
+  mechanics: [{ id: 'bumpers', params: { posts: [[2.9, 4], [5.1, 4], [1.2, 3.4], [6.8, 3.4]] }, scatter: { key: 'posts', amount: 0.25 } }],
   ai: { level: 2, profile: 'planner' },
   opener: 'player',
   newIdea: 'w1_4',

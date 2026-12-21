@@ -37,6 +37,8 @@ export interface Puck {
   special: SpecialPuckType
   /** Unit type from the stage formation (default 'normal'). */
   unit?: UnitTypeId
+  /** Friction divisor while it slides off a hard hit (UnitType.hardHitSlide); cleared when it stops. */
+  slick?: number
   /** Cosmetic skin id (drives tint/decal at render). */
   skin: string
   // ── Fall animation ──
