@@ -127,7 +127,7 @@ describe('shop follow-ups (#base-34)', () => {
     const snap = useSnapState()
     snap.setShopTab('boards')
     const w = mount(SnapShop, { global: { plugins: [i18n] }, attachTo: document.body })
-    expect(w.find('.shop-btn__dot').exists()).toBe(true)
+    expect(w.find('.shop-btn .hud-badge.is-dot').exists()).toBe(true)
     await w.find('.shop-btn').trigger('click')
     await nextTick()
     const cards = () => [...document.body.querySelectorAll<HTMLElement>('.shop-card')]

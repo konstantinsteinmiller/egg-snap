@@ -26,6 +26,8 @@ const props = defineProps<{
   /** The stage's idea id (`StageDef.newIdea`), e.g. `w1_2`. */
   idea: string
   paused?: boolean
+  /** The board skin in play: its painted tiles under the demo (UIP-06). */
+  boardSkin?: string
 }>()
 const emit = defineEmits<{ (e: 'done'): void }>()
 const { t } = useI18n()
@@ -134,9 +136,14 @@ const PIECES: Record<string, string | null> = {
   table6: shippedSrc('images/snap/table/w6-port.webp'),
   edgeH: shippedSrc('images/snap/el/w6/edge-strip.webp'),
   edgeV: shippedSrc('images/snap/el/w6/edge-strip-v.webp'),
-  tileCracked: shippedSrc('images/snap/el/w6/tile-cracked.webp')
+  tileCracked: shippedSrc('images/snap/el/w6/tile-cracked.webp'),
+  // UIA-14 (21 Dec 2026): the first card shows the stage-1 egg and the painted
+  // child's hand of the aim kit pulling the puck back before the flick.
+  egg1: shippedSrc('images/snap/pucks/egg-w1.webp'),
+  handPull: shippedSrc('images/snap/el/aim/hand-pull.webp'),
+  handOpen: shippedSrc('images/snap/el/aim/hand-open.webp')
 }
-const demoArt = (() => {
+const pieceArt = (() => {
   const style: Record<string, string> = {}
   const cls: string[] = []
   for (const [k, src] of Object.entries(PIECES)) {
@@ -146,6 +153,27 @@ const demoArt = (() => {
   }
   return { style, cls }
 })()
+// UIP-06 (owner 21 Dec 2026): the mini-board wears the painted tiles of the
+// board in play (TILE-01) and world 1's painted honey frame, like the real
+// board behind the card; the drawn checker and gold ring stay without them.
+const FRAME = shippedSrc('images/snap/ui/board-frame-w1.webp')
+const demoArt = computed(() => {
+  const style: Record<string, string> = { ...pieceArt.style }
+  const cls = [...pieceArt.cls]
+  const skin = props.boardSkin ?? 'wood'
+  const light = shippedSrc(`images/snap/boards/${skin}-light.webp`)
+  const dark = shippedSrc(`images/snap/boards/${skin}-dark.webp`)
+  if (light && dark) {
+    style['--tile-light'] = `url("${light}")`
+    style['--tile-dark'] = `url("${dark}")`
+    cls.push('art-tiles')
+  }
+  if (FRAME) {
+    style['--board-frame'] = `url("${FRAME}")`
+    cls.push('art-frame')
+  }
+  return { style, cls }
+})
 </script>
 
 <template lang="pug">
@@ -160,10 +188,14 @@ const demoArt = (() => {
       div.idea-badge.game-text(v-ribbon-ink) {{ t('snap.idea.new') }}
       div.idea-demo(:key="pass" :class="[`is-${idea}`, ...demoArt.cls]" :style="demoArt.style" aria-hidden="true")
         div.idea-board
+        //- Over the pieces, like the real board's frame (UIP-06).
+        div.idea-frame
         //- Stage 1: flick an enemy off the far edge.
         template(v-if="idea === 'w1_1'")
-          div.pk.is-foe.a1-foe
+          div.pk.is-foe.is-egg1.a1-foe
           div.pk.is-own.a1-own
+          div.hand.is-pull.a1-hand
+          div.hand.is-open.a1-open
         //- Stage 2: the bomb meets a group and takes it with it.
         template(v-else-if="idea === 'w1_2'")
           div.pk.is-foe.a2-f1
@@ -1243,6 +1275,33 @@ $dur: 2.4s
   inset: 0
   // 4 × 3 checker: one tile holds 2 × 2 cells.
   background: repeating-conic-gradient(#a8693a 0 25%, #e9c99a 0 50%) 0 0 / 50% 66.667%
+// The painted tiles: the light one everywhere, the dark one through a checker
+// mask, each tile two cells wide (as boardRenderer lays them).
+.idea-demo.art-tiles .idea-board
+  background: var(--tile-light) 0 0 / 50% 66.667% repeat
+  &::after
+    content: ''
+    position: absolute
+    inset: 0
+    background: var(--tile-dark) 0 0 / 50% 66.667% repeat
+    -webkit-mask: repeating-conic-gradient(#000 0 25%, transparent 0 50%) 0 0 / 50% 66.667%
+    mask: repeating-conic-gradient(#000 0 25%, transparent 0 50%) 0 0 / 50% 66.667%
+.idea-frame
+  display: none
+// The painted honey frame (15 % of its width is the strip) over the board's
+// edge in place of the drawn gold ring.
+.idea-demo.art-frame
+  border-color: transparent
+  border-radius: 0.25rem
+  box-shadow: inset 0 0 0.6rem rgba(0, 0, 0, 0.35)
+  .idea-frame
+    display: block
+    position: absolute
+    inset: 0
+    z-index: 6
+    pointer-events: none
+    border: 0.8rem solid transparent
+    border-image: var(--board-frame) 15% / 0.8rem stretch
 
 .pk
   position: absolute
@@ -1313,20 +1372,56 @@ $dur: 2.4s
   animation: a2-boom $dur ease-out both
 
 // ── Stage 1 ──
+// Pull back (the hand drags the puck towards the player), let go, the puck
+// flies and knocks the egg off the far edge (UIA-14).
 .a1-own
   animation-name: a1-own
 .a1-foe
   animation-name: a1-foe
+.a1-hand
+  animation-name: a1-hand
+.a1-open
+  animation-name: a1-open
 @keyframes a1-own
-  0%, 12%
+  0%, 6%
     left: 50%
-    top: 84%
+    top: 78%
+  24%
+    left: 50%
+    top: 90%
   40%
     left: 50%
     top: 33%
   100%
     left: 50%
     top: 40%
+@keyframes a1-hand
+  0%
+    left: 50%
+    top: 78%
+    opacity: 0
+  6%
+    top: 78%
+    opacity: 1
+  24%
+    left: 50%
+    top: 90%
+    opacity: 1
+  25%, 100%
+    left: 50%
+    top: 90%
+    opacity: 0
+@keyframes a1-open
+  0%, 24%
+    left: 50%
+    top: 90%
+    opacity: 0
+  25%
+    opacity: 1
+  46%, 100%
+    left: 50%
+    top: 90%
+    opacity: 0
 @keyframes a1-foe
   0%, 40%
     left: 50%
@@ -1521,6 +1616,37 @@ $dur: 2.4s
     transform: scale(1)
 
 // ── Painted pieces (the variable and class come from demoArt) ──
+// The painted hand of the aim kit (UIA-14): its fingers on the puck, the arm
+// hanging towards the player. Shown only with its art.
+.hand
+  position: absolute
+  z-index: 4
+  display: none
+  width: 15%
+  aspect-ratio: 376 / 480
+  margin: -2% 0 0 -7.5%
+  background: center / contain no-repeat
+  pointer-events: none
+  animation-duration: $dur
+  animation-timing-function: linear
+  animation-fill-mode: both
+  filter: drop-shadow(0 0.1rem 0.12rem rgba(0, 0, 0, 0.45))
+.idea-demo.art-handPull .hand.is-pull
+  display: block
+  background-image: var(--art-handPull)
+.idea-demo.art-handOpen .hand.is-open
+  display: block
+  width: 17%
+  aspect-ratio: 456 / 512
+  margin-left: -8.5%
+  background-image: var(--art-handOpen)
+// The stage-1 egg, upright on its puck's spot (as the board draws it).
+.idea-demo.art-egg1 .pk.is-foe.is-egg1
+  aspect-ratio: 222 / 285
+  margin-top: -10.5%
+  border-color: transparent
+  border-radius: 0
+  background: var(--art-egg1) center bottom / contain no-repeat
 .idea-demo
   &.art-own .pk.is-own
     background: var(--art-own) center / contain no-repeat

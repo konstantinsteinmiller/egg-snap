@@ -58,6 +58,7 @@ import FIconButton from '@/components/atoms/FIconButton.vue'
 import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import FReward from '@/components/atoms/FReward.vue'
 import SnapShop from '@/components/snap/SnapShop.vue'
+import SnapSeatPlate from '@/components/snap/SnapSeatPlate.vue'
 import SnapLeaderboard from '@/components/snap/SnapLeaderboard.vue'
 import SnapOpponent from '@/components/snap/SnapOpponent.vue'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
@@ -976,11 +977,16 @@ const seatColors = computed<[string, string]>(() => online.value
 const seatSkins = computed<[string, string]>(() => online.value
   ? [online.value.hostSkin, online.value.guestSkin]
   : [snap.equippedPuckSkin.value, 'classic'])
+/** The painted hourglass in the online turn clock's socket (UIP-14). */
+const hourglassArt = runeIconSrc('hourglass')
+/** The painted puck on each seat ([bottom, top]): the 2-player round result's plates. */
+const seatPucks = computed<[string | null, string | null]>(() =>
+  [puckArtSrc(seatSkins.value[0], 'player'), puckArtSrc(seatSkins.value[1], 'npc')])
 const myOnlineName = computed(() => pvp.localName.value ?? t('snap.online.you'))
 const theirOnlineName = computed(() => pvp.opponent.value?.name ?? t('snap.online.friend'))
 /** The chip of the person on a seat (#base-59): name, series wins, turn glow,
  *  and online the turn clock. */
-const seatChip = (side: PuckOwner): { label: string; wins: number; color: string; active: boolean; clock: number | null } | null => {
+const seatChip = (side: PuckOwner): { label: string; wins: number; color: string; puck: string | null; active: boolean; clock: number | null } | null => {
   const v = versus.value
   if (!v) return null
   const who = personAt(v, side)
@@ -990,7 +996,8 @@ const seatChip = (side: PuckOwner): { label: string; wins: number; color: string
   const label = o ? (side === o.localSide ? myOnlineName.value : theirOnlineName.value) : t('snap.versus.player', { n: who === 'p1' ? 1 : 2 })
   const onTurn = phase.value === (side === 'player' ? 'player_turn' : 'npc_turn')
   const clock = o && onTurn ? Math.max(0, Math.ceil(TURN_SECONDS - turnClock.value)) : null
-  return { label, wins: v.wins[who], color: seatColors.value[side === 'player' ? 0 : 1], active, clock }
+  const i = side === 'player' ? 0 : 1
+  return { label, wins: v.wins[who], color: seatColors.value[i], puck: puckArtSrc(seatSkins.value[i], side), active, clock }
 }
 /** Online, this device's own side sits at the bottom of its screen. */
 const bottomSide = computed<PuckOwner>(() => online.value?.localSide ?? 'player')
@@ -1613,10 +1620,11 @@ onBeforeUnmount(() => {
         div.npc-special(v-if="npcArmed" :key="npcArmed.puckId" role="status" :aria-label="t(`snap.special.${npcArmed.special}.name`)")
           SnapSpecialIcon.npc-special__icon(:id="npcArmed.special")
           span.npc-special__name.game-text {{ t(`snap.special.${npcArmed.special}.name`) }}
-        //- Under the egg on the paper plate (owner 2026-12-20: at the top it
-        //- slid under the puck counter once a side had nine pucks).
+        //- The egg says it in a painted speech bubble (UIA-11, 21 Dec 2026: the
+        //- paper plate sat on its belly): beside its head on a portrait screen,
+        //- under its feet beside the board.
         Transition(name="fade")
-          div.npc-label(v-if="isOpponentTurn && npcThinking" role="status")
+          div.npc-label(v-if="isOpponentTurn && npcThinking" role="status" :class="landscape ? 'is-below' : 'is-beside'")
             span.npc-label__text.game-text {{ t('snap.opponentThinking') }}
         SnapOpponent(
           :emotion="npcEmotion"
@@ -1662,22 +1670,21 @@ onBeforeUnmount(() => {
           path(d="M3 25 V9 L12 17 L20 3 L28 17 L37 9 V25 Z" fill="#ffc83d" stroke="#7a4608" stroke-width="2.5" stroke-linejoin="round")
           circle(cx="20" cy="18" r="3" fill="#f2306b")
       span.boss-down__text.game-text {{ t('snap.bossShow.down', { name: bossName }) }}
-    SnapNewIdeaCard(v-if="showIdea" :idea="showIdea" :paused="isGamePaused" @done="onIdeaDone")
+    SnapNewIdeaCard(v-if="showIdea" :idea="showIdea" :paused="isGamePaused" :board-skin="snap.equippedBoardSkin.value" @done="onIdeaDone")
 
     //- Versus seats (#base-59): each person's chip at their own edge; the top
     //- one turned to face its player on a portrait screen.
     template(v-if="versus && topChip && bottomChip")
-      div.vs-seat.is-top(:class="{ 'is-flipped': faceToFace, 'is-active': topChip.active }" :style="topChipStyle")
-        span.vs-seat__puck(:style="{ background: topChip.color }")
-        span.vs-seat__name.game-text {{ topChip.label }}
-        span.vs-seat__wins.game-text {{ topChip.wins }}
-        span.vs-seat__clock.game-text(v-if="topChip.clock !== null" :class="{ 'is-low': topChip.clock <= 5 }") {{ topChip.clock }}
+      //- The painted seat plates (UIP-04): puck, name, series wins; lit on turn.
+      SnapSeatPlate.vs-seat.is-top(:class="{ 'is-flipped': faceToFace }" :style="topChipStyle" :name="topChip.label" :wins="topChip.wins" :puck="topChip.puck" :color="topChip.color" :lit="topChip.active")
+        span.vs-seat__clock.game-text(v-if="topChip.clock !== null" :class="{ 'is-low': topChip.clock <= 5 }")
+          img.vs-seat__glass(v-if="hourglassArt" :src="hourglassArt" alt="" draggable="false")
+          | {{ topChip.clock }}
         span.vs-emote.game-text(v-if="emoteBubble && emoteBubble.side === 'top'" :key="emoteBubble.key") {{ t('snap.online.emote.' + emoteBubble.id) }}
-      div.vs-seat.is-bottom(:class="{ 'is-active': bottomChip.active }" :style="bottomChipStyle")
-        span.vs-seat__puck(:style="{ background: bottomChip.color }")
-        span.vs-seat__name.game-text {{ bottomChip.label }}
-        span.vs-seat__wins.game-text {{ bottomChip.wins }}
-        span.vs-seat__clock.game-text(v-if="bottomChip.clock !== null" :class="{ 'is-low': bottomChip.clock <= 5 }") {{ bottomChip.clock }}
+      SnapSeatPlate.vs-seat.is-bottom(:style="bottomChipStyle" :name="bottomChip.label" :wins="bottomChip.wins" :puck="bottomChip.puck" :color="bottomChip.color" :lit="bottomChip.active")
+        span.vs-seat__clock.game-text(v-if="bottomChip.clock !== null" :class="{ 'is-low': bottomChip.clock <= 5 }")
+          img.vs-seat__glass(v-if="hourglassArt" :src="hourglassArt" alt="" draggable="false")
+          | {{ bottomChip.clock }}
         span.vs-emote.is-below.game-text(v-if="emoteBubble && emoteBubble.side === 'bottom'" :key="emoteBubble.key") {{ t('snap.online.emote.' + emoteBubble.id) }}
     //- Online: the connection dropped mid-round (#base-67).
     div.vs-reconnect.game-text(v-if="online && pvp.status.value === 'reconnecting'" role="status") {{ t('snap.online.reconnecting', { s: pvp.graceSeconds.value }) }}
@@ -1818,6 +1825,7 @@ onBeforeUnmount(() => {
       v-if="showVersusResult && versus"
       :series="versus"
       :colors="seatColors"
+      :pucks="seatPucks"
       :online="onlineResult"
       @next="onVersusNext"
       @swap="onVersusSwap"
@@ -2170,47 +2178,48 @@ onBeforeUnmount(() => {
     height: 3rem
 
 .vs-seat
+  // Placed by topChipStyle / bottomChipStyle; the plate is SnapSeatPlate (UIP-04).
   position: absolute
   left: 50%
   z-index: 24
-  display: flex
-  align-items: center
-  gap: 0.4rem
-  padding: 0.25rem 0.75rem 0.25rem 0.3rem
-  border-radius: 999px
-  border: 2px solid #0f1a30
-  background: rgba(15, 26, 48, 0.72)
-  color: #fff
+  font-size: 15px
   pointer-events: none
   transform: translateX(-50%)
-  transition: box-shadow 0.2s ease, background 0.2s ease
   &.is-flipped
     transform: translateX(-50%) rotate(180deg)
-  &.is-active
-    background: rgba(23, 163, 74, 0.9)
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55), 0 0 18px rgba(95, 224, 138, 0.8)
-.vs-seat__puck
-  width: 1.3rem
-  height: 1.3rem
-  border-radius: 50%
-  box-shadow: inset 0 -0.15rem 0 rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.6)
-.vs-seat__name
-  max-width: 8rem
-  overflow: hidden
-  font-size: 0.85rem
-  font-weight: 800
-  text-overflow: ellipsis
-  white-space: nowrap
+// Online, the turn clock (UIP-14): the painted walnut chip of the coin badge
+// off the plate's right end, the painted hourglass in its cream socket, cream
+// seconds in an ink ring; gold seconds once five are left.
 .vs-seat__clock
-  min-width: 1.6rem
-  padding: 0 0.3rem
-  border-radius: 999px
-  background: rgba(0, 0, 0, 0.35)
-  font-size: 0.85rem
+  --b: 1.9em
+  position: absolute
+  left: 100%
+  top: 50%
+  margin-left: 0.3em
+  transform: translateY(-50%)
+  display: flex
+  align-items: center
+  height: var(--b)
+  min-width: calc(var(--b) * 1.7)
+  padding: 0 calc(var(--b) * 0.3) 0 calc(var(--b) * 0.84)
+  border-style: solid
+  border-color: transparent
+  border-width: 0
+  border-image: var(--rk-hud-chip) 25% 9% 25% 33% fill / calc(var(--b) * 0.25) calc(var(--b) * 0.21) calc(var(--b) * 0.25) calc(var(--b) * 0.75) stretch
+  color: #fff4dc
+  font-size: 0.9em
   font-weight: 900
-  text-align: center
+  text-shadow: 1px 1px 0 #1e0f06, -1px -1px 0 #1e0f06, 1px -1px 0 #1e0f06, -1px 1px 0 #1e0f06
   &.is-low
-    background: #e5484d
+    color: #ffd166
+.vs-seat__glass
+  position: absolute
+  left: calc(var(--b) * 0.1)
+  top: 50%
+  width: calc(var(--b) * 0.62)
+  height: calc(var(--b) * 0.62)
+  transform: translateY(-50%)
+  object-fit: contain
 .vs-emote
   position: absolute
   left: 50%
@@ -2266,12 +2275,6 @@ onBeforeUnmount(() => {
   from
     transform: translateX(-50%) scale(0.5)
     opacity: 0
-.vs-seat__wins
-  min-width: 1.2rem
-  font-size: 1.1rem
-  font-weight: 900
-  color: #ffd76a
-  text-align: center
 .hud-left
   display: flex
   flex-direction: column
@@ -2371,21 +2374,40 @@ onBeforeUnmount(() => {
   text-shadow: 0 0.04em 0 rgba(255, 248, 228, 0.7)
 
 .npc-label
-  // the cream paper plate with dark ink, as the goal banner
+  // the painted cream speech bubble (kit sheet snap-kit-finish), dark ink
   position: absolute
-  left: 50%
-  bottom: 2%
   z-index: 2
-  transform: translateX(-50%)
+  isolation: isolate
   white-space: nowrap
   font-size: clamp(0.72rem, 2.6vmin, 1.05rem)
-  padding: 0.45em 1em 0.5em
-  border: 1px solid transparent
-  border-image: var(--rk-tip-plate) 18% 8% fill / 0.55em 0.75em stretch
-  background: none
-  border-radius: none
   // breathes in size, never fades (the ink keeps its contrast)
   animation: label-breathe 1.4s ease-in-out infinite
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    background: center / 100% 100% no-repeat
+    filter: drop-shadow(0 0.1em 0.15em rgba(0, 0, 0, 0.4))
+  // portrait: right of the egg's head, the tail pointing back at it
+  &.is-beside
+    left: 74%
+    top: 10%
+    padding: 0.55em 0.9em 0.6em 1.45em
+    transform-origin: left center
+    &::before
+      background-image: var(--rk-bubble-left)
+  // beside the board: under the egg's feet, the tail (the down bubble turned
+  // over) pointing up at it
+  &.is-below
+    left: 50%
+    top: 100%
+    margin-top: 0.2em
+    padding: 1em 1em 0.55em
+    transform: translateX(-50%)
+    &::before
+      background-image: var(--rk-bubble-down)
+      transform: scaleY(-1)
 .npc-label__text
   display: block
   color: #2b1a10

@@ -1,15 +1,21 @@
 <script setup lang="ts">
 /**
  * Local 2-player round result (#base-60): who won the round (or the series),
- * the best-of-3 score with each person's seat colour, and one-tap Next round /
- * Swap sides / Arenas / Campaign. Same input guard as the campaign result
- * card (#base-19): buttons answer only after `armDelayMs`, and only to a press
- * that began on them; Enter / Space press the primary button.
+ * the best-of-3 score on each person's painted seat plate, and one-tap Next
+ * round / Swap sides / Arenas / Campaign. Same input guard as the campaign
+ * result card (#base-19): buttons answer only after `armDelayMs`, and only to
+ * a press that began on them; Enter / Space press the focused button (the
+ * primary one first).
+ *
+ * UIP-01 (owner 21 Dec 2026): on the painted dialog frame with the title on
+ * its plaque, like every other dialog; it was a flat blue app panel. It cannot
+ * be closed: only its buttons lead on.
  */
-import { isAnyModalOpen } from '@/use/useModalState'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FButton from '@/components/atoms/FButton.vue'
+import FModal from '@/components/molecules/FModal.vue'
+import SnapSeatPlate from '@/components/snap/SnapSeatPlate.vue'
 import type { Person, VersusSeries } from '@/game/snap/versusSeries'
 import { seriesWinner } from '@/game/snap/versusSeries'
 
@@ -17,10 +23,12 @@ const props = withDefaults(defineProps<{
   series: VersusSeries
   /** Seat colours: [bottom, top]. */
   colors: [string, string]
+  /** The painted puck on each seat: [bottom, top] (null: the drawn disc). */
+  pucks?: [string | null, string | null]
   armDelayMs?: number
   /** Online (#base-66..69): names, which person this device is, the rematch wait. */
   online?: { me: Person; names: Record<Person, string>; waiting: string | null; connected: boolean; forfeit: boolean } | null
-}>(), { armDelayMs: 450, online: null })
+}>(), { armDelayMs: 450, online: null, pucks: () => [null, null] })
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -47,7 +55,10 @@ const title = computed(() => {
   const w = props.series.lastWinner
   return w ? t('snap.versus.wins', { n: num(w) }) : t('snap.draw')
 })
-const colorOf = (p: Person): string => props.colors[(p === 'p1') === props.series.p1Bottom ? 0 : 1]
+const seatOf = (p: Person): 0 | 1 => ((p === 'p1') === props.series.p1Bottom ? 0 : 1)
+const colorOf = (p: Person): string => props.colors[seatOf(p)]
+const puckOf = (p: Person): string | null => props.pucks[seatOf(p)]
+const leads = (p: Person): boolean => props.series.wins[p] > props.series.wins[p === 'p1' ? 'p2' : 'p1']
 
 type Btn = 'next' | 'swap' | 'arenas' | 'campaign'
 const openedAt = performance.now()
@@ -59,127 +70,92 @@ const fire = (b: Btn): void => {
   freshOn.value = null
   emit(b as 'next')
 }
+const body = ref<HTMLElement | null>(null)
+/** Only while this dialog is the one on top (options, shop own the keys, #base-81). */
+const onTop = (): boolean => {
+  const mine = body.value?.closest('.modal-overlay')
+  const all = document.querySelectorAll('.modal-overlay')
+  return !!mine && all[all.length - 1] === mine
+}
 const onKey = (e: KeyboardEvent): void => {
-  // A dialog on top (options, shop) owns the keys (#base-81).
-  if (isAnyModalOpen.value) return
-  if (e.repeat || !armed()) return
   if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'Space') return
+  if (!onTop()) return
+  // Never the browser's own click: the buttons answer fresh presses only.
   e.preventDefault()
-  if (props.online && (props.online.waiting || !props.online.connected)) return
-  emit('next')
+  if (e.repeat || !armed()) return
+  const b = ((document.activeElement as HTMLElement | null)?.closest('[data-btn]') as HTMLElement | null)?.dataset.btn as Btn | undefined
+  if ((!b || b === 'next') && props.online && (props.online.waiting || !props.online.connected)) return
+  emit((b ?? 'next') as 'next')
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+// In the script, not the template: the dev server compiles a pug template on
+// its own as plain JS, where `as const` is a syntax error (the card never showed).
+const SIDES = ['p1', 'p2'] as const
 </script>
 
 <template lang="pug">
-  div.vs-result(role="dialog" :aria-label="title")
-    div.vs-card(:class="{ 'is-over': over }")
-      div.vs-card__title.game-text {{ title }}
-      div.vs-card__score
-        div.vs-side(v-for="p in (['p1', 'p2'] as const)" :key="p" :class="{ 'is-lead': series.wins[p] > series.wins[p === 'p1' ? 'p2' : 'p1'] }")
-          span.vs-side__puck(:style="{ background: colorOf(p) }")
-          span.vs-side__name.game-text {{ nameOf(p) }}
-          span.vs-side__wins.game-text {{ series.wins[p] }}
-      div.vs-card__best.game-text {{ t('snap.versus.bestOf') }}
-      div.vs-card__buttons(v-if="online")
-        div(v-if="online.connected" @pointerdown.capture="onPress('next')")
+  FModal(:model-value="true" :title="title" :is-closable="false" :fires-gameplay-lifecycle="false")
+    div.vs-body(ref="body" role="group" :aria-label="title")
+      div.vs-score
+        SnapSeatPlate.vs-plate(
+          v-for="p in SIDES"
+          :key="p"
+          :name="nameOf(p)"
+          :wins="series.wins[p]"
+          :puck="puckOf(p)"
+          :color="colorOf(p)"
+          :lit="leads(p)"
+        )
+      div.vs-best.game-text {{ t('snap.versus.bestOf') }}
+    template(#footer)
+      div.vs-buttons(v-if="online")
+        div(v-if="online.connected" data-btn="next" @pointerdown.capture="onPress('next')")
           FButton(size="lg" :attention="!online.waiting" :is-disabled="!!online.waiting" @click="fire('next')") {{ online.waiting ? t('snap.online.rematchWaiting', { name: online.waiting }) : over ? t('snap.versus.again') : t('snap.versus.next') }}
-        div.vs-card__row
-          div(v-if="online.connected" @pointerdown.capture="onPress('arenas')")
+        div.vs-buttons__row
+          div(v-if="online.connected" data-btn="arenas" @pointerdown.capture="onPress('arenas')")
             FButton(type="secondary" size="md" @click="fire('arenas')") {{ t('snap.online.lobby') }}
-          div(@pointerdown.capture="onPress('campaign')")
+          div(data-btn="campaign" @pointerdown.capture="onPress('campaign')")
             FButton(type="secondary" size="md" @click="fire('campaign')") {{ t('snap.online.leave') }}
-      div.vs-card__buttons(v-else)
-        div(@pointerdown.capture="onPress('next')")
+      div.vs-buttons(v-else)
+        div(data-btn="next" @pointerdown.capture="onPress('next')")
           FButton(size="lg" :attention="true" @click="fire('next')") {{ over ? t('snap.versus.again') : t('snap.versus.next') }}
-        div.vs-card__row
-          div(@pointerdown.capture="onPress('swap')")
+        div.vs-buttons__row
+          div(data-btn="swap" @pointerdown.capture="onPress('swap')")
             FButton(type="secondary" size="md" @click="fire('swap')") {{ t('snap.versus.swap') }}
-          div(@pointerdown.capture="onPress('arenas')")
+          div(data-btn="arenas" @pointerdown.capture="onPress('arenas')")
             FButton(type="secondary" size="md" @click="fire('arenas')") {{ t('snap.versus.arenas') }}
-          div(@pointerdown.capture="onPress('campaign')")
+          div(data-btn="campaign" @pointerdown.capture="onPress('campaign')")
             FButton(type="secondary" size="md" @click="fire('campaign')") {{ t('snap.versus.campaign') }}
 </template>
 
 <style scoped lang="sass">
-.vs-result
-  position: absolute
-  inset: 0
-  z-index: 60
+.vs-body
   display: flex
+  flex-direction: column
   align-items: center
+  gap: 0.7rem
+  padding: 0.4rem 0 0.2rem
+.vs-score
+  display: flex
+  flex-wrap: wrap
   justify-content: center
-  padding: 1rem
-  background: rgba(10, 14, 30, 0.55)
-  animation: vs-fade 0.2s ease-out
-.vs-card
-  display: flex
-  flex-direction: column
-  align-items: center
-  gap: 0.75rem
-  width: min(26rem, 100%)
-  padding: 1.1rem 1rem 1rem
-  border-radius: 1.2rem
-  background: linear-gradient(180deg, #2b3f9e, #1b2763)
-  box-shadow: inset 0 0 0 0.2rem rgba(255, 255, 255, 0.14), 0 0.8rem 2rem rgba(0, 0, 0, 0.45)
-  animation: vs-pop 0.32s cubic-bezier(0.2, 1.4, 0.4, 1)
-  &.is-over
-    background: linear-gradient(180deg, #b8862b, #7a4f16)
-.vs-card__title
-  color: #fff
-  font-size: 1.6rem
-  font-weight: 900
-  text-align: center
-  line-height: 1.1
-.vs-card__score
-  display: flex
-  gap: 1.2rem
-.vs-side
-  display: flex
-  flex-direction: column
-  align-items: center
-  gap: 0.2rem
-  min-width: 6rem
-  opacity: 0.8
-  &.is-lead
-    opacity: 1
-.vs-side__puck
-  width: 1.7rem
-  height: 1.7rem
-  border-radius: 50%
-  box-shadow: inset 0 -0.2rem 0 rgba(0, 0, 0, 0.3), 0 0 0 0.15rem rgba(255, 255, 255, 0.5)
-.vs-side__name
-  max-width: 8rem
-  overflow: hidden
-  text-overflow: ellipsis
-  white-space: nowrap
-  color: #fff
-  font-size: 0.9rem
+  gap: 0.8rem 1.4rem
+// The seat plates, big: the leader's lit.
+.vs-plate
+  font-size: clamp(17px, 4.6vmin, 24px)
+.vs-best
+  color: #f3e3c0
+  font-size: 0.85rem
   font-weight: 800
-.vs-side__wins
-  color: #ffd76a
-  font-size: 2.2rem
-  font-weight: 900
-  line-height: 1
-.vs-card__best
-  color: rgba(255, 255, 255, 0.75)
-  font-size: 0.8rem
-.vs-card__buttons
+.vs-buttons
   display: flex
   flex-direction: column
   align-items: center
   gap: 0.6rem
-.vs-card__row
+.vs-buttons__row
   display: flex
   flex-wrap: wrap
   justify-content: center
   gap: 0.45rem
-@keyframes vs-fade
-  from
-    opacity: 0
-@keyframes vs-pop
-  from
-    transform: scale(0.7)
-    opacity: 0
 </style>

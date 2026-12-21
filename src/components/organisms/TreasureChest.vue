@@ -5,6 +5,7 @@ import useSounds from '@/use/useSound.ts'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { runeIconSrc } from '@/use/useRuneKit'
+import { vRibbonInk } from '@/use/ribbonInk'
 // Persist through the unified `egg-snap_state` blob — getState/setState write
 // the chest's collected-at key into the single in-memory record that the
 // SaveManager mirrors to localStorage AND the active platform SDK's cloud save.
@@ -165,16 +166,40 @@ onUnmounted(() => {
         v-if="!isReady"
         class="text-[9px] sm:text-[10px] tracking-wide"
       ) {{ timeDisplay }}
-      div(
+      //- UIP-11 / UIA-16: the painted short label ribbon (no flat pill under
+      //- the painted chest), cream lettering in an ink ring; the aura glows round it.
+      div.chest-tag(
         v-else
-        class="flex items-center gap-0.5 px-1 py-0.5 rounded-md"
-        :style="{ background: auraColor, boxShadow: `0 0 14px ${auraColor}` }"
+        v-ribbon-ink
+        :style="{ filter: `drop-shadow(0 0 5px ${auraColor}) drop-shadow(0 0.08em 0.08em rgba(0, 0, 0, 0.45))` }"
       )
-        IconCoin(class="w-3 h-3 text-yellow-100")
-        span.game-text.font-black.text-white.mr-4(class="text-[9px] sm:text-[10px]") +{{ currentReward }}
+        IconCoin.chest-tag__coin
+        span +{{ currentReward }}
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/snap-ribbon' as *
+.chest-tag
+  position: relative
+  display: flex
+  align-items: center
+  gap: 0.15em
+  padding-left: 0.3em
+  padding-right: 0.3em
+  font-size: 0.6rem
+  font-weight: 900
+  color: #fff4dc
+  text-shadow: 0.08em 0 0 #3a0f06, -0.08em 0 0 #3a0f06, 0 0.08em 0 #3a0f06, 0 -0.08em 0 #3a0f06, 0.06em 0.06em 0 #3a0f06, -0.06em 0.06em 0 #3a0f06, 0.06em -0.06em 0 #3a0f06, -0.06em -0.06em 0 #3a0f06
+  +snap-ribbon-label(1.6em, true)
+  &::before
+    +snap-ribbon-seam(1.6em)
+  @media (min-width: 640px)
+    font-size: 0.66rem
+.chest-tag__coin
+  width: 1.1em
+  height: 1.1em
+  flex: none
+  color: #ffe066
 .treasure-chest
   width: 3rem
   height: 3rem

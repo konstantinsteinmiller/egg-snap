@@ -186,9 +186,16 @@ const plattformText = computed(() => getPlattformText())
 // Menus by keyboard (#base-81): any control without its own focus style still
 // shows where the keyboard is (never on a click). Storybook gold, the painted
 // kit's highlight (owner 2026-12-20: one UI language), not the donor's cyan.
-button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible
+a:focus-visible, input:focus-visible
   outline: 0.18em solid #ffd84a !important
   outline-offset: 0.18em
+// UIP-10 (owner 21 Dec 2026): a painted button is round, notched or a medal,
+// never the square box an outline draws round it. The gold ring follows the
+// painting's own outline instead (a drop-shadow follows the alpha), with a
+// thin ink line under it so it reads on the gold rims too.
+button:focus-visible, [tabindex]:not(input):focus-visible
+  outline: none !important
+  filter: drop-shadow(0 0 0.05em #2b1a10) drop-shadow(0 0 0.13em #ffd84a) drop-shadow(0 0 0.13em #ffd84a) !important
 // Korean breaks lines between words, not between syllables (#base-83: "네온 그/
 // 리드" in a shop card). A word too long for its box may still break.
 :lang(ko)

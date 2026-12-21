@@ -192,10 +192,6 @@ const musicTrackList = computed(() => [
             @update:model-value="onGraphics"
           )
           p.opt-hint.px-1(class="text-[10px] md:text-xs") {{ graphicsHint }}
-        template(v-if="resettable")
-          hr.opt-rule
-          div.opt-reset
-            FButton(tone="danger" size="sm" @click="confirmReset = true") {{ t('options.resetCampaign') }}
 
     //- Mobile landscape only (roadmap #6): the sound options on their own tab.
     div.opt-audio(v-else-if="currentTab === 'audio'")
@@ -225,6 +221,9 @@ const musicTrackList = computed(() => [
 
     template(#footer)
       div.flex.flex-wrap.items-center.justify-center.gap-2(class="sm:gap-3")
+        //- UIP-09: in the footer, always whole (it peeked out of the scrolled
+        //- list above Close on desktop); it still asks before it resets.
+        FButton.opt-reset(v-if="resettable" tone="danger" size="sm" @click="confirmReset = true") {{ t('options.resetCampaign') }}
         FButton(@click="emit('close')") {{ t('close') }}
 
   //- The question, in its own painted window over the options.
@@ -245,17 +244,12 @@ const musicTrackList = computed(() => [
 <style lang="sass" scoped>
 @use '@/assets/css/rune-kit' as *
 
-// A bronze rule with a rune-cyan heart (the kit's divider).
+// The painted brass rule with its teal rivet (UIP-08, kit sheet snap-dividers).
 .opt-rule
-  height: 0.5rem
+  height: 0.6rem
   margin: 0.2rem 0.4rem
   border: 0
-  background: radial-gradient(circle at 50% 50%, var(--rk-rune) 0 0.12rem, var(--rk-bronze) 0.14rem 0.24rem, transparent 0.26rem), linear-gradient(90deg, transparent, var(--rk-bronze-deep) 12%, var(--rk-bronze) 50%, var(--rk-bronze-deep) 88%, transparent) center / 100% 2px no-repeat
-
-.opt-reset
-  display: flex
-  justify-content: center
-  padding: 0.2rem 0 0.4rem
+  background: var(--rk-divider-rule) center / min(100%, 20rem) 100% no-repeat
 
 // the question on the painted paper, dark ink: the strongest contrast we have
 .reset-ask

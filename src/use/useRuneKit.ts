@@ -18,6 +18,9 @@ export const RUNE_KIT_PARTS = [
   // Owner 2026-12-20: quarter-size copies for small buttons (a 752 px slab
   // squeezed into an 8 px slice aliases), and the leaf-green "active" slab.
   'btn-primary-sm', 'btn-primary-off-sm', 'btn-secondary-sm', 'btn-primary-on', 'btn-primary-on-sm', 'btn-danger', 'btn-danger-sm', 'select-ring',
+  // ui-todo UIA-02 / UIA-07 (21 Dec 2026): the slab with a polished walnut face (the one
+  // secondary tone) and a darker brick face (the reset), scripts/art/slab-faces.py
+  'btn-walnut', 'btn-walnut-sm', 'btn-brick', 'btn-brick-sm',
   // The second sheet (`reports/smash-b/kit2.mjs`): small parts and glyphs.
   'chip', 'card-slot', 'pip-off', 'pip-on', 'row-front', 'row-back', 'reroll', 'plus', 'arrow',
   // The full skin (`reports/smash-b/kit3.mjs`, new-ui-skin-todo.md): windows,
@@ -69,7 +72,16 @@ export const RUNE_KIT_PARTS = [
   'label-ribbon',
   // Owner 21 Dec 2026: the turn badge, a level enamel capsule in a gold rim
   // per side (the stretched title plaque "looked ugly").
-  'turn-badge-player', 'turn-badge-npc'
+  'turn-badge-player', 'turn-badge-npc',
+  // UIP-04 (owner 21 Dec 2026): the 2-player seat name plate, and its lit take
+  // for the side on turn (SnapSeatPlate: the HUD seats and the round result).
+  'seat-plate', 'seat-plate-on',
+  // UIP-08: the divider set — a brass rule with a teal rivet (Options, map
+  // worlds) and the map's dot trail between stops, walked and not yet.
+  'divider-rule', 'path-trail', 'path-trail-off',
+  // ui-todo round 2 (21 Dec 2026, sheet snap-kit-finish): the painted scrollbar
+  // (UIA-03), the HUD notification badge (UIP-13), the egg's speech bubble (UIA-11)
+  'scroll-rail', 'scroll-thumb', 'badge-dot', 'badge-pill', 'bubble-left', 'bubble-down'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
 

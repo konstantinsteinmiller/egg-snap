@@ -3,7 +3,7 @@
  * The Rune Forge button (the Trials of Faith `.rk-btn` pattern, re-skinned).
  *
  * Tones: `gold` wears the painted AMBER gem slab (`--rk-btn-primary`), `gem`
- * the painted BLUE gem (`--rk-btn-secondary`); the others are candy gems drawn
+ * the painted walnut slab (`--rk-btn-walnut`, UIA-02); the others are candy gems drawn
  * in CSS (moss, ember, violet, stone). A disabled button still answers a tap:
  * it shakes and plays the deny sound instead of doing nothing. `rewarded`
  * adds the film badge of a rewarded ad. Legacy props (`type`, `variant`,
@@ -142,19 +142,26 @@ const tap = (): void => {
     color: #fff8e0
     text-shadow: rk-outline(0.08em, #6a2e04), 0 0.1em 0 #4a1e02
 
+// The one secondary tone (ui-todo UIA-02, 21 Dec 2026): the gold slab with a
+// polished walnut face (btn-walnut), cream label in an ink ring. It replaced the
+// teal gem slab, which read as a second kit next to the gold one.
 .tone-gem
   --rk-fill: var(--rk-grad-gem)
   --rk-lip: #1a4aa8
-  --fb-art: var(--rk-btn-secondary)
-  border-image: var(--rk-btn-secondary) 26% 19% fill / 0.6em 1.3em stretch
+  --fb-art: var(--rk-btn-walnut)
+  border-image: var(--rk-btn-walnut) 26% 19% fill / 0.6em 1.3em stretch
+  .f-button__text
+    color: #fff1d0
+    text-shadow: rk-outline(0.08em, #1e0f06), 0 0.1em 0 #140904
 
 // A destructive action (owner 2026-12-20: reset the campaign): the gold slab
-// with its face recoloured brick red (btn-danger), same rim, cream label.
+// with its face recoloured a dark brick red (btn-brick, UIA-07: the bright red
+// was the loudest thing in Options), same rim, cream label in an ink ring.
 .tone-danger
   --rk-fill: var(--rk-grad-ember)
   --rk-lip: #8f2414
-  --fb-art: var(--rk-btn-danger)
-  border-image: var(--rk-btn-danger) 26% 19% fill / 0.6em 1.3em stretch
+  --fb-art: var(--rk-btn-brick)
+  border-image: var(--rk-btn-brick) 26% 19% fill / 0.6em 1.3em stretch
   &:not(.is-custom)
     background: none
   .f-button__text
@@ -181,14 +188,14 @@ const tap = (): void => {
     --fb-art: var(--rk-btn-primary-sm)
     border-image-source: var(--rk-btn-primary-sm)
   &.tone-gem
-    --fb-art: var(--rk-btn-secondary-sm)
-    border-image-source: var(--rk-btn-secondary-sm)
+    --fb-art: var(--rk-btn-walnut-sm)
+    border-image-source: var(--rk-btn-walnut-sm)
   &.tone-leaf
     --fb-art: var(--rk-btn-primary-on-sm)
     border-image-source: var(--rk-btn-primary-on-sm)
   &.tone-danger
-    --fb-art: var(--rk-btn-danger-sm)
-    border-image-source: var(--rk-btn-danger-sm)
+    --fb-art: var(--rk-btn-brick-sm)
+    border-image-source: var(--rk-btn-brick-sm)
 
 // The seam mend (owner 2026-12-20): a 9-slice draws its nine pieces apart, and
 // at a fractional pixel ratio (125 % Windows scaling) or mid-scale (the hop, a

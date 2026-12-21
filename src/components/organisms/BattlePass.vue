@@ -157,10 +157,7 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
           path(d="M5 14 L12 9 L19 14")
           path(d="M5 19 L12 14 L19 19" fill="rgba(255,255,255,0.35)")
           path(d="M12 1 L12.7 2.4 L14.2 2.6 L13.1 3.7 L13.4 5.2 L12 4.5 L10.6 5.2 L10.9 3.7 L9.8 2.6 L11.3 2.4 Z" fill="white" stroke="none")
-      div.absolute.top-0.right-0.rounded-full.border-2.bg-red-500.border-white.text-white.font-black.game-text.flex.items-center.justify-center(
-        v-if="pendingClaimCount > 0"
-        class="-translate-y-1 translate-x-1 min-w-4 h-4 px-1 text-[10px]"
-      ) {{ pendingClaimCount }}
+      span.hud-badge(v-if="pendingClaimCount > 0") {{ pendingClaimCount }}
 
   FModal(
     v-model="isModalOpen"

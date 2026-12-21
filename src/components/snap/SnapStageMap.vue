@@ -171,9 +171,10 @@ const pick = (id: string, unlocked: boolean): void => {
   display: flex
   flex-direction: column
   gap: 0.4rem
+  // Between worlds: the painted brass rule (UIP-08).
   & + &
-    padding-top: 0.5rem
-    border-top: 0.12rem dashed rgba(255, 215, 120, 0.25)
+    padding-top: 0.9rem
+    background: var(--rk-divider-rule) top center / min(100%, 22rem) 0.6rem no-repeat
 .map__round
   font-size: 0.75rem
   font-weight: 900

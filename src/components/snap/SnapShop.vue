@@ -31,6 +31,7 @@ import { buffsCostCoins } from '@/use/useUser'
 import IconMovie from '@/components/icons/IconMovie.vue'
 import { shippedSrc } from '@/use/useArtOverrides'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
+import { runeIconSrc } from '@/use/useRuneKit'
 import bagUrl from '@/assets/images/snap/bag.webp'
 
 const { t } = useI18n()
@@ -182,6 +183,8 @@ const cardStyle = (on: boolean) => {
 // the worn one: the leaf-green slab (owner 2026-12-20), owned: gem, for sale: gold
 const toneOf = (c: Card): 'gold' | 'gem' | 'leaf' => c.equipped ? 'leaf' : c.owned ? 'gem' : 'gold'
 const isShort = (c: Card): boolean => !c.owned && (c.ad ? !eggAdReady.value : coins.value < c.price)
+/** The painted star on a rare card's tag (UIA-08), the drawn ★ where none ships. */
+const rareStar = runeIconSrc('star')
 const boardOf = (id: string): BoardSkin => BOARD_SKINS.find((b) => b.id === id)!
 /** The shop swatch from the board's own painted tiles (BD-07), its colours until they ship. */
 const tileFill = (id: string, tone: 'light' | 'dark'): string => {
@@ -204,7 +207,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
     )
       FHudSquare(tone="ochre" icon="bag")
         img.shop-btn__bag(:src="bagUrl" alt="" draggable="false")
-      span.shop-btn__dot(v-if="hasAffordable || anyUnseen")
+      span.hud-badge.is-dot(v-if="hasAffordable || anyUnseen")
 
     FModal(
       v-model="open"
@@ -251,7 +254,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
                     span.price {{ r.s.price }}
                     IconCoin.price-coin(aria-hidden="true")
             span.shop-card__new(v-if="r.isNew" aria-hidden="true")
-        div.grid.grid-cols-3.gap-2(v-else class="sm:grid-cols-4 max-h-[46vh] overflow-y-auto px-1")
+        div.grid.grid-cols-3.gap-2(v-else class="sm:grid-cols-4 max-h-[46vh] overflow-y-auto px-1 pb-3")
           div.shop-card(
             v-for="c in cards"
             :key="c.key"
@@ -268,7 +271,10 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
               img.shop-card__frame(v-if="frameOf(c.id)" :src="frameOf(c.id) ?? ''" alt="" draggable="false")
             span.shop-card__new(v-if="c.isNew && !c.owned" aria-hidden="true")
             span.shop-card__name.game-text(v-fit-text) {{ c.name }}
-            span.shop-card__rare(v-if="c.rare") ★ {{ t('snap.shop.rare') }}
+            span.shop-card__rare(v-if="c.rare")
+              img.shop-card__star(v-if="rareStar" :src="rareStar" alt="" draggable="false")
+              template(v-else) ★
+              | {{ t('snap.shop.rare') }}
             span.shop-card__action(@click.stop)
               FButton(size="sm" :tone="toneOf(c)" :is-disabled="isShort(c)" :aria-label="c.name" @click="c.buy()")
                 template(v-if="c.equipped")
@@ -288,21 +294,18 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
 .shop-btn
   // the same square as the trophy, pass and calendar beside it (owner
   // 2026-12-20: one size for a clean HUD); FHudSquare's own 2.6 / 3 rem
+  // No box of its own round the square: the badge then sits on the
+  // square's corner like on the buttons beside it.
   display: block
+  padding: 0
+  border: 0
+  background: none
+  line-height: 0
   transition: transform 0.12s ease
   &:active
     transform: scale(0.9)
   &.is-deal
     animation: shop-bounce 1.6s ease-in-out infinite
-.shop-btn__dot
-  position: absolute
-  top: -0.2rem
-  right: -0.2rem
-  width: 0.75rem
-  height: 0.75rem
-  border-radius: 50%
-  background: #ef4444
-  border: 1px solid #fff
 @keyframes shop-bounce
   0%, 70%, 100%
     transform: translateY(0)
@@ -387,11 +390,20 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
   text-align: center
   text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
 .shop-card__rare
+  // UIA-08: readable (11 px and up), the painted star beside it
+  display: inline-flex
+  align-items: center
+  gap: 0.2em
   color: #ffe066
   font-weight: 900
-  font-size: 0.58rem
+  font-size: 0.7rem
   text-transform: uppercase
   text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05
+.shop-card__star
+  width: 1.15em
+  height: 1.15em
+  object-fit: contain
+  filter: drop-shadow(0 0.05em 0.04em rgba(0, 0, 0, 0.6))
 .shop-card__action
   margin-top: 0.25rem
   :deep(.f-button)
@@ -567,9 +579,6 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
   40%, 80%
     transform: translateX(4px)
 @media (min-width: 640px)
-  .shop-btn
-    width: 3.6rem
-    height: 3.6rem
   .shop-card__swatch, .shop-card__checker
     width: 3.5rem
     height: 3.5rem

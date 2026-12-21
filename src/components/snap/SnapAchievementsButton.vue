@@ -10,6 +10,8 @@ import { lateComponent, loadAchievementsModal } from '@/use/useLateUi'
 import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import useSnapAchievements from '@/use/useSnapAchievements'
 import type { AchievementView } from '@/use/useAchievements'
+import { snapMedalOf, type SnapAchievementMetric } from '@/game/snap/achievements'
+import { shippedSrc } from '@/use/useArtOverrides'
 
 const emit = defineEmits<{ (e: 'coins-awarded', el: HTMLElement): void }>()
 const AchievementsModal = lateComponent(loadAchievementsModal)
@@ -24,7 +26,9 @@ const source = {
   claim,
   pendingCount,
   keyBase: 'snap.ach',
-  subtitleKey: 'snap.achSubtitle'
+  subtitleKey: 'snap.achSubtitle',
+  // One painted medallion per family (UIP-05), the trophy where none ships.
+  iconOf: (a: AchievementView): string | null => shippedSrc(snapMedalOf({ id: a.id, metric: a.metric as unknown as SnapAchievementMetric }))
 }
 </script>
 
@@ -43,7 +47,7 @@ const source = {
         path(d="M17 5 h3 v1 a3 3 0 0 1 -3 3")
         path(d="M12 12 v4")
         path(d="M9 20 h6 l-1 -4 h-4 Z")
-    span.snap-ach-btn__count.game-text(v-if="pendingCount > 0") {{ pendingCount }}
+    span.hud-badge(v-if="pendingCount > 0") {{ pendingCount }}
   AchievementsModal(v-if="open" v-model="open" :source="source" @coins-awarded="(el) => emit('coins-awarded', el)")
 </template>
 
@@ -63,22 +67,6 @@ const source = {
   &.is-pending .snap-ach-btn__face
     border-radius: 0.55rem
     animation: ach-glow 1.6s ease-in-out infinite
-.snap-ach-btn__count
-  position: absolute
-  top: -0.3rem
-  right: -0.3rem
-  min-width: 1rem
-  height: 1rem
-  padding: 0 0.2rem
-  border-radius: 1rem
-  border: 2px solid #fff
-  background: #ef4444
-  color: #fff
-  font-size: 0.6rem
-  font-weight: 900
-  display: flex
-  align-items: center
-  justify-content: center
 @keyframes ach-glow
   0%, 100%
     box-shadow: 0 0 0 rgba(255, 200, 0, 0)

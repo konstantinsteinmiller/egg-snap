@@ -181,7 +181,8 @@ describe('the game leaves a menu its keys (#base-81)', () => {
     for (const f of ['SnapResultCard.vue', 'SnapVersusResult.vue', 'SnapNewIdeaCard.vue']) {
       const src = readFileSync(`${process.cwd()}/src/components/snap/${f}`, 'utf8')
       const at = src.indexOf('const onKey')
-      const guard = src.indexOf('isAnyModalOpen.value', at)
+      // The 2-player result is a dialog itself (UIP-01): it acts only while on top.
+      const guard = f === 'SnapVersusResult.vue' ? src.indexOf('if (!onTop()) return', at) : src.indexOf('isAnyModalOpen.value', at)
       expect(guard, f).toBeGreaterThan(at)
       expect(guard, f).toBeLessThan(src.indexOf('\n}', at))
     }

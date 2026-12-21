@@ -63,6 +63,12 @@ const board = (t) => `images/snap/boards/${t}`
 const RETURNS = {
   'snap-kit-frames': { ground: [215, 76, 195], clearRects: [[60, 400, 340, 450], [520, 246, 780, 290], [920, 286, 1190, 334], [0, 624, 1200, 674], [0, 830, 1200, 888]] },
   'snap-kit-small': { ground: [215, 76, 195] },
+  // UIP-05 (21 Dec 2026): the medals came back on a raspberry ground (#D83873).
+  'snap-ach-medals': { ground: [216, 56, 115] },
+  // UIP-08 (21 Dec 2026): each dot trail is four separate dots: one element per cell.
+  // After cutting, path-trail(-off).webp were padded by a half gap (14 px) on each
+  // side (252 → 280 px), so the tile repeats with even spacing: redo it on a re-cut.
+  'snap-dividers': { joinRects: cellRects(2, 2, 1152, [[4, 428], [436, 860]]) },
   'snap-ui-icons2': { joinRects: cellRects(4, 3, 1152, [[4, 284], [292, 572], [580, 860]]) },
   // Round 5 (21 Dec 2026): the effect sheets carry loose sparkles and snowflakes round their rings: one element per cell.
   'snap-fx-frost': { joinRects: cellRects(4, 2, 1152, [[4, 428], [436, 860]]) },
@@ -680,6 +686,43 @@ export const jobs = [
     'GRANDMASTER BOSS — a wise old egg face with a long white beard, bushy white eyebrows, a small round monocle and a tall dark velvet hat with a gold band.',
     'REMIX — two tumbling dice with tiny drawn symbols on their faces and a looping arrow round them.'
   ], ICON_STYLE, ['w6_1', 'w6_2', 'w6_3', 'w6_4', 'w6_5', 'remix'].map((n) => ui(`ideas/${n}`)), 256),
+  // Roadmap #15 audit, owner 21 Dec 2026 (UIP-04): the 2-player seats were
+  // navy glass pills. A short walnut name plate with a puck socket on the left
+  // and a score window on the right; a lit take for the side whose turn it is.
+  job('snap-seat-plates', 2, 2, 'Paint a sprite sheet of four name plates for the two players of a board game.', [
+    'SEAT PLATE — a short, perfectly level and symmetric plank-shaped name plate, four and a half times as wide as tall, seen straight from the front: a plain deep walnut-brown wooden face (#3b2416 to #2a180e) inside a slim honey-gold wooden rim of even width with fully rounded ends. At the LEFT end, inside the rim, a round sunken socket (an empty dark hollow with a thin gold ring) where a game puck sits. At the RIGHT end, a small square window with a thin gold frame and a dark cream-edged inside where a score number goes. Between them the face is plain and empty.',
+    'SEAT PLATE, LIT — exactly the same plate, same proportions, socket and score window, but the rim glows warm gold: a brighter honey rim with a soft golden halo hugging its outline and two tiny cream sparkles at the corners. The face stays plain walnut and empty.',
+    'SEAT PLATE, TEAL — exactly the same plate, but its face is smooth muted teal enamel (#3a8079 to #1f4c48). Plain and empty, socket and score window as before.',
+    'SEAT PLATE, BRICK — exactly the same plate, but its face is smooth brick-red enamel (#c4553a to #7f2a1b). Plain and empty, socket and score window as before.'
+  ], KIT_STYLE, [ui('seat-plate'), ui('seat-plate-on'), ui('seat-plate-teal'), ui('seat-plate-brick')], 512),
+  // UIP-05: one medallion per achievement family (every row showed the same grey trophy).
+  job('snap-ach-medals', 4, 2, 'Paint a sprite sheet of eight round achievement medallions for a cozy board game.', [
+    'FIRST WIN — a round honey-gold medallion with a raised rim, in its middle a small white game puck with a single golden laurel sprig curling round it.',
+    'MATCHES WON — a round honey-gold medallion with a raised rim, in its middle a small gold trophy cup with two handles.',
+    'KNOCK-OFFS — a round honey-gold medallion with a raised rim, in its middle a dark puck flying off the edge of a little checkered board tile, with three short motion lines.',
+    'STARS COLLECTED — a round honey-gold medallion with a raised rim, in its middle three small golden stars in a gentle arc.',
+    'PERFECT STAGE — a round honey-gold medallion with a raised rim, in its middle one big shining golden star with a cream sparkle on it.',
+    'WIN STREAK — a round honey-gold medallion with a raised rim, in its middle a small orange flame above three stacked pucks.',
+    'BOSS BEATEN — a round honey-gold medallion with a raised rim, in its middle a small golden crown tipped over on its side.',
+    'WORLDS CLEARED — a round honey-gold medallion with a raised rim, in its middle a tiny rolled map with a red dotted path and a little flag.'
+  ], ICON_STYLE, ['first-win', 'wins', 'knock', 'stars', 'three-star', 'streak', 'boss', 'worlds'].map((n) => ui(`medals/${n}`)), 256),
+  // UIP-08: the divider set (Options rules, map world rules, the map's path between stops).
+  job('snap-dividers', 2, 2, 'Paint a sprite sheet of four thin interface dividers for a game menu.', [
+    'DIVIDER RULE — a very thin, perfectly straight horizontal brass rule, twelve times as wide as tall, its two ends tapering to fine points, with one small round brass rivet with a teal centre exactly in the middle. Level and symmetric.',
+    'DIVIDER RULE, PLAIN — the same very thin straight brass rule, twelve times as wide as tall, tapering ends, but with no rivet: one even line.',
+    'PATH TRAIL — a short straight horizontal row of exactly four small round honey-gold dots of equal size, evenly spaced on one level, like a dotted trail on a treasure map; the row is six times as wide as tall and the gaps at both ends are half a gap, so rows placed end to end continue the same spacing.',
+    'PATH TRAIL, FADED — exactly the same row of four evenly spaced dots, but in a dull greyish brown, for a path not walked yet.'
+  ], KIT_STYLE, [ui('divider-rule'), ui('divider-rule-plain'), ui('path-trail'), ui('path-trail-off')], 512),
+  // ui-todo round 2 (21 Dec 2026): the scrollbar (UIA-03), the HUD notification
+  // badge (UIP-13) and the egg's speech bubble for "aiming…" (UIA-11).
+  job('snap-kit-finish', 3, 2, 'Paint a sprite sheet of six small interface parts for a cozy board game.', [
+    'SCROLL RAIL — a very thin VERTICAL wooden rail, eight times as tall as wide, seen straight from the front: a sunken dark walnut groove inside a slim honey wood edge, a small round brass cap at the top end and at the bottom end. Straight, symmetric, empty.',
+    'SCROLL THUMB — a short VERTICAL brass capsule knob, three times as tall as wide, fully rounded ends, polished brass (#e6b65a to #9a6a24) with a cream gloss streak down its left side and three tiny grip ridges across its middle.',
+    'BADGE DOT — a small round red enamel badge (#d8412c to #9a2416) with a glossy cream highlight at its upper left, inside a thin bright honey-gold rim and a dark ink outline. Empty.',
+    'BADGE PILL — the same red enamel badge with its thin honey-gold rim, but a horizontal capsule twice as wide as tall, fully rounded ends, perfectly level and symmetric. Empty.',
+    'SPEECH BUBBLE, TAIL LEFT — a wide cream paper speech bubble (#f6ead0 with faint paper grain), three times as wide as tall, softly rounded rectangle with a dark ink outline, a short pointed tail on the middle of its LEFT edge pointing left. The bubble is plain and empty.',
+    'SPEECH BUBBLE, TAIL DOWN — the same cream paper speech bubble, three times as wide as tall, but its short pointed tail sits on the middle of its BOTTOM edge pointing down. Plain and empty.'
+  ], KIT_STYLE, [ui('scroll-rail'), ui('scroll-thumb'), ui('badge-dot'), ui('badge-pill'), ui('bubble-left'), ui('bubble-down')], 384),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [

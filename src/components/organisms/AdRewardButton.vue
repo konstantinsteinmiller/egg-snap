@@ -85,9 +85,7 @@ const triggerAdReward = async () => {
       //- Reward badge — small pill at the top-right corner. Matches the
       //- `pendingClaimCount` and "is-collectable" indicators on the other
       //- bottom-row buttons so the visual language stays consistent.
-      div.absolute.flex.items-center.rounded-full.border-2.shadow-md(
-        class="gap-0.5 -translate-y-1 translate-x-1 top-0 right-0 px-1 py-0.5 bg-[#102e7a] border-white"
-      )
-        span.font-black.game-text.text-yellow-100.leading-none(class="text-[9px]") +{{ coins }}
+      span.hud-badge
+        span +{{ coins }}
         IconCoin(class="w-2.5 h-2.5 text-yellow-300")
 </template>

@@ -9,10 +9,14 @@ import FModal from '@/components/molecules/FModal.vue'
 import FButton from '@/components/atoms/FButton.vue'
 import { getPuckSkin } from '@/game/snap/cosmetics'
 import { puckArtSrc } from '@/game/snap/puckArt'
+import { shippedSrcHiDpi } from '@/use/useArtOverrides'
+import { runeKitSrc } from '@/use/useRuneKit'
 
 const props = defineProps<{ skinId: string }>()
 const emit = defineEmits<{ (e: 'answer', equip: boolean): void }>()
 const { t } = useI18n()
+// UIP-07: the painted reward rays of the result card, so both reward moments shine alike.
+const raysArt = shippedSrcHiDpi('images/snap/ui/reward-rays.webp') ?? runeKitSrc('reward-rays')
 
 const skin = computed(() => getPuckSkin(props.skinId))
 const swatch = computed(() => {
@@ -30,7 +34,7 @@ const open = computed({ get: () => true, set: (v: boolean) => { if (!v) emit('an
 <template lang="pug">
   FModal(v-model="open" :title="t('snap.gift.title')")
     div.gift
-      span.gift__rays(aria-hidden="true")
+      span.gift__rays(aria-hidden="true" :class="{ 'is-art': !!raysArt }" :style="raysArt ? { backgroundImage: `url(${raysArt})` } : undefined")
       span.gift__puck(:style="swatch")
       div.gift__name.game-text {{ t('snap.skin.' + skinId) }}
       p.gift__body.game-text {{ t('snap.gift.body') }}
@@ -64,6 +68,15 @@ const open = computed({ get: () => true, set: (v: boolean) => { if (!v) emit('an
   -webkit-mask-image: radial-gradient(circle, #000 52%, transparent 71%)
   mask-image: radial-gradient(circle, #000 52%, transparent 71%)
   animation: gift-spin 9s linear infinite
+  &.is-art
+    background-color: transparent
+    background-size: contain
+    background-position: center
+    background-repeat: no-repeat
+    border-radius: 0
+    opacity: 0.6
+    -webkit-mask-image: radial-gradient(circle, transparent 12%, #000 24%, #000 52%, transparent 71%)
+    mask-image: radial-gradient(circle, transparent 12%, #000 24%, #000 52%, transparent 71%)
 .gift__puck
   position: relative
   width: 5rem

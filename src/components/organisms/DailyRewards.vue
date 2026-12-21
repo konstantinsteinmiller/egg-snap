@@ -126,10 +126,7 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
       //- The day under the calendar, outside the face so it stays with the painted icon too.
       span.daily-day.absolute.font-black.game-text.text-white(class="text-[9px] bottom-0.5 left-1/2 -translate-x-1/2 whitespace-nowrap pointer-events-none") {{ t('dailyRewards.dayShort', { n: buttonDay }) }}
       //- Notification dot
-      div.absolute.top-0.right-0.w-3.h-3.rounded-full.border-2(
-        v-if="isCollectableToday"
-        class="-translate-y-1 translate-x-1 bg-red-500 border-white animate-pulse"
-      )
+      span.hud-badge.is-dot(v-if="isCollectableToday")
 
   FModal(
     v-model="isModalOpen"

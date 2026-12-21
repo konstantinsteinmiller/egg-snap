@@ -34,6 +34,8 @@ const props = withDefaults(defineProps<{
     pendingCount: Ref<number>
     keyBase: string
     subtitleKey: string
+    /** The painted medallion per row (Snap, UIP-05), or null for the trophy. */
+    iconOf?: (a: AchievementView) => string | null
   }
 }>(), { warChest: false, source: undefined })
 const emit = defineEmits<{
@@ -97,6 +99,8 @@ const onClaimAll = (event: MouseEvent): void => {
 // The painted trophy (kit sheet 5 recuts it in the Rune Forge hand) and tick.
 const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
 const checkArt = runeIconSrc('check')
+/** The row's painted medallion (Snap, UIP-05), or null for the trophy. */
+const medalOf = (a: AchievementView): string | null => props.source?.iconOf?.(a) ?? null
 </script>
 
 <template lang="pug">
@@ -119,8 +123,9 @@ const checkArt = runeIconSrc('check')
           :class="{ 'is-claimable': a.claimable, 'is-claimed': a.claimed }"
         )
           //- The trophy in its socket (painted trophy icon, drawn cup fallback)
-          div.ach-row__icon(:class="{ 'is-dim': !a.complete }")
-            img(v-if="trophyArt" :src="trophyArt" alt="" draggable="false")
+          div.ach-row__icon(:class="{ 'is-dim': !a.complete, 'is-medal': !!medalOf(a) }")
+            img(v-if="medalOf(a)" :src="medalOf(a) ?? undefined" alt="" draggable="false")
+            img(v-else-if="trophyArt" :src="trophyArt" alt="" draggable="false")
             svg(v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
               path(d="M7 4 h10 v3 a5 5 0 0 1 -10 0 Z")
               path(d="M7 5 H4 v1 a3 3 0 0 0 3 3")
@@ -209,6 +214,18 @@ const checkArt = runeIconSrc('check')
   &.is-dim img, &.is-dim svg
     filter: grayscale(1) brightness(0.6)
     opacity: 0.7
+  // A painted medallion is its own round plate: no socket behind it, a little
+  // bigger, and a locked one greyed but still readable.
+  &.is-medal
+    padding: 0.05rem
+    background-image: none
+    border-image: none
+    border: 0
+    img
+      filter: drop-shadow(0 0.1rem 0.12rem rgba(0, 0, 0, 0.45))
+    &.is-dim img
+      filter: grayscale(0.9) brightness(0.75)
+      opacity: 0.8
 
 .ach-row__text
   flex: 1

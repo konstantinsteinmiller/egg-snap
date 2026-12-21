@@ -12,6 +12,16 @@ export interface SnapAchievementDef {
   reward: number
 }
 
+/** The painted medallion of an achievement's family (UIP-05, kit sheet
+ *  snap-ach-medals): `images/snap/ui/medals/<name>.webp`. The first win has
+ *  its own; every other row shows its metric's. */
+export const SNAP_MEDALS: Readonly<Record<SnapAchievementMetric, string>> = Object.freeze({
+  wins: 'wins', knockOffs: 'knock', stars: 'stars', threeStars: 'three-star',
+  bossWins: 'boss', bestStreak: 'streak', cleared: 'worlds'
+})
+export const snapMedalOf = (a: Pick<SnapAchievementDef, 'id' | 'metric'>): string =>
+  `images/snap/ui/medals/${a.id === 'firstWin' ? 'first-win' : SNAP_MEDALS[a.metric]}.webp`
+
 // Easy → hard inside each family. Rewards sit against the match pay
 // (~70 coins a win, economy.ts): a first win is worth a third of a win, the
 // long ones about a shop item.
