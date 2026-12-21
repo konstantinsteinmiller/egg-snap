@@ -1,7 +1,9 @@
 name = "egg-snap-leaderboard"
 main = "src/index.ts"
 compatibility_date = "2024-11-01"
-cloudflare_account_name = "rodent-race"
+# Egg Snap's own Cloudflare account (hyperg8.studio). Pinned so a deploy can never
+# land on another game's account through a cached login.
+account_id = "f602998a2332ef797e179d5850025660"
 
 # The ghost routes import the game's PURE modules (`@/game/legion/*` — the
 # battle sim, families, relics, leagues) straight from the game's source, so the
@@ -14,11 +16,10 @@ cloudflare_account_name = "rodent-race"
 [[d1_databases]]
 binding = "DB"
 database_name = "egg-snap-leaderboard"
-# NEVER Merge Idle War's 9fbbce39-… id — that is the predecessor's live data.
-# Blank on purpose (the id that came with the frame is Merge Legions' live board).
-# Create Snap's own: `npx wrangler d1 create egg-snap-leaderboard` (roadmap #base-87).
-database_id = ""
-# `npx wrangler d1 migrations apply egg-snap-leaderboard --remote`
+# Egg Snap's own board on the hyperg8.studio account (created 2026-12-21, #base-87).
+# Tables: schema.snap.sql (`pnpm db:init`). The ghost migration in migrations/ is
+# Merge Legions' and is NOT applied: Snap has no ghost service.
+database_id = "0b0c6d95-0583-4113-9548-768a64ec8456"
 migrations_dir = "migrations"
 
 [vars]

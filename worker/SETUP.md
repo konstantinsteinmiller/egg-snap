@@ -1,47 +1,19 @@
 # Leaderboard setup, start to finish
 
-## Current deployment — NOT DEPLOYED YET (2026-09-23)
-
-This Worker now serves **two** features from one deploy and one D1 database:
-the global leaderboard (`/top`, `/score`) and the async-PvP **ghost service**
-(`/ghosts`, `/ghosts/sample`, `/ghosts/result`, `/garrison` — see
-[Ghost service](#ghost-service) below).
-
-**Deployed 2026-09-24.** Worker `merge-legions-leaderboard` at
-`https://merge-legions-leaderboard.rodent-race.workers.dev` (account
-`<account email: see your ignored local notes>`), D1 `merge-legions-leaderboard` =
-`9a83abf8-ce45-4f3e-8682-e78055a32d19` (region EEUR), `schema.sql` + migration
-`0001_ghosts` applied, smoke-tested (score, 422 cap, 429 cooldown, ghost post →
-sample round trip, garrison) and wiped clean. No `SCORE_SECRET` / `GHOST_SECRET`
-set yet. The rename note below is history.
-
-**Rename note.** This repo started as a copy of Merge Idle War, whose Worker is
-live as `merge-idle-war-leaderboard` (account `<account email: see your ignored local notes>`, URL
-`https://merge-idle-war-leaderboard.rodent-race.workers.dev`, D1
-`merge-idle-war-leaderboard` = id `9fbbce39-3226-492e-a931-82d3e9822e87`). The
-names here were rewritten to `merge-legions-leaderboard`, but **nothing has been
-created or deployed under that name**: the URL in `.env`
-(`https://merge-legions-leaderboard.rodent-race.workers.dev`) will only exist
-after steps 1–6 below. Until then the live builds' leaderboard and ghost
-requests fail and the game falls back (baked board, seeded bots, local
-Garrison) — gracefully, but they do fail.
-
-`wrangler.toml` carried MIW's `database_id` after the rename; it is now
-`REPLACE_ME` on purpose. **Never paste MIW's id back**: it would point this
-game's leaderboard and ghost pool at the predecessor's live production data.
-Create a new database (step 3).
+## Current deployment — Egg Snap (2026-12-21, #base-87)
 
 | | |
 |---|---|
-| Worker | `merge-legions-leaderboard` — to be created by step 5 |
-| Cloudflare account | the one `wrangler whoami` shows — MIW's is `<account email: see your ignored local notes>`; NOT the `hyperg8` account that hosts the survivalist / tower-siege boards |
-| D1 database | `merge-legions-leaderboard` — to be created by step 3 |
-| `SCORE_SECRET` / `GHOST_SECRET` | not set (optional, see below) |
-| `score` / `flair` | set by the meta workstream (Merge Legions ranks best trophies) |
+| Worker | `egg-snap-leaderboard` at `https://egg-snap-leaderboard.hyperg8.workers.dev` |
+| Cloudflare account | the hyperg8.studio account, pinned as `account_id` in `wrangler.toml` |
+| D1 database | `egg-snap-leaderboard` = `0b0c6d95-0583-4113-9548-768a64ec8456`, tables from `schema.snap.sql` (`snap_scores`, `snap_board_cache`) |
+| `SCORE_SECRET` | set (`wrangler secret put SCORE_SECRET`); the client copy is `VITE_LEADERBOARD_SECRET` in the git-ignored root `.env` |
+| `score` / `flair` | lifetime wins against the egg / total stars |
+| Ghost service | not used by Snap: the routes are still in the bundle (Merge Legions donor code, see roadmap #cleanup), but their tables (`migrations/0001_ghosts.sql`) were never created, and `VITE_GHOST_URL` stays empty |
 
-If the account's `workers.dev` subdomain is not `rodent-race`, change the URL in
-`.env` (`VITE_LEADERBOARD_URL`, `VITE_GHOST_URL`) and `DEFAULT_SOURCE` in
-`scripts/leaderboard-snapshot.mjs` after step 5.
+Smoke test on deploy: `GET /top` 200, an unsigned `POST /score` 401, a signed one 200. The test row was deleted again, so the board starts empty.
+
+The steps below are the generic runbook inherited with the frame. Read `merge-legions` as `egg-snap`, and use `schema.snap.sql` instead of `schema.sql` and the ghost migration.
 
 ---
 

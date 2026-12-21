@@ -44,10 +44,8 @@ import { fileURLToPath } from 'node:url'
  * Deliberately NOT read from `VITE_LEADERBOARD_URL`: the builds that need this
  * are precisely the builds that set that variable to empty.
  */
-// Blank on purpose: the URL that came with the Merge Legions frame is Merge Legions'
-// live board. Snap has no worker yet (roadmap #base-87); set this, or
-// LEADERBOARD_SNAPSHOT_URL, once it does.
-export const DEFAULT_SOURCE = ''
+// Egg Snap's own Worker (hyperg8.studio account, deployed 2026-12-21, #base-87).
+export const DEFAULT_SOURCE = 'https://egg-snap-leaderboard.hyperg8.workers.dev'
 
 export const SNAPSHOT_FILE = resolve(
   fileURLToPath(new URL('../data/leaderboard-snapshot.json', import.meta.url))

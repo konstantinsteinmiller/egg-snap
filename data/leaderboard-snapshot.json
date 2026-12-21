@@ -1,0 +1,40 @@
+{
+  "source": "https://egg-snap-leaderboard.hyperg8.workers.dev",
+  "fetchedAt": 1797819632043,
+  "updatedAt": 1797819631597,
+  "total": 3,
+  "entries": [
+    {
+      "rank": 1,
+      "name": "YolkSlayer",
+      "score": 92,
+      "flair": 69
+    },
+    {
+      "rank": 2,
+      "name": "mila.flicks",
+      "score": 18,
+      "flair": 22
+    },
+    {
+      "rank": 3,
+      "name": "Snapper20417",
+      "score": 7,
+      "flair": 7
+    }
+  ],
+  "dist": [
+    [
+      92,
+      1
+    ],
+    [
+      18,
+      1
+    ],
+    [
+      7,
+      1
+    ]
+  ]
+}

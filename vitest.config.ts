@@ -77,6 +77,10 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./tests/save/setup.ts'],
+    // The root .env carries the LIVE leaderboard Worker and its write secret
+    // (#base-87). Blank them here so no test that ends a run can post a real,
+    // signed score to the public board; suites that need an endpoint stub it.
+    env: {VITE_LEADERBOARD_URL: '', VITE_LEADERBOARD_SECRET: '', VITE_GHOST_URL: '', VITE_GHOST_SECRET: ''},
     // 15 s, not the 5 s default. Many suites `await import('@/use/useBattle')`
     // inside their FIRST case, and that graph (battle engine, sound, art,
     // platform layer) takes several seconds to transform while ~60 files load
