@@ -266,7 +266,13 @@ export default {
       'marble': 'Cẩm thạch',
       'jade': 'Đền Ngọc Bích',
       'obsidian': 'Hắc diện thạch',
-      'neon': 'Lưới Neon'
+      'neon': 'Lưới Neon',
+      'elven': 'Rừng Tiên',
+      'wild': 'Vương Quốc Hoang Dã',
+      'stone': 'Thời Đồ Đá',
+      'steam': 'Bánh Răng',
+      'high': 'Thành Trì Bầu Trời',
+      'dark': 'Pháo Đài Bóng Tối'
     }
   },
   'ads': {

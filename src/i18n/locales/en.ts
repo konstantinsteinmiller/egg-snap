@@ -271,7 +271,13 @@ export default {
       'marble': 'Marble',
       'jade': 'Jade Temple',
       'obsidian': 'Obsidian',
-      'neon': 'Neon Grid'
+      'neon': 'Neon Grid',
+      'elven': 'Elvenwood',
+      'wild': 'Wild Kingdom',
+      'stone': 'Stone Age',
+      'steam': 'Clockwork',
+      'high': 'Sky Citadel',
+      'dark': 'Shadow Keep'
     }
   },
   'gameName': 'Merge Legions',

@@ -20,7 +20,7 @@ export interface ShopItem { key: string; price: number }
 
 export const shopCatalogue = (): ShopItem[] => [
   ...PUCK_SKINS.filter((s) => s.price > 0 && s.id !== FIRST_WIN_GIFT).map((s) => ({ key: 'puck-' + s.id, price: s.price })),
-  ...BOARD_SKINS.filter((s) => s.price > 0).map((s) => ({ key: 'board-' + s.id, price: s.price }))
+  ...BOARD_SKINS.filter((s) => s.price > 0 && !s.retired).map((s) => ({ key: 'board-' + s.id, price: s.price }))
 ]
 
 export interface EconomyRun {

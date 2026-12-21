@@ -266,7 +266,13 @@ export default {
       'marble': 'Mermer',
       'jade': 'Yeşim Tapınağı',
       'obsidian': 'Obsidyen',
-      'neon': 'Neon Izgara'
+      'neon': 'Neon Izgara',
+      'elven': 'Elf Ormanı',
+      'wild': 'Vahşi Krallık',
+      'stone': 'Taş Devri',
+      'steam': 'Çark Düzeni',
+      'high': 'Gök Kalesi',
+      'dark': 'Gölge Hisarı'
     }
   },
   'ads': {

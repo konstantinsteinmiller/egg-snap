@@ -3,12 +3,18 @@
 // freeze with a pause), drawn in the "vfx" layer. Board units.
 import { PUCK_RADIUS } from '../physics'
 
-interface Spark { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
+interface Spark { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; ember?: true }
 interface Ring { x: number; y: number; r: number; max: number; life: number; color: string }
-interface Dust { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number }
+/** `bomb`: part of a bomb's drawn blast, left out when the painted one draws (FX-05). */
+interface Dust { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number; bomb?: true }
 /** A bright disc that fades (blast core) and a thick expanding shock ring. */
-interface Flash { x: number; y: number; r: number; life: number; max: number }
-interface Shock { x: number; y: number; r: number; max: number; life: number; total: number }
+interface Flash { x: number; y: number; r: number; life: number; max: number; bomb?: true }
+interface Shock { x: number; y: number; r: number; max: number; life: number; total: number; bomb?: true }
+/** A bomb's painted explosion (ui-todo FX-05): flash, fireball, the fireball
+ *  turning to smoke, smoke puffs and a shock ring, on one timeline `t`. */
+export interface Blast { x: number; y: number; r: number; t: number; spin: number; puffs: number[] }
+/** How long the painted blast runs, seconds. */
+export const BLAST_S = 1.1
 
 export interface Vfx {
   sparks: Spark[]
@@ -16,30 +22,37 @@ export interface Vfx {
   dust: Dust[]
   flashes: Flash[]
   shocks: Shock[]
+  blasts: Blast[]
   /** Reduced graphics tier (Options or the weak-device watchdog, #base-38):
    *  about a third of the sparks, no smoke. */
   lite: boolean
 }
 
-export const createVfx = (): Vfx => ({ sparks: [], rings: [], dust: [], flashes: [], shocks: [], lite: false })
+export const createVfx = (): Vfx => ({ sparks: [], rings: [], dust: [], flashes: [], shocks: [], blasts: [], lite: false })
 const count = (v: Vfx, n: number): number => (v.lite ? Math.max(1, Math.round(n * 0.35)) : n)
 
-export const resetVfx = (v: Vfx): void => { v.sparks = []; v.rings = []; v.dust = []; v.flashes = []; v.shocks = [] }
+export const resetVfx = (v: Vfx): void => { v.sparks = []; v.rings = []; v.dust = []; v.flashes = []; v.shocks = []; v.blasts = [] }
 
 /** A bomb going off (#base-21): flash, a shock ring out to the blast radius
  *  and a little past it, fire sparks and smoke. */
 export const spawnBlastVfx = (v: Vfx, x: number, y: number, r: number): void => {
-  v.flashes.push({ x, y, r: r * 0.85, life: 0.22, max: 0.22 })
-  v.shocks.push({ x, y, r: r * 0.2, max: r * 1.15, life: 0.45, total: 0.45 })
+  v.flashes.push({ x, y, r: r * 0.85, life: 0.22, max: 0.22, bomb: true })
+  v.shocks.push({ x, y, r: r * 0.2, max: r * 1.15, life: 0.45, total: 0.45, bomb: true })
+  // The painted blast (drawn instead of the flash, the ring and the smoke once its art has loaded).
+  const puffs: number[] = []
+  for (let i = 0, n = v.lite ? 1 : 4; i < n; i++) puffs.push((i / n) * Math.PI * 2 + Math.random() * 0.8)
+  v.blasts.push({ x, y, r, t: 0, spin: Math.random() * Math.PI * 2, puffs })
   const colors = ['#fff3b0', '#ffd23f', '#ff8a1f', '#f2306b']
   for (let i = 0, n = count(v, 26); i < n; i++) {
     const a = Math.random() * Math.PI * 2
     const sp = (2 + Math.random() * 4.5) * r
-    v.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.3 + Math.random() * 0.3, max: 0.6, size: 0.05 + Math.random() * 0.08, color: colors[i % colors.length]! })
+    // every fourth spark is a painted ember (a dot while the art loads)
+    const ember = i % 4 === 0
+    v.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.3 + Math.random() * 0.3, max: 0.6, size: 0.05 + Math.random() * 0.08, color: colors[i % colors.length]!, ...(ember ? { ember: true as const } : {}) })
   }
   for (let i = 0, n = v.lite ? 0 : 12; i < n; i++) {
     const a = Math.random() * Math.PI * 2
-    v.dust.push({ x: x + Math.cos(a) * r * 0.3, y: y + Math.sin(a) * r * 0.3, vx: Math.cos(a) * 1.1, vy: Math.sin(a) * 1.1, life: 0.8, max: 0.8, r: 0.14 + Math.random() * 0.14 })
+    v.dust.push({ x: x + Math.cos(a) * r * 0.3, y: y + Math.sin(a) * r * 0.3, vx: Math.cos(a) * 1.1, vy: Math.sin(a) * 1.1, life: 0.8, max: 0.8, r: 0.14 + Math.random() * 0.14, bomb: true })
   }
 }
 
@@ -92,4 +105,6 @@ export const stepVfx = (v: Vfx, dt: number): void => {
   v.flashes = v.flashes.filter((f) => f.life > 0)
   for (const s of v.shocks) { s.life -= dt; const k = 1 - s.life / s.total; s.r = s.max * (0.2 + 0.8 * (1 - (1 - k) * (1 - k))) }
   v.shocks = v.shocks.filter((s) => s.life > 0)
+  for (const b of v.blasts) b.t += dt
+  v.blasts = v.blasts.filter((b) => b.t < BLAST_S)
 }

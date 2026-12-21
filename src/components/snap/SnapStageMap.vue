@@ -13,6 +13,7 @@ import FButton from '@/components/atoms/FButton.vue'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
 import { BUILT_WORLDS, lapOf, mapNodes, mapWorlds } from '@/game/snap/stages/campaign'
 import useSounds from '@/use/useSound'
+import { snapUiUrl } from '@/game/snap/uiArt'
 import { runeIconSrc } from '@/use/useRuneKit'
 
 const props = defineProps<{
@@ -29,6 +30,13 @@ const { t } = useI18n()
 // Painted lock and star (Storybook Gouache icon set), drawn ones without.
 const lockArt = runeIconSrc('lock')
 const starArt = runeIconSrc('star')
+// Painted medallions and the number badge (ui-todo UI-01), the drawn discs until they ship.
+const discUrl = snapUiUrl('node-disc')
+const discVars = discUrl
+  ? { '--disc': discUrl, '--disc-locked': snapUiUrl('node-disc-locked') ?? discUrl, '--disc-boss': snapUiUrl('node-disc-boss') ?? discUrl, '--pill': snapUiUrl('number-pill') }
+  : undefined
+/** The locked medallion has its own painted keyhole: no lock icon on it. */
+const keyholeDisc = !!discUrl && !!snapUiUrl('node-disc-locked')
 const { playSound } = useSounds()
 
 const open = computed({ get: () => props.modelValue, set: (v) => emit('update:modelValue', v) })
@@ -54,7 +62,7 @@ const pick = (id: string, unlocked: boolean): void => {
 
 <template lang="pug">
   FModal(v-model="open" :title="t('snap.map.title')")
-    div.map
+    div.map(:class="{ 'is-painted': discVars }" :style="discVars")
       div.map__round-row.game-text(v-if="lap > 0")
         span.map__round {{ t('snap.map.round', { n: lap + 1 }) }}
       section.map__world-block(v-for="w in worlds" :key="w.world" :class="`is-world-${w.world}`")
@@ -74,6 +82,7 @@ const pick = (id: string, unlocked: boolean): void => {
             )
               span.map-node__disc
                 SnapIdeaIcon.map-node__icon(v-if="n.unlocked || n.stage.id === previewId" :idea="n.stage.newIdea ?? ''")
+                template(v-else-if="keyholeDisc")
                 img.map-node__lock-art(v-else-if="lockArt" :src="lockArt" alt="" draggable="false")
                 span.map-node__lock(v-else)
                 span.map-node__num.game-text {{ n.stage.index }}
@@ -205,6 +214,21 @@ const pick = (id: string, unlocked: boolean): void => {
   .is-teaser &
     background: repeating-linear-gradient(45deg, #34405a 0 0.35rem, #2a3348 0.35rem 0.7rem)
     box-shadow: 0 0.25rem 0 #10151f, inset 0 0 0 0.18rem #6b7a99
+  // The painted medallions: open, boss (crimson with a crown) and locked (grey
+  // stone with a keyhole, so it needs no grey filter).
+  .map.is-painted .map-node:not(.is-teaser) &
+    background: var(--disc) center / contain no-repeat
+    box-shadow: none
+    filter: drop-shadow(0 0.18rem 0 rgba(40, 20, 6, 0.55))
+  .map.is-painted .map-node.is-boss:not(.is-teaser) &
+    background-image: var(--disc-boss)
+  .map.is-painted .map-node.is-locked:not(.is-preview) &
+    background-image: var(--disc-locked)
+    filter: drop-shadow(0 0.18rem 0 rgba(40, 20, 6, 0.55))
+  .map.is-painted .map-node.is-preview &
+    filter: saturate(0.75) brightness(0.85) drop-shadow(0 0.18rem 0 rgba(40, 20, 6, 0.55))
+  .map.is-painted .map-node.is-locked.is-boss:not(.is-preview) &
+    filter: grayscale(0.3) brightness(0.8) drop-shadow(0 0.18rem 0 rgba(40, 20, 6, 0.55))
 .map-node__icon
   font-size: 1.9rem
   .is-boss &
@@ -225,6 +249,18 @@ const pick = (id: string, unlocked: boolean): void => {
   display: flex
   align-items: center
   justify-content: center
+// The painted number badge: a walnut face in a gold rim, cream digits.
+.map.is-painted .map-node__num
+  min-width: 1.45rem
+  height: 1.45rem
+  left: -0.45rem
+  top: -0.45rem
+  border: 0
+  border-radius: 0
+  padding: 0 0.25rem
+  color: #fff4dc
+  background: var(--pill) center / 100% 100% no-repeat
+  text-shadow: 0 0.06rem 0 #2a180e, 0 0 0.12rem #2a180e
 // Painted lock and stars (#base-110/#base-112), drawn ones without the art.
 .map-node__lock-art
   width: 1.25rem

@@ -266,7 +266,13 @@ export default {
       'marble': '大理石',
       'jade': '翡翠の神殿',
       'obsidian': '黒曜石',
-      'neon': 'ネオングリッド'
+      'neon': 'ネオングリッド',
+      'elven': 'エルフの森',
+      'wild': 'ワイルド王国',
+      'stone': '石器時代',
+      'steam': 'ぜんまい仕掛け',
+      'high': '天空の城塞',
+      'dark': '影の城'
     }
   },
   'ads': {

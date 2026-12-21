@@ -266,7 +266,13 @@ export default {
       'marble': 'Marbre',
       'jade': 'Temple de jade',
       'obsidian': 'Obsidienne',
-      'neon': 'Grille néon'
+      'neon': 'Grille néon',
+      'elven': 'Bois elfique',
+      'wild': 'Royaume sauvage',
+      'stone': 'Âge de pierre',
+      'steam': 'Engrenages',
+      'high': 'Citadelle céleste',
+      'dark': 'Donjon des ombres'
     }
   },
   'ads': {

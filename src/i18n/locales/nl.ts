@@ -266,7 +266,13 @@ export default {
       'marble': 'Marmer',
       'jade': 'Jadetempel',
       'obsidian': 'Obsidiaan',
-      'neon': 'Neonraster'
+      'neon': 'Neonraster',
+      'elven': 'Elfenwoud',
+      'wild': 'Wild Koninkrijk',
+      'stone': 'Steentijd',
+      'steam': 'Uurwerk',
+      'high': 'Hemelcitadel',
+      'dark': 'Schaduwburcht'
     }
   },
   'ads': {

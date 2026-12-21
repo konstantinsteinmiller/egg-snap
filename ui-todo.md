@@ -8,15 +8,9 @@ Every painting still owed, so a run can resume after a Gemini limit or a failed 
 - **Style:** Storybook Gouache. No letters in any painting.
 - **Status:** `todo` → `painted` → `cut` → `wired` (shown in the game).
 
-## Resume (Gemini's daily limit stopped the 2026-12-20 batch after 7 sheets)
+## Resume
 
-```bash
-node scripts/art/art-concepts.mjs scripts/art/jobs/snap-kit.mjs --only snap-ui-parts,snap-ui-icons2,snap-boss-pucks,snap-pucks2-player,snap-pucks2-npc,snap-board-tiles-a,snap-board-tiles-b,snap-board-elven,snap-board-wild,snap-board-dark,snap-board-high,snap-board-steam,snap-board-stone
-```
-
-Then per sheet: look at it for captions (Gemini captions most sheets: add `clearRects` in the job file's RETURNS), cut with `node scripts/art/cut-magenta.mjs scripts/art/jobs/snap-kit.mjs --only <id>`, run `python scripts/art/despill-green.py <files>` on green-ground cuts, restart Vite (the shipped-file list is built at start-up).
-
-Requested by the owner on 20 Dec 2026, in one batch.
+Every sheet listed below is painted and cut (21 Dec 2026, the Plus account: 13 sheets, each on the first try). The cut settings for icons2, tiles-a and the bomb FX are in the job file's RETURNS, and `scripts/art/square-frames.py` squares the six frames after a re-cut.
 
 ## Egg opponents (one per world, plus the bosses)
 
@@ -52,8 +46,8 @@ Classic keeps its current painting.
 
 | id | what | sheet | targets | status |
 |---|---|---|---|---|
-| PK-01 | Player side of the shop skins:<br>- Neon Pulse: glowing glass with a circuit mandala<br>- Royal Gold: hammered gold with a sun mandala<br>- Ruby Fire: a faceted ruby with flame filigree<br>- Emerald: carved jade with a lotus mandala<br>- Galaxy: deep-space enamel with a constellation mandala | `snap-pucks2-player` | `images/snap/pucks/<skin>-player.webp` | todo |
-| PK-02 | Opponent side of the same five (darker twins, for online play) | `snap-pucks2-npc` | `images/snap/pucks/<skin>-npc.webp` | todo |
+| PK-01 | Player side of the shop skins:<br>- Neon Pulse: glowing glass with a circuit mandala<br>- Royal Gold: hammered gold with a sun mandala<br>- Ruby Fire: a faceted ruby with flame filigree<br>- Emerald: carved jade with a lotus mandala<br>- Galaxy: deep-space enamel with a constellation mandala | `snap-pucks2-player` | `images/snap/pucks/<skin>-player.webp` | painted 20 Dec, cut and shipped 21 Dec 2026 (5-puck cutter `scripts/art/cut-pucks2.py`); the shop shows them |
+| PK-02 | Opponent side of the same five (darker twins, for online play) | `snap-pucks2-npc` | `images/snap/pucks/<skin>-npc.webp` | painted 20 Dec, cut and shipped 21 Dec 2026; online play shows them |
 
 ## Board skins (six themed boards replace the four drawn ones)
 
@@ -61,20 +55,20 @@ Each theme gets a painted frame plus a light and a dark square tile, so the 8×8
 
 | id | what | sheet | targets | status |
 |---|---|---|---|---|
-| BD-01 | Elvenwood (high-elf forest realm): silver birch, leaf filigree, moonstones | `snap-board-elven` | `images/snap/boards/elven-frame.webp` | todo |
-| BD-02 | Wild Kingdom (animals): carved jungle wood, animal heads on the corners, paw prints | `snap-board-wild` | `images/snap/boards/wild-frame.webp` | todo |
-| BD-03 | Shadow Keep (dark fantasy): black iron, bone, thorns, violet runes | `snap-board-dark` | `images/snap/boards/dark-frame.webp` | todo |
-| BD-04 | Sky Citadel (high fantasy): white marble, gold, sapphires, crystal spires | `snap-board-high` | `images/snap/boards/high-frame.webp` | todo |
-| BD-05 | Clockwork (steampunk): brass, gears, rivets, copper pipes | `snap-board-steam` | `images/snap/boards/steam-frame.webp` | todo |
-| BD-06 | Stone Age: rough stone slabs, rope lashing, mammoth-tusk corners | `snap-board-stone` | `images/snap/boards/stone-frame.webp` | todo |
-| BD-07 | Square tiles, light and dark, for classic wood and the six themes | `snap-board-tiles-a` (wood, elven, wild, dark), `snap-board-tiles-b` (high, steam, stone) | `images/snap/boards/<theme>-light/-dark.webp` | todo |
+| BD-01 | Elvenwood (high-elf forest realm): silver birch, leaf filigree, moonstones | `snap-board-elven` | `images/snap/boards/elven-frame.webp` | painted, cut, squared (`scripts/art/square-frames.py`) and wired 21 Dec 2026: drawn round the board when the theme is equipped, and on its shop swatch |
+| BD-02 | Wild Kingdom (animals): carved jungle wood, animal heads on the corners, paw prints | `snap-board-wild` | `images/snap/boards/wild-frame.webp` | painted, cut, squared (`scripts/art/square-frames.py`) and wired 21 Dec 2026: drawn round the board when the theme is equipped, and on its shop swatch |
+| BD-03 | Shadow Keep (dark fantasy): black iron, bone, thorns, violet runes | `snap-board-dark` | `images/snap/boards/dark-frame.webp` | painted, cut, squared (`scripts/art/square-frames.py`) and wired 21 Dec 2026: drawn round the board when the theme is equipped, and on its shop swatch — the violet runes read a little like letters (P, N): re-roll if wanted |
+| BD-04 | Sky Citadel (high fantasy): white marble, gold, sapphires, crystal spires | `snap-board-high` | `images/snap/boards/high-frame.webp` | painted, cut, squared (`scripts/art/square-frames.py`) and wired 21 Dec 2026: drawn round the board when the theme is equipped, and on its shop swatch |
+| BD-05 | Clockwork (steampunk): brass, gears, rivets, copper pipes | `snap-board-steam` | `images/snap/boards/steam-frame.webp` | painted, cut, squared (`scripts/art/square-frames.py`) and wired 21 Dec 2026: drawn round the board when the theme is equipped, and on its shop swatch |
+| BD-06 | Stone Age: rough stone slabs, rope lashing, mammoth-tusk corners | `snap-board-stone` | `images/snap/boards/stone-frame.webp` | painted, cut, squared (`scripts/art/square-frames.py`) and wired 21 Dec 2026: drawn round the board when the theme is equipped, and on its shop swatch |
+| BD-07 | Square tiles, light and dark, for classic wood and the six themes | `snap-board-tiles-a` (wood, elven, wild, dark), `snap-board-tiles-b` (high, steam, stone) | `images/snap/boards/<theme>-light/-dark.webp` | painted, cut, upscaled 4x and made seamless 21 Dec 2026 (the wood column skipped: Classic Wood keeps its tiles-core pair; the Clockwork gears rebuilt mirrored); drawn by the board renderer and on the shop swatches |
 
 ## Interface parts
 
 | id | what | sheet | targets | status |
 |---|---|---|---|---|
-| UI-01 | Number pill, map node disc (open), map node disc (locked), map node disc (boss), puck counter plate, empty puck socket, boss warning marker, special button ring, shop card frame | `snap-ui-parts` | `images/snap/ui/*.webp` | todo |
-| UI-02 | Icons: campaign, two players, play a friend, CrazyGames friends, chat message, paper plane, ghost, envelope, link, glue puck, bomb puck, orbit puck | `snap-ui-icons2` | `images/snap/ui/icons/*.webp` | todo |
+| UI-01 | Number pill, map node disc (open), map node disc (locked), map node disc (boss), puck counter plate, empty puck socket, boss warning marker, special button ring, shop card frame | `snap-ui-parts` | `images/snap/ui/*.webp` | painted, cut and wired 21 Dec 2026: map medallions (open, locked with its keyhole, boss) and number badges, the mode picker plank, shop cards, pip sockets and counter plate, special ring, code slot. The boss marker is cut, not used yet. The code slot (2.7:1) and plank (2.65:1) came out shorter than asked |
+| UI-02 | Icons: campaign, two players, play a friend, CrazyGames friends, chat message, paper plane, ghost, envelope, link, glue puck, bomb puck, orbit puck | `snap-ui-icons2` | `images/snap/ui/icons/*.webp` | painted, cut and wired 21 Dec 2026: campaign, two players and play a friend on the mode picker, link on the lobby's copy button, friends/chat/plane/ghost/mail on the share row. The three special icons are cut, not used (the special bar already shows the painted emblems) |
 
 **Already on existing kit parts while UI-01/UI-02 wait (2026-12-20):** the mode picker (amber and teal gem slabs, the walnut row), the versus arena cards (reward tile), the special buttons (round disc, painted puck plus the unit emblem, count on the badge gem, "try it" on the paper plate), the NEU card (modal frame, ribbon, paper caption, painted pieces on the mini board). Each swaps to its UI-01 part by itself once that file exists (`special-ring`, `card`, `sign-plank`). The row, reward tile and both gem slabs were re-rendered at 2× with Real-ESRGAN (originals in `art-sheets/ui-orig/`): stretched across a whole card they read SOFT before, SHARP after.
 
@@ -96,7 +90,7 @@ node scripts/art/art-concepts.mjs scripts/art/jobs/snap-covers.mjs --only cover-
 | id | what | sheet | targets | status |
 |---|---|---|---|---|
 | FX-04 | Crate destruction particles (a splinter, a wood chip, a bent nail, a sawdust puff, a spark) for the burst when a crate breaks; the glue coat that lies over a glued puck; the painted selection ring (golden dashes with sparkles) for the armed special button and the armed puck, replacing the CSS dashed circle; a new orbit emblem (a moon on a dotted orbit with a comet trail, no rotate arrows) on the orbit puck and its button | `snap-fx-r4` | `images/snap/el/fx/splinter, chip, nail, dust, spark`, `images/snap/units/glue-coat`, `images/snap/ui/select-ring`, `images/snap/units/orbit` | painted, cut and wired 2026-12-20: the crate burst throws painted splinters, chips and nails out of a dust puff; the coat lies on a stuck glue puck; the select ring turns on the armed button and the armed puck; the moon emblem replaces the arrows. The spark is cut but not used yet |
-| FX-05 | The bomb's explosion and effects (today drawn flashes, rings and dots): blast flash, fireball, fading fireball turning to smoke, shock ring, smoke puff, ember, the lit fuse's spark, and the blast-range warning ring round a live bomb. The scorch mark left behind is already painted (`el/scorch`, EL-04) | `snap-fx-bomb` | `images/snap/el/fx/blast-flash, fireball, fireball-2, shock-ring, smoke, ember, fuse-spark, blast-range` | todo |
+| FX-05 | The bomb's explosion and effects (today drawn flashes, rings and dots): blast flash, fireball, fading fireball turning to smoke, shock ring, smoke puff, ember, the lit fuse's spark, and the blast-range warning ring round a live bomb. The scorch mark left behind is already painted (`el/scorch`, EL-04) | `snap-fx-bomb` | `images/snap/el/fx/blast-flash, fireball, fireball-2, shock-ring, smoke, ember, fuse-spark, blast-range` | painted 20 Dec, cut and wired 21 Dec 2026: the blast plays flash, fireball, the fireball turning to smoke, smoke puffs, a painted shock ring and embers; a live bomb shows the painted range ring (kept light: its glow band is heavy), a lit one a flaring fuse spark. The drawn blast stays as the fallback |
 | TILE-01 | A more stylistic checkerboard: two SEAMLESS tiles (light and dark) per shipped board skin (Classic Wood, Marble, Jade Temple, Obsidian, Neon Grid) that repeat on every edge and sit next to each other without a seam; after cutting, `scripts/art/seamless-tiles.py` blends each tile's edges so the wrap is exact | `snap-board-tiles-core` | `images/snap/boards/<skin>-light`, `<skin>-dark` | painted, cut, made seamless (wrap step 0.8-2.1 of 255) and drawn by the board renderer 2026-12-20 |
 | BTN-ON | The worn / active button with a leaf-green face | none: recoloured from the gold slab by code (`btn-primary-on`, rim untouched) | `images/snap/ui/btn-primary-on(-sm).webp` | done 2026-12-20 (no painting needed) |
 | GLUE-01 | The glue puddle under a stuck glue puck | already painted (`snap-units`, `glue-splat`) | `images/snap/units/glue-splat.webp` | wired 2026-12-20 |

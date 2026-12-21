@@ -136,7 +136,9 @@ const spaced = computed(() => roomCode.value.toUpperCase().split('').join(' '))
           :aria-label="t('snap.online.codeLabel') + ' ' + roomCode"
         ) {{ spaced }}
         p.lobby__hint.game-text {{ t('snap.online.shareHint') }}
-        FButton(size="md" :attention="true" @click="copy") {{ copied ? t('snap.online.copied') : t('snap.online.copyLink') }}
+        FButton(size="md" :attention="true" @click="copy")
+          img.copy-btn__icon(v-if="snapIconSrc('link')" :src="snapIconSrc('link') ?? ''" alt="" draggable="false")
+          | {{ copied ? t('snap.online.copied') : t('snap.online.copyLink') }}
         p.lobby__share-title.game-text {{ t('snap.online.shareTitle') }}
         div.lobby__share
           button.share-btn(v-for="s in shares" :key="s.id" type="button" :data-share="s.id" @click="share(s)")
@@ -309,6 +311,13 @@ const spaced = computed(() => roomCode.value.toUpperCase().split('').join(' '))
   &.is-painted
     background: var(--disc) center / 100% 100% no-repeat
     box-shadow: none
+.copy-btn__icon
+  width: 1.3em
+  height: 1.3em
+  margin-right: 0.35em
+  vertical-align: -0.25em
+  object-fit: contain
+  pointer-events: none
 .share-btn__icon
   width: 68%
   height: 68%

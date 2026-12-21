@@ -15,7 +15,7 @@ import { blastRadius } from '../sim/explosion'
 import { getBoardSkin, getPuckSkin } from '../cosmetics'
 import { ctxOf } from '../sim/mechanics'
 import type { World } from '../sim/world'
-import type { Vfx } from './vfx'
+import { BLAST_S, type Blast, type Vfx } from './vfx'
 import type { Playout } from '../sim/playout'
 
 export interface BoardScene {
@@ -85,6 +85,18 @@ let frameArt: BoardFrameArt | null = null
 export const setBoardFrameArt = (art: BoardFrameArt | null): void => { frameArt = art }
 /** The skin the painted frame dresses. */
 export const PAINTED_FRAME_SKIN = 'wood'
+/** A themed board's own painted frame (BD-01..06), once decoded. */
+const skinFrames = new Map<string, BoardFrameArt>()
+const skinFrameArt = (skin: { id: string; frameArt?: { border: number; inset: number; overhang?: number } }): BoardFrameArt | null => {
+  if (!skin.frameArt) return null
+  const done = skinFrames.get(skin.id)
+  if (done) return done
+  const img = paintedAt(`images/snap/boards/${skin.id}-frame.webp`)
+  if (!img) return null
+  const art = { img, ...skin.frameArt }
+  skinFrames.set(skin.id, art)
+  return art
+}
 
 // ─── Painted pucks (owner 2026-12-20) ───────────────────────────────────────
 // The scene hands over a resolver (skin + side → URL, src/game/snap/puckArt.ts);
@@ -111,6 +123,58 @@ const paintedAt = (path: string): HTMLImageElement | null => {
   const img = markArt.get(path)
   return img && img.complete && img.naturalWidth > 0 ? img : null
 }
+// ─── The bomb's painted effects (ui-todo FX-05) ─────────────────────────────
+const FX = (n: string): string => `images/snap/el/fx/${n}.webp`
+const BOMB_FX = ['blast-flash', 'fireball', 'fireball-2', 'smoke', 'shock-ring', 'ember'] as const
+type BombFx = Record<typeof BOMB_FX[number], HTMLImageElement>
+/** Start loading the bomb's paintings (a bomb is on the board or armed). */
+const primeBombFx = (): void => { for (const n of BOMB_FX) paintedAt(FX(n)); paintedAt(FX('blast-range')); paintedAt(FX('fuse-spark')) }
+/** The whole painted blast set once decoded: never half painted, half drawn. */
+const bombFx = (): BombFx | null => {
+  const out: Partial<BombFx> = {}
+  for (const n of BOMB_FX) {
+    const img = paintedAt(FX(n))
+    if (!img) return null
+    out[n] = img
+  }
+  return out as BombFx
+}
+/** A painting centred on (x, y), `d` px across its long side. */
+const sprite = (ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, d: number, alpha: number, rot = 0): void => {
+  if (alpha <= 0.01 || d <= 0) return
+  const k = d / Math.max(img.naturalWidth, img.naturalHeight)
+  const w = img.naturalWidth * k
+  const h = img.naturalHeight * k
+  ctx.globalAlpha = Math.min(1, alpha)
+  if (rot) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot)
+    ctx.drawImage(img, -w / 2, -h / 2, w, h)
+    ctx.restore()
+  } else ctx.drawImage(img, x - w / 2, y - h / 2, w, h)
+}
+const easeOut = (k: number): number => 1 - (1 - k) * (1 - k)
+const span = (t: number, a: number, b: number): number => (t < a || t > b ? -1 : (t - a) / (b - a))
+/** One painted blast: shock ring, flash, fireball, the fireball turning to smoke, smoke puffs. */
+const drawPaintedBlast = (ctx: CanvasRenderingContext2D, art: BombFx, b: Blast, cx: number, cy: number, cell: number): void => {
+  const R = b.r * cell
+  const t = b.t
+  let k = span(t, 0, 0.45)
+  if (k >= 0) sprite(ctx, art['shock-ring'], cx, cy, R * 2 * (0.25 + 0.95 * easeOut(k)), (1 - k) * 0.9, b.spin)
+  k = span(t, 0.3, 0.8)
+  if (k >= 0) sprite(ctx, art['fireball-2'], cx, cy, R * (1.6 + 0.5 * k), k < 0.25 ? k / 0.25 : 1 - (k - 0.25) / 0.75, b.spin + k * 0.4)
+  k = span(t, 0.03, 0.5)
+  if (k >= 0) sprite(ctx, art.fireball, cx, cy, R * (0.9 + 0.9 * easeOut(k)), k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4, -b.spin * 0.5)
+  k = span(t, 0.4, BLAST_S)
+  if (k >= 0) {
+    for (const a of b.puffs) {
+      const off = R * (0.2 + 0.45 * easeOut(k))
+      sprite(ctx, art.smoke, cx + Math.cos(a) * off, cy + Math.sin(a) * off - R * 0.2 * k, R * (0.7 + 0.6 * k), 0.75 * (1 - k), a)
+    }
+  }
+  k = span(t, 0, 0.22)
+  if (k >= 0) sprite(ctx, art['blast-flash'], cx, cy, R * 1.5 * (0.7 + 0.5 * k), 1 - k * k, b.spin)
+}
+
 /** The opponent's egg pieces (owner 2026-12-20, snap-egg-pucks): upright, not round. */
 const isEggSkin = (skin: string): boolean => skin.startsWith('egg')
 let unitArtResolver: ((path: string) => string | null) | null = null
@@ -309,7 +373,7 @@ const drawBoard: Layer = (ctx, s) => {
   const units = s.units
   // the frame IS the field's outer band: a puck falls past its outer edge
   const pad = cell * FRAME_UNITS
-  const painted = frameArt && s.boardSkin === PAINTED_FRAME_SKIN ? frameArt : null
+  const painted = skinFrameArt(skin) ?? (frameArt && s.boardSkin === PAINTED_FRAME_SKIN ? frameArt : null)
   ctx.save()
   ctx.shadowColor = 'rgba(0,0,0,0.55)'
   ctx.shadowBlur = cell * 0.45
@@ -507,6 +571,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   const special = p.special !== 'normal' ? p.special : npcArmed ?? (!ghost && p.id === s.selectedId && s.armed ? s.armed : 'normal')
   // Painted emblems (owner 2026-12-20, ui-todo UN-01) where they have decoded;
   // the drawn marks stay the fallback and carry the bosses' faces.
+  if (special === 'bomb') primeBombFx()
   const mark = paintedMark(p.unit === 'bomb' || special === 'bomb' ? 'bomb'
     : p.unit === 'light' || p.unit === 'freezer' || p.unit === 'splitter' || p.unit === 'shard' || p.unit === 'magnet' ? p.unit
       : p.unit && p.unit !== 'normal' ? null : special === 'glue' ? 'glue' : special === 'orbit' ? 'orbit' : null)
@@ -528,6 +593,13 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
       ctx.strokeStyle = `rgba(255, 70, 40, ${0.5 + 0.5 * pulse})`
       ctx.lineWidth = r * 0.14
       ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2); ctx.stroke()
+      // and a painted spark flaring over the emblem's own at the fuse tip (FX-05)
+      const spark = paintedAt(FX('fuse-spark'))
+      if (spark) {
+        const a = ctx.globalAlpha
+        sprite(ctx, spark, w * 0.31, -h * 0.3125 + r * 0.06, r * (0.55 + 0.25 * pulse), a, s.time * 7)
+        ctx.globalAlpha = a
+      }
     }
   } else if (p.unit === 'bomb' || special === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
   else if (egg && (p.unit === 'heavy' || p.unit === 'king' || p.unit === 'ohm')) { /* the egg painting is the boss */ }
@@ -1069,8 +1141,18 @@ const drawEggFace = (ctx: CanvasRenderingContext2D, r: number, boss: boolean): v
 const drawBombZones = (ctx: CanvasRenderingContext2D, s: BoardScene, pucks: Puck[]): void => {
   for (const p of pucks) {
     if (p.unit !== 'bomb' || !p.alive || p.falling) continue
+    primeBombFx()
     const c = toPx(s, p.x, p.y)
     const R = blastRadius(p) * s.rect.cell
+    const ring = paintedAt(FX('blast-range'))
+    if (ring) {
+      // The painted warning ring (its dashes at 87 % of the picture's radius),
+      // kept light: its glow band is heavy at full strength.
+      ctx.save()
+      sprite(ctx, ring, c.x, c.y, (R * 2) / 0.873, p.lit ? 0.8 : 0.3 + Math.sin(s.time * 3) * 0.06, s.time * 0.25)
+      ctx.restore()
+      continue
+    }
     ctx.save()
     ctx.globalAlpha = p.lit ? 0.7 : 0.26 + Math.sin(s.time * 3) * 0.08
     ctx.fillStyle = 'rgba(255,138,31,0.12)'
@@ -1129,9 +1211,17 @@ const drawUnits: Layer = (ctx, s) => {
 
 const drawVfx: Layer = (ctx, s) => {
   const { cell } = s.rect
-  const { dust, rings, sparks, flashes, shocks } = s.vfx
+  const { dust, rings, sparks, flashes, shocks, blasts } = s.vfx
+  if (blasts.length) primeBombFx()
+  // The painted blast replaces the drawn flash, ring and smoke (FX-05).
+  const art = blasts.length || sparks.some((sp) => sp.ember) ? bombFx() : null
   ctx.save()
+  if (art && blasts.length) {
+    for (const b of blasts) { const c = toPx(s, b.x, b.y); drawPaintedBlast(ctx, art, b, c.x, c.y, cell) }
+    ctx.globalAlpha = 1
+  }
   for (const f of flashes) {
+    if (art && f.bomb) continue
     const c = toPx(s, f.x, f.y)
     const k = Math.max(0, f.life / f.max)
     const R = f.r * s.rect.cell * (1.2 - k * 0.2)
@@ -1143,6 +1233,7 @@ const drawVfx: Layer = (ctx, s) => {
     ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, Math.PI * 2); ctx.fill()
   }
   for (const sh of shocks) {
+    if (art && sh.bomb) continue
     const c = toPx(s, sh.x, sh.y)
     const k = Math.max(0, sh.life / sh.total)
     ctx.globalAlpha = k
@@ -1155,6 +1246,7 @@ const drawVfx: Layer = (ctx, s) => {
   }
   ctx.fillStyle = '#cfc4ad'
   for (const d of dust) {
+    if (art && d.bomb) continue
     const c = toPx(s, d.x, d.y)
     ctx.globalAlpha = Math.max(0, d.life / d.max) * 0.5
     ctx.beginPath()
@@ -1172,6 +1264,11 @@ const drawVfx: Layer = (ctx, s) => {
   }
   for (const sp of sparks) {
     const c = toPx(s, sp.x, sp.y)
+    if (art && sp.ember) {
+      // a painted ember, its flame trailing behind it
+      sprite(ctx, art.ember, c.x, c.y, sp.size * cell * 4.5, Math.max(0, sp.life / sp.max), Math.atan2(sp.vy, sp.vx) - Math.PI / 2)
+      continue
+    }
     ctx.globalAlpha = Math.max(0, sp.life / sp.max)
     ctx.fillStyle = sp.color
     ctx.beginPath()

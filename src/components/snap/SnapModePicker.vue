@@ -12,7 +12,7 @@ import FModal from '@/components/molecules/FModal.vue'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
 import { VERSUS_ARENAS } from '@/game/snap/stages/versus'
 import useSounds from '@/use/useSound'
-import { snapUiUrl } from '@/game/snap/uiArt'
+import { snapIconSrc, snapUiUrl } from '@/game/snap/uiArt'
 import { puckArtSrc } from '@/game/snap/puckArt'
 
 const props = defineProps<{
@@ -61,6 +61,10 @@ const plateVars = {
   // to show past the plank's rounded, see-through edge (owner 2026-12-20).
   '--plate-bg': (snapUiUrl('sign-plank') ?? snapUiUrl('row')) ? 'transparent' : undefined
 }
+// The painted mode icons (ui-todo UI-02), the drawn pucks until they ship.
+const iconCampaign = snapIconSrc('campaign')
+const iconVersus = snapIconSrc('versus')
+const iconOnline = snapIconSrc('online')
 const puckLight = puckArtSrc('classic', 'player')
 const puckDark = puckArtSrc('classic', 'npc')
 const toArenas = (): void => { playSound('snap/tap', 0.03); page.value = 'arenas' }
@@ -72,11 +76,14 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
     div.modes(v-if="page === 'modes'" :style="plateVars")
       button.mode-card.is-campaign(type="button" @click="emit('campaign')")
         span.mode-card__icon(aria-hidden="true")
-          SnapIdeaIcon(idea="w1_1")
+          img.mode-icon(v-if="iconCampaign" :src="iconCampaign" alt="" draggable="false")
+          SnapIdeaIcon(v-else idea="w1_1")
         span.mode-card__text
           span.mode-card__name.game-text {{ t('snap.versus.campaign') }}
       button.mode-card.is-versus(v-if="showVersus !== false" type="button" @click="toArenas")
-        span.mode-card__icon.is-two(aria-hidden="true")
+        span.mode-card__icon(v-if="iconVersus" aria-hidden="true")
+          img.mode-icon(:src="iconVersus" alt="" draggable="false")
+        span.mode-card__icon.is-two(v-else aria-hidden="true")
           img.duo-img(v-if="puckLight" :src="puckLight" alt="" draggable="false")
           span.duo-puck.is-light(v-else)
           img.duo-img(v-if="puckDark" :src="puckDark" alt="" draggable="false")
@@ -91,7 +98,9 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
         :aria-disabled="!friendReady"
         @click="friend"
       )
-        span.mode-card__icon.is-two(aria-hidden="true")
+        span.mode-card__icon(v-if="iconOnline" aria-hidden="true")
+          img.mode-icon(:src="iconOnline" alt="" draggable="false")
+        span.mode-card__icon.is-two(v-else aria-hidden="true")
           img.duo-img(v-if="puckLight" :src="puckLight" alt="" draggable="false")
           span.duo-puck.is-light(v-else)
           span.duo-link
@@ -191,6 +200,12 @@ const friend = (): void => { if (props.friendReady) emit('friend'); else deny('f
     background: radial-gradient(circle at 35% 30%, #fff, #e8e2d4 60%, #b9b09c)
   &.is-dark
     background: radial-gradient(circle at 35% 30%, #6a6a78, #2a2a34 60%, #121218)
+.mode-icon
+  width: 2.6rem
+  height: 2.6rem
+  object-fit: contain
+  pointer-events: none
+  filter: drop-shadow(0 0.08rem 0.08rem rgba(0, 0, 0, 0.5))
 .duo-img
   width: 1.45rem
   height: 1.45rem

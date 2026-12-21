@@ -266,7 +266,13 @@ export default {
       'marble': 'Marmar',
       'jade': 'Nefrit ibodatxonasi',
       'obsidian': 'Obsidian',
-      'neon': 'Neon to‘r'
+      'neon': 'Neon to‘r',
+      'elven': 'Elflar oʻrmoni',
+      'wild': 'Yovvoyi qirollik',
+      'stone': 'Tosh davri',
+      'steam': 'Soat mexanizmi',
+      'high': 'Osmon qalʼasi',
+      'dark': 'Soyalar qoʻrgʻoni'
     }
   },
   'ads': {

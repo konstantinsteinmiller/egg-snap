@@ -266,7 +266,13 @@ export default {
       'marble': 'Marmur',
       'jade': 'Jadeitowa świątynia',
       'obsidian': 'Obsydian',
-      'neon': 'Neonowa siatka'
+      'neon': 'Neonowa siatka',
+      'elven': 'Elfi Las',
+      'wild': 'Dzikie Królestwo',
+      'stone': 'Epoka Kamienia',
+      'steam': 'Mechanizm Zegarowy',
+      'high': 'Niebiańska Cytadela',
+      'dark': 'Twierdza Cieni'
     }
   },
   'ads': {

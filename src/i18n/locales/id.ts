@@ -266,7 +266,13 @@ export default {
       'marble': 'Marmer',
       'jade': 'Kuil Giok',
       'obsidian': 'Obsidian',
-      'neon': 'Kisi Neon'
+      'neon': 'Kisi Neon',
+      'elven': 'Hutan Peri',
+      'wild': 'Kerajaan Liar',
+      'stone': 'Zaman Batu',
+      'steam': 'Roda Gigi',
+      'high': 'Benteng Langit',
+      'dark': 'Kastil Bayangan'
     }
   },
   'ads': {

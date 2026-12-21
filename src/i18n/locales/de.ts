@@ -266,7 +266,13 @@ export default {
       'marble': 'Marmor',
       'jade': 'Jadetempel',
       'obsidian': 'Obsidian',
-      'neon': 'Neon-Gitter'
+      'neon': 'Neon-Gitter',
+      'elven': 'Elfenwald',
+      'wild': 'Wildes Königreich',
+      'stone': 'Steinzeit',
+      'steam': 'Uhrwerk',
+      'high': 'Himmelszitadelle',
+      'dark': 'Schattenfeste'
     }
   },
   'ads': {

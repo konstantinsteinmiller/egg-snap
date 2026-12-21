@@ -23,7 +23,8 @@ import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import { vFitText } from '@/directives/fitText'
 import useSnapState from '@/use/useSnapState'
 import useSounds from '@/use/useSound'
-import { PUCK_SKINS, BOARD_SKINS, SPECIAL_PUCKS, type PuckSkin, type BoardSkin, type SpecialPuck } from '@/game/snap/cosmetics'
+import { PUCK_SKINS, BOARD_SKINS, SPECIAL_PUCKS, shopBoardSkins, type PuckSkin, type BoardSkin, type SpecialPuck } from '@/game/snap/cosmetics'
+import { shippedSrc } from '@/use/useArtOverrides'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import bagUrl from '@/assets/images/snap/bag.webp'
 
@@ -37,7 +38,7 @@ type Tab = 'pucks' | 'boards' | 'specials'
 const TABS: Tab[] = ['pucks', 'boards', 'specials']
 const activeTab = ref<Tab>(TABS.includes(snap.state.value.shopTab as Tab) ? snap.state.value.shopTab as Tab : 'pucks')
 const keysOf = (tab: Tab): string[] => tab === 'pucks' ? PUCK_SKINS.map((p) => 'puck-' + p.id)
-  : tab === 'boards' ? BOARD_SKINS.map((b) => 'board-' + b.id)
+  : tab === 'boards' ? BOARD_SKINS.filter((b) => !b.retired).map((b) => 'board-' + b.id)
     : SPECIAL_PUCKS.map((s) => 'special-' + s.id)
 const allKeys = (): string[] => TABS.flatMap(keysOf)
 /** Items unseen when this visit began: their dots stay until the shop closes. */
@@ -71,7 +72,7 @@ const specialRows = computed(() => SPECIAL_PUCKS.map((s) => ({
 /** Something new is affordable: the button bounces and wears a dot. */
 const hasAffordable = computed(() =>
   PUCK_SKINS.some((s) => !snap.ownsPuckSkin(s.id) && s.price > 0 && coins.value >= s.price)
-  || BOARD_SKINS.some((s) => !snap.ownsBoardSkin(s.id) && s.price > 0 && coins.value >= s.price)
+  || BOARD_SKINS.some((s) => !s.retired && !snap.ownsBoardSkin(s.id) && s.price > 0 && coins.value >= s.price)
 )
 
 const shakeId = ref<string | null>(null)
@@ -123,7 +124,7 @@ const cards = computed<Card[]>(() => activeTab.value === 'pucks'
     key: 'puck-' + s.id, id: s.id, name: t(`snap.skin.${s.id}`), price: s.price, rare: !!s.rare,
     owned: snap.ownsPuckSkin(s.id), equipped: snap.equippedPuckSkin.value === s.id, isNew: unseenThisVisit.value.has('puck-' + s.id), buy: () => buyPuck(s)
   }))
-  : BOARD_SKINS.map((s) => ({
+  : shopBoardSkins((id) => snap.ownsBoardSkin(id)).map((s) => ({
     key: 'board-' + s.id, id: s.id, name: t(`snap.boardSkin.${s.id}`), price: s.price, rare: !!s.rare,
     owned: snap.ownsBoardSkin(s.id), equipped: snap.equippedBoardSkin.value === s.id, isNew: unseenThisVisit.value.has('board-' + s.id), buy: () => buyBoard(s)
   })))
@@ -142,6 +143,14 @@ const cardStyle = (on: boolean) => {
 const toneOf = (c: Card): 'gold' | 'gem' | 'leaf' => c.equipped ? 'leaf' : c.owned ? 'gem' : 'gold'
 const isShort = (c: Card): boolean => !c.owned && coins.value < c.price
 const boardOf = (id: string): BoardSkin => BOARD_SKINS.find((b) => b.id === id)!
+/** The shop swatch from the board's own painted tiles (BD-07), its colours until they ship. */
+const tileFill = (id: string, tone: 'light' | 'dark'): string => {
+  const b = boardOf(id)
+  const src = shippedSrc(`images/snap/boards/${id}-${tone}.webp`)
+  return src ? `url("${src}") center / 200% auto, ${b[tone]}` : b[tone]
+}
+/** A themed board's painted frame round the swatch, or null. */
+const frameOf = (id: string): string | null => (boardOf(id).frameArt ? shippedSrc(`images/snap/boards/${id}-frame.webp`) : null)
 const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
 </script>
 
@@ -211,11 +220,12 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
             @click="c.buy()"
           )
             span.shop-card__swatch(v-if="activeTab === 'pucks'" :style="puckSwatch(puckOf(c.id))")
-            span.shop-card__checker(v-else :style="{ boxShadow: `0 0 0 3px ${boardOf(c.id).frame}` }")
-              span(:style="{ background: boardOf(c.id).light }")
-              span(:style="{ background: boardOf(c.id).dark }")
-              span(:style="{ background: boardOf(c.id).dark }")
-              span(:style="{ background: boardOf(c.id).light }")
+            span.shop-card__checker(v-else :class="{ 'is-framed': frameOf(c.id) }" :style="frameOf(c.id) ? undefined : { boxShadow: `0 0 0 3px ${boardOf(c.id).frame}` }")
+              span(:style="{ background: tileFill(c.id, 'light') }")
+              span(:style="{ background: tileFill(c.id, 'dark') }")
+              span(:style="{ background: tileFill(c.id, 'dark') }")
+              span(:style="{ background: tileFill(c.id, 'light') }")
+              img.shop-card__frame(v-if="frameOf(c.id)" :src="frameOf(c.id) ?? ''" alt="" draggable="false")
             span.shop-card__new(v-if="c.isNew && !c.owned" aria-hidden="true")
             span.shop-card__name.game-text(v-fit-text) {{ c.name }}
             span.shop-card__rare(v-if="c.rare") ★ {{ t('snap.shop.rare') }}
@@ -305,6 +315,18 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id)!
   border-radius: 0.4rem
   overflow: hidden
   margin-bottom: 0.15rem
+  position: relative
+  // A themed board shows its painted frame round the four squares.
+  &.is-framed
+    overflow: visible
+    border-radius: 0
+.shop-card__frame
+  position: absolute
+  inset: -28%
+  width: 156%
+  height: 156%
+  object-fit: contain
+  pointer-events: none
 .shop-card__name
   // The card's width, not the longest word's: lets v-fit-text see the overflow
   // ("Классическое" in a 320 px card, #base-83).

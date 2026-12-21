@@ -50,6 +50,13 @@ export interface BoardSkin {
   /** Felt/backdrop tint behind the board. */
   felt: string
   rare?: boolean
+  /** The theme's painted frame, `images/snap/boards/<id>-frame.webp` (BD-01..06,
+   *  squared by scripts/art/square-frames.py): border and overhang as shares of
+   *  the picture, inset the share of the border drawn over the outer squares. */
+  frameArt?: { border: number; inset: number; overhang?: number }
+  /** No longer sold (owner 2026-12-20: the six themes replace the four drawn
+   *  boards). Owners keep it: the shop still lists it for them. */
+  retired?: boolean
 }
 
 export interface SpecialPuck {
@@ -143,7 +150,8 @@ export const BOARD_SKINS: BoardSkin[] = [
     dark: '#9aa0ad',
     frame: '#3d4350',
     frameLight: '#5c6470',
-    felt: '#10131a'
+    felt: '#10131a',
+    retired: true
   },
   {
     id: 'jade',
@@ -153,7 +161,8 @@ export const BOARD_SKINS: BoardSkin[] = [
     dark: '#3f8f6b',
     frame: '#21503c',
     frameLight: '#357d5c',
-    felt: '#0a1712'
+    felt: '#0a1712',
+    retired: true
   },
   {
     id: 'obsidian',
@@ -164,7 +173,8 @@ export const BOARD_SKINS: BoardSkin[] = [
     dark: '#1a1d26',
     frame: '#0a0c12',
     frameLight: '#2a2f3c',
-    felt: '#05060a'
+    felt: '#05060a',
+    retired: true
   },
   {
     id: 'neon',
@@ -175,9 +185,23 @@ export const BOARD_SKINS: BoardSkin[] = [
     dark: '#0c1c26',
     frame: '#06323a',
     frameLight: '#0aa6c2',
-    felt: '#040b10'
-  }
+    felt: '#040b10',
+    retired: true
+  },
+  // The six themed boards (ui-todo BD-01..07, painted 20-21 Dec 2026): a painted
+  // frame and two seamless square tiles each. The colours are the fallback while
+  // the paintings load and the shop's frame tint.
+  { id: 'elven', name: 'Elvenwood', price: 300, light: '#ece6d4', dark: '#59663f', frame: '#9a9a90', frameLight: '#e2e2da', felt: '#141a10', frameArt: { border: 0.209, inset: 0.2, overhang: 0.03 } },
+  { id: 'wild', name: 'Wild Kingdom', price: 450, light: '#e9cf98', dark: '#6a4424', frame: '#9a6a2c', frameLight: '#e0a85a', felt: '#1a1208', frameArt: { border: 0.206, inset: 0.2, overhang: 0.068 } },
+  { id: 'stone', name: 'Stone Age', price: 600, light: '#e4d8bd', dark: '#3c3f44', frame: '#6c6c6a', frameLight: '#a9a7a0', felt: '#121210', frameArt: { border: 0.153, inset: 0.2, overhang: 0.071 } },
+  { id: 'steam', name: 'Clockwork', price: 750, light: '#e4cf91', dark: '#3f6d6a', frame: '#8a5a26', frameLight: '#d8a04c', felt: '#120d08', frameArt: { border: 0.154, inset: 0.2, overhang: 0.011 } },
+  { id: 'high', name: 'Sky Citadel', price: 900, rare: true, light: '#f1ede4', dark: '#203a6c', frame: '#cfc6b4', frameLight: '#fbf6ea', felt: '#0b1020', frameArt: { border: 0.179, inset: 0.2, overhang: 0.134 } },
+  { id: 'dark', name: 'Shadow Keep', price: 1100, rare: true, light: '#d9d4cc', dark: '#2a2a30', frame: '#1c1820', frameLight: '#4a3a5c', felt: '#06050a', frameArt: { border: 0.188, inset: 0.2, overhang: 0.025 } }
 ]
+
+/** The boards the shop offers: every board still sold, plus retired ones the player owns. */
+export const shopBoardSkins = (owns: (id: string) => boolean): BoardSkin[] =>
+  BOARD_SKINS.filter((s) => !s.retired || owns(s.id))
 
 export const BOARD_SKIN_MAP: Record<string, BoardSkin> = Object.fromEntries(
   BOARD_SKINS.map(s => [s.id, s])

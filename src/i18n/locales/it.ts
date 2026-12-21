@@ -266,7 +266,13 @@ export default {
       'marble': 'Marmo',
       'jade': 'Tempio di giada',
       'obsidian': 'Ossidiana',
-      'neon': 'Griglia neon'
+      'neon': 'Griglia neon',
+      'elven': 'Bosco elfico',
+      'wild': 'Regno selvaggio',
+      'stone': 'Età della pietra',
+      'steam': 'Ingranaggi',
+      'high': 'Cittadella celeste',
+      'dark': 'Rocca delle ombre'
     }
   },
   'ads': {

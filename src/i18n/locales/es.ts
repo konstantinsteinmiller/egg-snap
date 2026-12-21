@@ -266,7 +266,13 @@ export default {
       'marble': 'Mármol',
       'jade': 'Templo de jade',
       'obsidian': 'Obsidiana',
-      'neon': 'Rejilla neón'
+      'neon': 'Rejilla neón',
+      'elven': 'Bosque élfico',
+      'wild': 'Reino salvaje',
+      'stone': 'Edad de Piedra',
+      'steam': 'Engranajes',
+      'high': 'Ciudadela celeste',
+      'dark': 'Fortaleza sombría'
     }
   },
   'ads': {

@@ -50,9 +50,22 @@ const table = (id, aspect, scene) => ({
 // The returns as painted on 2026-12-19: the frames sheet came back with a
 // caption under every part (blanked before keying), and two sheets on a dull
 // magenta (#D74CC3) that is keyed to pure magenta first.
+// 21 Dec 2026 cut settings (the painter subagent's wrapper, folded in): icons
+// painted in pieces join per cell; tiles-a's wood column is superseded by the
+// shipped seamless Classic Wood tiles from tiles-core and is never written; the
+// bomb FX sheet carried English captions (blanked) and soft pieces per cell.
+const cellRects = (cols, rows, w, bands) => {
+  const out = []
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push([Math.round(c * w / cols) + 4, bands[r][0], Math.round((c + 1) * w / cols) - 4, bands[r][1]])
+  return out
+}
+const board = (t) => `images/snap/boards/${t}`
 const RETURNS = {
   'snap-kit-frames': { ground: [215, 76, 195], clearRects: [[60, 400, 340, 450], [520, 246, 780, 290], [920, 286, 1190, 334], [0, 624, 1200, 674], [0, 830, 1200, 888]] },
   'snap-kit-small': { ground: [215, 76, 195] },
+  'snap-ui-icons2': { joinRects: cellRects(4, 3, 1152, [[4, 284], [292, 572], [580, 860]]) },
+  'snap-board-tiles-a': { targets: [null, board('elven-light'), board('wild-light'), board('dark-light'), null, board('elven-dark'), board('wild-dark'), board('dark-dark')] },
+  'snap-fx-bomb': { clearRects: [[0, 336, 1200, 440], [0, 782, 1200, 896]], joinRects: cellRects(4, 2, 1200, [[8, 334], [450, 780]]) },
   // The sunburst is sixteen separate rays: one element.
   'snap-kit-reward': { joinRects: [[50, 455, 475, 880]] },
   // Painted on a dull magenta (#D346AB), like the 19 Dec sheets.

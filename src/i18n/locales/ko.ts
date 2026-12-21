@@ -266,7 +266,13 @@ export default {
       'marble': '대리석',
       'jade': '비취 신전',
       'obsidian': '흑요석',
-      'neon': '네온 그리드'
+      'neon': '네온 그리드',
+      'elven': '엘프의 숲',
+      'wild': '야생 왕국',
+      'stone': '석기 시대',
+      'steam': '태엽 장치',
+      'high': '하늘 성채',
+      'dark': '그림자 요새'
     }
   },
   'ads': {

@@ -130,7 +130,9 @@ describe('shop follow-ups (#base-34)', () => {
     expect(cards()[1]!.querySelector('.shop-card__new')).not.toBeNull()
     expect(cards()[0]!.querySelector('.shop-card__new')).toBeNull()
     expect(cards().some((c) => /\+\d/.test(c.textContent ?? ''))).toBe(false)
-    expect(snap.state.value.seenShopItems).toContain('board-marble')
+    // the themed boards replaced the drawn ones in the shop (21 Dec 2026)
+    expect(snap.state.value.seenShopItems).toContain('board-elven')
+    expect(snap.state.value.seenShopItems).not.toContain('board-marble')
     expect(snap.state.value.seenShopItems).not.toContain('puck-neon')
     w.unmount()
     document.body.innerHTML = ''

@@ -266,7 +266,13 @@ export default {
       'marble': '大理石',
       'jade': '翡翠神殿',
       'obsidian': '黑曜石',
-      'neon': '霓虹网格'
+      'neon': '霓虹网格',
+      'elven': '精灵之森',
+      'wild': '狂野王国',
+      'stone': '石器时代',
+      'steam': '发条机械',
+      'high': '天空城堡',
+      'dark': '暗影要塞'
     }
   },
   'ads': {
