@@ -72,7 +72,7 @@ let tracks: MediaStreamTrack[] = []
 let raf = 0
 let lastPaint = 0
 
-interface BgSpec { el: Element; color: string; src: string | null; tileW: number; tileH: number; posX: string; posY: string; repeat: boolean; cover: boolean }
+interface BgSpec { el: Element; color: string; src: string | null; tileW: number; tileH: number; posX: string; posY: string; repeat: boolean; cover: boolean; shade: string[] | null }
 let bgs: BgSpec[] = []
 let bgsAt = -1e9
 const patterns = new Map<string, CanvasPattern>()
@@ -82,16 +82,50 @@ const urlOf = (bgImage: string): string | null => {
   return m?.[1] ?? null
 }
 
+/** A comma list of background layers, split at the top level only (a gradient's own commas stay inside it). */
+export const splitLayers = (v: string): string[] => {
+  const out: string[] = []
+  let depth = 0, start = 0
+  for (let i = 0; i < v.length; i++) {
+    const ch = v[i]
+    if (ch === '(') depth++
+    else if (ch === ')') depth--
+    else if (ch === ',' && depth === 0) { out.push(v.slice(start, i).trim()); start = i + 1 }
+  }
+  out.push(v.slice(start).trim())
+  return out
+}
+
 const readBgs = (): void => {
   // the page backdrop is on <html> (index.html), outside the <body> the SDK snapshots
   const els: Element[] = [document.documentElement, document.body, ...Array.from(document.querySelectorAll('[data-rec-bg]'))]
   bgs = els.map((el) => {
     const s = getComputedStyle(el)
-    const [tw, th] = s.backgroundSize.split(' ').map((v) => Number.parseFloat(v))
-    const [px = '0%', py = '0%'] = (s.backgroundPosition.split(',')[0] ?? '').trim().split(/\s+/)
-    return { el, color: s.backgroundColor, src: urlOf(s.backgroundImage), tileW: tw || 0, tileH: th || tw || 0, posX: px, posY: py, repeat: s.backgroundRepeat.startsWith('repeat') && !s.backgroundSize.startsWith('cover'), cover: s.backgroundSize.startsWith('cover') }
+    // several layers (Egg Snap's table: a shade gradient, the painting, the felt colour): the first image layer is the one drawn
+    const images = splitLayers(s.backgroundImage)
+    const at = Math.max(0, images.findIndex((l) => urlOf(l)))
+    const layer = (list: string): string => { const ls = splitLayers(list); return ls[at % ls.length] ?? '' }
+    const size = layer(s.backgroundSize)
+    const [tw, th] = size.split(/\s+/).map((v) => Number.parseFloat(v))
+    const [px = '0%', py = '0%'] = layer(s.backgroundPosition).split(/\s+/)
+    const shade = (el as HTMLElement).dataset?.recShade?.split(';').map((c) => c.trim()).filter(Boolean) ?? null
+    return { el, color: s.backgroundColor, src: urlOf(images[at] ?? ''), tileW: tw || 0, tileH: th || tw || 0, posX: px, posY: py, repeat: layer(s.backgroundRepeat).startsWith('repeat') && !size.startsWith('cover'), cover: size.startsWith('cover'), shade }
   })
   bgsAt = performance.now()
+}
+
+/** `data-rec-shade="inner; outer"`: the element's vignette (a CSS radial gradient the canvas cannot read back), drawn over its painting. */
+const paintShade = (g: CanvasRenderingContext2D, r: { left: number; top: number; width: number; height: number }, stops: string[]): void => {
+  const cx = r.left + r.width / 2, cy = r.top + r.height * 0.45
+  const rx = Math.hypot(r.width / 2, r.height * 0.55), ry = rx * (r.height / Math.max(1, r.width))
+  g.save()
+  g.translate(cx, cy)
+  g.scale(1, ry / rx)
+  const grad = g.createRadialGradient(0, 0, 0, 0, 0, rx)
+  stops.forEach((c, i) => grad.addColorStop(stops.length > 1 ? i / (stops.length - 1) : 0, c))
+  g.fillStyle = grad
+  g.fillRect(-rx, -rx * (rx / ry), rx * 2, rx * 2 * (rx / ry))
+  g.restore()
 }
 
 const offset = (pos: string, box: number, tile: number): number =>
@@ -132,6 +166,17 @@ const paint = (): void => {
     if (b.color && b.color !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(b.color)) { g.fillStyle = b.color; g.fillRect(r.left, r.top, r.width, r.height) }
     const img = b.src ? bakedNow(b.src) : null
     if (!img) continue
+    if (b.shade) {
+      // a cover painting with its vignette: clipped to the element, the shade on top
+      g.save()
+      g.beginPath(); g.rect(r.left, r.top, r.width, r.height); g.clip()
+      const k = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight)
+      const tw = img.naturalWidth * k, th = img.naturalHeight * k
+      g.drawImage(img, r.left + offset(b.posX, r.width, tw), r.top + offset(b.posY, r.height, th), tw, th)
+      paintShade(g, r, b.shade)
+      g.restore()
+      continue
+    }
     let tw = b.tileW || img.naturalWidth, th = b.tileH || img.naturalHeight
     if (b.cover) { const k = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight); tw = img.naturalWidth * k; th = img.naturalHeight * k }
     if (!b.repeat) { g.drawImage(img, r.left + offset(b.posX, r.width, tw), r.top + offset(b.posY, r.height, th), tw, th); continue }
@@ -219,6 +264,8 @@ let playHtmlOff = false
 let idleHtmlOff = false
 /** What the last snapshot cost (ms of long task): the next one waits at least 4x that, so the recorder never holds the game more than a fifth of the time. */
 let lastCostMs = 0
+/** What the last DOM snapshot cost (ms of long task; 0 before the first). A scene that would ask for one at a busy moment checks it first. */
+export const lastSnapshotCostMs = (): number => lastCostMs
 let pendingSince = 0
 /** Long-task milliseconds since the last snapshot was requested: the SDK's pass is several tasks, so the SUM is what the player feels (the probe measures the same). */
 let worstTask = 0

@@ -175,7 +175,7 @@ const run = async (name, srv) => {
     const port = srv ? srv.address().port : 0
     await page.goto(`${URL_ARG || `http://127.0.0.1:${port}`}/${MODE === 'none' ? '' : '?playtest=2&game_id=probe&game_version_id=probe'}`, { waitUntil: 'load' })
     const title = await page.title()
-    if (!/Merge Legions/i.test(title)) throw new Error(`served page is "${title}", not this game`)
+    if (!/Egg Snap/i.test(title)) throw new Error(`served page is "${title}", not this game`)
     if (STAGE) {
       await page.waitForTimeout(URL_ARG ? 25000 : 10000)
       await page.evaluate((flags) => {
@@ -208,7 +208,10 @@ const run = async (name, srv) => {
     const elapsed = () => Date.now() - t0
     while (elapsed() < SECS * 1000 || (!settledLayer() && elapsed() < MAX_SECS * 1000)) {
       if (cdp && !profiling && Date.now() - t0 > 12000) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); profiling = true }
-      if (PLAY && Date.now() - t0 > 6000) {
+      // a human pace (one shot per turn, Egg Snap 21 Dec 2026): a bot that presses every 0.4 s keeps the game from ever waiting for the player,
+      // and a turn-based game takes its DOM snapshots only then
+      if (PLAY && Date.now() - t0 > 6000 && Date.now() - (run.lastAct || 0) > 3000) {
+        run.lastAct = Date.now()
         await tap(W / 2, H * 0.55)
         await drag(W / 2, H * 0.72, W / 2 + (Math.random() - 0.5) * 60, H * 0.9)
       }

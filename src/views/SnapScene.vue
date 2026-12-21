@@ -30,7 +30,8 @@ import useSounds, { useMusic, setBossMusic } from '@/use/useSound'
 import { useScreenshake } from '@/use/useScreenshake'
 import { haptic } from '@/use/useHaptics'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
-import { isAdShowing, isGamePaused, isPlatformPaused, isVisibilityHidden } from '@/use/useGamePause'
+import { isAdShowing, isAwaitingPlayer, isGamePaused, isPlatformPaused, isVisibilityHidden } from '@/use/useGamePause'
+import { lastSnapshotCostMs } from '@/utils/pokiRecording'
 import { decodeSrc, markSceneReady, releaseDeferredLoading } from '@/use/useAssets'
 import { loaderGone, whenLoaderGone } from '@/use/useLoaderGone'
 import { startPlayClock } from '@/use/usePlayClock'
@@ -236,12 +237,14 @@ const tableSrc = computed(() => {
   const world = Math.max(1, Math.min(BUILT_WORLDS, stageWorld.value || 1))
   return shippedSrcHiDpi(`images/snap/table/w${world}-${landscape.value ? 'land' : 'port'}.webp`)
 })
+/** The table's vignette, inner and outer colour. The Poki recording source draws it from `data-rec-shade` too. */
+const TABLE_SHADE = ['rgba(24, 14, 6, 0.18)', 'rgba(14, 8, 3, 0.58)'] as const
 const feltStyle = computed(() => {
   const felt = getBoardSkin(snap.equippedBoardSkin.value).felt
   const drawn = `radial-gradient(ellipse at 50% 42%, ${felt} 0%, color-mix(in srgb, ${felt} 55%, #000) 100%)`
   const table = tableSrc.value
   if (!table) return { background: drawn }
-  const shade = 'radial-gradient(ellipse at 50% 45%, rgba(24, 14, 6, 0.18) 0%, rgba(14, 8, 3, 0.58) 100%)'
+  const shade = `radial-gradient(ellipse at 50% 45%, ${TABLE_SHADE[0]} 0%, ${TABLE_SHADE[1]} 100%)`
   return { background: `${shade}, url("${table}") center / cover no-repeat, ${felt}` }
 })
 
@@ -1295,6 +1298,39 @@ const isBossMatch = computed(() => { void stageId.value; return !versus.value &&
 // Boss stages play the boss loop, every other match the gameplay loop (#base-78).
 watch(isBossMatch, (on) => setBossMusic(on), { immediate: true })
 onBeforeUnmount(() => { setBossMusic(false); closePuckTip() })
+
+// Poki playtest recorder (utils/pokiRecording.ts): its DOM snapshots (the HUD, the cards) freeze the main thread for up to a
+// second, so they are taken while the game waits for the player: the player's turn with nothing moving, the start tap, the
+// result, any menu. Never mid-pull: an aim in progress keeps it off, and so does a press, until the next turn starts or
+// AWAIT_QUIET_MS pass. A new turn the player has not touched yet counts at once while snapshots are cheap: a quick player's
+// video still catches up with a card that has closed (a stale snapshot stays over the live board until the next one). On a
+// slow machine (a snapshot of TURN_START_MAX_COST_MS or more: ~6 s at a 4x slower CPU) that would freeze the start of every
+// turn, so there only the quiet rule holds.
+const AWAIT_QUIET_MS = 2500
+const TURN_START_MAX_COST_MS = 1500
+let lastPressAt = -1e9
+let turnAt = 0
+let awaitTimer = 0
+const MOVING_PHASES = new Set(['deciding_turn', 'player_launched', 'npc_turn', 'npc_launched'])
+const updateAwaiting = (): void => {
+  const now = performance.now()
+  const untouchedTurn = lastPressAt < turnAt && lastSnapshotCostMs() < TURN_START_MAX_COST_MS
+  isAwaitingPlayer.value = !MOVING_PHASES.has(phase.value) && !aim.value && (untouchedTurn || now - lastPressAt >= AWAIT_QUIET_MS)
+}
+const onAnyPress = (): void => { lastPressAt = performance.now(); isAwaitingPlayer.value = false }
+if (import.meta.env.VITE_APP_POKI === 'true') {
+  watch(phase, () => { turnAt = performance.now(); updateAwaiting() })
+  onMounted(() => {
+    window.addEventListener('pointerdown', onAnyPress, true)
+    awaitTimer = window.setInterval(updateAwaiting, 500)
+    updateAwaiting()
+  })
+  onBeforeUnmount(() => {
+    window.removeEventListener('pointerdown', onAnyPress, true)
+    window.clearInterval(awaitTimer)
+    isAwaitingPlayer.value = false
+  })
+}
 const playerPipColor = computed(() => getPuckSkin(snap.equippedPuckSkin.value).player.base)
 const eggLook = ref<{ x: number; y: number } | null>(null)
 const onStageMove = (e: PointerEvent): void => { eggLook.value = { x: e.clientX, y: e.clientY } }
@@ -1648,9 +1684,12 @@ onBeforeUnmount(() => {
     ref="stageEl"
     :class="{ 'is-dressing': dressing, 'is-landscape': landscape }"
     @scroll="onSceneScroll"
-    :style="feltStyle"
     @pointermove.passive="onStageMove"
   )
+    //- The table painting, on its own layer under everything (Poki recordings, 21 Dec 2026):
+    //- the playtest DOM snapshot skips it (it would cover the board canvas in the video), and the
+    //- recording source canvas paints it under the board instead (data-rec-bg, utils/pokiRecording.ts).
+    div.snap-table(aria-hidden="true" data-rec-bg data-poki-playtest-skip="true" :data-rec-shade="TABLE_SHADE.join(';')" :style="feltStyle")
     //- Input layer: the whole stage, under the HUD.
     div.snap-input(
       ref="inputEl"
@@ -1664,7 +1703,7 @@ onBeforeUnmount(() => {
     SnapPuckTip(v-if="puckTip" :key="puckTip.id" :kind="puckTip.kind" :x="puckTip.x" :y="puckTip.y" :r="puckTip.r" :stage-w="puckTip.w")
 
     div.snap-shake(:style="shakeStyle" :class="{ 'is-slowmo': slowMotion }")
-      canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true")
+      canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true" data-rec-layer)
       SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")
       //- The idle demo pull, drawn with the same aim kit (Tree Smashers' idle hint).
       SnapDragLesson(v-if="showLesson && hint" :hint="hint" :offset="aimOffset" :width="W" :height="H")
@@ -1937,6 +1976,12 @@ onBeforeUnmount(() => {
   transition: opacity 0.22s ease-out
   &.is-dressing
     opacity: 0
+
+.snap-table
+  position: absolute
+  inset: 0
+  z-index: -1
+  pointer-events: none
 
 .snap-input
   position: absolute

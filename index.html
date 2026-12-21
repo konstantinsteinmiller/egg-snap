@@ -54,9 +54,11 @@
          public/js/loader-bar.js drives the bar (a clock, held at 95 % until the
          game is ready). Keep the class names, the script finds them. */
       :root { --snap-felt: #1c130c; }
+      /* the backdrop sits on <html>: Poki's playtest DOM snapshot keeps a <body> background image,
+         and it would cover the recorded board */
+      html { background: radial-gradient(ellipse at 50% 42%, #3a2716 0%, var(--snap-felt) 100%) var(--snap-felt); }
       body {
           margin: 0;
-          background: radial-gradient(ellipse at 50% 42%, #3a2716 0%, var(--snap-felt) 100%) var(--snap-felt);
           outline: none;
       }
       #static-splash {

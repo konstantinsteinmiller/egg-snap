@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { splitLayers } from '@/utils/pokiRecording'
+
+// Poki's playtest recorder streams the recording source canvas and lays a DOM snapshot (canvases left out) on top. Every Poki
+// recording of Egg Snap up to 21 Dec 2026 showed nothing: the source canvas carried only the page colour, and the scene's opaque
+// table background covered the board in the snapshot.
+const scene = readFileSync('src/views/SnapScene.vue', 'utf8')
+
+describe('Poki playtest recordings (utils/pokiRecording.ts)', () => {
+  it('the table painting sits on its own layer: the snapshot skips it, the recording source paints it', () => {
+    expect(scene).toMatch(/div\.snap-table\([^)]*data-rec-bg[^)]*data-poki-playtest-skip="true"/)
+    expect(scene).not.toMatch(/div\.snap-scene\([^)]*:style="feltStyle"/)
+  })
+
+  it('the board and the egg are recorded as canvas layers', () => {
+    expect(scene).toMatch(/canvas\.snap-board\([^)]*data-rec-layer/)
+    expect(readFileSync('src/components/snap/SnapOpponent.vue', 'utf8')).toMatch(/canvas\.snap-opponent\([^)]*data-rec-layer/)
+  })
+
+  it('no body background (the snapshot keeps it, over the recorded board)', () => {
+    expect(readFileSync('index.html', 'utf8')).not.toMatch(/body\s*\{[^}]*background/)
+    expect(readFileSync('src/assets/css/index.sass', 'utf8')).not.toMatch(/html, body[\s\S]{0,600}?background-color/)
+  })
+
+  it('the scene tells the recorder when it waits for the player (snapshots on slow machines)', () => {
+    expect(scene).toMatch(/isAwaitingPlayer\.value = /)
+  })
+
+  it('splits background layers at the top level only', () => {
+    expect(splitLayers('radial-gradient(ellipse at 50% 45%, rgba(1, 2, 3, 0.1) 0%, red 100%), url("a.webp"), none'))
+      .toEqual(['radial-gradient(ellipse at 50% 45%, rgba(1, 2, 3, 0.1) 0%, red 100%)', 'url("a.webp")', 'none'])
+    expect(splitLayers('auto, cover')).toEqual(['auto', 'cover'])
+  })
+})

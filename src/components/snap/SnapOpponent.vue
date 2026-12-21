@@ -137,7 +137,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-  canvas.snap-opponent(ref="canvasRef" aria-hidden="true")
+  //- data-rec-layer: composited into the Poki recording source (utils/pokiRecording.ts)
+  canvas.snap-opponent(ref="canvasRef" aria-hidden="true" data-rec-layer)
 </template>
 
 <style scoped lang="sass">
