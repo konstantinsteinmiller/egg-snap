@@ -257,6 +257,7 @@ const run = async (name, srv) => {
     const probe = await page.evaluate(() => ({ patched: window.__probe.workerPatched, errs: window.__probe.errs, sources: window.__probe.sources }))
     result.sources = probe.sources
     result.calibMs = await page.evaluate(() => window.__pokiRecCalibMs ?? null)
+    result.plates = await page.evaluate(() => window.__pokiPlates ?? null)
     if (!probe.patched) result.notes.push('the recorder worker never started (no PLAYTEST worker was created)')
     if (probe.errs.length) result.notes.push(...probe.errs.map(e => 'worker: ' + e))
     // judged on the frames after the game is up (the first ~8 s are the loader)
@@ -365,6 +366,7 @@ const main = async () => {
     console.log(`\n${r.ok ? 'PASS' : 'FAIL'}  ${r.profile}  — recorder canvas sources: ${r.sources.map(s => `${s.cls || s.id || 'canvas'} ${s.rect.slice(2).join('x')}`).join(', ') || 'none (HTML capture only)'}`)
     for (const f of r.frames) console.log(`  t=${String(f.t).padStart(5)}s  video ${f.video}  html-layer ${f.htmlLayer ? f.htmlSize : 'no '}  diff ${f.diff}  worst cell ${f.worstCell}  black ${f.dark} (screen ${f.shotDark})`)
     if (r.calibMs != null) console.log(`  snapshot calibration: ${r.calibMs.toFixed(1)} ms`)
+    if (r.plates) console.log(`  painted plates in the snapshot: ${r.plates.swaps} swapped of ${r.plates.reads} border-image reads, ${r.plates.misses} not cached yet, ${r.plates.cached} images cached`)
     if (r.fps) console.log(`  game while recorded: ${r.fps.avg} fps, worst frame ${r.fps.worstMs} ms, ${r.fps.over100ms} frames over 100 ms, long tasks ${r.fps.longTaskMsPerSec} ms/s${r.fps.snapshots ? `, ${r.fps.snapshots} DOM snapshots ≈ ${r.fps.msPerSnapshot} ms each` : ''}`)
     for (const n of r.notes.filter(n => !n.includes('playtestCaptureHtmlOnce(')).slice(0, 12)) console.log('  · ' + n)
     if (r.cpu) { console.log('  main-thread self time (top 25):'); for (const l of r.cpu) console.log('    ' + l) }

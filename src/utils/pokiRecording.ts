@@ -205,6 +205,78 @@ const live = (): boolean => tracks.some((t) => t.readyState !== 'ended')
  */
 const CLAMP_MS = 5000
 let clampUntil = 0
+
+/**
+ * Painted plates in the snapshot. The UI kit draws its plates, frames and buttons as `border-image` (`--rk-<part>: url(…)`,
+ * useRuneKit). The SDK's html-to-image pass inlines only `background`, `mask` and <img> sources; a border-image keeps its http
+ * url, which an SVG image never loads, so every plate fell out of the recording and its text floated. While a snapshot is due,
+ * the SDK's own style reads (called from game-cdn.poki.com) get `border-image-source` (and its `-webkit-` alias) as a data: url of the same image, so each
+ * plated node carries its plate once. The page itself, and every read by the game, keep the plain url. (Swapping the root
+ * `--rk-*` values instead would copy all ~1.3 MB of them onto every node: Chrome lists inherited custom properties.)
+ */
+const inlined = new Map<string, string>()
+const inlining = new Set<string>()
+/** Read back by the probe (`window.__pokiPlates`): SDK style reads seen in a snapshot window, plates swapped, urls not cached yet. */
+const plates = { reads: 0, swaps: 0, misses: 0, cached: 0 }
+const URL_RE = /url\(\s*["']?(https?:[^"')]+)["']?\s*\)/g
+/** The value with every url this tab has an inline copy of swapped in; an url it has not seen yet is fetched for the next snapshot. */
+export const inlineUrls = (value: string, cache: ReadonlyMap<string, string> = inlined, miss?: (url: string) => void): string =>
+  value.includes('url(') ? value.replace(URL_RE, (all, url: string) => { const d = cache.get(url); if (d) return `url("${d}")`; miss?.(url); return all }) : value
+const fetchInline = (url: string): void => {
+  if (inlined.has(url) || inlining.has(url)) return
+  inlining.add(url)
+  fetch(url)
+    .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+    .then((b) => new Promise<string>((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = rej; fr.readAsDataURL(b) }))
+    .then((d) => { inlined.set(url, d); plates.cached = inlined.size })
+    .catch(() => undefined)
+    .finally(() => { inlining.delete(url) })
+}
+/** Every kit part the root names, fetched once when the recorder starts (the files are in the HTTP cache by then). */
+const prefetchKit = (): void => {
+  const root = document.documentElement.style
+  for (let i = 0; i < root.length; i++) {
+    const name = root[i]!
+    if (name.startsWith('--rk-')) inlineUrls(root.getPropertyValue(name), inlined, fetchInline)
+  }
+}
+/** The SDK's pass clones node by node and awaits every image it embeds: a snapshot can read styles well past CLAMP_MS after the
+ *  request. Plates are judged by the caller's stack alone; this window only spares the game's own reads the stack check. */
+const PLATE_WINDOW_MS = 20000
+/** Chrome lists the `-webkit-border-image` alias as a computed property of its own; the SDK copies it after the longhand, so a
+ *  plain url there overrides the inlined plate (bisected on the clone's 751 properties). */
+const PLATE_PROPS = new Set(['border-image-source', '-webkit-border-image', 'border-image'])
+let plateHookInstalled = false
+const installSnapshotPlates = (): void => {
+  if (plateHookInstalled) return
+  plateHookInstalled = true
+  ;(window as unknown as { __pokiPlates?: typeof plates }).__pokiPlates = plates
+  prefetchKit()
+  try {
+    const native = window.getComputedStyle
+    const wrapped = function (this: Window, el: Element, pseudo?: string | null): CSSStyleDeclaration {
+      const cs = native.call(window, el, pseudo)
+      if (performance.now() > lastHtmlAt + PLATE_WINDOW_MS || !(new Error().stack ?? '').includes('game-cdn.poki.com/scripts/')) return cs
+      return new Proxy(cs, {
+        get (t, p) {
+          if (p === 'getPropertyValue') {
+            return (name: string): string => {
+              const v = t.getPropertyValue(name)
+              if (!PLATE_PROPS.has(name)) return v
+              plates.reads++
+              const out = inlineUrls(v, inlined, (u) => { plates.misses++; fetchInline(u) })
+              if (out !== v) plates.swaps++
+              return out
+            }
+          }
+          const v = Reflect.get(t, p, t) as unknown
+          return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v
+        }
+      })
+    }
+    window.getComputedStyle = wrapped as typeof window.getComputedStyle
+  } catch { /* the snapshot keeps its plain plates: text without plates, the game itself still recorded */ }
+}
 let clampInstalled = false
 const installSnapshotDprClamp = (): void => {
   if (clampInstalled) return
@@ -305,6 +377,7 @@ const requestHtml = (): void => {
 const startHtml = (): void => {
   if (htmlTimer) return
   installSnapshotDprClamp()
+  installSnapshotPlates()
   if (typeof MutationObserver !== 'undefined') {
     htmlObserver = new MutationObserver((list) => {
       for (const m of list) {
