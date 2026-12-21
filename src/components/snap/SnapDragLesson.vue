@@ -14,6 +14,9 @@
  * hint opacity as ONE group (the SVG's own opacity), so the navy outline never
  * shows through the fills. Reduced motion: a still pull at 60 % of the power.
  *
+ * The painted hand (owner 21 Dec 2026) holds the knob while it pulls back and
+ * lets go where the pull ended as the band snaps: "pull back to shoot forward".
+ *
  * Timeline on the engine's ghost loop: LESSON_CYCLE_S (3.2 s) with the release
  * at LESSON_RELEASE_S (1.4 s), the moment the ghost puck launches.
  */
@@ -97,6 +100,14 @@ const view = computed<AimView | null>(() => {
 /** Tree Smashers slides the arrow 34 units on release: the same share of its length here. */
 const slidePx = computed(() => (pose.value?.slide ?? 0) * 34 * (props.hint.cell / 48))
 const showPath = computed(() => !!pose.value?.path && (view.value?.ratio ?? 0) > DOTS_FROM)
+/** Holding the knob until the release, then open at the release point. */
+const hand = computed(() => {
+  const s = clock.value
+  if (still || s < LESSON_RELEASE_S) return { pose: 'pull' as const }
+  const h = props.hint
+  const pull = h.pullPx
+  return { pose: 'open' as const, x: h.x - h.nx * pull + props.offset.x, y: h.y - h.ny * pull + props.offset.y }
+})
 </script>
 
 <template lang="pug">
@@ -109,6 +120,7 @@ const showPath = computed(() => !!pose.value?.path && (view.value?.ratio ?? 0) >
       :height="height"
       :slide="slidePx"
       :hide-path="!showPath"
+      :hand="hand"
       :style="{ opacity: pose ? pose.alpha : 0 }"
     )
     span.sr-only(aria-live="polite") {{ t('snap.dragLesson') }}

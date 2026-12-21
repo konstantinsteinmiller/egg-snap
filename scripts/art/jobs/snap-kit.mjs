@@ -610,6 +610,21 @@ export const jobs = [
     'CANCEL BADGE — a round brick-red badge with a thick cream cross shape on it and an ink outline.',
     'SPARKLE — one small round soft glint of cream light with four short rays.'
   ], PIECE_STYLE, ['warn-bomb', 'warn-glue', 'warn-orbit', 'bubble', 'soda-arrow', 'belt-arrow', 'arm-warn', 'aim-dot', 'hit-mark', 'stop-mark', 'cancel-badge', 'glint'].map((n) => el(`fx/${n}`)), 256),
+  // Owner 21 Dec 2026: the pull kit painted, with a hand that pulls the knob back to shoot forward.
+  job('snap-aim-kit', 4, 3, 'Paint a sprite sheet of the aiming kit of a cozy tabletop puck-flicking game: a hand that pulls a rubber band back like a slingshot, and the pieces of a power arrow. Everything is seen exactly from straight above.', [
+    'HAND PULLING — a chubby cartoon child\'s right hand seen from straight above, the fingers pointing to the TOP of the cell, the thumb and index finger pinching a small round honey-wood knob at the very top of the hand; the other fingers curled loosely; a short knitted mustard-yellow sleeve cuff with a teal stripe at the bottom, cut off straight at the cell\'s bottom. Warm peach skin.',
+    'HAND LETTING GO — the same chubby cartoon child\'s right hand, same size and same angle, the fingers pointing to the TOP of the cell, thumb and index finger just sprung open wide apart (nothing between them), two tiny curved motion strokes beside the fingertips; the same knitted mustard-yellow sleeve cuff with a teal stripe at the bottom.',
+    'PULL KNOB — one small round pull grip seen from straight above: a honey-wood knob with a cream top, a thin amber ring round it and an ink outline.',
+    'RUBBER BAND — one long stretched amber rubber band (#ffd769 to #f5a524) lying perfectly horizontal, EIGHT times as wide as tall, rounded ends, a darker amber line down its middle, an ink outline.',
+    'ARROW SHAFT — the empty body of a power gauge arrow, lying perfectly horizontal, FOUR times as wide as tall: a dark walnut wooden bar with an ink outline and FIVE equal empty sunken slots in a row, flat square ends on both sides (an arrow head is attached at its right end later).',
+    'ARROW HEAD AMBER — one chunky triangular arrow head pointing RIGHT, amber (#f5a524) with a light honey highlight on its upper half and an ink outline, its left side flat and straight, a little taller than wide.',
+    'ARROW HEAD RED — the same arrow head pointing RIGHT, same size and shape, brick red (#b5462e) with a coral highlight on its upper half and an ink outline.',
+    'ARROW HEAD GREY — the same arrow head pointing RIGHT, same size and shape, warm grey (#8a7a66) with a pale highlight on its upper half and an ink outline.',
+    'POWER CHIP GOLD — one small rounded rectangle gem chip, slightly taller than wide, pale cream-gold (#ffe07a) with a light top band and an ink outline.',
+    'POWER CHIP AMBER — the same chip, same size, amber (#f5b02e).',
+    'POWER CHIP EMBER — the same chip, same size, ember orange (#e0782a).',
+    'POWER CHIP RED — the same chip, same size, brick red (#c0412a).'
+  ], PIECE_STYLE, ['hand-pull', 'hand-open', 'pull-knob', 'pull-band', 'arrow-shaft', 'arrow-head', 'arrow-head-max', 'arrow-head-off', 'chip-1', 'chip-2', 'chip-3', 'chip-4'].map((n) => el(`aim/${n}`)), 512),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [
