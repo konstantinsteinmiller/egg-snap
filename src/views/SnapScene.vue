@@ -1159,6 +1159,8 @@ const settingsIcon = prependBaseUrl('images/icons/settings-icon_128x128.webp')
 
 // ─── Boot ────────────────────────────────────────────────────────────────────
 
+/** Browsers without `overflow: clip` (Safari < 16) can still scroll the scene from code: undo it. */
+const onSceneScroll = (e: Event): void => { const el = e.currentTarget as HTMLElement; if (el.scrollLeft || el.scrollTop) el.scrollTo(0, 0) }
 const dressing = ref(true)
 let ro: ResizeObserver | null = null
 
@@ -1380,6 +1382,7 @@ onBeforeUnmount(() => {
   div.snap-scene(
     ref="stageEl"
     :class="{ 'is-dressing': dressing, 'is-landscape': landscape }"
+    @scroll="onSceneScroll"
     :style="feltStyle"
     @pointermove.passive="onStageMove"
   )
@@ -1631,6 +1634,10 @@ onBeforeUnmount(() => {
   height: 100vh
   height: 100dvh
   overflow: hidden
+  // Clipped, never scrolled: the board's frame reaches past the scene's edge on
+  // a phone, and a focused dialog control used to scroll the scene 48 px
+  // sideways for good (21 Dec 2026). `clip` cannot be scrolled at all.
+  overflow: clip
   touch-action: none
   user-select: none
   transition: opacity 0.22s ease-out
