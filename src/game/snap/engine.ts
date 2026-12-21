@@ -184,6 +184,16 @@ const startCounts = ref<Record<PuckOwner, number>>({ player: 8, npc: 8 })
 const aim: ShallowRef<AimView | null> = shallowRef(null)
 /** The idle lesson's planned shot, else null. */
 const hint: ShallowRef<HintView | null> = shallowRef(null)
+/**
+ * The answer to a wrong-way release (owner 21 Dec 2026, re-evaluation 2: "a
+ * quick flick and release gets no answer at all"): a 1 s replay right at that
+ * puck, a hand pulling it back and the puck flying forward. Canvas css px; the
+ * back direction on screen (unit); `key` replays it.
+ */
+export interface PullBackView { x: number; y: number; r: number; bx: number; by: number; key: number }
+const pullBack: ShallowRef<PullBackView | null> = shallowRef(null)
+/** How long the replay plays (s); the idle lesson waits for it. */
+export const PULL_BACK_S = 1
 /** The puck the plan would shoot (units), as soon as it is planned on an idle
  *  turn: the painted pull arrows orbit it (#base-15). */
 const suggested: ShallowRef<{ x: number; y: number; r: number } | null> = shallowRef(null)
@@ -280,6 +290,9 @@ export const setOnMaxPower = (cb: (() => void) | null): void => { onMaxPowerCb =
 export const setOnImpact = (cb: ((strength: number) => void) | null): void => { onImpactCb = cb }
 export const setOnFall = (cb: OwnerCb | null): void => { onFallCb = cb }
 export const setOnFinalKill = (cb: OwnerCb | null): void => { onFinalKillCb = cb }
+/** The egg's shot has taken `n` (2+) of the player's pucks (re-evaluation 2, 21 Dec 2026). */
+let onEggMultiCb: ((n: number) => void) | null = null
+export const setOnEggMulti = (cb: ((n: number) => void) | null): void => { onEggMultiCb = cb }
 export const setOnBossDown = (cb: ((x: number, y: number) => void) | null): void => { onBossDownCb = cb }
 
 // ─── Game feel (#base-75): hit-stop and slow motion ─────────────────────────
@@ -397,6 +410,27 @@ const mirror = (): void => {
 const countsKill = (owner: PuckOwner): boolean =>
   shotBy !== null && owner !== shotBy && (shotBy === 'player' || hotSeat.value)
 
+/**
+ * The egg's multi-kill, readable (owner 21 Dec 2026, re-evaluation 2: "three
+ * of your pucks vanish and you cannot tell why"). In the campaign, a player
+ * puck lost to the egg's shot while another of theirs is still flying starts a
+ * short slow motion, so the rest of the chain is seen; from the second loss
+ * on, the scene calls "Ouch ×N".
+ */
+const EGG_MULTI_SLOW = 0.75
+const EGG_MULTI_FLYING = 2.5
+let eggShotLosses = 0
+const feelForEggShot = (w: World, owner: PuckOwner, fallen: number): void => {
+  if (shotBy !== 'npc' || owner !== 'player' || hotSeat.value) return
+  eggShotLosses++
+  const flying = w.pucks.some((q) => q.owner === 'player' && q.alive && !q.falling && q.id !== fallen && Math.hypot(q.vx, q.vy) > EGG_MULTI_FLYING)
+  if (flying || eggShotLosses >= 2) {
+    slowLeft = Math.max(slowLeft, EGG_MULTI_SLOW)
+    slowMotion.value = true
+  }
+  if (eggShotLosses >= 2) onEggMultiCb?.(eggShotLosses)
+}
+
 /** A puck is gone: a short hold on every kill, slow motion on the one that
  *  empties a side (the match-deciding kill, or the last own puck). */
 let finalBeatDone = false
@@ -426,6 +460,7 @@ const drainEvents = (): void => {
       spawnFallDust(vfx, e.x, e.y)
       lastFall.value = { owner: e.puck.owner, at: w.time }
       onFallCb?.(e.puck.owner)
+      feelForEggShot(w, e.puck.owner, e.puck.id)
       if ((e.puck.unit === 'heavy' || e.puck.unit === 'king' || e.puck.unit === 'ohm') && e.puck.owner === 'npc' && !hotSeat.value) {
         spawnBossBurst(vfx, e.x, e.y)
         const px = boardToPixel(e.x, e.y)
@@ -434,6 +469,7 @@ const drainEvents = (): void => {
       feelForLoss(w, e.puck.owner)
     } else if (e.kind === 'launch') {
       shotBy = e.shooter
+      eggShotLosses = 0
       shooter.value = e.shooter
       if (e.shooter === 'player' || hotSeat.value) shotKills.value = 0
       onLaunchCb?.(e.shooter)
@@ -444,6 +480,7 @@ const drainEvents = (): void => {
       liveDirty = true
       if (countsKill(e.puck.owner)) shotKills.value++
       lastFall.value = { owner: e.puck.owner, at: w.time }
+      feelForEggShot(w, e.puck.owner, e.puck.id)
       feelForLoss(w, e.puck.owner)
     } else if (e.kind === 'glued') {
       spawnImpactVfx(vfx, e.puck.x, e.puck.y, 6, '#7cd66b', 'glue')
@@ -516,6 +553,7 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   armedSpecial.value = null
   shotKills.value = 0
   shotBy = null
+  eggShotLosses = 0
   liveDirty = true
   boardSkinId = opts.boardSkin ?? 'wood'
   const online = opts.online ?? null
@@ -527,6 +565,7 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   guardOwnLoss = !!opts.guardOwnLoss && !hotSeat.value
   guardRefusals = 0
   shooter.value = null
+  pullBack.value = null
 
   const stage = resolveStage(opts)
   stageId.value = stage.id
@@ -645,8 +684,17 @@ const refreshAim = (): void => {
   const { pathPx, end, endOwner, blast } = !cancel && mag > 1e-6
     ? shotPath(p, nx, ny, ratio)
     : { pathPx: 0, end: 'rest' as PathEnd, endOwner: null, blast: null }
+  const back = backDirection(match.world, p.owner)
   // The guard's playout, throttled while dragging (release always re-checks).
-  if (guardActive() && !cancel && mag > 1e-6) {
+  // A wrong-way pull is refused outright (owner 21 Dec 2026), no playout needed.
+  const wrongWay = nx * back.x + ny * back.y > 0.35
+  if (guardActive() && !cancel && mag > 1e-6 && wrongWay) {
+    // back on the right side, the playout runs again at once
+    guardBlocked = true
+    guardKey = ''
+    guardAt = -Infinity
+  }
+  else if (guardActive() && !cancel && mag > 1e-6) {
     const key = `${Math.round(Math.atan2(ny, nx) * 100)}:${Math.round(ratio * 50)}`
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
     if (key !== guardKey && now - guardAt >= GUARD_EVERY_MS) {
@@ -656,7 +704,6 @@ const refreshAim = (): void => {
       guardBlocked = !!v && wouldLoseOwn(p, v.vx, v.vy)
     }
   } else guardBlocked = false
-  const back = backDirection(match.world, p.owner)
   const sd = screenDir(nx, ny)
   if (duel) sendAim(p.id, nx, ny, cancel ? 0 : ratio)
   aim.value = {
@@ -667,7 +714,7 @@ const refreshAim = (): void => {
     near: cancel ? 1 : Math.max(0, Math.min(1, 1 - (mag - p.radius) / (p.radius * 0.9))),
     pathPx, end, endOwner,
     blocked: guardBlocked,
-    backward: nx * back.x + ny * back.y > 0.35,
+    backward: wrongWay,
     cell,
     blast
   }
@@ -786,13 +833,26 @@ const releaseDrag = (): void => {
   if (mag < p.radius) { cancelDrag(); return }
   const v = launchVelocity(dx, dy, fullPullFor(p, dx / mag, dy / mag))
   if (!v) { cancelDrag(); return }
-  if (guardActive() && wouldLoseOwn(p, v.vx, v.vy)) {
+  // A release that sends the puck back towards its own side was pulled the
+  // wrong way (forward, like a push).
+  const back = backDirection(match.world, p.owner)
+  const vm = Math.hypot(v.vx, v.vy) || 1
+  const wrongWay = (v.vx * back.x + v.vy * back.y) / vm > 0.35
+  if (guardActive() && (wrongWay || wouldLoseOwn(p, v.vx, v.vy))) {
     guardRefusals += 1
     clearDrag()
-    // Show the lesson (the right way) at once.
-    match.idleSince = match.time - IDLE_HINT_SECONDS
     spawnRefusedVfx(vfx, p.x, p.y)
     onRefusedCb?.()
+    if (wrongWay) {
+      // Answer it at the puck itself; the lesson (the right way) follows it.
+      const c = boardToPixel(p.x, p.y)
+      const sd = screenDir(back.x, back.y)
+      pullBack.value = { x: c.x, y: c.y, r: p.radius * boardRect.cell, bx: sd.x, by: sd.y, key: performance.now() }
+      match.idleSince = match.time - IDLE_HINT_SECONDS + PULL_BACK_S
+    } else {
+      // Show the lesson (the right way) at once.
+      match.idleSince = match.time - IDLE_HINT_SECONDS
+    }
     return
   }
   guardRefusals = 0
@@ -1003,6 +1063,8 @@ const useSnapEngine = () => ({
    *  spent until the launch. */
   armSpecial: (id: SpecialPuckType | null): void => { armedSpecial.value = id },
   shotKills: computed(() => shotKills.value),
+  /** The wrong-way release's pull-back replay, or null (re-evaluation 2). */
+  pullBack,
   /** Who fired the last shot (hot-seat versus reads it for the callouts). */
   shooter: computed(() => shooter.value),
   hotSeat: computed(() => hotSeat.value),

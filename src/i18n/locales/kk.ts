@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'Жаңа!',
+      'tapAnywhere': 'Кез келген жерді түртіңіз',
       'w1_1': 'Оларды тақтадан құлат!',
       'w1_2': 'Бомбалар айналаның бәрін жарады!',
       'w1_3': 'Қабырға бөгейді. Айналып көзде!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'Көшбасшылар кестесі', 'empty': 'Кесте келесі қосылуда жүктеледі.', 'you': 'Сіз', 'wins': '{n} жеңіс' },
     'specials': { 'title': 'Ерекше тастар', 'tryIt': 'Байқап көр!', 'have': 'Сенде: {n}', 'packWhat': '×{n} нені білдіреді?', 'packHelp': 'Бір сатып алу {n} × {name} береді. Матчта оны, содан кейін өз шайбаңды бас.' },
-    'multi': { 'double': 'Қос!', 'triple': 'Үштік!', 'mega': 'Мега!' },
+    'multi': { 'double': 'Қос!', 'triple': 'Үштік!', 'mega': 'Мега!', 'ouch': 'Ой ×{n}' },
     'pips': { 'you': 'Сенің тастарың: {n}', 'them': 'Қарсылас тастары: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

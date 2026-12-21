@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'Nieuw!',
+      'tapAnywhere': 'Tik ergens',
       'w1_1': 'Duw ze van het bord!',
       'w1_2': 'Bommen blazen alles weg!',
       'w1_3': 'Muren blokkeren. Mik eromheen!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'Ranglijst', 'empty': 'De ranglijst laadt bij de volgende verbinding.', 'you': 'Jij', 'wins': '{n} overwinningen' },
     'specials': { 'title': 'Speciale schijven', 'tryIt': 'Probeer het!', 'have': 'Je hebt er {n}', 'packWhat': 'Wat betekent ×{n}?', 'packHelp': 'Eén aankoop geeft je {n} × {name}. Tik hem in een potje aan en daarna een van je stenen.' },
-    'multi': { 'double': 'Dubbel!', 'triple': 'Driedubbel!', 'mega': 'Mega!' },
+    'multi': { 'double': 'Dubbel!', 'triple': 'Driedubbel!', 'mega': 'Mega!', 'ouch': 'Au ×{n}' },
     'pips': { 'you': 'Jouw schijven: {n}', 'them': 'Hun schijven: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'नया!',
+      'tapAnywhere': 'कहीं भी टैप करें',
       'w1_1': 'उन्हें बोर्ड से गिराओ!',
       'w1_2': 'बम आसपास सब उड़ा देते हैं!',
       'w1_3': 'दीवारें रोकती हैं। बगल से मारो!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'लीडरबोर्ड', 'empty': 'लीडरबोर्ड अगले कनेक्शन पर लोड होगा।', 'you': 'आप', 'wins': '{n} जीत' },
     'specials': { 'title': 'खास गोटियाँ', 'tryIt': 'आज़माओ!', 'have': 'तुम्हारे पास {n}', 'packWhat': '×{n} का मतलब क्या है?', 'packHelp': 'एक खरीद में {n} × {name} मिलते हैं। मैच में इसे टैप करें, फिर अपनी किसी गोटी को।' },
-    'multi': { 'double': 'डबल!', 'triple': 'ट्रिपल!', 'mega': 'मेगा!' },
+    'multi': { 'double': 'डबल!', 'triple': 'ट्रिपल!', 'mega': 'मेगा!', 'ouch': 'आउच ×{n}' },
     'pips': { 'you': 'तुम्हारी गोटियाँ: {n}', 'them': 'विरोधी की गोटियाँ: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

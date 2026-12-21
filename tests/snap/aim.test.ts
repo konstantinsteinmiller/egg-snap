@@ -228,8 +228,14 @@ describe('engine input', () => {
     expect(refused).toHaveBeenCalledTimes(1)
     expect(engine.phase.value).toBe('player_turn')
     expect(mod.__pucks().filter((p) => p.owner === 'player' && p.alive)).toHaveLength(8)
-    // The lesson shows the right way at once.
+    // Re-evaluation 2 (owner 21 Dec 2026): the release is answered at the puck
+    // itself with a 1 s pull-back replay; the lesson shows the right way after it.
+    const pb = engine.pullBack.value!
+    expect(pb).not.toBeNull()
+    expect(Math.hypot(pb.bx, pb.by)).toBeCloseTo(1)
     mod.__stepFor(0.05)
+    expect(engine.hint.value).toBeNull()
+    mod.__stepFor(1.1)
     expect(engine.hint.value).not.toBeNull()
     // The right way still fires.
     engine.beginDrag(me.x, me.y)
@@ -258,6 +264,22 @@ describe('engine input', () => {
     engine.releaseDrag()
     expect(refused).toHaveBeenCalledTimes(2)
     expect(engine.phase.value).toBe('player_launched')
+  })
+
+  it('first-time guard: any wrong-way release is refused and answered, even one that loses nothing', async () => {
+    const { mod, engine } = await start({ guardOwnLoss: true })
+    const refused = vi.fn()
+    mod.setOnRefused(refused)
+    const me = mod.__pucks().filter((p) => p.owner === 'player')[3]!
+    vi.spyOn(performance, 'now').mockReturnValue(1e9)
+    engine.beginDrag(me.x, me.y)
+    // a short forward flick: too weak to reach the own edge, still the wrong way
+    engine.updateDrag(me.x, me.y - me.radius * 1.3)
+    expect(engine.aim.value?.blocked).toBe(true)
+    engine.releaseDrag()
+    expect(refused).toHaveBeenCalledTimes(1)
+    expect(engine.phase.value).toBe('player_turn')
+    expect(engine.pullBack.value).not.toBeNull()
   })
 
   it('without the guard the same forward drag fires (the guard is first-match only)', async () => {

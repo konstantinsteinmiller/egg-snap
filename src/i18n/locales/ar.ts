@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'جديد!',
+      'tapAnywhere': 'المس أي مكان',
       'w1_1': 'أسقطها من اللوحة!',
       'w1_2': 'القنابل تفجّر كل ما حولها!',
       'w1_3': 'الجدران تصدّ. صوّب حولها!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'لوحة الصدارة', 'empty': 'تُحمَّل لوحة الصدارة مع الاتصال التالي.', 'you': 'أنت', 'wins': '{n} انتصار' },
     'specials': { 'title': 'قطع خاصة', 'tryIt': 'جرّبها!', 'have': 'لديك {n}', 'packWhat': 'ماذا يعني ×{n}؟', 'packHelp': 'شراء واحد يمنحك {n} × {name}. في المباراة، انقر عليه ثم على إحدى قطعك.' },
-    'multi': { 'double': 'مزدوج!', 'triple': 'ثلاثي!', 'mega': 'ضخم!' },
+    'multi': { 'double': 'مزدوج!', 'triple': 'ثلاثي!', 'mega': 'ضخم!', 'ouch': 'آخ ×{n}' },
     'pips': { 'you': 'قطعك: {n}', 'them': 'قطع الخصم: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

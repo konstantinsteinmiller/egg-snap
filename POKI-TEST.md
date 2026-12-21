@@ -54,6 +54,7 @@ Labels by play order (`S01` = world 1, stage 1). Every label starts with a lette
 | self_ko | S03 | shot | own shot knocked an own puck off |
 | lost_by | S03 | egg · self · board · blast | one per own puck lost: the egg's shot, your own shot, the board between shots (arm, trapdoor, conveyor), a bomb blast |
 | multi | S03 | double · triple · mega | multi-kill callout |
+| egg_multi | S03 | n2 · n3 · n4+ | the egg's shot took 2+ own pucks ("Ouch ×N"), sent once per shot |
 | special | S03 | bomb · glue · orbit | a special launched |
 | idle | S03 | turn | 10 s of the player's turn without a press |
 | abandon | S03 | map | a map pick left a running match |

@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'Новое!',
+      'tapAnywhere': 'Коснитесь где угодно',
       'w1_1': 'Сбей их с доски!',
       'w1_2': 'Бомбы взрывают всё вокруг!',
       'w1_3': 'Стены мешают. Целься в обход!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'Таблица лидеров', 'empty': 'Таблица загрузится при следующем подключении.', 'you': 'Вы', 'wins': 'Побед: {n}' },
     'specials': { 'title': 'Особые фишки', 'tryIt': 'Попробуй!', 'have': 'У тебя: {n}', 'packWhat': 'Что значит ×{n}?', 'packHelp': 'Одна покупка даёт {n} × {name}. В матче нажми на него, затем на свою шайбу.' },
-    'multi': { 'double': 'Двойной!', 'triple': 'Тройной!', 'mega': 'Мега!' },
+    'multi': { 'double': 'Двойной!', 'triple': 'Тройной!', 'mega': 'Мега!', 'ouch': 'Ой ×{n}' },
     'pips': { 'you': 'Твои фишки: {n}', 'them': 'Фишки соперника: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

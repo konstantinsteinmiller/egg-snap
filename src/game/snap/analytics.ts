@@ -177,6 +177,11 @@ export class SnapAnalytics {
     if (this.att) this.send('multi', sl(this.att.order), kind)
   }
 
+  /** The egg's shot took `n` (2+) of the player's pucks ("Ouch ×N"); once per shot, at its final count. */
+  eggMulti (n: number): void {
+    if (this.att) this.send('egg_multi', sl(this.att.order), n >= 4 ? 'n4+' : `n${n}`)
+  }
+
   matchEnd (e: MatchEnd): void {
     const a = this.att
     if (!a) return

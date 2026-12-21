@@ -15,6 +15,11 @@
 // loss the player opens the next match whatever the alternation says.
 //
 // Versus play (local or online, Phase G/H) alternates by round.
+//
+// Stage 2 (owner 21 Dec 2026, re-evaluation 2): its first try is opened by the
+// player, whatever the alternation says. About 55 % lost an egg-opened first
+// try there and a third of those quit. The alternation goes on from the match
+// after it (the egg opens the next one).
 
 import type { PuckOwner } from '../types'
 
@@ -27,6 +32,14 @@ export const openerFor = (_mode: MatchMode, matchIndex = 0): PuckOwner =>
 
 /** The other side. */
 export const otherSide = (side: PuckOwner): PuckOwner => (side === 'player' ? 'npc' : 'player')
+
+/** Stages whose first try the player always opens. */
+export const PLAYER_OPENS_FIRST_TRY: ReadonlySet<string> = new Set(['w1-2'])
+
+/** The opener of a campaign match on `stageId`: the player on the first try of
+ *  a stage in `PLAYER_OPENS_FIRST_TRY`, else `planned`. */
+export const stageOpener = (stageId: string, firstTry: boolean, planned: PuckOwner): PuckOwner =>
+  firstTry && PLAYER_OPENS_FIRST_TRY.has(stageId) ? 'player' : planned
 
 /** The opener of the next campaign match: the saved one, except that a
  *  player with no finished campaign match yet always opens. */

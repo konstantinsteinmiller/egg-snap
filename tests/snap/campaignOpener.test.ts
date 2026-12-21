@@ -110,7 +110,7 @@ describe('the scene uses the saved opener for campaign matches only', () => {
     // The saved opener, through the rubber band (a loss hands the player the
     // opener, owner 2026-12-20; tests/snap/rubberBand.test.ts).
     expect(scene).toMatch(/const band = snap\.nextCampaignBand\.value/)
-    expect(scene).toMatch(/opener: band\.opener/)
+    expect(scene).toMatch(/opener: stageOpener\(currentStage\.value, firstTry, band\.opener\)/)
     expect(scene).toMatch(/npcHandicap: band\.handicap/)
     expect(scene).toMatch(/playerFirst: matchCtx\.opener === 'player'/)
     expect(scene).toMatch(/opener: matchCtx\.opener\s*\}\)/)
@@ -167,5 +167,22 @@ describe('analytics first_shot when the egg opens', () => {
     stats.launch()
     stats.matchEnd({ result: 'lose', stars: 0, shots: 1, knocked: 0, lost: 5 })
     expect(sent.filter(([c]) => c === 'first_shot')).toEqual([['first_shot', 'S01', 'i2'], ['first_shot', 'S02', 'i0']])
+  })
+})
+
+// Owner 21 Dec 2026 (re-evaluation 2): stage 2's first try is opened by the player.
+describe('stage 2 first try', () => {
+  it('the player opens stage 2 on its first try, the plan stands on every other try and stage', async () => {
+    const { stageOpener, otherSide } = await import('@/game/snap/stages/opener')
+    expect(stageOpener('w1-2', true, 'npc')).toBe('player')
+    expect(stageOpener('w1-2', false, 'npc')).toBe('npc')
+    expect(stageOpener('w1-3', true, 'npc')).toBe('npc')
+    // the alternation goes on from it: the egg opens the next match
+    expect(otherSide(stageOpener('w1-2', true, 'npc'))).toBe('npc')
+  })
+  it('the scene asks for it with the "New!" card\'s first-visit test', () => {
+    const src = readFileSync(resolve(__dirname, '../../src/views/SnapScene.vue'), 'utf8')
+    expect(src).toMatch(/const firstTry = !!idea && !snap\.seenIdeas\.value\.includes\(idea\)/)
+    expect(src).toMatch(/opener: stageOpener\(currentStage\.value, firstTry, band\.opener\)/)
   })
 })

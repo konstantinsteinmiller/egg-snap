@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'Mới!',
+      'tapAnywhere': 'Chạm vào bất kỳ đâu',
       'w1_1': 'Hất chúng khỏi bàn!',
       'w1_2': 'Bom thổi bay mọi thứ quanh nó!',
       'w1_3': 'Tường chặn lối. Ngắm vòng qua!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'Bảng xếp hạng', 'empty': 'Bảng xếp hạng sẽ tải ở lần kết nối tới.', 'you': 'Bạn', 'wins': '{n} trận thắng' },
     'specials': { 'title': 'Quân đặc biệt', 'tryIt': 'Thử ngay!', 'have': 'Bạn có {n}', 'packWhat': '×{n} nghĩa là gì?', 'packHelp': 'Mua một lần được {n} × {name}. Trong trận, chạm vào nó rồi chạm một quân của bạn.' },
-    'multi': { 'double': 'Đôi!', 'triple': 'Ba!', 'mega': 'Siêu!' },
+    'multi': { 'double': 'Đôi!', 'triple': 'Ba!', 'mega': 'Siêu!', 'ouch': 'Ui da ×{n}' },
     'pips': { 'you': 'Quân của bạn: {n}', 'them': 'Quân đối thủ: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

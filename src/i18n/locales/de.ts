@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'Neu!',
+      'tapAnywhere': 'Tippe irgendwo',
       'w1_1': 'Stoß sie vom Brett!',
       'w1_2': 'Bomben sprengen alles ringsum!',
       'w1_3': 'Wände blocken. Ziel vorbei!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'Bestenliste', 'empty': 'Die Bestenliste lädt mit der nächsten Verbindung.', 'you': 'Du', 'wins': '{n} Siege' },
     'specials': { 'title': 'Spezialsteine', 'tryIt': 'Probier’s!', 'have': 'Du hast {n}', 'packWhat': 'Was bedeutet ×{n}?', 'packHelp': 'Ein Kauf gibt dir {n} × {name}. Im Match: antippen, dann einen deiner Steine.' },
-    'multi': { 'double': 'Doppel!', 'triple': 'Dreifach!', 'mega': 'Mega!' },
+    'multi': { 'double': 'Doppel!', 'triple': 'Dreifach!', 'mega': 'Mega!', 'ouch': 'Autsch ×{n}' },
     'pips': { 'you': 'Deine Steine: {n}', 'them': 'Gegnerische Steine: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

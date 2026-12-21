@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnLab, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnLab, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnEggMulti, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { snapLayout } from '@/game/snap/layout'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
@@ -66,6 +66,8 @@ import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
 import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
 import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
 import SnapMultiKill from '@/components/snap/SnapMultiKill.vue'
+import SnapEggOuch from '@/components/snap/SnapEggOuch.vue'
+import SnapPullBack from '@/components/snap/SnapPullBack.vue'
 import SnapPips from '@/components/snap/SnapPips.vue'
 import SnapPuckTip from '@/components/snap/SnapPuckTip.vue'
 import { createEggVoice } from '@/game/snap/eggVoice'
@@ -95,6 +97,7 @@ import { reportRun } from '@/use/useLeaderboard'
 import { snapRankScore, snapRankFlair } from '@/game/snap/leaderboard'
 import RankBadge from '@/components/atoms/RankBadge.vue'
 import { getStage, listStages } from '@/game/snap/stages'
+import { stageOpener } from '@/game/snap/stages/opener'
 
 let uninstallDevHandle: () => void = () => {}
 
@@ -136,7 +139,7 @@ const pvp = useSnapPvp()
 const campaignStats = (): SnapAnalyticsHandle['stats'] | null => (versus.value ? null : analytics?.stats ?? null)
 const battlePass = useBattlePass()
 const engine = useSnapEngine()
-const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId, armedSpecial, shotKills, npcArmed, skipping } = engine
+const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId, armedSpecial, shotKills, npcArmed, skipping, pullBack } = engine
 
 /** The dev handle's loaded stage (any stage, its own NPC level). */
 const stageOverride = ref<string | null>(null)
@@ -321,6 +324,9 @@ const playMultiKill = (n: number): void => {
 }
 
 const multiCall = ref<{ kind: MultiKill; bonus: number; key: number } | null>(null)
+/** The egg's multi-kill callout ("Ouch ×N", re-evaluation 2). */
+const ouchCall = ref<{ n: number; key: number } | null>(null)
+let ouchTimer: number | null = null
 let multiTimer: number | null = null
 /** Bonus already paid for the shot in flight, and for the whole match. */
 let shotBonus = 0
@@ -384,19 +390,24 @@ const buildMatch = (autoStart: boolean): void => {
   matchBonus = 0
   shotBonus = 0
   multiCall.value = null
+  ouchCall.value = null
+  if (ouchTimer !== null) { clearTimeout(ouchTimer); ouchTimer = null }
   const play = playFor(currentStage.value, snap.level.value)
   // Rubber-banding (owner 2026-12-20): after a loss the player opens and the
   // egg aims worse; two in a row and it swings at full power.
   const band = snap.nextCampaignBand.value
   let index = 0
-  try { index = getStage(currentStage.value).index } catch { index = 0 }
+  let idea: string | undefined
+  try { ({ index, newIdea: idea } = getStage(currentStage.value)) } catch { index = 0 }
+  // A stage's first try is the visit that shows its "New!" card.
+  const firstTry = !!idea && !snap.seenIdeas.value.includes(idea)
   matchCtx = {
     stageId: currentStage.value,
     frontier: !stageOverride.value && play.frontier,
     lap: !stageOverride.value && play.frontier ? lapOf(snap.level.value) : 0,
     index,
     boss: isBossStage({ index }),
-    opener: band.opener
+    opener: stageOpener(currentStage.value, firstTry, band.opener)
   }
   engine.initGame({
     stage: currentStage.value,
@@ -721,6 +732,8 @@ const buildVersusMatch = (): void => {
   matchBonus = 0
   shotBonus = 0
   multiCall.value = null
+  ouchCall.value = null
+  if (ouchTimer !== null) { clearTimeout(ouchTimer); ouchTimer = null }
   tryBomb.value = false
   matchCtx = { stageId: '', frontier: false, lap: 0, index: 0, boss: false, opener: 'player' }
   // A campaign first-visit card or goal banner never carries into a versus round.
@@ -1276,6 +1289,20 @@ onMounted(() => {
     haptic('heavy')
   })
   // The deciding kill plays in slow motion (engine) with a whoosh and a buzz.
+  setOnEggMulti((n) => {
+    ouchCall.value = { n, key: performance.now() }
+    playSound('snap/multi', 0.05, 0.75)
+    haptic('merge')
+    reactEgg('happy', 1600)
+    if (ouchTimer !== null) clearTimeout(ouchTimer)
+    // the callout's end is the shot's final count: one analytics event per shot
+    ouchTimer = window.setTimeout(() => {
+      ouchTimer = null
+      const last = ouchCall.value?.n
+      ouchCall.value = null
+      if (last) campaignStats()?.eggMulti(last)
+    }, 1550)
+  })
   setOnFinalKill(() => {
     playSound('snap/final', 0.05)
     haptic('merge')
@@ -1378,6 +1405,7 @@ onBeforeUnmount(() => {
   setOnRefused(null)
   setOnImpact(null)
   setOnFall(null)
+  setOnEggMulti(null)
 })
 </script>
 
@@ -1406,6 +1434,7 @@ onBeforeUnmount(() => {
       SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")
       //- The idle demo pull, drawn with the same aim kit (Tree Smashers' idle hint).
       SnapDragLesson(v-if="showLesson && hint" :hint="hint" :offset="aimOffset" :width="W" :height="H")
+      SnapPullBack(v-if="pullBack" :view="pullBack" :offset="aimOffset")
       //- The opponent's live aim, online (#base-66).
       SnapAimOverlay.is-remote(v-if="remoteAim && !aim" :aim="remoteAim" :offset="aimOffset" :width="W" :height="H")
       div.snap-egg(v-if="layout.egg.w > 30 && !versus" :style="eggStyle" :class="{ 'is-aiming': isOpponentTurn }")
@@ -1445,6 +1474,7 @@ onBeforeUnmount(() => {
       @done="specialLesson = null"
     )
     SnapMultiKill(v-if="multiCall" :call="multiCall")
+    SnapEggOuch(v-if="ouchCall" :call="ouchCall")
     //- Every puck of the side to play is frozen: its turn passes (#worlds-11).
     div.frozen-skip(v-if="skipping" :key="skipping" aria-live="polite")
       svg.frozen-skip__flake(viewBox="0 0 40 40" aria-hidden="true")

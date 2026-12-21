@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'Nouveau !',
+      'tapAnywhere': 'Touche n\'importe où',
       'w1_1': 'Éjecte-les du plateau !',
       'w1_2': 'Les bombes soufflent tout !',
       'w1_3': 'Les murs bloquent. Contourne-les !',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'Classement', 'empty': 'Le classement se charge à la prochaine connexion.', 'you': 'Toi', 'wins': '{n} victoires' },
     'specials': { 'title': 'Palets spéciaux', 'tryIt': 'Essaie !', 'have': 'Tu en as {n}', 'packWhat': 'Que veut dire ×{n} ?', 'packHelp': 'Un achat te donne {n} × {name}. En match, touche-le, puis un de tes palets.' },
-    'multi': { 'double': 'Double !', 'triple': 'Triple !', 'mega': 'Méga !' },
+    'multi': { 'double': 'Double !', 'triple': 'Triple !', 'mega': 'Méga !', 'ouch': 'Aïe ×{n}' },
     'pips': { 'you': 'Tes palets : {n}', 'them': 'Palets adverses : {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

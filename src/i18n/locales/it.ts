@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'Nuovo!',
+      'tapAnywhere': 'Tocca ovunque',
       'w1_1': 'Buttale fuori dal tavolo!',
       'w1_2': 'Le bombe fanno saltare tutto!',
       'w1_3': 'I muri bloccano. Aggirali!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'Classifica', 'empty': 'La classifica si carica alla prossima connessione.', 'you': 'Tu', 'wins': '{n} vittorie' },
     'specials': { 'title': 'Pedine speciali', 'tryIt': 'Provala!', 'have': 'Ne hai {n}', 'packWhat': 'Cosa significa ×{n}?', 'packHelp': 'Un acquisto ti dà {n} × {name}. In partita, toccalo e poi una delle tue pedine.' },
-    'multi': { 'double': 'Doppia!', 'triple': 'Tripla!', 'mega': 'Mega!' },
+    'multi': { 'double': 'Doppia!', 'triple': 'Tripla!', 'mega': 'Mega!', 'ouch': 'Ahi ×{n}' },
     'pips': { 'you': 'Le tue pedine: {n}', 'them': 'Pedine avversarie: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

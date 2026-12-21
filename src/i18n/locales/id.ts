@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'Baru!',
+      'tapAnywhere': 'Ketuk di mana saja',
       'w1_1': 'Jatuhkan mereka dari papan!',
       'w1_2': 'Bom meledakkan semua di dekatnya!',
       'w1_3': 'Dinding menghalangi. Bidik memutar!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'Papan peringkat', 'empty': 'Papan peringkat dimuat saat koneksi berikutnya.', 'you': 'Kamu', 'wins': '{n} menang' },
     'specials': { 'title': 'Keping spesial', 'tryIt': 'Coba!', 'have': 'Kamu punya {n}', 'packWhat': 'Apa arti ×{n}?', 'packHelp': 'Sekali beli dapat {n} × {name}. Di pertandingan, ketuk ini, lalu salah satu kepingmu.' },
-    'multi': { 'double': 'Ganda!', 'triple': 'Tripel!', 'mega': 'Mega!' },
+    'multi': { 'double': 'Ganda!', 'triple': 'Tripel!', 'mega': 'Mega!', 'ouch': 'Aduh ×{n}' },
     'pips': { 'you': 'Kepingmu: {n}', 'them': 'Keping lawan: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

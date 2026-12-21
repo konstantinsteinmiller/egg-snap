@@ -9,9 +9,11 @@
  * world 3: a glide over black ice, a shot dying in snow, thin ice cracking
  * then breaking, a puck freezing, the ice wall growing back).
  *
- * Skippable: a fresh press or a key, after a short arm delay so the gesture
- * that started the match cannot skip it by accident. Holds while the game is
- * paused (an ad, a hidden tab). Emits `done` exactly once.
+ * Owner 21 Dec 2026: the card stays up long enough to connect the words with
+ * the motion: 8 s on its own, and a tap anywhere (or a key) closes it only
+ * after 3 s, when a slowly blinking "Tap anywhere" appears under it. The demo
+ * replays meanwhile. Holds while the game is paused (an ad, a hidden tab).
+ * Emits `done` exactly once.
  */
 import { isAnyModalOpen } from '@/use/useModalState'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -28,11 +30,16 @@ const emit = defineEmits<{ (e: 'done'): void }>()
 const { t } = useI18n()
 
 /** How long the card stays up on its own (ms). */
-const SHOW_MS = 2600
-/** Presses and keys before this are ignored (ms). */
-const ARM_MS = 350
+const SHOW_MS = 8000
+/** Presses and keys before this are ignored, and "Tap anywhere" shows from here on (ms). */
+const ARM_MS = 3000
+/** One pass of the demo: its 2.4 s animation and a short rest before it replays (ms). */
+const LOOP_MS = 2900
 
 const elapsed = ref(0)
+const armed = computed(() => elapsed.value >= ARM_MS)
+/** Re-keys the demo so its one-shot CSS animation replays every pass. */
+const pass = computed(() => Math.floor(elapsed.value / LOOP_MS))
 let last = 0
 let raf: number | null = null
 let finished = false
@@ -121,7 +128,7 @@ const demoArt = (() => {
   )
     div.idea-card
       div.idea-badge.game-text {{ t('snap.idea.new') }}
-      div.idea-demo(:class="[`is-${idea}`, ...demoArt.cls]" :style="demoArt.style" aria-hidden="true")
+      div.idea-demo(:key="pass" :class="[`is-${idea}`, ...demoArt.cls]" :style="demoArt.style" aria-hidden="true")
         div.idea-board
         //- Stage 1: flick an enemy off the far edge.
         template(v-if="idea === 'w1_1'")
@@ -265,6 +272,8 @@ const demoArt = (() => {
             div.ohm-crown
       div.idea-caption
         span.idea-caption__text.game-text {{ caption }}
+    div.idea-tap(:class="{ 'is-on': armed }" :aria-hidden="!armed")
+      span.idea-tap__text.game-text {{ t('snap.idea.tapAnywhere') }}
 </template>
 
 <style scoped lang="sass">
@@ -279,11 +288,56 @@ $dur: 2.4s
   inset: 0
   z-index: 40
   display: flex
+  flex-direction: column
   align-items: center
   justify-content: center
   background: rgba(10, 8, 20, 0.45)
   animation: idea-fade 0.2s ease-out both
   touch-action: none
+
+// "Tap anywhere" under the card (owner 21 Dec 2026): dark ink on the kit's
+// cream paper plate. The plate stays solid (nothing shows through it); only the
+// ink blinks, very slowly, so it reads as an invitation, never as an alarm.
+// Its box is reserved from the start, so the card never jumps.
+.idea-tap
+  margin-top: 1.1rem
+  padding: 0.42em 1.2em 0.5em
+  border: 1px solid transparent
+  border-image: var(--rk-tip-plate) 18% 8% fill / 0.6em 0.8em stretch
+  background: none
+  filter: drop-shadow(0 0.25rem 0.5rem rgba(0, 0, 0, 0.6))
+  position: relative
+  isolation: isolate
+  opacity: 0
+  transform: translateY(0.4rem)
+  // the painted paper is thin in its middle: a cream backing under it keeps
+  // the pucks behind from showing through the words
+  &::before
+    content: ''
+    position: absolute
+    inset: 0.28em 0.45em
+    z-index: -1
+    border-radius: 0.45em
+    background: #f4e4c4
+  transition: opacity 0.4s ease-out, transform 0.4s ease-out
+  &.is-on
+    opacity: 1
+    transform: none
+.idea-tap__text
+  display: block
+  color: #2b1a10
+  font-size: 1.15rem
+  font-weight: 900
+  letter-spacing: 0.02em
+  white-space: nowrap
+  text-shadow: 0 0.04em 0 rgba(255, 248, 228, 0.7)
+  .is-on &
+    animation: idea-tap-blink 2.8s ease-in-out 0.4s infinite
+@keyframes idea-tap-blink
+  0%, 100%
+    opacity: 1
+  50%
+    opacity: 0.2
 
 .idea-card
   // The painted modal frame of the kit (FModal's window): ornate bronze with

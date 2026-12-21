@@ -13,6 +13,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'New!',
+      'tapAnywhere': 'Tap anywhere',
       'w1_1': 'Knock them off the board!',
       'w1_2': 'Bombs blast everything nearby!',
       'w1_3': 'Walls block. Aim around them!',
@@ -157,7 +158,7 @@ export default {
     },
     'board': { 'title': 'Leaderboard', 'empty': 'The leaderboard loads with the next connection.', 'you': 'You', 'wins': '{n} wins' },
     'specials': { 'title': 'Special pucks', 'tryIt': 'Try it!', 'have': 'You have {n}', 'packWhat': 'What does ×{n} mean?', 'packHelp': 'One buy gives you {n} × {name}. In a match, tap it, then one of your pucks.' },
-    'multi': { 'double': 'Double!', 'triple': 'Triple!', 'mega': 'Mega!' },
+    'multi': { 'double': 'Double!', 'triple': 'Triple!', 'mega': 'Mega!', 'ouch': 'Ouch ×{n}' },
     'pips': { 'you': 'Your pucks: {n}', 'them': 'Their pucks: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

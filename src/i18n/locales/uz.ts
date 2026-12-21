@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'Yangi!',
+      'tapAnywhere': 'Istalgan joyga bosing',
       'w1_1': 'Ularni taxtadan tushir!',
       'w1_2': 'Bombalar atrofni portlatadi!',
       'w1_3': 'Devorlar to\'sadi. Aylanib nishonga ol!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'Peshqadamlar jadvali', 'empty': 'Jadval keyingi ulanishda yuklanadi.', 'you': 'Siz', 'wins': '{n} g‘alaba' },
     'specials': { 'title': 'Maxsus toshlar', 'tryIt': 'Sinab ko‘r!', 'have': 'Senda: {n}', 'packWhat': '×{n} nimani anglatadi?', 'packHelp': 'Bir xarid {n} × {name} beradi. O‘yinda unga, keyin o‘z toshingga bosing.' },
-    'multi': { 'double': 'Ikkitalik!', 'triple': 'Uchtalik!', 'mega': 'Mega!' },
+    'multi': { 'double': 'Ikkitalik!', 'triple': 'Uchtalik!', 'mega': 'Mega!', 'ouch': 'Voy ×{n}' },
     'pips': { 'you': 'Sening toshlaring: {n}', 'them': 'Raqib toshlari: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

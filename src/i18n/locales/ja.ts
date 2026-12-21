@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': '新登場！',
+      'tapAnywhere': 'どこでもタップ',
       'w1_1': '盤の外へはじき出せ！',
       'w1_2': '爆弾は周りをまとめて吹き飛ばす！',
       'w1_3': '壁がふさぐ。回り込んで狙え！',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'ランキング', 'empty': '次の接続時にランキングを読み込みます。', 'you': 'あなた', 'wins': '{n}勝' },
     'specials': { 'title': 'スペシャルゴマ', 'tryIt': '試してみて！', 'have': '所持数 {n}', 'packWhat': '×{n}って何?', 'packHelp': '1回の購入で{name}が{n}個。試合中にタップしてから自分のパックをタップ。' },
-    'multi': { 'double': 'ダブル！', 'triple': 'トリプル！', 'mega': 'メガ！' },
+    'multi': { 'double': 'ダブル！', 'triple': 'トリプル！', 'mega': 'メガ！', 'ouch': 'いたっ ×{n}' },
     'pips': { 'you': 'あなたのコマ：{n}', 'them': '相手のコマ：{n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

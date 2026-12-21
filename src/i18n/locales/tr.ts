@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'Yeni!',
+      'tapAnywhere': 'Herhangi bir yere dokun',
       'w1_1': 'Onları tahtadan düşür!',
       'w1_2': 'Bombalar etrafı havaya uçurur!',
       'w1_3': 'Duvarlar engeller. Etrafından nişan al!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'Lider tablosu', 'empty': 'Lider tablosu bir sonraki bağlantıda yüklenir.', 'you': 'Sen', 'wins': '{n} galibiyet' },
     'specials': { 'title': 'Özel taşlar', 'tryIt': 'Dene!', 'have': '{n} tane var', 'packWhat': '×{n} ne demek?', 'packHelp': 'Bir satın alma {n} × {name} verir. Maçta ona, sonra pullarından birine dokun.' },
-    'multi': { 'double': 'Çifte!', 'triple': 'Üçleme!', 'mega': 'Mega!' },
+    'multi': { 'double': 'Çifte!', 'triple': 'Üçleme!', 'mega': 'Mega!', 'ouch': 'Ay ×{n}' },
     'pips': { 'you': 'Senin taşların: {n}', 'them': 'Rakip taşları: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.

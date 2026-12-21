@@ -9,6 +9,7 @@ export default {
     // "New!" card per stage idea (#base-29): five words at most.
     'idea': {
       'new': 'ใหม่!',
+      'tapAnywhere': 'แตะที่ใดก็ได้',
       'w1_1': 'ดีดพวกมันตกกระดาน!',
       'w1_2': 'ระเบิดจะระเบิดทุกอย่างรอบตัว!',
       'w1_3': 'กำแพงขวางอยู่ เล็งอ้อมไป!',
@@ -152,7 +153,7 @@ export default {
     },
     'board': { 'title': 'กระดานผู้นำ', 'empty': 'กระดานผู้นำจะโหลดเมื่อเชื่อมต่อครั้งถัดไป', 'you': 'คุณ', 'wins': 'ชนะ {n} ครั้ง' },
     'specials': { 'title': 'หมากพิเศษ', 'tryIt': 'ลองเลย!', 'have': 'มี {n} ตัว', 'packWhat': '×{n} หมายถึงอะไร?', 'packHelp': 'ซื้อหนึ่งครั้งได้ {name} {n} อัน ในเกมให้แตะที่มัน แล้วแตะหมากของคุณ' },
-    'multi': { 'double': 'ดับเบิล!', 'triple': 'ทริปเปิล!', 'mega': 'เมกะ!' },
+    'multi': { 'double': 'ดับเบิล!', 'triple': 'ทริปเปิล!', 'mega': 'เมกะ!', 'ouch': 'โอ๊ย ×{n}' },
     'pips': { 'you': 'หมากของคุณ: {n}', 'them': 'หมากคู่แข่ง: {n}' },
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
