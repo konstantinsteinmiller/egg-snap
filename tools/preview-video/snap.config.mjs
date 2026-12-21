@@ -2,7 +2,8 @@
  * ─── Egg Snap — preview-video configuration (#base-89) ─────────────
  *
  *   pnpm preview:video                         # every format, every scenario
- *   pnpm preview:video --formats crazygames    # the CrazyGames pair only
+ *   pnpm preview:video --formats crazygames    # the CrazyGames set only (4 sizes)
+ *   pnpm preview:video --formats 10s,30s       # the short and the long pair
  *   pnpm preview:video --only-setup            # stop on the opening frame
  *   pnpm preview:video --no-clean              # with the interface on
  *
@@ -38,11 +39,48 @@ export default {
     // the opening frame.
     crazygames: {
       durationMs: 18_000,
+      // #vid-3: full HD, HD, 2:3 portrait and 9:16, each in success and fail.
+      orientations: {
+        landscape: { width: 1920, height: 1080, dpr: 2, isMobile: false, hasTouch: false },
+        hd: { width: 1280, height: 720, dpr: 2, isMobile: false, hasTouch: false },
+        portrait23: { width: 1080, height: 1620, dpr: 2, isMobile: true, hasTouch: true },
+        portrait: { width: 1080, height: 1920, dpr: 2, isMobile: true, hasTouch: true }
+      },
+      scenarios: { success: 'snap-success', fail: 'snap-fail' }
+    },
+    // #vid-3: the short pair (10 s), a portal's preview slot. The comeback's
+    // last three beats on world 5; "so close" cut down, on world 6.
+    '10s': {
+      durationMs: 10_000,
+      orientations: {
+        landscape: { width: 1280, height: 720, dpr: 2, isMobile: false, hasTouch: false },
+        portrait: { width: 720, height: 1280, dpr: 2, isMobile: true, hasTouch: true }
+      },
+      scenarios: { success: 'snap-success-10s', fail: 'snap-fail-10s' }
+    },
+    // #vid-3: the 30 s pair is a different story, not a padded short one:
+    // success = a lost round, then the whole comeback in another world;
+    // fail = a won round, then "so close" in another world, and the retry.
+    '30s': {
+      durationMs: 30_000,
       orientations: {
         landscape: { width: 1920, height: 1080, dpr: 2, isMobile: false, hasTouch: false },
         portrait: { width: 1080, height: 1920, dpr: 2, isMobile: true, hasTouch: true }
       },
-      scenarios: { success: 'snap-success', fail: 'snap-fail' }
+      scenarios: { success: 'snap-success-30s', fail: 'snap-fail-30s' }
+    },
+    // #Screen-1: short takes whose PNG frames become the store screenshots
+    // (pnpm screenshots:promo picks the frames). Never part of a plain
+    // `pnpm preview:video`: `only` lists its own scenario ids.
+    screens: {
+      durationMs: 3_400,
+      orientations: {
+        landscape: { width: 1920, height: 1080, dpr: 2, isMobile: false, hasTouch: false },
+        portrait: { width: 1080, height: 1920, dpr: 2, isMobile: true, hasTouch: true }
+      },
+      scenarios: { hud: 'screen-hud', w1: 'screen-w1', w4: 'screen-w4', w5: 'screen-w5', w6: 'screen-w6' },
+      only: ['hud', 'w1', 'w4', 'w5', 'w6'],
+      quality: ['high']
     },
     // Poki's animated thumbnail: square, 4-6 s, 50 fps or more, two scenes.
     poki: {

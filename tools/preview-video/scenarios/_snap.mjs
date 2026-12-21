@@ -72,6 +72,36 @@ export const boot = async (ctx, stageId) => {
   if (at !== stageId) throw new Error(`booted into ${at}, wanted ${stageId}`)
 }
 
+/**
+ * Stages the stories replay on exactly as on w1-1 (same pucks fall, every board
+ * at rest within 0.02 u, through the real sim: scripts/preview-video-design/
+ * worlds.mts). They let a clip change worlds: another table, frame and egg.
+ */
+export const REPLAYS = { success: ['w1-1', 'w1-2', 'w5-3'], fail: ['w1-1', 'w1-2', 'w5-3', 'w6-1', 'w6-3'] }
+
+/**
+ * Visit a stage off camera (setup only): its "New!" lesson card is seen and
+ * gone, its table, frame and egg paintings are loaded, so a later switch to it
+ * on camera shows neither a card nor a picture arriving.
+ */
+export const visit = async (ctx, stageId) => {
+  await ctx.evaluate((id) => /** @type {any} */ (window).__snap.loadStage(id), stageId)
+  await ctx.wait(1500)
+  for (let i = 0; i < 3 && await ctx.page.$('.idea-overlay'); i++) { await ctx.page.keyboard.press('Escape'); await ctx.wait(400) }
+  await ctx.waitFor(() => /** @type {any} */ (window).__snap.phase() === 'player_turn', null, { timeout: 20_000 })
+  await ctx.wait(800)
+}
+
+/**
+ * Switch to another stage on camera (record only): a hard cut to `stageId`
+ * with the story's board before shot `i`. The stage was visited in setup.
+ */
+export const switchTo = async (ctx, stageId, story, i) => {
+  await ctx.evaluate((id) => /** @type {any} */ (window).__snap.loadStage(id), stageId)
+  await stage(ctx, story)
+  await cutTo(ctx, story, i)
+}
+
 /** Put the story's pucks on the board and hand the egg its written shots. */
 export const stage = async (ctx, story) => {
   const ok = await ctx.evaluate(({ player, npc, shots }) => {
@@ -86,11 +116,17 @@ export const stage = async (ctx, story) => {
     }
     const ids = { p: place('player', player), n: place('npc', npc) }
     w.pucks = w.pucks.filter((p) => p.alive)
-    const queue = shots.filter((s) => s.by[0] === 'n').map((s) => {
+    // The egg's written shots, by story index: a cut (cutTo) points the queue
+    // at the shots from its beat on, so a clip may skip beats.
+    const all = shots.map((s, k) => {
+      if (s.by[0] !== 'n') return null
       const a = (s.deg * Math.PI) / 180
-      return { puckId: ids.n[s.by[1]], vx: Math.cos(a) * s.power * 27, vy: Math.sin(a) * s.power * 27 }
-    })
-    m.brain.decide = () => queue.shift() ?? null
+      return { k, puckId: ids.n[s.by[1]], vx: Math.cos(a) * s.power * 27, vy: Math.sin(a) * s.power * 27 }
+    }).filter(Boolean)
+    const clip = /** @type {any} */ (window)
+    clip.__clipShots = all
+    clip.__clipQueue = all.slice()
+    m.brain.decide = () => { const q = clip.__clipQueue.shift(); return q ? { puckId: q.puckId, vx: q.vx, vy: q.vy } : null }
     m.idleSince = 1e9 // no idle lesson in the clip
     ;/** @type {any} */ (window).__clipIds = ids
     return ids
@@ -106,7 +142,9 @@ export const stage = async (ctx, story) => {
  */
 export const cutTo = async (ctx, story, i) => {
   const side = story.shots[i]?.by[0] ?? 'p'
-  await ctx.evaluate(({ state, side }) => {
+  await ctx.evaluate(({ state, side, i }) => {
+    const clip = /** @type {any} */ (window)
+    clip.__clipQueue = (clip.__clipShots ?? []).filter((q) => q.k >= i)
     const m = /** @type {any} */ (window).__snap.match()
     const w = m.world
     const ids = /** @type {any} */ (window).__clipIds
@@ -125,7 +163,7 @@ export const cutTo = async (ctx, story, i) => {
     m.npcArmed = null
     m.beginTurn(side === 'p' ? 'player' : 'npc', false)
     m.idleSince = 1e9
-  }, { state: story.states[i], side })
+  }, { state: story.states[i], side, i })
 }
 
 const puckAt = (ctx, ref) => ctx.evaluate(([side, i]) => {
