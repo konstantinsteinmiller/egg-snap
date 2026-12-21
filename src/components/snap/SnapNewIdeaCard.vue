@@ -78,6 +78,8 @@ onBeforeUnmount(() => {
 watch(() => props.paused, (p) => { if (!p) last = performance.now() })
 
 const caption = computed(() => t(`snap.idea.${props.idea}`))
+/** World 6's painted lip and the Grandmaster's own egg (#worlds-25). */
+const W6 = { master: shippedSrc('images/snap/pucks/eggboss-w6.webp'), burst: shippedSrc('images/snap/el/w6/phase-burst.webp') }
 
 // Painted pieces on the mini board (owner 2026-12-20, Image 29): every piece
 // that has a painting shows it; the CSS drawing stays for the rest. Each
@@ -104,7 +106,9 @@ const PIECES: Record<string, string | null> = {
   portalB: shippedSrc('images/snap/el/portal-b.webp'),
   attract: shippedSrc('images/snap/el/post-attract.webp'),
   repel: shippedSrc('images/snap/el/post-repel.webp'),
-  plate: shippedSrc('images/snap/el/plate.webp')
+  plate: shippedSrc('images/snap/el/plate.webp'),
+  master: W6.master,
+  burst: W6.burst
 }
 const demoArt = (() => {
   const style: Record<string, string> = {}
@@ -270,6 +274,52 @@ const demoArt = (() => {
           div.a25-flash
           div.pk.is-foe.is-ohm.a25-ohm
             div.ohm-crown
+        //- World 6 (#worlds-25..31). Stage 26: no corners: a foe knocked into one falls.
+        template(v-else-if="idea === 'w6_1'")
+          div.void.is-tl
+          div.void.is-tr
+          div.void.is-bl
+          div.void.is-br
+          div.pk.is-foe.a26-foe
+          div.pk.is-own.a26-own
+        //- Stage 27: two islands; the shot crosses on the bridge.
+        template(v-else-if="idea === 'w6_2'")
+          div.void.is-gap-top
+          div.void.is-gap-bottom
+          div.bridge
+          div.pk.is-foe.a27-foe
+          div.pk.is-own.a27-own
+        //- Stage 28: the outer ring cracks, then falls away with what stands on it.
+        template(v-else-if="idea === 'w6_3'")
+          div.ring.a28-ring
+          div.pk.is-foe.a28-foe
+          div.pk.is-own.a28-own
+        //- Stage 29: the egg has the specials you have: its bomb comes back at you.
+        template(v-else-if="idea === 'w6_4'")
+          div.mirror-line
+          div.pk.is-own.is-bomb.a29-own
+          div.pk.is-own.a29-o1
+          div.pk.is-own.a29-o2
+          div.pk.is-foe.is-bomb.a29-foe
+          div.boom.a29-boom
+        //- Stage 30: the Grandmaster re-arranges the board in phases.
+        template(v-else-if="idea === 'w6_5'")
+          div.bumper.a30-p1(style="left: 30%; top: 58%")
+          div.bumper.a30-p1(style="left: 70%; top: 58%")
+          div.ice-sheet.a30-p2
+          div.mag-post.is-attract.a30-p3(style="left: 28%; top: 60%")
+          div.mag-post.is-repel.a30-p3(style="left: 72%; top: 60%")
+          div.phase-burst.a30-b1
+          div.phase-burst.a30-b2
+          div.pk.is-foe.is-master.a30-master
+        //- Remix (#worlds-31): ideas from different worlds on one board.
+        template(v-else-if="idea === 'remix'")
+          div.void.is-tl
+          div.void.is-br
+          div.ice-sheet(style="opacity: 0.85")
+          div.bumper(style="left: 64%; top: 46%; animation: none")
+          div.pk.is-foe.a31-foe
+          div.pk.is-own.a31-own
       div.idea-caption
         span.idea-caption__text.game-text {{ caption }}
     div.idea-tap(:class="{ 'is-on': armed }" :aria-hidden="!armed")
@@ -1778,4 +1828,305 @@ $dur: 2.4s
     top: 112%
     opacity: 0
     transform: scale(0.5)
+
+// ── World 6 (#worlds-25..31) ──
+// A void: the board is cut away, the green baize of the table shows, a
+// mahogany lip runs along its edge.
+.void
+  position: absolute
+  background: radial-gradient(circle at 50% 40%, #3d6b47, #24432c)
+  box-shadow: inset 0 0 0 0.22rem #5a2a16, inset 0 0 0.5rem rgba(0, 0, 0, 0.6)
+  &.is-tl
+    left: 0
+    top: 0
+    width: 25%
+    height: 33.3%
+  &.is-tr
+    right: 0
+    top: 0
+    width: 25%
+    height: 33.3%
+  &.is-bl
+    left: 0
+    bottom: 0
+    width: 25%
+    height: 33.3%
+  &.is-br
+    right: 0
+    bottom: 0
+    width: 25%
+    height: 33.3%
+  &.is-gap-top
+    left: 44%
+    top: 0
+    width: 12%
+    height: 38%
+  &.is-gap-bottom
+    left: 44%
+    bottom: 0
+    width: 12%
+    height: 38%
+.bridge
+  position: absolute
+  left: 42%
+  top: 38%
+  width: 16%
+  height: 24%
+  background: repeating-linear-gradient(90deg, #b5773e 0 0.4rem, #7a4a22 0.4rem 0.5rem)
+  border-top: 0.16rem solid #3a1f0e
+  border-bottom: 0.16rem solid #3a1f0e
+.a26-own
+  animation-name: a26-own
+.a26-foe
+  animation-name: a26-foe
+@keyframes a26-own
+  0%, 12%
+    left: 50%
+    top: 84%
+  40%
+    left: 36%
+    top: 54%
+  100%
+    left: 40%
+    top: 60%
+@keyframes a26-foe
+  0%, 40%
+    left: 30%
+    top: 44%
+    opacity: 1
+    transform: scale(1)
+  62%
+    left: 16%
+    top: 20%
+    opacity: 1
+    transform: scale(0.9)
+  80%, 100%
+    left: 14%
+    top: 17%
+    opacity: 0
+    transform: scale(0.3)
+.a27-own
+  animation-name: a27-own
+.a27-foe
+  animation-name: a27-foe
+@keyframes a27-own
+  0%, 12%
+    left: 16%
+    top: 50%
+  46%
+    left: 66%
+    top: 50%
+  100%
+    left: 70%
+    top: 50%
+@keyframes a27-foe
+  0%, 46%
+    left: 78%
+    top: 50%
+    opacity: 1
+    transform: scale(1)
+  76%, 100%
+    left: 110%
+    top: 50%
+    opacity: 0
+    transform: scale(0.5)
+.ring
+  position: absolute
+  inset: 0
+  border: 0 solid transparent
+  box-shadow: inset 0 0 0 0.9rem rgba(43, 26, 16, 0.25)
+.a28-ring
+  animation: a28-ring $dur linear both
+@keyframes a28-ring
+  0%, 20%
+    box-shadow: inset 0 0 0 0.9rem rgba(43, 26, 16, 0.2)
+  30%, 44%
+    box-shadow: inset 0 0 0 0.9rem rgba(43, 26, 16, 0.55)
+    transform: translateX(0.06rem)
+  37%
+    transform: translateX(-0.06rem)
+  56%, 100%
+    box-shadow: inset 0 0 0 0.9rem #2f5a3c, inset 0 0 0 1.06rem #5a2a16
+    transform: none
+.a28-foe
+  animation-name: a28-foe
+.a28-own
+  animation-name: a28-own
+@keyframes a28-foe
+  0%, 50%
+    left: 8%
+    top: 22%
+    opacity: 1
+    transform: scale(1)
+  72%, 100%
+    left: 8%
+    top: 22%
+    opacity: 0
+    transform: scale(0.3)
+@keyframes a28-own
+  0%, 100%
+    left: 50%
+    top: 56%
+.mirror-line
+  position: absolute
+  left: 6%
+  right: 6%
+  top: 50%
+  height: 0
+  border-top: 0.16rem dashed rgba(255, 244, 220, 0.85)
+.a29-own
+  left: 30%
+  top: 78%
+.a29-o1
+  left: 52%
+  top: 80%
+.a29-o2
+  left: 70%
+  top: 78%
+.a29-foe
+  animation-name: a29-foe
+@keyframes a29-foe
+  0%, 14%
+    left: 30%
+    top: 22%
+    opacity: 1
+  46%
+    left: 58%
+    top: 74%
+    opacity: 1
+  52%, 100%
+    left: 58%
+    top: 74%
+    opacity: 0
+.a29-o1, .a29-o2
+  animation: a29-blown $dur linear both
+@keyframes a29-blown
+  0%, 48%
+    opacity: 1
+    transform: none
+  70%, 100%
+    opacity: 0
+    transform: translateY(1.4rem) scale(0.5)
+.boom.a29-boom
+  left: 58%
+  top: 74%
+  animation: a29-boom $dur ease-out both
+@keyframes a29-boom
+  0%, 46%
+    transform: scale(0)
+    opacity: 0
+  52%
+    transform: scale(1)
+    opacity: 1
+  80%, 100%
+    transform: scale(1.2)
+    opacity: 0
+.ice-sheet
+  position: absolute
+  left: 6%
+  right: 6%
+  top: 46%
+  height: 26%
+  border-radius: 0.6rem
+  background: linear-gradient(160deg, rgba(225, 246, 255, 0.92), rgba(150, 205, 235, 0.85))
+  border: 0.14rem solid rgba(40, 90, 130, 0.8)
+.idea-demo.art-ice .ice-sheet
+  background: var(--art-ice) center / cover
+.pk.is-master
+  width: 24%
+  margin: -12% 0 0 -12%
+  background: radial-gradient(circle at 36% 48%, #2b1a10 0 0.12em, transparent 0.14em), radial-gradient(circle at 64% 48%, #2b1a10 0 0.12em, transparent 0.14em), radial-gradient(circle at 35% 30%, #fff8ea, #e7d2a8 60%, #9a7a48)
+.idea-demo.art-master .pk.is-master
+  background: var(--art-master) center / contain no-repeat
+  border-color: transparent
+.a30-master
+  left: 50%
+  top: 24%
+  animation: a30-master $dur ease-in-out both
+@keyframes a30-master
+  0%, 28%, 38%, 62%, 72%, 100%
+    transform: none
+  33%, 67%
+    transform: scale(1.12) rotate(-6deg)
+.a30-p1
+  animation: a30-p1 $dur linear both
+.a30-p2
+  animation: a30-p2 $dur linear both
+.a30-p3
+  animation: a30-p3 $dur linear both
+@keyframes a30-p1
+  0%, 30%
+    opacity: 1
+  38%, 100%
+    opacity: 0
+@keyframes a30-p2
+  0%, 30%
+    opacity: 0
+  38%, 62%
+    opacity: 1
+  70%, 100%
+    opacity: 0
+@keyframes a30-p3
+  0%, 64%
+    opacity: 0
+  72%, 100%
+    opacity: 1
+.phase-burst
+  position: absolute
+  left: 50%
+  top: 50%
+  width: 70%
+  aspect-ratio: 1
+  margin: -35% 0 0 -35%
+  border-radius: 50%
+  border: 0.3rem solid rgba(255, 215, 105, 0.9)
+  box-shadow: 0 0 1rem rgba(255, 215, 105, 0.8)
+  opacity: 0
+.idea-demo.art-burst .phase-burst
+  border: 0
+  box-shadow: none
+  background: var(--art-burst) center / contain no-repeat
+.a30-b1
+  animation: a30-burst $dur ease-out both
+.a30-b2
+  animation: a30-burst $dur ease-out both
+  animation-delay: 0.82s
+@keyframes a30-burst
+  0%, 28%
+    opacity: 0
+    transform: scale(0.3)
+  33%
+    opacity: 1
+  48%, 100%
+    opacity: 0
+    transform: scale(1.3)
+.a31-own
+  animation-name: a31-own
+.a31-foe
+  animation-name: a31-foe
+@keyframes a31-own
+  0%, 12%
+    left: 30%
+    top: 84%
+  50%
+    left: 54%
+    top: 54%
+  100%
+    left: 56%
+    top: 56%
+@keyframes a31-foe
+  0%, 50%
+    left: 60%
+    top: 50%
+    opacity: 1
+    transform: scale(1)
+  64%
+    left: 76%
+    top: 72%
+    opacity: 1
+  80%, 100%
+    left: 84%
+    top: 82%
+    opacity: 0
+    transform: scale(0.3)
 </style>

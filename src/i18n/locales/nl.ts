@@ -34,7 +34,13 @@ export default {
       'w5_2': 'Afstoters duwen schijven weg!',
       'w5_3': 'Magneten slepen buren mee!',
       'w5_4': 'Platen wisselen de poorten om!',
-      'w5_5': 'Dr. Ohm polt elke magneet om!'
+      'w5_5': 'Dr. Ohm polt elke magneet om!',
+      'w6_1': 'Geen hoeken: let op de randen!',
+      'w6_2': 'Twee eilanden, één brug!',
+      'w6_3': 'De buitenste ring valt weg!',
+      'w6_4': 'Het ei heeft jouw specials!',
+      'w6_5': 'De grootmeester verandert het bord!',
+      'remix': 'Ideeën uit alle werelden, gemixt!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': 'Bevroren vijver',
       'world4': 'Snoepfabriek',
       'world5': 'Magneetlab',
+      'world6': 'De tafel der meesters',
+      'remix': 'Remix',
+      'remixHint': 'Versla de grootmeester',
       'round': 'Ronde {n}',
       'play': 'Spelen',
       'soon': 'Binnenkort',
@@ -89,7 +98,13 @@ export default {
       'w5_2': 'Afstoten',
       'w5_3': 'Polariteit',
       'w5_4': 'Valluiken',
-      'w5_5': 'Dr. Ohm'
+      'w5_5': 'Dr. Ohm',
+      'w6_1': 'Kruisbord',
+      'w6_2': 'Eilandhoppen',
+      'w6_3': 'Krimpend bord',
+      'w6_4': 'Spiegelduel',
+      'w6_5': 'De grootmeester',
+      'remix': 'Remix'
     },
     'pass': {
       'title': 'Duelpas',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': 'Suikerbreker', 'desc': 'Win 4 baasgevechten.' },
       'world4': { 'name': 'Held van de snoepfabriek', 'desc': 'Haal alle 20 etappes tot wereld 4.' },
       'boss5': { 'name': 'Poolbreker', 'desc': 'Win 5 baasgevechten.' },
-      'world5': { 'name': 'Held van het magneetlab', 'desc': 'Haal alle 25 etappes tot wereld 5.' }
+      'world5': { 'name': 'Held van het magneetlab', 'desc': 'Haal alle 25 etappes tot wereld 5.' },
+      'boss6': { 'name': 'Schaakmat', 'desc': 'Win 6 baasgevechten.' },
+      'world6': { 'name': 'Grote kampioen', 'desc': 'Haal alle 30 etappes tot wereld 6.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': 'Magneetschijf', 'desc': 'Terwijl hij rolt, sleurt hij schijven in de buurt mee.' },
       'heavy': { 'name': 'Grote Dooier', 'desc': 'Enorm en zwaar. Raak hem hard, het liefst van opzij. Bommen duwen hem alleen.' },
       'king': { 'name': 'Koning Gummy', 'desc': 'Zwaar en bombestendig. Roept om de paar beurten een handlanger.' },
-      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Zwaar, bombestendig en zelf een magneet. Draait elke beurt alle magneten om.' }
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Zwaar, bombestendig en zelf een magneet. Draait elke beurt alle magneten om.' },
+      'master': { 'name': 'De grootmeester', 'desc': 'Enorm, zwaar en bombestendig. Verandert het bord twee keer als hij schijven verliest.' }
     },
     'board': { 'title': 'Ranglijst', 'empty': 'De ranglijst laadt bij de volgende verbinding.', 'you': 'Jij', 'wins': '{n} overwinningen' },
     'specials': { 'title': 'Speciale schijven', 'tryIt': 'Probeer het!', 'have': 'Je hebt er {n}', 'packWhat': 'Wat betekent ×{n}?', 'packHelp': 'Eén aankoop geeft je {n} × {name}. Tik hem in een potje aan en daarna een van je stenen.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Bevroren! Beurt overgeslagen' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': 'Fase {n}', 'shrink': 'Het bord krimpt!' },
+    'ending': { 'title': 'Kampioen van de tafel!', 'body': 'Je hebt de grootmeester verslagen. Elk ei in het land buigt voor je!', 'remix': 'Remix spelen' },
     'bossShow': {
       'title': 'Baas',
       'warn': 'De baas richt!',

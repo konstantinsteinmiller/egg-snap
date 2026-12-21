@@ -27,6 +27,9 @@
 //           list the `magnets` mechanic).
 //   ohm     world 5's boss "Dr. Ohm" (#worlds-24): big, heavy, blast-proof and
 //           a magnet himself; on his stage every magnet flips each turn.
+//   master  world 6's boss "the Grandmaster" (#worlds-30): big, heavy and
+//           blast-proof; his stage changes the board in three phases
+//           (mechanics/grandmaster).
 import { PUCK_RADIUS } from '../physics'
 import type { UnitTypeId } from './types'
 
@@ -59,8 +62,13 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitType> = {
   shard: { radius: PUCK_RADIUS * 0.78, mass: 0.6, friction: 1.4 },
   king: { radius: PUCK_RADIUS * 1.5, mass: 2, friction: 1.4, blastProof: true, launch: 0.45 },
   magnet: { radius: PUCK_RADIUS, mass: 1.15, friction: 1, magnet: true },
-  ohm: { radius: PUCK_RADIUS * 1.5, mass: 2.2, friction: 1.4, blastProof: true, launch: 0.45, magnet: true }
+  ohm: { radius: PUCK_RADIUS * 1.5, mass: 2.2, friction: 1.4, blastProof: true, launch: 0.45, magnet: true },
+  master: { radius: PUCK_RADIUS * 1.5, mass: 2.3, friction: 1.4, blastProof: true, launch: 0.45 }
 }
+
+/** The world bosses' own pieces (Big Yolk, King Gummy, Dr. Ohm, the Grandmaster). */
+export const BOSS_UNITS: ReadonlySet<UnitTypeId> = new Set(['heavy', 'king', 'ohm', 'master'])
+export const isBossUnit = (id: UnitTypeId | undefined): boolean => !!id && BOSS_UNITS.has(id)
 
 export const unitType = (id: UnitTypeId | undefined): UnitType => UNIT_TYPES[id ?? 'normal'] ?? UNIT_TYPES.normal
 /** Can its owner flick it? (launch 0 = it never moves on its own; a frozen

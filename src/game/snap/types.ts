@@ -114,6 +114,9 @@ export interface SnapInitOptions {
    *  egg's extra aim error and full-power habit. */
   npcHandicap?: { aimError: number; fullPower: number } | null
   npcLevel?: number
+  /** The egg's special pucks for this match, instead of the stage's own
+   *  (Mirror Match, #worlds-29: it carries what the player owns). */
+  npcSpecials?: Partial<Record<'bomb' | 'glue' | 'orbit', number>>
   /** Skip the tap-to-start screen and go straight into the first turn. */
   autoStart?: boolean
   /** First-time player guard (#base-16): a release that would lose one of the

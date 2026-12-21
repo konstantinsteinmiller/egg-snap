@@ -38,7 +38,13 @@ export default {
       'w5_2': 'Repulsors push pucks away!',
       'w5_3': 'Magnets drag their neighbours!',
       'w5_4': 'Plates swap the standing gates!',
-      'w5_5': 'Dr. Ohm flips every magnet!'
+      'w5_5': 'Dr. Ohm flips every magnet!',
+      'w6_1': 'No corners: mind the edges!',
+      'w6_2': 'Two islands, one bridge!',
+      'w6_3': 'The outer ring falls away!',
+      'w6_4': 'The egg has your specials!',
+      'w6_5': 'The Grandmaster changes the board!',
+      'remix': 'Ideas from every world, mixed!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -62,6 +68,9 @@ export default {
       'world3': 'Frozen Pond',
       'world4': 'Candy Factory',
       'world5': 'Magnet Lab',
+      'world6': 'The Masters\' Table',
+      'remix': 'Remix',
+      'remixHint': 'Beat the Grandmaster',
       'round': 'Round {n}',
       'play': 'Play',
       'soon': 'Coming soon',
@@ -93,7 +102,13 @@ export default {
       'w5_2': 'Repel',
       'w5_3': 'Polarity',
       'w5_4': 'Trapdoors',
-      'w5_5': 'Dr. Ohm'
+      'w5_5': 'Dr. Ohm',
+      'w6_1': 'Cross Board',
+      'w6_2': 'Island Hop',
+      'w6_3': 'Shrinking Board',
+      'w6_4': 'Mirror Match',
+      'w6_5': 'The Grandmaster',
+      'remix': 'Remix'
     },
     'pass': {
       'title': 'Duel Pass',
@@ -127,7 +142,9 @@ export default {
       'boss4': { 'name': 'Sugar Crusher', 'desc': 'Win 4 boss matches.' },
       'world4': { 'name': 'Candy Factory Hero', 'desc': 'Clear all 20 stages up to world 4.' },
       'boss5': { 'name': 'Pole Breaker', 'desc': 'Win 5 boss matches.' },
-      'world5': { 'name': 'Magnet Lab Hero', 'desc': 'Clear all 25 stages up to world 5.' }
+      'world5': { 'name': 'Magnet Lab Hero', 'desc': 'Clear all 25 stages up to world 5.' },
+      'boss6': { 'name': 'Checkmate', 'desc': 'Win 6 boss matches.' },
+      'world6': { 'name': 'Grand Champion', 'desc': 'Clear all 30 stages up to world 6.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -154,7 +171,8 @@ export default {
       'magnet': { 'name': 'Magnet Puck', 'desc': 'While it moves, it drags nearby pucks along.' },
       'heavy': { 'name': 'Big Yolk', 'desc': 'Huge and heavy. Hit it hard, best from the side. Bombs only shove it.' },
       'king': { 'name': 'King Gummy', 'desc': 'Heavy and bomb-proof. Calls a minion every few turns.' },
-      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Heavy, bomb-proof and a magnet himself. Flips every magnet each turn.' }
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Heavy, bomb-proof and a magnet himself. Flips every magnet each turn.' },
+      'master': { 'name': 'The Grandmaster', 'desc': 'Huge, heavy and bomb-proof. Changes the board twice as he loses pucks.' }
     },
     'board': { 'title': 'Leaderboard', 'empty': 'The leaderboard loads with the next connection.', 'you': 'You', 'wins': '{n} wins' },
     'specials': { 'title': 'Special pucks', 'tryIt': 'Try it!', 'have': 'You have {n}', 'packWhat': 'What does ×{n} mean?', 'packHelp': 'One buy gives you {n} × {name}. In a match, tap it, then one of your pucks.' },
@@ -163,6 +181,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Frozen! Turn skipped' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': 'Phase {n}', 'shrink': 'The board shrinks!' },
+    'ending': { 'title': 'Champion of the Table!', 'body': 'You beat the Grandmaster. Every egg in the land bows to you!', 'remix': 'Play Remix' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'The boss is aiming!',

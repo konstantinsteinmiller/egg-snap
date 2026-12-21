@@ -34,7 +34,13 @@ export default {
       'w5_2': '척력 기둥이 말을 밀어내요!',
       'w5_3': '자석 말은 이웃을 끌고 가요!',
       'w5_4': '발판이 서 있는 문을 바꿔요!',
-      'w5_5': '옴 박사는 자석을 뒤집어요!'
+      'w5_5': '옴 박사는 자석을 뒤집어요!',
+      'w6_1': '모서리가 없어요: 가장자리를 조심해요!',
+      'w6_2': '섬 두 개, 다리 하나!',
+      'w6_3': '바깥 고리가 무너져요!',
+      'w6_4': '알이 당신의 특수 퍽을 가졌어요!',
+      'w6_5': '그랜드마스터가 판을 바꿔요!',
+      'remix': '모든 월드의 아이디어를 섞었어요!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': '얼어붙은 연못',
       'world4': '사탕 공장',
       'world5': '자석 연구소',
+      'world6': '명인의 테이블',
+      'remix': '리믹스',
+      'remixHint': '그랜드마스터를 이기세요',
       'round': '{n}회차',
       'play': '플레이',
       'soon': '곧 공개',
@@ -89,7 +98,13 @@ export default {
       'w5_2': '척력',
       'w5_3': '극성',
       'w5_4': '함정문',
-      'w5_5': '옴 박사'
+      'w5_5': '옴 박사',
+      'w6_1': '십자 판',
+      'w6_2': '섬 건너기',
+      'w6_3': '줄어드는 판',
+      'w6_4': '거울 대결',
+      'w6_5': '그랜드마스터',
+      'remix': '리믹스'
     },
     'pass': {
       'title': '듀얼 패스',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': '설탕 분쇄기', 'desc': '보스전 4회 승리.' },
       'world4': { 'name': '사탕 공장의 영웅', 'desc': '월드 4까지 20스테이지 모두 클리어.' },
       'boss5': { 'name': '극 파괴자', 'desc': '보스전 5회 승리.' },
-      'world5': { 'name': '자석 연구소의 영웅', 'desc': '월드 5까지 25스테이지 모두 클리어.' }
+      'world5': { 'name': '자석 연구소의 영웅', 'desc': '월드 5까지 25스테이지 모두 클리어.' },
+      'boss6': { 'name': '체크메이트', 'desc': '보스전 6회 승리.' },
+      'world6': { 'name': '그랜드 챔피언', 'desc': '월드 6까지 30스테이지 모두 클리어.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': '자석 말', 'desc': '움직이는 동안 근처 말을 끌고 가요.' },
       'heavy': { 'name': '빅 요크', 'desc': '크고 무거워요. 세게, 되도록 옆에서 맞히세요. 폭탄은 밀기만 해요.' },
       'king': { 'name': '킹 구미', 'desc': '무겁고 폭탄이 안 통해요. 몇 턴마다 부하를 불러요.' },
-      'ohm': { 'name': '옴 박사', 'desc': '무겁고 폭탄이 안 통하며 자신도 자석이에요. 매 턴 모든 자석을 뒤집어요.' }
+      'ohm': { 'name': '옴 박사', 'desc': '무겁고 폭탄이 안 통하며 자신도 자석이에요. 매 턴 모든 자석을 뒤집어요.' },
+      'master': { 'name': '그랜드마스터', 'desc': '거대하고 무겁고 폭탄이 안 통해요. 퍽을 잃을 때 판을 두 번 바꿔요.' }
     },
     'board': { 'title': '순위표', 'empty': '다음 연결 때 순위표를 불러옵니다.', 'you': '나', 'wins': '{n}승' },
     'specials': { 'title': '스페셜 말', 'tryIt': '써 보세요!', 'have': '보유 {n}개', 'packWhat': '×{n}은 무슨 뜻인가요?', 'packHelp': '한 번 사면 {name} {n}개. 경기 중에 누른 뒤 내 퍽 하나를 누르세요.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': '얼었어요! 턴 건너뜀' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': '{n}단계', 'shrink': '판이 줄어들어요!' },
+    'ending': { 'title': '테이블의 챔피언!', 'body': '그랜드마스터를 이겼어요. 온 나라의 알이 당신께 고개 숙여요!', 'remix': '리믹스 플레이' },
     'bossShow': {
       'title': '보스',
       'warn': '보스가 조준 중!',

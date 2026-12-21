@@ -166,7 +166,7 @@ export class SnapAnalytics {
   }
 
   /** One of the player's own pucks fell off: whose shot (or nothing) did it. */
-  ownFall (cause: 'egg' | 'self' | 'board'): void {
+  ownFall (cause: 'egg' | 'self' | 'board' | 'ring'): void {
     const a = this.att
     if (!a) return
     a.falls++
@@ -175,6 +175,11 @@ export class SnapAnalytics {
 
   multi (kind: Multi): void {
     if (this.att) this.send('multi', sl(this.att.order), kind)
+  }
+
+  /** World 6 (#worlds-28/30): a ring of the board fell (r1, r2) or the Grandmaster began a phase (p2, p3). */
+  masters (what: 'ring' | 'phase', n: number): void {
+    if (this.att) this.send(what === 'ring' ? 'ring' : 'phase', sl(this.att.order), what === 'ring' ? `r${n}` : `p${n + 1}`)
   }
 
   /** The egg's shot took `n` (2+) of the player's pucks ("Ouch ×N"); once per shot, at its final count. */

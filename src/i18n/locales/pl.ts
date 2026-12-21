@@ -34,7 +34,13 @@ export default {
       'w5_2': 'Odpychacze odpychają pionki!',
       'w5_3': 'Magnesy ciągną sąsiadów!',
       'w5_4': 'Płyty zamieniają bramy!',
-      'w5_5': 'Dr Ohm odwraca magnesy!'
+      'w5_5': 'Dr Ohm odwraca magnesy!',
+      'w6_1': 'Bez rogów: uważaj na krawędzie!',
+      'w6_2': 'Dwie wyspy, jeden most!',
+      'w6_3': 'Zewnętrzny pierścień odpada!',
+      'w6_4': 'Jajo ma twoje specjalne krążki!',
+      'w6_5': 'Arcymistrz zmienia planszę!',
+      'remix': 'Pomysły ze wszystkich światów, wymieszane!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': 'Zamarznięty staw',
       'world4': 'Fabryka słodyczy',
       'world5': 'Laboratorium magnesów',
+      'world6': 'Stół mistrzów',
+      'remix': 'Remix',
+      'remixHint': 'Pokonaj Arcymistrza',
       'round': 'Runda {n}',
       'play': 'Graj',
       'soon': 'Wkrótce',
@@ -89,7 +98,13 @@ export default {
       'w5_2': 'Odpychanie',
       'w5_3': 'Biegunowość',
       'w5_4': 'Zapadnie',
-      'w5_5': 'Dr Ohm'
+      'w5_5': 'Dr Ohm',
+      'w6_1': 'Plansza w krzyż',
+      'w6_2': 'Skoki po wyspach',
+      'w6_3': 'Kurcząca się plansza',
+      'w6_4': 'Lustrzany pojedynek',
+      'w6_5': 'Arcymistrz',
+      'remix': 'Remix'
     },
     'pass': {
       'title': 'Przepustka pojedynków',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': 'Kruszyciel cukru', 'desc': 'Wygraj 4 walki z bossami.' },
       'world4': { 'name': 'Bohater fabryki', 'desc': 'Ukończ wszystkie 20 etapów do świata 4.' },
       'boss5': { 'name': 'Łamacz biegunów', 'desc': 'Wygraj 5 walk z bossami.' },
-      'world5': { 'name': 'Bohater laboratorium', 'desc': 'Ukończ wszystkie 25 etapów do świata 5.' }
+      'world5': { 'name': 'Bohater laboratorium', 'desc': 'Ukończ wszystkie 25 etapów do świata 5.' },
+      'boss6': { 'name': 'Szach-mat', 'desc': 'Wygraj 6 walk z bossami.' },
+      'world6': { 'name': 'Wielki mistrz', 'desc': 'Ukończ wszystkie 30 etapów do świata 6.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': 'Pionek-magnes', 'desc': 'Gdy się toczy, ciągnie za sobą pionki obok.' },
       'heavy': { 'name': 'Wielkie Żółtko', 'desc': 'Ogromne i ciężkie. Uderz mocno, najlepiej z boku. Bomby tylko je przesuwają.' },
       'king': { 'name': 'Król Żelek', 'desc': 'Ciężki i odporny na bomby. Co kilka tur wzywa pomocnika.' },
-      'ohm': { 'name': 'Dr Ohm', 'desc': 'Ciężki, odporny na bomby i sam jest magnesem. Co turę odwraca wszystkie magnesy.' }
+      'ohm': { 'name': 'Dr Ohm', 'desc': 'Ciężki, odporny na bomby i sam jest magnesem. Co turę odwraca wszystkie magnesy.' },
+      'master': { 'name': 'Arcymistrz', 'desc': 'Ogromny, ciężki i odporny na bomby. Dwa razy zmienia planszę, gdy traci krążki.' }
     },
     'board': { 'title': 'Ranking', 'empty': 'Ranking wczyta się przy następnym połączeniu.', 'you': 'Ty', 'wins': '{n} wygranych' },
     'specials': { 'title': 'Pionki specjalne', 'tryIt': 'Wypróbuj!', 'have': 'Masz: {n}', 'packWhat': 'Co znaczy ×{n}?', 'packHelp': 'Jeden zakup daje {n} × {name}. W meczu dotknij go, a potem jednego ze swoich krążków.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Zamrożony! Tura przepada' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': 'Faza {n}', 'shrink': 'Plansza się kurczy!' },
+    'ending': { 'title': 'Mistrz stołu!', 'body': 'Pokonałeś Arcymistrza. Każde jajo w krainie kłania ci się!', 'remix': 'Graj w Remix' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'Boss celuje!',

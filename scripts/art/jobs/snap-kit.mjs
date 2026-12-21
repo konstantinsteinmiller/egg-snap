@@ -625,6 +625,32 @@ export const jobs = [
     'POWER CHIP EMBER — the same chip, same size, ember orange (#e0782a).',
     'POWER CHIP RED — the same chip, same size, brick red (#c0412a).'
   ], PIECE_STYLE, ['hand-pull', 'hand-open', 'pull-knob', 'pull-band', 'arrow-shaft', 'arrow-head', 'arrow-head-max', 'arrow-head-off', 'chip-1', 'chip-2', 'chip-3', 'chip-4'].map((n) => el(`aim/${n}`)), 512),
+  // #worlds-25: world 6 "The Masters' Table".
+  job('snap-board-frame-w6', 1, 1, 'Paint one square board frame.', [
+    'BOARD FRAME, THE MASTERS\' TABLE — a thick square picture frame seen straight from the front, its border one eighth of its width: polished dark mahogany with a fine gold-leaf inlay line running all the way round its middle, small cream mother-of-pearl diamonds set into the wood at even steps, a thin gold trim along the inside edge, a small round gold medallion with a tiny crown shape on each of the four corners, a dark ink outline. The inner edge of the frame is one clean straight line on all four sides: nothing on the inner trim or inside the opening. The square inside the frame is EMPTY: flat pure magenta.'
+  ], KIT_STYLE, [ui('board-frame-w6')], 640),
+  job('snap-w6-kit', 4, 3, 'Paint a sprite sheet of board-game pieces and effects for the final world of a cozy tabletop puck-flicking game, a grand masters\' tournament table. Everything is seen exactly from straight above.', [
+    'EDGE STRIP — one straight strip of polished dark mahogany lying perfectly horizontal, TEN times as wide as tall, a thin gold-leaf inlay line along its length, flat square ends, an ink outline: the lip along the edge of a board where the floor ends.',
+    'EDGE CORNER — one small square block of the same polished dark mahogany with a tiny round gold stud in its middle and an ink outline, the corner piece where two edge strips meet.',
+    'CRACKED TILE — a square overlay of thin dark ink cracks spreading from the middle like broken glass, with a few small chipped flakes; everything between the cracks is EMPTY magenta (it lies over a board tile).',
+    'CRUMBLING TILE — one square wooden board tile breaking apart into four tilted chunks with dust puffs between them, falling away.',
+    'DUST CLOUD — one small soft round puff of warm grey-brown dust with a few specks.',
+    'PHASE BURST — a big hollow ring of swirling gold and cream magic sparkles with little four-pointed stars flying outward. The middle is EMPTY.',
+    'MASTER STAR — one small gold five-pointed star with a cream highlight and an ink outline.',
+    'COUNTDOWN PIP — one small round amber gem with a cream glint and an ink outline.',
+    'CHAMPION TROPHY — a big golden two-handled trophy cup on a dark wooden base, a small egg shape with a tiny crown standing on top of the cup, a red ribbon tied round the stem.',
+    'LAUREL WREATH — an open golden laurel wreath of two curved leafy branches meeting at the bottom with a small red bow.',
+    'CONFETTI — a small scattered handful of paper confetti in ochre, teal, brick red and cream, tiny curls and squares.',
+    'REMIX DICE — two chunky cream dice tumbling side by side, their faces showing small drawn symbols (a tiny bomb, a snowflake, a magnet, a swirl) instead of dots.'
+  ], PIECE_STYLE, ['edge-strip', 'edge-corner', 'tile-cracked', 'tile-crumble', 'dust-cloud', 'phase-burst', 'master-star', 'pip', 'trophy', 'laurel', 'confetti', 'remix-dice'].map((n) => el(`w6/${n}`)), 512),
+  job('snap-ideas-d', 3, 2, 'Paint a sprite sheet of game icons, one for each board-game idea.', [
+    'CROSS BOARD — a small plus-shaped checkerboard (a cross of light and dark squares), its four corners missing.',
+    'ISLAND HOP — two small square checkerboard islands side by side joined by a narrow plank bridge, a gap of dark water between them.',
+    'SHRINKING BOARD — a small checkerboard whose outer ring of squares is crumbling and falling away, with three small curved arrows pointing inward.',
+    'MIRROR MATCH — a round hand mirror with a gold frame, a small bomb reflected in its glass.',
+    'GRANDMASTER BOSS — a wise old egg face with a long white beard, bushy white eyebrows, a small round monocle and a tall dark velvet hat with a gold band.',
+    'REMIX — two tumbling dice with tiny drawn symbols on their faces and a looping arrow round them.'
+  ], ICON_STYLE, ['w6_1', 'w6_2', 'w6_3', 'w6_4', 'w6_5', 'remix'].map((n) => ui(`ideas/${n}`)), 256),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [
@@ -641,7 +667,10 @@ export const tables = [
   table('table-w4-port', '9:16 portrait', 'world 4 "Candy Factory" — a smooth pale-mint and cream painted wooden counter in a sweet shop in soft warm light, a few scattered sugar sprinkles, a striped paper candy bag, two wrapped boiled sweets, a lollipop and a small dusting of powdered sugar near the top and bottom corners.'),
   // #worlds-19: world 5 "Magnet Lab".
   table('table-w5-land', '16:9 landscape', 'world 5 "Magnet Lab" — a smooth pale blue-grey laboratory workbench top with a faint white blueprint grid in soft cool light, a red horseshoe magnet, a small trail of iron filings, a coil of copper wire, two brass screws and a little glass flask near the corners.'),
-  table('table-w5-port', '9:16 portrait', 'world 5 "Magnet Lab" — a smooth pale blue-grey laboratory workbench top with a faint white blueprint grid in soft cool light, a red horseshoe magnet, a small trail of iron filings, a coil of copper wire, two brass screws and a little glass flask near the top and bottom corners.')
+  table('table-w5-port', '9:16 portrait', 'world 5 "Magnet Lab" — a smooth pale blue-grey laboratory workbench top with a faint white blueprint grid in soft cool light, a red horseshoe magnet, a small trail of iron filings, a coil of copper wire, two brass screws and a little glass flask near the top and bottom corners.'),
+  // #worlds-25: world 6 "The Masters' Table".
+  table('table-w6-land', '16:9 landscape', 'world 6 "The Masters\' Table" — a grand tournament table of deep green baize felt edged in polished dark mahogany, in warm candle light, a brass candlestick, a few carved wooden chess pieces, a small golden trophy cup and a velvet-covered book near the corners.'),
+  table('table-w6-port', '9:16 portrait', 'world 6 "The Masters\' Table" — a grand tournament table of deep green baize felt edged in polished dark mahogany, in warm candle light, a brass candlestick, a few carved wooden chess pieces, a small golden trophy cup and a velvet-covered book near the top and bottom corners.')
 ]
 jobs.push(...tables)
 

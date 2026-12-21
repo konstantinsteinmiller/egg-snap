@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnLab, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnEggMulti, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnLab, setOnMasters, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnEggMulti, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { snapLayout } from '@/game/snap/layout'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
@@ -67,6 +67,8 @@ import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
 import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
 import SnapMultiKill from '@/components/snap/SnapMultiKill.vue'
 import SnapEggOuch from '@/components/snap/SnapEggOuch.vue'
+import SnapTableCall from '@/components/snap/SnapTableCall.vue'
+import SnapEnding from '@/components/snap/SnapEnding.vue'
 import SnapPullBack from '@/components/snap/SnapPullBack.vue'
 import SnapPips from '@/components/snap/SnapPips.vue'
 import SnapPuckTip from '@/components/snap/SnapPuckTip.vue'
@@ -98,6 +100,8 @@ import { snapRankScore, snapRankFlair } from '@/game/snap/leaderboard'
 import RankBadge from '@/components/atoms/RankBadge.vue'
 import { getStage, listStages } from '@/game/snap/stages'
 import { stageOpener } from '@/game/snap/stages/opener'
+import { mirrorSpecials } from '@/game/snap/stages/mirror'
+import { REMIX_SEEDS, isRemixId, remixIdFor } from '@/game/snap/stages/remix'
 
 let uninstallDevHandle: () => void = () => {}
 
@@ -146,6 +150,13 @@ const stageOverride = ref<string | null>(null)
 /** A stage picked on the map, or by Next / Rematch (#base-31); null plays the
  *  campaign frontier. */
 const pickedStage = ref<string | null>(null)
+/** Remix (#worlds-31): the vetted boards in turn, from a random start each session. */
+let remixTurn = Math.floor(Math.random() * REMIX_SEEDS.length)
+const nextRemixId = (): string => remixIdFor(remixTurn++)
+/** The last campaign stage: beating it ends the campaign (#worlds-30). */
+const FINAL_STAGE = 'w6-5'
+/** The ending card, shown the first time the Grandmaster falls. */
+const showEnding = ref(false)
 const campaign = computed(() => campaignStageFor(snap.level.value))
 const currentStage = computed(() => stageOverride.value ?? pickedStage.value ?? campaign.value.stage.id)
 
@@ -326,6 +337,11 @@ const playMultiKill = (n: number): void => {
 const multiCall = ref<{ kind: MultiKill; bonus: number; key: number } | null>(null)
 /** The egg's multi-kill callout ("Ouch ×N", re-evaluation 2). */
 const ouchCall = ref<{ n: number; key: number } | null>(null)
+/** World 6 (#worlds-28/30): "The board shrinks!" / "Phase N" on a ribbon. */
+const tableCall = ref<{ what: 'ring' | 'phase'; n: number; at: number } | null>(null)
+let tableCallTimer: number | null = null
+/** A ring just fell: the falls that follow in the same moment are the board's. */
+let ringFellAt = -1
 let ouchTimer: number | null = null
 let multiTimer: number | null = null
 /** Bonus already paid for the shot in flight, and for the whole match. */
@@ -418,10 +434,12 @@ const buildMatch = (autoStart: boolean): void => {
     guardOwnLoss: !snap.tutorialDone.value,
     playerSkin: snap.equippedPuckSkin.value,
     // The egg plays with its baby eggs, a boss with itself (owner 2026-12-20).
-    npcSkin: eggPuckSkin(currentStage.value, matchCtx.boss),
+    npcSkin: eggPuckSkin(currentStage.value, matchCtx.boss, (() => { try { return getStage(currentStage.value).world } catch { return undefined } })()),
     boardSkin: snap.equippedBoardSkin.value,
     npcLevel: stageOverride.value ? undefined : play.npcLevel,
     npcHandicap: band.handicap,
+    // Mirror Match (#worlds-29): the egg carries what the player owns.
+    npcSpecials: (() => { try { return mirrorSpecials(getStage(currentStage.value), (id) => snap.specialCount(id)) } catch { return undefined } })(),
     autoStart: false
   })
   // The second match ever brings a free Bomb Puck to try (#base-47).
@@ -526,7 +544,8 @@ watch(gameResult, (result) => {
     lost: Math.max(0, startCounts.value.player - engine.playerPucksLeft.value)
   })
   const outcome = snap.recordResult(result, knocked, {
-    stageId: matchCtx.index > 0 ? matchCtx.stageId : undefined,
+    // Remix boards share one star record (#worlds-31): the seeds are endless.
+    stageId: matchCtx.index > 0 ? (isRemixId(matchCtx.stageId) ? 'remix' : matchCtx.stageId) : undefined,
     stars: stars.stars,
     advance: matchCtx.frontier,
     boss: matchCtx.boss,
@@ -549,12 +568,18 @@ watch(gameResult, (result) => {
   lastThresholds.value = stage?.stars ?? null
   lastNewBest.value = outcome.newStars > 0 && !outcome.firstClear
   const next = stageAfter(matchCtx.stageId)
-  lastNext.value = next ? { idea: next.newIdea ?? '', isNew: !!next.newIdea && !snap.seenIdeas.value.includes(next.newIdea) } : null
+  const toRemix = matchCtx.stageId === FINAL_STAGE || isRemixId(matchCtx.stageId)
+  lastNext.value = next
+    ? { idea: next.newIdea ?? '', isNew: !!next.newIdea && !snap.seenIdeas.value.includes(next.newIdea) }
+    : toRemix ? { idea: 'remix', isNew: !snap.seenIdeas.value.includes('remix') } : null
+  // The first win over the Grandmaster ends the campaign: the ending card instead of the result card.
+  const ending = result === 'win' && matchCtx.stageId === FINAL_STAGE && outcome.firstClear
   // A short beat so the last fall reads before the card covers the board.
   window.setTimeout(() => {
+    if (ending) { showEnding.value = true; return }
     showReward.value = true
     void nextTick(() => fireCoinExplosion(resultCardRef.value?.coinEl ?? null))
-  }, 650)
+  }, ending ? 1400 : 650)
 })
 
 // ─── Rewarded offers on the result card (#base-85) ───────────────────────────
@@ -699,8 +724,12 @@ const onGiftAnswer = (equip: boolean): void => {
 const onResultNext = (): void => leaveResult(() => {
   const next = stageAfter(matchCtx.stageId)
   if (next) playStage(next.id)
+  else if (matchCtx.stageId === FINAL_STAGE || isRemixId(matchCtx.stageId)) playStage(nextRemixId())
   else { pickedStage.value = null; buildMatch(false); showMap.value = true }
 })
+/** The ending card's two ways on (#worlds-30/31). */
+const onEndingRemix = (): void => { showEnding.value = false; leaveResult(() => playStage(nextRemixId())) }
+const onEndingMap = (): void => { showEnding.value = false; leaveResult(() => { buildMatch(false); showMap.value = true }) }
 const onRematchNow = (): void => {
   if (stageOverride.value) buildMatch(true)
   else playStage(matchCtx.stageId)
@@ -713,9 +742,10 @@ const onMapPlay = (id: string): void => {
   showMap.value = false
   leaveOnline()
   versus.value = null
-  playStage(id)
+  // The map's Remix node asks for "remix": the next vetted board (#worlds-31).
+  playStage(id === 'remix' ? nextRemixId() : id)
 }
-const openMap = (): void => { if (!showReward.value && !showIdea.value && !showVersusResult.value) showMap.value = true }
+const openMap = (): void => { if (!showReward.value && !showEnding.value && !showIdea.value && !showVersusResult.value) showMap.value = true }
 
 // ─── Local 2-player (#base-57..60) ───────────────────────────────────────────
 
@@ -1103,7 +1133,10 @@ const BOARD_FRAMES: Record<number, { border: number; inset: number; overhang?: n
   4: { border: 0.157, inset: 0.2 },
   // World 5's steel frame (#worlds-19): a 130 px strip of 640, 31 px of it a margin
   // for the magnet caps on the corners, the copper trim over the board's edge.
-  5: { border: 0.203, inset: 0.15, overhang: 0.24 }
+  5: { border: 0.203, inset: 0.15, overhang: 0.24 },
+  // World 6's mahogany frame (#worlds-25): an 83 px strip of 640 (6 px margin),
+  // its gold inner trim over the board's edge.
+  6: { border: 0.13, inset: 0.16 }
 }
 // A world without its own painted frame yet keeps world 1's.
 const frameWorld = computed(() => (versus.value || online.value || !BOARD_FRAMES[stageWorld.value || 1] ? 1 : stageWorld.value || 1))
@@ -1273,10 +1306,26 @@ onMounted(() => {
     else if (what === 'polarity') playSound('snap/orbit', 0.03, 0.75)
     else playSound('snap/wall', 0.025, what === 'open' ? 0.7 : 0.6)
   })
+  // World 6 (#worlds-25..30), reused cues like worlds 3-5.
+  setOnMasters((what, n) => {
+    if (what === 'ring') {
+      ringFellAt = performance.now()
+      playSound('snap/crate', 0.04, 0.7)
+      triggerShake('strong')
+    } else {
+      playSound('snap/max-power', 0.04, 0.7)
+      triggerShake('small')
+    }
+    campaignStats()?.masters(what, n)
+    tableCall.value = { what, n, at: performance.now() }
+    if (tableCallTimer !== null) clearTimeout(tableCallTimer)
+    tableCallTimer = window.setTimeout(() => { tableCall.value = null }, 1900)
+  })
   setOnFall((owner) => {
-    if (owner === 'player' && phase.value === 'player_launched') campaignStats()?.selfKo()
+    const byRing = performance.now() - ringFellAt < 120
+    if (owner === 'player' && phase.value === 'player_launched' && !byRing) campaignStats()?.selfKo()
     // How the player loses pucks, per stage (#Analytics-1): whose shot, or the board between shots.
-    if (owner === 'player') campaignStats()?.ownFall(phase.value === 'player_launched' ? 'self' : phase.value === 'npc_launched' ? 'egg' : 'board')
+    if (owner === 'player') campaignStats()?.ownFall(byRing ? 'ring' : phase.value === 'player_launched' ? 'self' : phase.value === 'npc_launched' ? 'egg' : 'board')
     playSound('snap/fall', 0.04)
     triggerShake(owner === 'npc' ? 'strong' : 'small')
     cameraPunch()
@@ -1475,6 +1524,7 @@ onBeforeUnmount(() => {
     )
     SnapMultiKill(v-if="multiCall" :call="multiCall")
     SnapEggOuch(v-if="ouchCall" :call="ouchCall")
+    SnapTableCall(v-if="tableCall" :key="tableCall.at" :call="tableCall")
     //- Every puck of the side to play is frozen: its turn passes (#worlds-11).
     div.frozen-skip(v-if="skipping" :key="skipping" aria-live="polite")
       svg.frozen-skip__flake(viewBox="0 0 40 40" aria-hidden="true")
@@ -1606,6 +1656,9 @@ onBeforeUnmount(() => {
         DailyRewards(v-if="loaderGone" @coins-awarded="fireCoinExplosion")
         //- Never a video in an online match: the friend would wait behind it (#base-85).
         AdRewardButton(v-if="loaderGone && hudRewardedAllowed(!!online)" @coins-awarded="fireCoinExplosion")
+
+    //- The campaign ending (#worlds-30): over the board, in place of the result card.
+    SnapEnding(v-if="showEnding" @remix="onEndingRemix" @map="onEndingMap")
 
     //- Result card (#base-33). A press that began before the card, or a held
     //- key, never presses its buttons (#base-19): SnapResultCard guards them.

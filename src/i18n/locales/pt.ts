@@ -34,7 +34,13 @@ export default {
       'w5_2': 'Repulsores empurram as peças!',
       'w5_3': 'Ímãs arrastam as vizinhas!',
       'w5_4': 'Placas trocam os portões!',
-      'w5_5': 'O Dr. Ohm inverte os ímãs!'
+      'w5_5': 'O Dr. Ohm inverte os ímãs!',
+      'w6_1': 'Sem cantos: cuidado com as bordas!',
+      'w6_2': 'Duas ilhas, uma ponte!',
+      'w6_3': 'O anel externo desaba!',
+      'w6_4': 'O ovo tem seus especiais!',
+      'w6_5': 'O Grão-Mestre muda o tabuleiro!',
+      'remix': 'Ideias de todos os mundos, misturadas!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': 'Lago congelado',
       'world4': 'Fábrica de doces',
       'world5': 'Laboratório magnético',
+      'world6': 'A mesa dos mestres',
+      'remix': 'Remix',
+      'remixHint': 'Vença o Grão-Mestre',
       'round': 'Rodada {n}',
       'play': 'Jogar',
       'soon': 'Em breve',
@@ -89,7 +98,13 @@ export default {
       'w5_2': 'Repulsão',
       'w5_3': 'Polaridade',
       'w5_4': 'Alçapões',
-      'w5_5': 'Dr. Ohm'
+      'w5_5': 'Dr. Ohm',
+      'w6_1': 'Tabuleiro em cruz',
+      'w6_2': 'Pulo de ilhas',
+      'w6_3': 'Tabuleiro encolhendo',
+      'w6_4': 'Duelo espelhado',
+      'w6_5': 'O Grão-Mestre',
+      'remix': 'Remix'
     },
     'pass': {
       'title': 'Passe de duelo',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': 'Quebra-açúcar', 'desc': 'Vença 4 lutas contra chefes.' },
       'world4': { 'name': 'Herói da fábrica', 'desc': 'Conclua as 20 fases até o mundo 4.' },
       'boss5': { 'name': 'Quebra-polos', 'desc': 'Vença 5 lutas contra chefes.' },
-      'world5': { 'name': 'Herói do laboratório', 'desc': 'Conclua as 25 fases até o mundo 5.' }
+      'world5': { 'name': 'Herói do laboratório', 'desc': 'Conclua as 25 fases até o mundo 5.' },
+      'boss6': { 'name': 'Xeque-mate', 'desc': 'Vença 6 lutas contra chefes.' },
+      'world6': { 'name': 'Grande campeão', 'desc': 'Conclua as 30 fases até o mundo 6.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': 'Peça ímã', 'desc': 'Enquanto se move, arrasta as peças próximas.' },
       'heavy': { 'name': 'Grande Gema', 'desc': 'Enorme e pesado. Acerte com força, de preferência de lado. Bombas só o empurram.' },
       'king': { 'name': 'Rei Goma', 'desc': 'Pesado e à prova de bombas. Chama um capanga a cada poucos turnos.' },
-      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Pesado, à prova de bombas e um ímã. Inverte todos os ímãs a cada turno.' }
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Pesado, à prova de bombas e um ímã. Inverte todos os ímãs a cada turno.' },
+      'master': { 'name': 'O Grão-Mestre', 'desc': 'Enorme, pesado e à prova de bombas. Muda o tabuleiro duas vezes ao perder discos.' }
     },
     'board': { 'title': 'Classificação', 'empty': 'A classificação carrega na próxima conexão.', 'you': 'Você', 'wins': '{n} vitórias' },
     'specials': { 'title': 'Peças especiais', 'tryIt': 'Experimente!', 'have': 'Você tem {n}', 'packWhat': 'O que significa ×{n}?', 'packHelp': 'Uma compra dá {n} × {name}. Na partida, toque nele e depois numa das suas peças.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Congelada! Vez perdida' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': 'Fase {n}', 'shrink': 'O tabuleiro encolhe!' },
+    'ending': { 'title': 'Campeão da mesa!', 'body': 'Você venceu o Grão-Mestre. Todos os ovos do reino se curvam a você!', 'remix': 'Jogar Remix' },
     'bossShow': {
       'title': 'Chefão',
       'warn': 'O chefão está mirando!',

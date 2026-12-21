@@ -17,6 +17,7 @@ import { ctxOf } from '../sim/mechanics'
 import type { World } from '../sim/world'
 import { BLAST_S, type Blast, type HitKind, type Vfx } from './vfx'
 import type { Playout } from '../sim/playout'
+import { isBossUnit } from '../stages/units'
 
 export interface BoardScene {
   rect: BoardRect
@@ -651,7 +652,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
       }
     }
   } else if (p.unit === 'bomb' || special === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
-  else if (egg && (p.unit === 'heavy' || p.unit === 'king' || p.unit === 'ohm')) { /* the egg painting is the boss */ }
+  else if (egg && isBossUnit(p.unit)) { /* the egg painting is the boss */ }
   else if (p.unit === 'heavy') drawEggFace(ctx, r, p.owner === 'npc')
   else if (p.unit === 'light') drawLightMark(ctx, r)
   else if (p.unit === 'freezer') drawFreezerMark(ctx, r, s.time)

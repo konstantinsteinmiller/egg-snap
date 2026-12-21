@@ -34,7 +34,13 @@ export default {
       'w5_2': 'Les répulseurs repoussent les palets !',
       'w5_3': 'Les aimants entraînent leurs voisins !',
       'w5_4': 'Les dalles inversent les portes !',
-      'w5_5': 'Le Dr Ohm inverse les aimants !'
+      'w5_5': 'Le Dr Ohm inverse les aimants !',
+      'w6_1': 'Pas de coins : attention aux bords !',
+      'w6_2': 'Deux îles, un pont !',
+      'w6_3': 'L\'anneau extérieur s\'effondre !',
+      'w6_4': 'L\'œuf a tes palets spéciaux !',
+      'w6_5': 'Le Grand Maître change le plateau !',
+      'remix': 'Des idées de tous les mondes, mélangées !'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': 'Étang gelé',
       'world4': 'Usine à bonbons',
       'world5': 'Labo magnétique',
+      'world6': 'La table des maîtres',
+      'remix': 'Remix',
+      'remixHint': 'Bats le Grand Maître',
       'round': 'Manche {n}',
       'play': 'Jouer',
       'soon': 'Bientôt',
@@ -89,7 +98,13 @@ export default {
       'w5_2': 'Répulsion',
       'w5_3': 'Polarité',
       'w5_4': 'Trappes',
-      'w5_5': 'Dr Ohm'
+      'w5_5': 'Dr Ohm',
+      'w6_1': 'Plateau en croix',
+      'w6_2': 'Saut d\'îles',
+      'w6_3': 'Plateau qui rétrécit',
+      'w6_4': 'Duel miroir',
+      'w6_5': 'Le Grand Maître',
+      'remix': 'Remix'
     },
     'pass': {
       'title': 'Pass de duel',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': 'Broyeur de sucre', 'desc': 'Gagne 4 combats de boss.' },
       'world4': { 'name': 'Héros de l\'usine', 'desc': 'Termine les 20 étapes jusqu\'au monde 4.' },
       'boss5': { 'name': 'Brise-pôles', 'desc': 'Gagne 5 combats de boss.' },
-      'world5': { 'name': 'Héros du labo', 'desc': 'Termine les 25 étapes jusqu\'au monde 5.' }
+      'world5': { 'name': 'Héros du labo', 'desc': 'Termine les 25 étapes jusqu\'au monde 5.' },
+      'boss6': { 'name': 'Échec et mat', 'desc': 'Gagne 6 combats de boss.' },
+      'world6': { 'name': 'Grand champion', 'desc': 'Termine les 30 étapes jusqu\'au monde 6.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': 'Palet aimant', 'desc': 'En roulant, il entraîne les palets voisins.' },
       'heavy': { 'name': 'Gros Jaune', 'desc': 'Énorme et lourd. Frappe fort, de préférence sur le côté. Les bombes le poussent à peine.' },
       'king': { 'name': 'Roi Gommeux', 'desc': 'Lourd et à l\'épreuve des bombes. Appelle un sbire tous les quelques tours.' },
-      'ohm': { 'name': 'Dr Ohm', 'desc': 'Lourd, à l\'épreuve des bombes et lui-même aimanté. Inverse tous les aimants à chaque tour.' }
+      'ohm': { 'name': 'Dr Ohm', 'desc': 'Lourd, à l\'épreuve des bombes et lui-même aimanté. Inverse tous les aimants à chaque tour.' },
+      'master': { 'name': 'Le Grand Maître', 'desc': 'Énorme, lourd et à l\'épreuve des bombes. Change le plateau deux fois en perdant des palets.' }
     },
     'board': { 'title': 'Classement', 'empty': 'Le classement se charge à la prochaine connexion.', 'you': 'Toi', 'wins': '{n} victoires' },
     'specials': { 'title': 'Palets spéciaux', 'tryIt': 'Essaie !', 'have': 'Tu en as {n}', 'packWhat': 'Que veut dire ×{n} ?', 'packHelp': 'Un achat te donne {n} × {name}. En match, touche-le, puis un de tes palets.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Gelé ! Tour passé' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': 'Phase {n}', 'shrink': 'Le plateau rétrécit !' },
+    'ending': { 'title': 'Champion de la table !', 'body': 'Tu as battu le Grand Maître. Tous les œufs du pays s\'inclinent devant toi !', 'remix': 'Jouer au Remix' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'Le boss vise !',

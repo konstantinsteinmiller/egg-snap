@@ -19,4 +19,7 @@ import './spawner'
 // World 5 "Magnet Lab" (#worlds-20..24).
 import './magnets'
 import './plates'
+// World 6 "The Masters' Table" (#worlds-26..30).
+import './voids'
+import './grandmaster'
 export {}

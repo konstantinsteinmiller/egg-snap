@@ -2,7 +2,7 @@
 // mechanics it switches on (with parameters), the NPC profile and the one new
 // idea it teaches. Adding a stage never touches the engine.
 
-export type UnitTypeId = 'normal' | 'bomb' | 'heavy' | 'light' | 'freezer' | 'splitter' | 'shard' | 'king' | 'magnet' | 'ohm'
+export type UnitTypeId = 'normal' | 'bomb' | 'heavy' | 'light' | 'freezer' | 'splitter' | 'shard' | 'king' | 'magnet' | 'ohm' | 'master'
 
 /** The specials an NPC may fire (#worlds-7). */
 export type NpcSpecialId = 'bomb' | 'glue' | 'orbit'
@@ -49,6 +49,10 @@ export interface StageDef {
      *  it fires one when that beats its best plain shot, telegraphed on the
      *  puck before the launch. */
     specials?: Partial<Record<NpcSpecialId, number>>
+    /** Mirror Match (#worlds-29): the egg carries the specials the player owns
+     *  (each capped at `cap`), never fewer than `specials`. The host passes
+     *  them in (`mirrorSpecials`); headless runs use `specials`. */
+    mirror?: { cap: number }
   }
   /** Who opens when the host does not say. The campaign scene passes its own
    *  opener, which switches every match (#base-20, stages/opener.ts). */

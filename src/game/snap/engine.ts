@@ -39,6 +39,7 @@ import { NetDuel } from '@/game/snap/net/protocol'
 import type { SnapNetMessage } from '@/game/snap/net/protocol'
 import { createRng } from '@/game/snap/sim/rng'
 import { createVfx, spawnBossBurst, resetVfx, spawnBlastVfx, spawnFallDust, spawnImpactVfx, spawnRefusedVfx, stepVfx } from '@/game/snap/render/vfx'
+import { isBossUnit } from '@/game/snap/stages/units'
 
 // ─── Tunables ────────────────────────────────────────────────────────────────
 
@@ -272,6 +273,9 @@ type LabWhat = 'attract' | 'repel' | 'polarity' | 'open' | 'close'
 let onLabCb: ((what: LabWhat, strength: number) => void) | null = null
 /** World 5 (#worlds-20..24): magnet clacks, Dr. Ohm's flips, gates. */
 export const setOnLab = (cb: ((what: LabWhat, strength: number) => void) | null): void => { onLabCb = cb }
+/** World 6 (#worlds-28/30): a ring of the board fell away, or the Grandmaster began phase n (0-based). */
+let onMastersCb: ((what: 'ring' | 'phase', n: number) => void) | null = null
+export const setOnMasters = (cb: ((what: 'ring' | 'phase', n: number) => void) | null): void => { onMastersCb = cb }
 let onCandyCb: ((what: CandyWhat) => void) | null = null
 /** World 4 (#worlds-13..18): a jawbreaker split, a puck went through a
  *  wormhole, King Gummy spawned a minion. */
@@ -461,7 +465,7 @@ const drainEvents = (): void => {
       lastFall.value = { owner: e.puck.owner, at: w.time }
       onFallCb?.(e.puck.owner)
       feelForEggShot(w, e.puck.owner, e.puck.id)
-      if ((e.puck.unit === 'heavy' || e.puck.unit === 'king' || e.puck.unit === 'ohm') && e.puck.owner === 'npc' && !hotSeat.value) {
+      if (isBossUnit(e.puck.unit) && e.puck.owner === 'npc' && !hotSeat.value) {
         spawnBossBurst(vfx, e.x, e.y)
         const px = boardToPixel(e.x, e.y)
         onBossDownCb?.(px.x, px.y)
@@ -526,6 +530,13 @@ const drainEvents = (): void => {
       onLabCb?.('polarity', 1)
     } else if (e.kind === 'gate') {
       onLabCb?.(e.open ? 'open' : 'close', 1)
+    } else if (e.kind === 'ring') {
+      liveDirty = true
+      onMastersCb?.('ring', e.ring)
+    } else if (e.kind === 'phase') {
+      liveDirty = true
+      spawnBossBurst(vfx, w.units / 2, w.units / 2)
+      onMastersCb?.('phase', e.phase)
     }
   }
   w.events.length = 0
@@ -578,7 +589,8 @@ const initGame = (opts: SnapInitOptions = {}): void => {
     humanNpc: hotSeat.value,
     remoteSide: online ? (online.localSide === 'player' ? 'npc' : 'player') : undefined,
     rng: online ? createRng(online.seed) : opts.rng,
-    skins: { player: opts.playerSkin ?? 'classic', npc: opts.npcSkin ?? 'classic' }
+    skins: { player: opts.playerSkin ?? 'classic', npc: opts.npcSkin ?? 'classic' },
+    npcSpecials: opts.npcSpecials
   })
   match.onTurn = () => { clearDrag(); resetHint(); remoteAim.value = null; remoteAimRaw = null }
   match.onNpcArm = () => onFrostCb?.('arm')

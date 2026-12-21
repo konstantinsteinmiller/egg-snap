@@ -41,9 +41,12 @@ describe('result card (#base-33)', () => {
     w.unmount()
   })
 
-  it('after the boss it says the next world is coming; a loss shows no Next line', async () => {
+  it('after the last world it points at Remix, never at a world 7; a loss shows no Next line', async () => {
     let w = await mountCard({ next: null })
-    expect(w.find('.result__next').text()).toContain('World 6 is coming soon!')
+    expect(w.find('.result__next').exists()).toBe(false)
+    w.unmount()
+    w = await mountCard({ next: { idea: 'remix', isNew: true } })
+    expect(w.find('.result__next').text()).toContain('Remix')
     w.unmount()
     w = await mountCard({ result: 'lose', stars: { stars: 0, win: false, keep: false, quick: false } })
     expect(w.find('.result__next').exists()).toBe(false)
@@ -84,14 +87,16 @@ describe('result card (#base-33)', () => {
 })
 
 describe('stage map (#base-31)', () => {
-  it('plays an unlocked stage, refuses a locked one, previews the next idea and teases world 6', async () => {
+  it('plays an unlocked stage, refuses a locked one, previews the next idea and ends in Remix', async () => {
     const { default: SnapStageMap } = await import('@/components/snap/SnapStageMap.vue')
     const w = mount(SnapStageMap, { props: { modelValue: true, level: 2, stars: { 'w1-1': 3 } }, global: { plugins: [i18n] }, attachTo: document.body })
     await nextTick()
     const nodes = [...document.body.querySelectorAll<HTMLElement>('.map-node')]
-    // Worlds 1-4, five each, then the world 5 teaser.
-    expect(nodes).toHaveLength(26)
-    expect([...document.body.querySelectorAll('.map__name')].map((e) => e.textContent)).toEqual(['Toy Table', 'Workshop', 'Frozen Pond', 'Candy Factory', 'Magnet Lab'])
+    // Worlds 1-6, five each, then Remix (locked until the Grandmaster falls).
+    expect(nodes).toHaveLength(31)
+    expect([...document.body.querySelectorAll('.map__name')].map((e) => e.textContent)).toEqual(['Toy Table', 'Workshop', 'Frozen Pond', 'Candy Factory', 'Magnet Lab', "The Masters' Table"])
+    expect(document.body.querySelector('.map-node.is-remix')?.classList.contains('is-locked')).toBe(true)
+    expect(document.body.querySelector('.map-node.is-teaser')).toBeNull()
     expect(nodes[0]!.classList.contains('is-cleared')).toBe(true)
     expect(nodes[0]!.querySelectorAll('.map-star.is-on')).toHaveLength(3)
     expect(nodes[1]!.classList.contains('is-frontier')).toBe(true)
@@ -104,9 +109,10 @@ describe('stage map (#base-31)', () => {
     expect(nodes[9]!.classList.contains('is-boss')).toBe(true)
     expect(nodes[14]!.classList.contains('is-boss')).toBe(true)
     expect(nodes[24]!.classList.contains('is-boss')).toBe(true)
-    expect(nodes[25]!.textContent).toContain('Coming soon')
-    expect(nodes[25]!.textContent).toContain('6')
+    expect(nodes[29]!.classList.contains('is-boss')).toBe(true)
+    expect(nodes[30]!.textContent).toContain('Beat the Grandmaster')
     nodes[2]!.querySelector('button')!.click()
+    nodes[30]!.querySelector('button')!.click()
     expect(w.emitted('play')).toBeUndefined()
     nodes[0]!.querySelector('button')!.click()
     expect(w.emitted('play')?.[0]).toEqual(['w1-1'])

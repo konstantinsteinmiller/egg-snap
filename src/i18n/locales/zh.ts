@@ -34,7 +34,13 @@ export default {
       'w5_2': '斥力柱会把棋子推开！',
       'w5_3': '磁铁棋子会拖走邻居！',
       'w5_4': '踏板会切换竖起的闸门！',
-      'w5_5': '欧姆博士会翻转所有磁铁！'
+      'w5_5': '欧姆博士会翻转所有磁铁！',
+      'w6_1': '没有角落：小心边缘！',
+      'w6_2': '两座岛，一座桥！',
+      'w6_3': '外圈塌落了！',
+      'w6_4': '蛋拿着你的特殊冰球！',
+      'w6_5': '大宗师会改变棋盘！',
+      'remix': '各个世界的点子混在一起！'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': '冰封池塘',
       'world4': '糖果工厂',
       'world5': '磁力实验室',
+      'world6': '大师之桌',
+      'remix': '混搭',
+      'remixHint': '击败大宗师',
       'round': '第{n}轮',
       'play': '开始',
       'soon': '敬请期待',
@@ -89,7 +98,13 @@ export default {
       'w5_2': '排斥',
       'w5_3': '极性',
       'w5_4': '活板门',
-      'w5_5': '欧姆博士'
+      'w5_5': '欧姆博士',
+      'w6_1': '十字棋盘',
+      'w6_2': '跳岛',
+      'w6_3': '缩小的棋盘',
+      'w6_4': '镜像对决',
+      'w6_5': '大宗师',
+      'remix': '混搭'
     },
     'pass': {
       'title': '对决通行证',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': '碎糖者', 'desc': '赢下4场首领战。' },
       'world4': { 'name': '糖果工厂英雄', 'desc': '通关世界4之前的全部20个关卡。' },
       'boss5': { 'name': '破极者', 'desc': '赢下5场首领战。' },
-      'world5': { 'name': '磁力实验室英雄', 'desc': '通关世界5之前的全部25个关卡。' }
+      'world5': { 'name': '磁力实验室英雄', 'desc': '通关世界5之前的全部25个关卡。' },
+      'boss6': { 'name': '将死', 'desc': '赢下6场首领战。' },
+      'world6': { 'name': '总冠军', 'desc': '通关世界6之前的全部30个关卡。' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': '磁铁棋子', 'desc': '移动时会拖着附近的棋子一起走。' },
       'heavy': { 'name': '大蛋黄', 'desc': '又大又重。用力撞，最好从侧面。炸弹只能推动它。' },
       'king': { 'name': '软糖国王', 'desc': '很重，不怕炸弹。每隔几回合召唤一个小兵。' },
-      'ohm': { 'name': '欧姆博士', 'desc': '很重，不怕炸弹，本身就是磁铁。每回合翻转所有磁铁。' }
+      'ohm': { 'name': '欧姆博士', 'desc': '很重，不怕炸弹，本身就是磁铁。每回合翻转所有磁铁。' },
+      'master': { 'name': '大宗师', 'desc': '巨大、沉重、不怕炸弹。失去冰球时会两次改变棋盘。' }
     },
     'board': { 'title': '排行榜', 'empty': '排行榜将在下次联网时加载。', 'you': '你', 'wins': '{n} 胜' },
     'specials': { 'title': '特殊棋子', 'tryIt': '试试看！', 'have': '拥有 {n} 个', 'packWhat': '×{n} 是什么意思?', 'packHelp': '购买一次得到 {n} 个{name}。对局中先点它,再点你的一枚棋子。' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': '被冻住了！跳过回合' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': '第{n}阶段', 'shrink': '棋盘缩小了！' },
+    'ending': { 'title': '桌上冠军！', 'body': '你击败了大宗师。天下所有的蛋都向你鞠躬！', 'remix': '玩混搭' },
     'bossShow': {
       'title': '首领',
       'warn': '首领正在瞄准！',

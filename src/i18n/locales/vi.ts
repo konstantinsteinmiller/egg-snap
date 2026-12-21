@@ -34,7 +34,13 @@ export default {
       'w5_2': 'Cột đẩy đẩy quân ra xa!',
       'w5_3': 'Nam châm kéo theo quân bên cạnh!',
       'w5_4': 'Tấm công tắc đổi cổng đang dựng!',
-      'w5_5': 'Tiến sĩ Ohm đảo mọi nam châm!'
+      'w5_5': 'Tiến sĩ Ohm đảo mọi nam châm!',
+      'w6_1': 'Không góc: coi chừng mép bàn!',
+      'w6_2': 'Hai hòn đảo, một cây cầu!',
+      'w6_3': 'Vòng ngoài sụp xuống!',
+      'w6_4': 'Quả trứng có puck đặc biệt của bạn!',
+      'w6_5': 'Đại Kiện Tướng thay đổi bàn cờ!',
+      'remix': 'Ý tưởng từ mọi thế giới, trộn lẫn!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': 'Ao Băng',
       'world4': 'Xưởng Kẹo',
       'world5': 'Phòng Thí Nghiệm Từ',
+      'world6': 'Bàn Của Bậc Thầy',
+      'remix': 'Remix',
+      'remixHint': 'Đánh bại Đại Kiện Tướng',
       'round': 'Vòng {n}',
       'play': 'Chơi',
       'soon': 'Sắp ra mắt',
@@ -89,7 +98,13 @@ export default {
       'w5_2': 'Đẩy',
       'w5_3': 'Phân Cực',
       'w5_4': 'Cửa Sập',
-      'w5_5': 'Tiến sĩ Ohm'
+      'w5_5': 'Tiến sĩ Ohm',
+      'w6_1': 'Bàn Chữ Thập',
+      'w6_2': 'Nhảy Đảo',
+      'w6_3': 'Bàn Thu Nhỏ',
+      'w6_4': 'Trận Gương',
+      'w6_5': 'Đại Kiện Tướng',
+      'remix': 'Remix'
     },
     'pass': {
       'title': 'Vé đấu',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': 'Nghiền Đường', 'desc': 'Thắng 4 trận trùm.' },
       'world4': { 'name': 'Anh Hùng Xưởng Kẹo', 'desc': 'Vượt hết 20 màn đến thế giới 4.' },
       'boss5': { 'name': 'Phá Cực', 'desc': 'Thắng 5 trận trùm.' },
-      'world5': { 'name': 'Anh Hùng Phòng Thí Nghiệm', 'desc': 'Vượt hết 25 màn đến thế giới 5.' }
+      'world5': { 'name': 'Anh Hùng Phòng Thí Nghiệm', 'desc': 'Vượt hết 25 màn đến thế giới 5.' },
+      'boss6': { 'name': 'Chiếu Hết', 'desc': 'Thắng 6 trận trùm.' },
+      'world6': { 'name': 'Đại Vô Địch', 'desc': 'Vượt hết 30 màn đến thế giới 6.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': 'Quân nam châm', 'desc': 'Khi lăn, nó kéo theo các quân ở gần.' },
       'heavy': { 'name': 'Lòng Đỏ Khổng Lồ', 'desc': 'To và nặng. Đánh thật mạnh, tốt nhất là từ bên hông. Bom chỉ đẩy được nó.' },
       'king': { 'name': 'Vua Kẹo Dẻo', 'desc': 'Nặng và miễn nhiễm bom. Cứ vài lượt lại gọi một tay sai.' },
-      'ohm': { 'name': 'Tiến sĩ Ohm', 'desc': 'Nặng, miễn nhiễm bom và chính là nam châm. Mỗi lượt đảo cực mọi nam châm.' }
+      'ohm': { 'name': 'Tiến sĩ Ohm', 'desc': 'Nặng, miễn nhiễm bom và chính là nam châm. Mỗi lượt đảo cực mọi nam châm.' },
+      'master': { 'name': 'Đại Kiện Tướng', 'desc': 'To lớn, nặng và miễn nhiễm bom. Đổi bàn cờ hai lần khi mất puck.' }
     },
     'board': { 'title': 'Bảng xếp hạng', 'empty': 'Bảng xếp hạng sẽ tải ở lần kết nối tới.', 'you': 'Bạn', 'wins': '{n} trận thắng' },
     'specials': { 'title': 'Quân đặc biệt', 'tryIt': 'Thử ngay!', 'have': 'Bạn có {n}', 'packWhat': '×{n} nghĩa là gì?', 'packHelp': 'Mua một lần được {n} × {name}. Trong trận, chạm vào nó rồi chạm một quân của bạn.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Bị đóng băng! Mất lượt' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': 'Giai đoạn {n}', 'shrink': 'Bàn cờ thu nhỏ!' },
+    'ending': { 'title': 'Nhà Vô Địch Bàn Cờ!', 'body': 'Bạn đã đánh bại Đại Kiện Tướng. Mọi quả trứng trong vùng đều cúi chào bạn!', 'remix': 'Chơi Remix' },
     'bossShow': {
       'title': 'Trùm',
       'warn': 'Trùm đang nhắm!',

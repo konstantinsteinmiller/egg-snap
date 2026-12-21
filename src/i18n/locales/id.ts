@@ -34,7 +34,13 @@ export default {
       'w5_2': 'Penolak mendorong keping menjauh!',
       'w5_3': 'Magnet menyeret tetangganya!',
       'w5_4': 'Pelat menukar gerbang yang berdiri!',
-      'w5_5': 'Dr. Ohm membalik semua magnet!'
+      'w5_5': 'Dr. Ohm membalik semua magnet!',
+      'w6_1': 'Tanpa sudut: awas tepinya!',
+      'w6_2': 'Dua pulau, satu jembatan!',
+      'w6_3': 'Cincin luar runtuh!',
+      'w6_4': 'Telur punya puck spesialmu!',
+      'w6_5': 'Sang Grandmaster mengubah papan!',
+      'remix': 'Ide dari semua dunia, dicampur!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': 'Kolam Beku',
       'world4': 'Pabrik Permen',
       'world5': 'Lab Magnet',
+      'world6': 'Meja Para Master',
+      'remix': 'Remix',
+      'remixHint': 'Kalahkan Sang Grandmaster',
       'round': 'Putaran {n}',
       'play': 'Main',
       'soon': 'Segera hadir',
@@ -89,7 +98,13 @@ export default {
       'w5_2': 'Tolak',
       'w5_3': 'Polaritas',
       'w5_4': 'Pintu Jebakan',
-      'w5_5': 'Dr. Ohm'
+      'w5_5': 'Dr. Ohm',
+      'w6_1': 'Papan Silang',
+      'w6_2': 'Lompat Pulau',
+      'w6_3': 'Papan Menyusut',
+      'w6_4': 'Laga Cermin',
+      'w6_5': 'Sang Grandmaster',
+      'remix': 'Remix'
     },
     'pass': {
       'title': 'Pass Duel',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': 'Penghancur Gula', 'desc': 'Menangkan 4 laga bos.' },
       'world4': { 'name': 'Pahlawan Pabrik', 'desc': 'Selesaikan semua 20 tahap hingga dunia 4.' },
       'boss5': { 'name': 'Pemecah Kutub', 'desc': 'Menangkan 5 laga bos.' },
-      'world5': { 'name': 'Pahlawan Lab Magnet', 'desc': 'Selesaikan semua 25 tahap hingga dunia 5.' }
+      'world5': { 'name': 'Pahlawan Lab Magnet', 'desc': 'Selesaikan semua 25 tahap hingga dunia 5.' },
+      'boss6': { 'name': 'Skakmat', 'desc': 'Menangkan 6 laga bos.' },
+      'world6': { 'name': 'Juara Agung', 'desc': 'Selesaikan semua 30 tahap hingga dunia 6.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': 'Keping Magnet', 'desc': 'Saat bergerak, ia menyeret keping di dekatnya.' },
       'heavy': { 'name': 'Kuning Telur Raksasa', 'desc': 'Besar dan berat. Hantam keras, paling baik dari samping. Bom hanya mendorongnya.' },
       'king': { 'name': 'Raja Jeli', 'desc': 'Berat dan kebal bom. Memanggil anak buah setiap beberapa giliran.' },
-      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Berat, kebal bom, dan magnet sendiri. Membalik semua magnet setiap giliran.' }
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Berat, kebal bom, dan magnet sendiri. Membalik semua magnet setiap giliran.' },
+      'master': { 'name': 'Sang Grandmaster', 'desc': 'Besar, berat, dan kebal bom. Mengubah papan dua kali saat kehilangan puck.' }
     },
     'board': { 'title': 'Papan peringkat', 'empty': 'Papan peringkat dimuat saat koneksi berikutnya.', 'you': 'Kamu', 'wins': '{n} menang' },
     'specials': { 'title': 'Keping spesial', 'tryIt': 'Coba!', 'have': 'Kamu punya {n}', 'packWhat': 'Apa arti ×{n}?', 'packHelp': 'Sekali beli dapat {n} × {name}. Di pertandingan, ketuk ini, lalu salah satu kepingmu.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Beku! Giliran dilewati' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': 'Fase {n}', 'shrink': 'Papan menyusut!' },
+    'ending': { 'title': 'Juara Meja!', 'body': 'Kamu mengalahkan Sang Grandmaster. Semua telur di negeri ini tunduk padamu!', 'remix': 'Main Remix' },
     'bossShow': {
       'title': 'Bos',
       'warn': 'Bos sedang membidik!',

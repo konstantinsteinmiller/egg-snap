@@ -63,6 +63,10 @@ export type SimEvent =
   | { kind: 'polarity'; sign: 1 | -1 }
   /** The switch plates opened or closed the gates (#worlds-23). */
   | { kind: 'gate'; open: boolean }
+  /** The outer ring of a shrinking board fell away (#worlds-28). */
+  | { kind: 'ring'; ring: number }
+  /** The Grandmaster re-arranged the board for his next phase (#worlds-30). */
+  | { kind: 'phase'; phase: number }
 
 export interface ShotInfo {
   puckId: number
@@ -127,6 +131,8 @@ export const splitPuck = (w: World, p: Puck): void => {
 export interface WorldOptions {
   rng?: Rng
   skins?: { player?: string; npc?: string }
+  /** The egg's specials for this match instead of the stage's (#worlds-29). */
+  npcSpecials?: Partial<Record<NpcSpecialId, number>>
 }
 
 export const makePuck = (world: World, owner: PuckOwner, x: number, y: number, skin: string, unit?: Puck['unit']): Puck => {
@@ -181,7 +187,7 @@ export const createWorld = (stage: StageDef, opts: WorldOptions = {}): World => 
     events: [],
     record: true,
     blasts: [],
-    specials: { player: {}, npc: { ...(stage.ai.specials ?? {}) } }
+    specials: { player: {}, npc: { ...(opts.npcSpecials ?? stage.ai.specials ?? {}) } }
   }
   const playerSkin = opts.skins?.player ?? 'classic'
   const npcSkin = opts.skins?.npc ?? 'classic'

@@ -34,7 +34,13 @@ export default {
       'w5_2': 'Abstoßer schubsen Steine weg!',
       'w5_3': 'Magnete ziehen Nachbarn mit!',
       'w5_4': 'Platten tauschen die Tore!',
-      'w5_5': 'Dr. Ohm polt alle Magnete um!'
+      'w5_5': 'Dr. Ohm polt alle Magnete um!',
+      'w6_1': 'Keine Ecken: Achte auf die Kanten!',
+      'w6_2': 'Zwei Inseln, eine Brücke!',
+      'w6_3': 'Der äußere Ring fällt weg!',
+      'w6_4': 'Das Ei hat deine Spezialpucks!',
+      'w6_5': 'Der Großmeister ändert das Brett!',
+      'remix': 'Ideen aus allen Welten, gemischt!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': 'Eisteich',
       'world4': 'Süßwarenfabrik',
       'world5': 'Magnetlabor',
+      'world6': 'Tisch der Meister',
+      'remix': 'Remix',
+      'remixHint': 'Besiege den Großmeister',
       'round': 'Runde {n}',
       'play': 'Spielen',
       'soon': 'Bald verfügbar',
@@ -89,7 +98,13 @@ export default {
       'w5_2': 'Abstoßung',
       'w5_3': 'Polarität',
       'w5_4': 'Falltüren',
-      'w5_5': 'Dr. Ohm'
+      'w5_5': 'Dr. Ohm',
+      'w6_1': 'Kreuzbrett',
+      'w6_2': 'Inselhüpfen',
+      'w6_3': 'Schrumpfbrett',
+      'w6_4': 'Spiegelduell',
+      'w6_5': 'Der Großmeister',
+      'remix': 'Remix'
     },
     'pass': {
       'title': 'Duell-Pass',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': 'Zuckerbrecher', 'desc': 'Gewinne 4 Bosskämpfe.' },
       'world4': { 'name': 'Held der Süßwarenfabrik', 'desc': 'Schaffe alle 20 Etappen bis Welt 4.' },
       'boss5': { 'name': 'Polbrecher', 'desc': 'Gewinne 5 Bosskämpfe.' },
-      'world5': { 'name': 'Held des Magnetlabors', 'desc': 'Schaffe alle 25 Etappen bis Welt 5.' }
+      'world5': { 'name': 'Held des Magnetlabors', 'desc': 'Schaffe alle 25 Etappen bis Welt 5.' },
+      'boss6': { 'name': 'Schachmatt', 'desc': 'Gewinne 6 Bosskämpfe.' },
+      'world6': { 'name': 'Großer Champion', 'desc': 'Schaffe alle 30 Etappen bis Welt 6.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': 'Magnet-Stein', 'desc': 'Zieht beim Rollen die Steine in seiner Nähe mit.' },
       'heavy': { 'name': 'Großer Dotter', 'desc': 'Riesig und schwer. Hart treffen, am besten von der Seite. Bomben schieben ihn nur.' },
       'king': { 'name': 'König Gummi', 'desc': 'Schwer und bombenfest. Ruft alle paar Runden einen Helfer.' },
-      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Schwer, bombenfest und selbst ein Magnet. Dreht jede Runde alle Magnete um.' }
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Schwer, bombenfest und selbst ein Magnet. Dreht jede Runde alle Magnete um.' },
+      'master': { 'name': 'Der Großmeister', 'desc': 'Riesig, schwer und bombenfest. Ändert zweimal das Brett, wenn er Pucks verliert.' }
     },
     'board': { 'title': 'Bestenliste', 'empty': 'Die Bestenliste lädt mit der nächsten Verbindung.', 'you': 'Du', 'wins': '{n} Siege' },
     'specials': { 'title': 'Spezialsteine', 'tryIt': 'Probier’s!', 'have': 'Du hast {n}', 'packWhat': 'Was bedeutet ×{n}?', 'packHelp': 'Ein Kauf gibt dir {n} × {name}. Im Match: antippen, dann einen deiner Steine.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Eingefroren! Zug fällt aus' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': 'Phase {n}', 'shrink': 'Das Brett schrumpft!' },
+    'ending': { 'title': 'Champion des Tisches!', 'body': 'Du hast den Großmeister besiegt. Jedes Ei im Land verneigt sich vor dir!', 'remix': 'Remix spielen' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'Der Boss zielt!',

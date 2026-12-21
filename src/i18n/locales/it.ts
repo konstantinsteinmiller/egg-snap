@@ -34,7 +34,13 @@ export default {
       'w5_2': 'I repulsori respingono le pedine!',
       'w5_3': 'Le calamite trascinano le vicine!',
       'w5_4': 'Le piastre scambiano i cancelli!',
-      'w5_5': 'Il Dr. Ohm inverte le calamite!'
+      'w5_5': 'Il Dr. Ohm inverte le calamite!',
+      'w6_1': 'Niente angoli: attento ai bordi!',
+      'w6_2': 'Due isole, un ponte!',
+      'w6_3': 'L\'anello esterno crolla!',
+      'w6_4': 'L\'uovo ha i tuoi speciali!',
+      'w6_5': 'Il Gran Maestro cambia il tabellone!',
+      'remix': 'Idee da tutti i mondi, mescolate!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': 'Stagno ghiacciato',
       'world4': 'Fabbrica di dolci',
       'world5': 'Laboratorio magnetico',
+      'world6': 'Il tavolo dei maestri',
+      'remix': 'Remix',
+      'remixHint': 'Batti il Gran Maestro',
       'round': 'Giro {n}',
       'play': 'Gioca',
       'soon': 'In arrivo',
@@ -89,7 +98,13 @@ export default {
       'w5_2': 'Repulsione',
       'w5_3': 'Polarità',
       'w5_4': 'Botole',
-      'w5_5': 'Dr. Ohm'
+      'w5_5': 'Dr. Ohm',
+      'w6_1': 'Tabellone a croce',
+      'w6_2': 'Salto d\'isole',
+      'w6_3': 'Tabellone che si stringe',
+      'w6_4': 'Sfida allo specchio',
+      'w6_5': 'Il Gran Maestro',
+      'remix': 'Remix'
     },
     'pass': {
       'title': 'Pass duello',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': 'Spaccazucchero', 'desc': 'Vinci 4 sfide contro i boss.' },
       'world4': { 'name': 'Eroe della fabbrica', 'desc': 'Supera tutte le 20 tappe fino al mondo 4.' },
       'boss5': { 'name': 'Spaccapoli', 'desc': 'Vinci 5 sfide contro i boss.' },
-      'world5': { 'name': 'Eroe del laboratorio', 'desc': 'Supera tutte le 25 tappe fino al mondo 5.' }
+      'world5': { 'name': 'Eroe del laboratorio', 'desc': 'Supera tutte le 25 tappe fino al mondo 5.' },
+      'boss6': { 'name': 'Scacco matto', 'desc': 'Vinci 6 sfide contro i boss.' },
+      'world6': { 'name': 'Gran campione', 'desc': 'Supera tutte le 30 tappe fino al mondo 6.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': 'Pedina calamita', 'desc': 'Mentre si muove, trascina con sé le pedine vicine.' },
       'heavy': { 'name': 'Grande Tuorlo', 'desc': 'Enorme e pesante. Colpiscilo forte, meglio di lato. Le bombe lo spostano appena.' },
       'king': { 'name': 'Re Gommoso', 'desc': 'Pesante e a prova di bomba. Chiama uno scagnozzo ogni pochi turni.' },
-      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Pesante, a prova di bomba e lui stesso una calamita. Inverte tutte le calamite a ogni turno.' }
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Pesante, a prova di bomba e lui stesso una calamita. Inverte tutte le calamite a ogni turno.' },
+      'master': { 'name': 'Il Gran Maestro', 'desc': 'Enorme, pesante e a prova di bomba. Cambia il tabellone due volte quando perde dischi.' }
     },
     'board': { 'title': 'Classifica', 'empty': 'La classifica si carica alla prossima connessione.', 'you': 'Tu', 'wins': '{n} vittorie' },
     'specials': { 'title': 'Pedine speciali', 'tryIt': 'Provala!', 'have': 'Ne hai {n}', 'packWhat': 'Cosa significa ×{n}?', 'packHelp': 'Un acquisto ti dà {n} × {name}. In partita, toccalo e poi una delle tue pedine.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Congelata! Turno saltato' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': 'Fase {n}', 'shrink': 'Il tabellone si stringe!' },
+    'ending': { 'title': 'Campione del tavolo!', 'body': 'Hai battuto il Gran Maestro. Ogni uovo del regno si inchina davanti a te!', 'remix': 'Gioca al Remix' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'Il boss sta mirando!',

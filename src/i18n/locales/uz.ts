@@ -34,7 +34,13 @@ export default {
       'w5_2': 'Itaruvchilar toshlarni uzoqlatadi!',
       'w5_3': 'Magnitlar qo\'shnilarini sudraydi!',
       'w5_4': 'Plitalar darvozalarni almashtiradi!',
-      'w5_5': 'Dr. Om barcha magnitlarni aylantiradi!'
+      'w5_5': 'Dr. Om barcha magnitlarni aylantiradi!',
+      'w6_1': 'Burchak yo\'q: chetlarga ehtiyot bo\'ling!',
+      'w6_2': 'Ikki orol, bitta ko\'prik!',
+      'w6_3': 'Tashqi halqa qulab tushadi!',
+      'w6_4': 'Tuxumda sizning maxsuslaringiz!',
+      'w6_5': 'Grossmeyster taxtani o\'zgartiradi!',
+      'remix': 'Barcha dunyolardan g\'oyalar aralash!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': 'Muzlagan hovuz',
       'world4': 'Konfet fabrikasi',
       'world5': 'Magnit laboratoriyasi',
+      'world6': 'Ustalar stoli',
+      'remix': 'Remiks',
+      'remixHint': 'Grossmeysterni yeng',
       'round': '{n}-davra',
       'play': 'O‘ynash',
       'soon': 'Tez orada',
@@ -89,7 +98,13 @@ export default {
       'w5_2': 'Itarish',
       'w5_3': 'Qutblilik',
       'w5_4': 'Tuzoq eshiklar',
-      'w5_5': 'Dr. Om'
+      'w5_5': 'Dr. Om',
+      'w6_1': 'Xoch taxta',
+      'w6_2': 'Orollar sakrashi',
+      'w6_3': 'Kichrayuvchi taxta',
+      'w6_4': 'Oyna jangi',
+      'w6_5': 'Grossmeyster',
+      'remix': 'Remiks'
     },
     'pass': {
       'title': 'Duel chiptasi',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': 'Shakar maydalagich', 'desc': '4 ta boss jangida g\'olib bo\'ling.' },
       'world4': { 'name': 'Fabrika qahramoni', 'desc': '4-dunyogacha 20 bosqichning barchasini o\'ting.' },
       'boss5': { 'name': 'Qutb sindirgich', 'desc': '5 ta boss jangida g\'olib bo\'ling.' },
-      'world5': { 'name': 'Laboratoriya qahramoni', 'desc': '5-dunyogacha 25 bosqichning barchasini o\'ting.' }
+      'world5': { 'name': 'Laboratoriya qahramoni', 'desc': '5-dunyogacha 25 bosqichning barchasini o\'ting.' },
+      'boss6': { 'name': 'Shoh-mot', 'desc': '6 ta boss jangida g\'olib bo\'ling.' },
+      'world6': { 'name': 'Buyuk chempion', 'desc': '6-dunyogacha 30 bosqichning barchasini o\'ting.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': 'Magnit tosh', 'desc': 'Harakatlanayotganda yonidagi toshlarni ham sudrab ketadi.' },
       'heavy': { 'name': 'Katta Sarig‘', 'desc': 'Ulkan va og\'ir. Qattiq ur, yaxshisi yonidan. Bombalar uni faqat suradi.' },
       'king': { 'name': 'Jele qirol', 'desc': 'Og\'ir va bombaga chidamli. Har necha navbatda yordamchi chaqiradi.' },
-      'ohm': { 'name': 'Dr. Om', 'desc': 'Og\'ir, bombaga chidamli va o\'zi ham magnit. Har navbat barcha magnitlarni teskari qiladi.' }
+      'ohm': { 'name': 'Dr. Om', 'desc': 'Og\'ir, bombaga chidamli va o\'zi ham magnit. Har navbat barcha magnitlarni teskari qiladi.' },
+      'master': { 'name': 'Grossmeyster', 'desc': 'Ulkan, og\'ir va bombaga chidamli. Shayba yo\'qotganda taxtani ikki marta o\'zgartiradi.' }
     },
     'board': { 'title': 'Peshqadamlar jadvali', 'empty': 'Jadval keyingi ulanishda yuklanadi.', 'you': 'Siz', 'wins': '{n} g‘alaba' },
     'specials': { 'title': 'Maxsus toshlar', 'tryIt': 'Sinab ko‘r!', 'have': 'Senda: {n}', 'packWhat': '×{n} nimani anglatadi?', 'packHelp': 'Bir xarid {n} × {name} beradi. O‘yinda unga, keyin o‘z toshingga bosing.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Muzladi! Navbat o\'tdi' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': '{n}-bosqich', 'shrink': 'Taxta kichraymoqda!' },
+    'ending': { 'title': 'Stol chempioni!', 'body': 'Siz Grossmeysterni yengdingiz. Yurtdagi har bir tuxum sizga ta\'zim qiladi!', 'remix': 'Remiks o\'ynash' },
     'bossShow': {
       'title': 'Boss',
       'warn': 'Boss nishonga olmoqda!',

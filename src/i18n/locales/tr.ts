@@ -34,7 +34,13 @@ export default {
       'w5_2': 'İticiler taşları uzağa iter!',
       'w5_3': 'Mıknatıslar komşularını sürükler!',
       'w5_4': 'Plakalar duran kapıları değiştirir!',
-      'w5_5': 'Dr. Ohm tüm mıknatısları çevirir!'
+      'w5_5': 'Dr. Ohm tüm mıknatısları çevirir!',
+      'w6_1': 'Köşe yok: kenarlara dikkat!',
+      'w6_2': 'İki ada, bir köprü!',
+      'w6_3': 'Dış halka çöküyor!',
+      'w6_4': 'Yumurtada senin özel pullerin var!',
+      'w6_5': 'Büyükusta tahtayı değiştirir!',
+      'remix': 'Tüm dünyalardan fikirler, karışık!'
     },
     // Phase D (#base-31..40): stars, result card, map, stage names, pass, achievements, first-win gift.
     'stars': {
@@ -58,6 +64,9 @@ export default {
       'world3': 'Donmuş Gölet',
       'world4': 'Şeker Fabrikası',
       'world5': 'Mıknatıs Laboratuvarı',
+      'world6': 'Ustalar Masası',
+      'remix': 'Remiks',
+      'remixHint': 'Büyükusta\'yı yen',
       'round': 'Tur {n}',
       'play': 'Oyna',
       'soon': 'Yakında',
@@ -89,7 +98,13 @@ export default {
       'w5_2': 'İtme',
       'w5_3': 'Kutupluluk',
       'w5_4': 'Tuzak Kapılar',
-      'w5_5': 'Dr. Ohm'
+      'w5_5': 'Dr. Ohm',
+      'w6_1': 'Haç Tahta',
+      'w6_2': 'Ada Atlama',
+      'w6_3': 'Küçülen Tahta',
+      'w6_4': 'Ayna Maçı',
+      'w6_5': 'Büyükusta',
+      'remix': 'Remiks'
     },
     'pass': {
       'title': 'Düello Bileti',
@@ -123,7 +138,9 @@ export default {
       'boss4': { 'name': 'Şeker Kıran', 'desc': '4 boss maçı kazan.' },
       'world4': { 'name': 'Fabrika Kahramanı', 'desc': '4. dünyaya kadar 20 aşamanın hepsini bitir.' },
       'boss5': { 'name': 'Kutup Kıran', 'desc': '5 boss maçı kazan.' },
-      'world5': { 'name': 'Laboratuvar Kahramanı', 'desc': '5. dünyaya kadar 25 aşamanın hepsini bitir.' }
+      'world5': { 'name': 'Laboratuvar Kahramanı', 'desc': '5. dünyaya kadar 25 aşamanın hepsini bitir.' },
+      'boss6': { 'name': 'Şah Mat', 'desc': '6 boss maçı kazan.' },
+      'world6': { 'name': 'Büyük Şampiyon', 'desc': '6. dünyaya kadar 30 aşamanın hepsini bitir.' }
     },
     // Rewarded offers on the result card (#base-85): spoken labels only.
     'ad': {
@@ -149,7 +166,8 @@ export default {
       'magnet': { 'name': 'Mıknatıs taş', 'desc': 'Hareket ederken yakındaki taşları da sürükler.' },
       'heavy': { 'name': 'Koca Sarı', 'desc': 'Kocaman ve ağır. Sert vur, en iyisi yandan. Bombalar onu sadece iter.' },
       'king': { 'name': 'Kral Jöle', 'desc': 'Ağır ve bombaya dayanıklı. Birkaç turda bir yardımcı çağırır.' },
-      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Ağır, bombaya dayanıklı ve kendisi de mıknatıs. Her tur tüm mıknatısları ters çevirir.' }
+      'ohm': { 'name': 'Dr. Ohm', 'desc': 'Ağır, bombaya dayanıklı ve kendisi de mıknatıs. Her tur tüm mıknatısları ters çevirir.' },
+      'master': { 'name': 'Büyükusta', 'desc': 'Kocaman, ağır ve bombaya dayanıklı. Pul kaybettikçe tahtayı iki kez değiştirir.' }
     },
     'board': { 'title': 'Lider tablosu', 'empty': 'Lider tablosu bir sonraki bağlantıda yüklenir.', 'you': 'Sen', 'wins': '{n} galibiyet' },
     'specials': { 'title': 'Özel taşlar', 'tryIt': 'Dene!', 'have': '{n} tane var', 'packWhat': '×{n} ne demek?', 'packHelp': 'Bir satın alma {n} × {name} verir. Maçta ona, sonra pullarından birine dokun.' },
@@ -158,6 +176,9 @@ export default {
     // #base-76: Big Yolk's boss presentation.
     // World 3 (#worlds-11): every puck of the side to play is frozen.
     'frost': { 'skip': 'Dondu! Tur geçti' },
+    // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
+    'masters': { 'phase': '{n}. Evre', 'shrink': 'Tahta küçülüyor!' },
+    'ending': { 'title': 'Masanın Şampiyonu!', 'body': 'Büyükusta\'yı yendin. Diyardaki her yumurta sana eğiliyor!', 'remix': 'Remiks oyna' },
     'bossShow': {
       'title': 'Patron',
       'warn': 'Patron nişan alıyor!',

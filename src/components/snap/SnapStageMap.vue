@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * World map (#base-31, #worlds-1): each built world's five stages on a path,
- * the boss at its end, then a teaser for the next world. A node shows its stage number, its idea as
+ * the boss at its end, then a teaser for the next world. After the last world
+ * (6, #worlds-30) the teaser is Remix (#worlds-31), open once the Grandmaster has fallen. A node shows its stage number, its idea as
  * a glyph, its best stars and its name; the frontier node pulses. The first
  * locked node previews its new idea (glyph + "New!"); the ones after it show a
  * lock. Tapping an unlocked node plays it; a locked one shakes.
@@ -43,6 +44,10 @@ const open = computed({ get: () => props.modelValue, set: (v) => emit('update:mo
 const nodes = computed(() => mapNodes(props.level, props.stars))
 const worlds = computed(() => mapWorlds(props.level, props.stars))
 const nextWorld = BUILT_WORLDS + 1
+/** World 6 is the last: its block ends in Remix instead of a teaser. */
+const FINAL_WORLD = 6
+const remixOpen = computed(() => (props.stars['w6-5'] ?? 0) > 0)
+const remixStars = computed(() => props.stars.remix ?? 0)
 const lap = computed(() => lapOf(props.level))
 /** The first locked node previews its idea; later ones only show a lock. */
 const previewId = computed(() => nodes.value.find((n) => !n.unlocked)?.stage.id ?? null)
@@ -93,7 +98,24 @@ const pick = (id: string, unlocked: boolean): void => {
                 template(v-else)
                   span.map-star(v-for="k in 3" :key="k" :class="{ 'is-on': n.stars >= k }") ★
               span.map-node__name.game-text {{ n.boss ? t('snap.map.boss') : t('snap.stageName.' + n.stage.newIdea) }}
-          li.map-node.is-teaser(v-if="w.world === worlds[worlds.length - 1]?.world")
+          li.map-node.is-remix(
+            v-if="w.world === worlds[worlds.length - 1]?.world && BUILT_WORLDS >= FINAL_WORLD"
+            :class="{ 'is-locked': !remixOpen, 'is-preview': !remixOpen, 'is-denied': shake === 'remix', 'is-cleared': remixStars > 0 }"
+          )
+            button.map-node__btn(
+              type="button"
+              :aria-label="t('snap.map.remix') + (remixOpen ? '' : ' · ' + t('snap.map.remixHint'))"
+              @click="pick('remix', remixOpen)"
+            )
+              span.map-node__disc
+                SnapIdeaIcon.map-node__icon(idea="remix")
+              span.map-node__stars(v-if="remixOpen")
+                template(v-if="starArt")
+                  img.map-star-art(v-for="k in 3" :key="k" :src="starArt" :class="{ 'is-on': remixStars >= k }" alt="" draggable="false")
+                template(v-else)
+                  span.map-star(v-for="k in 3" :key="k" :class="{ 'is-on': remixStars >= k }") ★
+              span.map-node__name.game-text {{ remixOpen ? t('snap.map.remix') : t('snap.map.remixHint') }}
+          li.map-node.is-teaser(v-else-if="w.world === worlds[worlds.length - 1]?.world")
             div.map-node__btn
               span.map-node__disc
                 span.map-node__q.game-text {{ nextWorld }}

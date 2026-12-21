@@ -114,7 +114,8 @@ defineExpose({ coinEl })
       span.game-text +{{ coins }}
     //- The global rank (#base-87): renders nothing without a board or a placing.
     RankBadge.result__rank(v-if="rankScore > 0" :score="rankScore")
-    div.result__next.game-text(v-if="won")
+    //- After the last world (6) the next line is always Remix: never "World 7 is coming".
+    div.result__next.game-text(v-if="won && (next || BUILT_WORLDS < 6)")
       template(v-if="next")
         span {{ t('snap.result.next') }}
         SnapIdeaIcon.result__icon(:idea="next.idea")
