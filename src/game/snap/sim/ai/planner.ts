@@ -12,6 +12,10 @@
 //      shots) and the chosen shot is fired with aim/power error
 //   4. openings vary: the NPC's first shot of a match is picked among the
 //      top few, never the same line as its previous opener
+//   5. the difficulty's style (roadmap #6, stages/difficulty.ts): extra aim
+//      error, and on purpose some shots that hit a player puck and an own
+//      piece together, friendly fire, a bomb that catches one puck only and
+//      a glue puck that rolls off after its hit
 //
 // Work is spread over the think pause: `work` evaluates a few candidates per
 // fixed step; `decide` finishes whatever is left, so the result does not
@@ -27,6 +31,7 @@ import type { World } from '../world'
 import type { Brain, NpcHandicap, Shot } from './types'
 import type { NpcSpecialId } from '../../stages/types'
 import { unitType } from '../../stages/units'
+import type { NpcStyle } from '../../stages/difficulty'
 
 const DT = 1 / 120
 /** Longest lookahead per candidate (s of sim time). */
@@ -64,7 +69,19 @@ export interface Evaluated extends Candidate {
   score: number
   theirLost: number
   ownLost: number
+  /** Foe pucks the shot set moving (hit directly, by a bounce or a blast). */
+  foeHits?: number
+  /** Own pucks, besides the shooter, the shot set moving. */
+  ownHits?: number
+  /** An own puck moved only after the first foe did: a bounce off a player
+   *  puck into the egg's own (friendly fire). */
+  ownAfterFoe?: boolean
+  /** The shooter itself left the board (or blew up). */
+  shooterLost?: boolean
 }
+
+/** The chance an Easy egg with glue in stock tries the roll-off glue shot. */
+export const GLUE_DROP_TRY = 0.5
 
 const other = (side: PuckOwner): PuckOwner => (side === 'npc' ? 'player' : 'npc')
 const slot = (x: number, y: number): string => `${Math.round(x * 2)},${Math.round(y * 2)}`
@@ -120,11 +137,26 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
   const p = w.pucks.find((q) => q.id === c.puckId)
   if (!p) return { ...c, score: -Infinity, theirLost: 0, ownLost: 0 }
   const speed = c.power * MAX_LAUNCH_SPEED
+  // Who the shot sets moving, and when (the difficulty styles read it).
+  const watch = w.pucks.filter((q) => q !== p && q.alive && !q.falling)
+  const firstMove = new Map<number, number>()
   launchPuck(w, p, Math.cos(c.angle) * speed, Math.sin(c.angle) * speed, side, c.special)
   const steps = Math.round(MAX_SIM_S / DT)
   for (let i = 0; i < steps; i++) {
     stepWorld(w, DT)
+    if (firstMove.size < watch.length) {
+      for (const q of watch) if (!firstMove.has(q.id) && (q.vx !== 0 || q.vy !== 0 || !q.alive || q.falling)) firstMove.set(q.id, i)
+    }
     if (!anyMoving(w)) break
+  }
+  let foeHits = 0
+  let ownHits = 0
+  let firstFoe = Infinity
+  let firstOwn = Infinity
+  for (const q of watch) {
+    const at = firstMove.get(q.id)
+    if (at === undefined) continue
+    if (q.owner === foeSide) { foeHits++; firstFoe = Math.min(firstFoe, at) } else { ownHits++; firstOwn = Math.min(firstOwn, at) }
   }
   runTurnMotion(w, side, DT)
   const mineAfter = livingOnBoard(w, side)
@@ -140,7 +172,7 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
   // A glue puck that rests in the foe's half is an anchored blocker for the
   // rest of the match (#worlds-7): it cannot be knocked off and shuts lanes.
   if (c.special === 'glue' && p.alive && !p.falling && (side === 'npc' ? p.y > w.units / 2 : p.y < w.units / 2)) score += GLUE_HOLD
-  return { ...c, score, theirLost, ownLost }
+  return { ...c, score, theirLost, ownLost, foeHits, ownHits, ownAfterFoe: ownHits > 0 && foeHits > 0 && firstOwn >= firstFoe, shooterLost: !p.alive || p.falling }
 }
 
 /** The plan without execution noise: index of the chosen candidate. */
@@ -148,9 +180,35 @@ export const choosePlan = (
   evaluated: Evaluated[],
   level: number,
   rng: Rng,
-  opts: { opener?: boolean; avoidKey?: string | null; scoreNoise?: boolean; handicap?: NpcHandicap; swingIds?: ReadonlySet<number> } = {}
+  opts: { opener?: boolean; avoidKey?: string | null; scoreNoise?: boolean; handicap?: NpcHandicap; swingIds?: ReadonlySet<number>; style?: NpcStyle } = {}
 ): Evaluated | null => {
   if (!evaluated.length) return null
+  const blur = opts.scoreNoise === false ? 0 : 7 / Math.sqrt(Math.max(1, level))
+  const pick = (list: Evaluated[]): Evaluated =>
+    list.map((e) => ({ e, s: e.score + triNoise(rng) * blur })).sort((a, b) => b.s - a.s)[0]!.e
+  // The difficulty's deliberate mistakes (roadmap #6). None of them throws
+  // the match away (a shot that loses the egg's last puck is never picked).
+  const st = opts.style
+  if (st) {
+    const viable = (e: Evaluated): boolean => e.score > -900
+    if (st.bombOne) {
+      const one = evaluated.filter((e) => e.special !== 'bomb' || (e.foeHits ?? 0) <= 1)
+      if (one.length) evaluated = one
+    }
+    if (st.glueDrop) {
+      const drops = evaluated.filter((e) => e.special === 'glue' && (e.foeHits ?? 0) > 0 && e.shooterLost && viable(e))
+      if (drops.length && rng() < GLUE_DROP_TRY) return pick(drops)
+    }
+    if (st.friendlyFire > 0 && rng() < st.friendlyFire) {
+      const ff = evaluated.filter((e) => e.ownAfterFoe && viable(e))
+      const off = ff.filter((e) => e.ownLost > 0)
+      if (ff.length) return pick(off.length ? off : ff)
+    }
+    if (st.risky > 0 && rng() < st.risky) {
+      const both = evaluated.filter((e) => (e.foeHits ?? 0) > 0 && (e.ownHits ?? 0) > 0 && viable(e))
+      if (both.length) return pick(both)
+    }
+  }
   // Rubber-banding: on a losing run the egg mostly swings at full power
   // (owner 2026-12-20). Picked among full-power plans only, before the safety
   // filter, so its line still makes sense; the aim error does the rest.
@@ -169,7 +227,6 @@ export const choosePlan = (
     const fresh = pool.filter((e) => e.key !== opts.avoidKey)
     if (fresh.length) pool = fresh
   }
-  const blur = opts.scoreNoise === false ? 0 : 7 / Math.sqrt(Math.max(1, level))
   const ranked = pool
     .map((e) => ({ e, s: e.score + triNoise(rng) * blur }))
     .sort((a, b) => b.s - a.s)
@@ -190,12 +247,14 @@ export const choosePlan = (
 const OPENER_WINDOW = 6
 
 /** Turn a plan into a launch with level-scaled aim and power error. */
-export const executePlan = (plan: Candidate, level: number, rng: Rng, noise = true, handicap?: NpcHandicap): Shot => {
+export const executePlan = (plan: Candidate, level: number, rng: Rng, noise = true, handicap?: NpcHandicap, style?: NpcStyle): Shot => {
   const lvl = Math.max(1, level)
   let ang = plan.angle + (noise ? triNoise(rng) * (0.22 / Math.sqrt(lvl)) : 0)
-  // Rubber-banding: a real miss to one side, 60-100 % of the stated error.
-  if (handicap && handicap.aimError > 0) {
-    const off = Math.atan(handicap.aimError) * (0.6 + 0.4 * rng())
+  // Rubber-banding and the difficulty's aim error (roadmap #6): a real miss
+  // to one side, 60-100 % of the stated error; the larger of the two counts.
+  const aimError = Math.max(handicap?.aimError ?? 0, style?.aimError ?? 0)
+  if (aimError > 0) {
+    const off = Math.atan(aimError) * (0.6 + 0.4 * rng())
     ang += rng() < 0.5 ? -off : off
   }
   const power = Math.max(0.3, Math.min(1, plan.power + (noise ? triNoise(rng) * (0.1 / Math.sqrt(lvl)) : 0)))
@@ -204,13 +263,19 @@ export const executePlan = (plan: Candidate, level: number, rng: Rng, noise = tr
 }
 
 /** The plain shots worth trying again with a special in stock (#worlds-7). */
-export const specialCandidates = (world: World, side: PuckOwner, done: Evaluated[]): Candidate[] => {
+export const specialCandidates = (world: World, side: PuckOwner, done: Evaluated[], style?: NpcStyle): Candidate[] => {
   const stock = world.specials?.[side] ?? {}
   const kinds = (Object.keys(stock) as NpcSpecialId[]).filter((k) => (stock[k] ?? 0) > 0)
   if (!kinds.length) return []
   const best = done.filter((e) => !e.special && e.ownLost === 0).sort((a, b) => b.score - a.score).slice(0, SPECIAL_TRIES)
   const out: Candidate[] = []
   for (const e of best) for (const k of kinds) out.push({ puckId: e.puckId, angle: e.angle, power: e.power, key: e.key, special: k })
+  // Easy's roll-off glue shot: the lines that reach a player puck, at full
+  // power, so the glue puck carries on over the edge after its hit.
+  if (style?.glueDrop && kinds.includes('glue')) {
+    const hits = done.filter((e) => !e.special && (e.foeHits ?? 0) > 0 && e.power < 1).sort((a, b) => b.score - a.score).slice(0, SPECIAL_TRIES)
+    for (const e of hits) out.push({ puckId: e.puckId, angle: e.angle, power: 1, key: e.key, special: 'glue' })
+  }
   return out
 }
 
@@ -227,7 +292,7 @@ let lastOpenerKey: string | null = null
 export const __resetOpenerMemory = (): void => { lastOpenerKey = null }
 export const __lastOpenerKey = (): string | null => lastOpenerKey
 
-export const plannerBrain = (handicap?: NpcHandicap): Brain => {
+export const plannerBrain = (handicap?: NpcHandicap, style?: NpcStyle): Brain => {
   let queue: { world: World; cands: Candidate[]; done: Evaluated[]; side: PuckOwner } | null = null
   let shotsTaken = 0
   return {
@@ -244,15 +309,15 @@ export const plannerBrain = (handicap?: NpcHandicap): Brain => {
       if (!queue || queue.world !== world || queue.side !== side) this.begin(world, side, level)
       const q = queue!
       while (q.cands.length) q.done.push(evaluateCandidate(world, side, q.cands.shift()!))
-      for (const c of specialCandidates(world, side, q.done)) q.done.push(evaluateCandidate(world, side, c))
+      for (const c of specialCandidates(world, side, q.done, style)) q.done.push(evaluateCandidate(world, side, c))
       queue = null
       const opener = shotsTaken === 0
       const swingIds = handicap ? new Set(world.pucks.filter((p) => p.owner === side && (unitType(p.unit).launch ?? 1) >= 1).map((p) => p.id)) : undefined
-      const plan = choosePlan(q.done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null, handicap, swingIds })
+      const plan = choosePlan(q.done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null, handicap, swingIds, style })
       if (!plan) return null
       if (opener) lastOpenerKey = plan.key
       shotsTaken++
-      return executePlan(plan, level, world.rng, true, handicap)
+      return executePlan(plan, level, world.rng, true, handicap, style)
     }
   }
 }

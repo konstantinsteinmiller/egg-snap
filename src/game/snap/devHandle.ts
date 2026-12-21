@@ -40,6 +40,12 @@ export interface SnapDevHandle {
   online?: () => { status: string; role: string | null; localSide: string | null; resyncs: number; room: string } | null
   /** Mark the first-match lesson done (the first-match shot guard is off from the next match). */
   finishTutorial?: () => void
+  /** Show the egg's "Ouch ×n" ribbon and hold it, for layout checks. */
+  ouch?: (n?: number) => void
+  /** Switch the UI language (a shipped locale code). */
+  setLocale?: (code: string) => void
+  /** Show a stage's "New!" lesson card (an idea id such as 'w4_4'), for art checks. */
+  showIdea?: (idea: string) => void
   /** Fling a unit (by unit kind, or id) off the table: feel and boss checks (#base-75/76). */
   flingOff?: (what: 'heavy' | 'npc' | number) => boolean
   /** Opens the world map (#base-31). */

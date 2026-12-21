@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': '被冻住了！跳过回合' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': '第{n}阶段', 'shrink': '棋盘缩小了！' },
+    'difficulty': { 'easy': '简单', 'normal': '普通', 'hard': '困难', 'next': '从下一局开始生效。', 'hint': { 'easy': '蛋更常失手，还会撞到自己的棋子。', 'normal': '公平对决：蛋按关卡原样出招。', 'hard': '蛋瞄得准，想得更远。' } },
     'ending': { 'title': '桌上冠军！', 'body': '你击败了大宗师。天下所有的蛋都向你鞠躬！', 'remix': '玩混搭' },
     'bossShow': {
       'title': '首领',

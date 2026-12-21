@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': '¡Congelada! Turno perdido' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'Fase {n}', 'shrink': '¡El tablero se encoge!' },
+    'difficulty': { 'easy': 'Fácil', 'normal': 'Normal', 'hard': 'Difícil', 'next': 'Se aplica desde la próxima partida.', 'hint': { 'easy': 'El huevo falla más y golpea sus propias fichas.', 'normal': 'Un duelo justo: el huevo juega la fase tal cual.', 'hard': 'El huevo apunta bien y piensa más allá.' } },
     'ending': { 'title': '¡Campeón de la mesa!', 'body': 'Venciste al Gran Maestro. ¡Todos los huevos del reino se inclinan ante ti!', 'remix': 'Jugar Remix' },
     'bossShow': {
       'title': 'Jefe',

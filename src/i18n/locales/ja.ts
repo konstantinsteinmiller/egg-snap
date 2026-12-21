@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': '凍った！ターンを飛ばす' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'フェーズ{n}', 'shrink': '盤が縮む！' },
+    'difficulty': { 'easy': 'かんたん', 'normal': 'ふつう', 'hard': 'むずかしい', 'next': '次の試合から反映されます。', 'hint': { 'easy': 'タマゴのミスが増え、自分のコマに当てることも。', 'normal': '公平な勝負：タマゴはステージ本来の強さで戦う。', 'hard': 'タマゴは正確にねらい、先を読む。' } },
     'ending': { 'title': 'テーブルの王者！', 'body': 'グランドマスターを倒した。国じゅうのタマゴがキミにひれ伏す！', 'remix': 'リミックスで遊ぶ' },
     'bossShow': {
       'title': 'ボス',

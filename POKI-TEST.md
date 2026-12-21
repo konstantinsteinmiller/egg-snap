@@ -56,6 +56,8 @@ Labels by play order (`S01` = world 1, stage 1). Every label starts with a lette
 | multi | S03 | double · triple · mega | multi-kill callout |
 | ring | S28 | r1 · r2 | Shrinking Board: the outer ring fell away (#worlds-28) |
 | phase | S30 | p2 · p3 | the Grandmaster began his 2nd / 3rd phase (#worlds-30) |
+| difficulty | set | easy · normal · hard | the player moved the difficulty switch in Options (roadmap #6) |
+| diff_result | easy · normal · hard | win · lose · draw | match end, by the difficulty the match was played on (roadmap #6) |
 | egg_multi | S03 | n2 · n3 · n4+ | the egg's shot took 2+ own pucks ("Ouch ×N"), sent once per shot |
 | special | S03 | bomb · glue · orbit | a special launched |
 | idle | S03 | turn | 10 s of the player's turn without a press |

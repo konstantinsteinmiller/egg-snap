@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'Beku! Giliran dilewati' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'Fase {n}', 'shrink': 'Papan menyusut!' },
+    'difficulty': { 'easy': 'Mudah', 'normal': 'Normal', 'hard': 'Sulit', 'next': 'Berlaku mulai pertandingan berikutnya.', 'hint': { 'easy': 'Telur lebih sering meleset dan mengenai keping sendiri.', 'normal': 'Duel yang adil: telur memainkan tahap apa adanya.', 'hard': 'Telur membidik tepat dan berpikir lebih jauh.' } },
     'ending': { 'title': 'Juara Meja!', 'body': 'Kamu mengalahkan Sang Grandmaster. Semua telur di negeri ini tunduk padamu!', 'remix': 'Main Remix' },
     'bossShow': {
       'title': 'Bos',

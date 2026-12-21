@@ -183,6 +183,7 @@ export default {
     'frost': { 'skip': 'Frozen! Turn skipped' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'Phase {n}', 'shrink': 'The board shrinks!' },
+    'difficulty': { 'easy': 'Easy', 'normal': 'Normal', 'hard': 'Hard', 'next': 'Starts with the next match.', 'hint': { 'easy': 'The egg misses more and trips over its own pucks.', 'normal': 'A fair duel: the egg plays the stage as built.', 'hard': 'The egg aims true and thinks further ahead.' } },
     'ending': { 'title': 'Champion of the Table!', 'body': 'You beat the Grandmaster. Every egg in the land bows to you!', 'remix': 'Play Remix' },
     'bossShow': {
       'title': 'Boss',

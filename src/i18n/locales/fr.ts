@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'Gelé ! Tour passé' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'Phase {n}', 'shrink': 'Le plateau rétrécit !' },
+    'difficulty': { 'easy': 'Facile', 'normal': 'Normal', 'hard': 'Difficile', 'next': 'S’applique dès la prochaine partie.', 'hint': { 'easy': 'L’œuf rate plus souvent et touche ses propres palets.', 'normal': 'Un duel équitable : l’œuf joue le niveau tel quel.', 'hard': 'L’œuf vise juste et anticipe davantage.' } },
     'ending': { 'title': 'Champion de la table !', 'body': 'Tu as battu le Grand Maître. Tous les œufs du pays s\'inclinent devant toi !', 'remix': 'Jouer au Remix' },
     'bossShow': {
       'title': 'Boss',

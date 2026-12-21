@@ -44,7 +44,8 @@ import { adGraceOver } from '@/use/useAdGrace'
 import { hudRewardedAllowed, rewardedOffer } from '@/game/snap/adOffers'
 import { setSceneGameplayLive } from '@/use/usePortalGameplay'
 import { installSnapAnalytics, stageOrder, type SnapAnalyticsHandle } from '@/use/useSnapAnalytics'
-import { androidNavBarPx, buffsCostCoins, isCrazyWeb, isMobileLandscape, isShortViewport } from '@/use/useUser'
+import useUser, { androidNavBarPx, buffsCostCoins, isCrazyWeb, isMobileLandscape, isShortViewport } from '@/use/useUser'
+import { npcStyleFor, snapDifficultyOf, type SnapDifficulty } from '@/game/snap/stages/difficulty'
 import useBattlePass from '@/use/useBattlePass'
 import { triggerHappytime } from '@/use/useCrazyGames'
 import { prependBaseUrl } from '@/utils/function'
@@ -120,6 +121,11 @@ const DailyRewards = lateComponent(loadDailyRewards)
 const BattlePass = lateComponent(loadBattlePass)
 
 const { t } = useI18n()
+// The egg's difficulty (roadmap #6): Easy / Normal / Hard in Options. The
+// match keeps the one it started with; a switch applies from the next match.
+const { userDifficulty, setSettingValue } = useUser()
+let matchDifficulty: SnapDifficulty = snapDifficultyOf(userDifficulty.value)
+watch(userDifficulty, (v) => campaignStats()?.difficulty(snapDifficultyOf(v)))
 const { playSound } = useSounds()
 const { startBattleMusic } = useMusic()
 const { shakeStyle, triggerShake } = useScreenshake()
@@ -438,6 +444,8 @@ const buildMatch = (autoStart: boolean): void => {
     boardSkin: snap.equippedBoardSkin.value,
     npcLevel: stageOverride.value ? undefined : play.npcLevel,
     npcHandicap: band.handicap,
+    // The difficulty switch in Options (roadmap #6); a match in progress keeps its own.
+    npcStyle: npcStyleFor((matchDifficulty = snapDifficultyOf(userDifficulty.value))),
     // Mirror Match (#worlds-29): the egg carries what the player owns.
     npcSpecials: (() => { try { return mirrorSpecials(getStage(currentStage.value), (id) => snap.specialCount(id)) } catch { return undefined } })(),
     autoStart: false
@@ -541,7 +549,8 @@ watch(gameResult, (result) => {
     stars: stars.stars,
     shots: engine.playerShots(),
     knocked,
-    lost: Math.max(0, startCounts.value.player - engine.playerPucksLeft.value)
+    lost: Math.max(0, startCounts.value.player - engine.playerPucksLeft.value),
+    difficulty: matchDifficulty
   })
   const outcome = snap.recordResult(result, knocked, {
     // Remix boards share one star record (#worlds-31): the seeds are endless.
@@ -1425,7 +1434,12 @@ onMounted(() => {
       p.vy = 0
       return true
     },
-    finishTutorial: () => snap.markTutorialDone()
+    finishTutorial: () => snap.markTutorialDone(),
+    /** Show the egg's "Ouch ×n" ribbon and hold it (no timer) for layout checks. */
+    ouch: (n = 3) => { if (ouchTimer !== null) clearTimeout(ouchTimer); ouchTimer = null; ouchCall.value = { n, key: performance.now() } },
+    /** Switch the UI language (one of the shipped locale codes). */
+    setLocale: (code: string) => setSettingValue('language', code),
+    showIdea: (idea: string) => { showIdea.value = null; void nextTick(() => { showIdea.value = idea }) }
   }, import.meta.env.DEV, location.hostname)
 })
 
@@ -1710,7 +1724,7 @@ onBeforeUnmount(() => {
     SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" @answer="onGiftAnswer")
 
     SnapLeaderboard(v-if="loaderGone" v-model="showBoard" :score="hudRankScore")
-    OptionsModal(v-if="loaderGone" :is-open="showOptions" :hide="['difficulty', 'musicTrack']" :resettable="!online" @close="showOptions = false" @reset="onResetCampaign")
+    OptionsModal(v-if="loaderGone" :is-open="showOptions" :hide="['musicTrack']" difficulty-switch :resettable="!online" @close="showOptions = false" @reset="onResetCampaign")
 </template>
 
 <style scoped lang="sass">
@@ -2123,10 +2137,12 @@ onBeforeUnmount(() => {
     transform: rotate(180deg)
 
 .turn-banner
-  // The painted title plaque (owner 2026-12-20: the drawn pill did not fit the
-  // art): walnut face in a honey-wood rim, scroll caps with teal studs. The
-  // label is cream (gold on your turn) in a thick ink ring: readable on the
-  // walnut, on the board and on any table behind it.
+  // The painted turn badge (owner 21 Dec 2026, replacing the stretched title
+  // plaque): a level enamel capsule in a gold rim, teal on your turn, brick
+  // red on the egg's. Its round caps keep their shape (sliced at half the
+  // height), only the plain face stretches with the label. The label is cream
+  // (gold on your turn) in a thick ink ring: readable on the enamel, on the
+  // board and on any table behind it.
   position: absolute
   display: flex
   align-items: center
@@ -2139,22 +2155,15 @@ onBeforeUnmount(() => {
   color: #fff4dc
   text-shadow: 0.09em 0 0 #1a0d05, -0.09em 0 0 #1a0d05, 0 0.09em 0 #1a0d05, 0 -0.09em 0 #1a0d05, 0.065em 0.065em 0 #1a0d05, -0.065em 0.065em 0 #1a0d05, 0.065em -0.065em 0 #1a0d05, -0.065em -0.065em 0 #1a0d05, 0 0.14em 0 #1a0d05
   border: 1px solid transparent
-  border-image: var(--rk-title-plaque) 26% 13% fill / 0.8em 1.7em stretch
+  border-image: var(--rk-turn-badge-npc) 49% 15% fill / 50% 1.25em stretch
   background: none
   border-radius: none
   filter: drop-shadow(0 0.25em 0.35em rgba(0, 0, 0, 0.5))
-  // The seam mend (as on the painted buttons): a second copy sliced further in.
-  &::before
-    content: ''
-    position: absolute
-    inset: -1px
-    pointer-events: none
-    border: 1px solid transparent
-    border-image: var(--rk-title-plaque) 30% 17% fill / 0.923em 2.223em stretch
   > *
     position: relative
   &.is-player
     color: #ffe066
+    border-image-source: var(--rk-turn-badge-player)
 .turn-banner__puck
   width: 1.15em
   height: 1.15em

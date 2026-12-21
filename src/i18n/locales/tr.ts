@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'Dondu! Tur geçti' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': '{n}. Evre', 'shrink': 'Tahta küçülüyor!' },
+    'difficulty': { 'easy': 'Kolay', 'normal': 'Normal', 'hard': 'Zor', 'next': 'Bir sonraki maçtan itibaren geçerli.', 'hint': { 'easy': 'Yumurta daha sık ıskalar ve kendi taşlarına vurur.', 'normal': 'Adil bir düello: yumurta bölümü olduğu gibi oynar.', 'hard': 'Yumurta tam isabet eder ve daha ileriyi düşünür.' } },
     'ending': { 'title': 'Masanın Şampiyonu!', 'body': 'Büyükusta\'yı yendin. Diyardaki her yumurta sana eğiliyor!', 'remix': 'Remiks oyna' },
     'bossShow': {
       'title': 'Patron',

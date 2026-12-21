@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'Congelata! Turno saltato' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'Fase {n}', 'shrink': 'Il tabellone si stringe!' },
+    'difficulty': { 'easy': 'Facile', 'normal': 'Normale', 'hard': 'Difficile', 'next': 'Vale dalla prossima partita.', 'hint': { 'easy': 'L’uovo sbaglia di più e colpisce le sue pedine.', 'normal': 'Un duello equo: l’uovo gioca il livello così com’è.', 'hard': 'L’uovo mira preciso e pensa più avanti.' } },
     'ending': { 'title': 'Campione del tavolo!', 'body': 'Hai battuto il Gran Maestro. Ogni uovo del regno si inchina davanti a te!', 'remix': 'Gioca al Remix' },
     'bossShow': {
       'title': 'Boss',

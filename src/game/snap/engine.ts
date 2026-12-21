@@ -584,8 +584,8 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   match = new SnapMatch({
     stage,
     playerFirst: opts.playerFirst ?? (stage.opener ? stage.opener === 'player' : true),
-    npcLevel: opts.npcLevel ?? stage.ai.level,
-    brain: brainFor(stage.ai.profile, opts.npcHandicap),
+    npcLevel: (opts.npcLevel ?? stage.ai.level) * (opts.npcStyle?.levelScale ?? 1),
+    brain: brainFor(stage.ai.profile, opts.npcHandicap, opts.npcStyle),
     humanNpc: hotSeat.value,
     remoteSide: online ? (online.localSide === 'player' ? 'npc' : 'player') : undefined,
     rng: online ? createRng(online.seed) : opts.rng,

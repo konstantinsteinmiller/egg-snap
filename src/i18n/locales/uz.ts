@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'Muzladi! Navbat o\'tdi' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': '{n}-bosqich', 'shrink': 'Taxta kichraymoqda!' },
+    'difficulty': { 'easy': 'Oson', 'normal': 'Oddiy', 'hard': 'Qiyin', 'next': 'Keyingi o‘yindan boshlab amal qiladi.', 'hint': { 'easy': 'Tuxum ko‘proq xato qiladi va o‘z shaybalariga uradi.', 'normal': 'Adolatli bellashuv: tuxum bosqichni boricha o‘ynaydi.', 'hard': 'Tuxum aniq nishonga oladi va oldindan o‘ylaydi.' } },
     'ending': { 'title': 'Stol chempioni!', 'body': 'Siz Grossmeysterni yengdingiz. Yurtdagi har bir tuxum sizga ta\'zim qiladi!', 'remix': 'Remiks o\'ynash' },
     'bossShow': {
       'title': 'Boss',

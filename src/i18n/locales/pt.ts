@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'Congelada! Vez perdida' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'Fase {n}', 'shrink': 'O tabuleiro encolhe!' },
+    'difficulty': { 'easy': 'Fácil', 'normal': 'Normal', 'hard': 'Difícil', 'next': 'Vale a partir da próxima partida.', 'hint': { 'easy': 'O ovo erra mais e acerta as próprias peças.', 'normal': 'Um duelo justo: o ovo joga a fase como foi feita.', 'hard': 'O ovo mira certeiro e pensa mais à frente.' } },
     'ending': { 'title': 'Campeão da mesa!', 'body': 'Você venceu o Grão-Mestre. Todos os ovos do reino se curvam a você!', 'remix': 'Jogar Remix' },
     'bossShow': {
       'title': 'Chefão',

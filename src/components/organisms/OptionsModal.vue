@@ -9,14 +9,19 @@ import FSlider from '@/components/atoms/FSlider.vue'
 import FSelect from '@/components/atoms/FSelect.vue'
 import { GRAPHICS_MODES, graphicsMode, setGraphicsMode, type GraphicsMode } from '@/use/useQuality'
 import { LANGUAGES, LANGUAGE_AUTONYMS, DIFFICULTY } from '@/utils/enums'
+import { SNAP_DIFFICULTIES, settingOf, snapDifficultyOf, type SnapDifficulty } from '@/game/snap/stages/difficulty'
 
 const props = withDefaults(defineProps<{
   isOpen: boolean
-  /** Options a game does not use (#base-38): Snap's difficulty is the stage. */
+  /** Options a game does not use (#base-38). Snap shows its difficulty as a
+   *  switch (`difficultySwitch`, roadmap #6) and hides the music track. */
   hide?: ('difficulty' | 'graphics' | 'musicTrack')[]
   /** Offer "Reset campaign" (Snap, owner 2026-12-20); the parent does the reset on `reset`. */
   resettable?: boolean
-}>(), { hide: () => [], resettable: false })
+  /** Snap (roadmap #6): the difficulty as an Easy / Normal / Hard button
+   *  switch under the language, instead of the dropdown. */
+  difficultySwitch?: boolean
+}>(), { hide: () => [], resettable: false, difficultySwitch: false })
 const shown = (k: 'difficulty' | 'graphics' | 'musicTrack'): boolean => !props.hide.includes(k)
 
 const emit = defineEmits<{
@@ -48,6 +53,12 @@ const {
 
 const currentTab = ref('general')
 
+// Mobile landscape (roadmap #6): the sound options move to their own Audio
+// tab, so the General tab fits the short screen; back on General whenever
+// the split goes away (a turn to portrait).
+const splitAudio = computed(() => isMobileLandscape.value)
+watch(splitAudio, (on) => { if (!on && currentTab.value === 'audio') currentTab.value = 'general' })
+
 // The dropdown binds to the LIVE i18n locale, not `userLanguage`.
 // `userLanguage` is the player's persisted choice and defaults to 'en'; since
 // the portal-reported locale is deliberately never persisted (see `main.ts`),
@@ -70,8 +81,9 @@ const tabs = computed(() => {
   const list = [
     { value: 'general', label: t('options.general') }
   ]
-  return !isMobile.value ? list/*.concat({ label: t('options.audio'), value: 'audio' })*/ : list
+  return splitAudio.value ? list.concat({ label: t('options.audio'), value: 'audio' }) : list
 })
+void isMobile
 
 // Native-name dropdown — every option legible regardless of the active locale.
 const languagesList = computed(() =>
@@ -88,6 +100,17 @@ const difficultyList = computed(() => [
 ])
 
 const difficultyHint = computed(() => t('options.difficultyHints.' + userDifficulty.value))
+
+// The Snap switch: Normal is stored as the shared "medium". A change applies
+// from the next match, which the note under the hint says once it moved.
+const snapDifficulty = computed<SnapDifficulty>(() => snapDifficultyOf(userDifficulty.value))
+const difficultyMoved = ref(false)
+watch(() => props.isOpen, (open) => { if (open) difficultyMoved.value = false })
+const pickDifficulty = (d: SnapDifficulty): void => {
+  if (d === snapDifficulty.value) return
+  setSettingValue('difficulty', settingOf(d))
+  difficultyMoved.value = true
+}
 
 // Background-music track picker — Legions Theme (default), Battle Theme, Cozy Harmony.
 // #perf-1: Auto (detect weak devices) / Full / Reduced effects.
@@ -124,7 +147,22 @@ const musicTrackList = computed(() => [
             :model-value="locale"
             @update:model-value="setSettingValue('language', $event)"
           )
-        div(v-if="shown('difficulty')" class="z-[10] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
+        div.opt-diff(v-if="shown('difficulty') && difficultySwitch")
+          div.opt-diff__label(id="opt-diff-label") {{ t('options.difficulty') }}
+          div.opt-diff__row(role="radiogroup" aria-labelledby="opt-diff-label")
+            FButton(
+              v-for="d in SNAP_DIFFICULTIES"
+              :key="d"
+              size="sm"
+              :tone="snapDifficulty === d ? 'leaf' : 'gem'"
+              role="radio"
+              :aria-checked="snapDifficulty === d ? 'true' : 'false'"
+              :class="{ 'is-on': snapDifficulty === d }"
+              @click="pickDifficulty(d)"
+            ) {{ t('snap.difficulty.' + d) }}
+          p.opt-hint.px-1(class="text-[10px] md:text-xs") {{ t('snap.difficulty.hint.' + snapDifficulty) }}
+          p.opt-hint.opt-diff__note.px-1(v-if="difficultyMoved" class="text-[10px] md:text-xs") {{ t('snap.difficulty.next') }}
+        div(v-else-if="shown('difficulty')" class="z-[10] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
           FSelect(
             class="!text-[10px] md:text-[12px]"
             :label="t('options.difficulty')"
@@ -133,10 +171,11 @@ const musicTrackList = computed(() => [
             @update:model-value="setSettingValue('difficulty', $event)"
           )
           p.opt-hint.px-1(class="text-[10px] md:text-xs") {{ difficultyHint }}
-        hr.opt-rule(v-if="!isMobileLandscape")
-        FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
-        FSlider.px-4(class="!py-1 !pb-2 !max-w-[300px]" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
-        div(v-if="shown('musicTrack')" class="z-[5] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
+        template(v-if="!splitAudio")
+          hr.opt-rule(v-if="!isMobileLandscape")
+          FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
+          FSlider.px-4(class="!py-1 !pb-2 !max-w-[300px]" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
+        div(v-if="shown('musicTrack') && !splitAudio" class="z-[5] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
           FSelect(
             class="!text-[10px] md:text-[12px]"
             :label="t('options.musicTrack')"
@@ -157,6 +196,19 @@ const musicTrackList = computed(() => [
           hr.opt-rule
           div.opt-reset
             FButton(tone="danger" size="sm" @click="confirmReset = true") {{ t('options.resetCampaign') }}
+
+    //- Mobile landscape only (roadmap #6): the sound options on their own tab.
+    div.opt-audio(v-else-if="currentTab === 'audio'")
+      FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
+      FSlider.px-4(class="!py-1 !pb-2 !max-w-[300px]" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
+      div(v-if="shown('musicTrack')" class="z-[5] flex flex-col gap-1 w-full max-w-[300px]")
+        FSelect(
+          class="!text-[10px] md:text-[12px]"
+          :label="t('options.musicTrack')"
+          :options="musicTrackList"
+          :model-value="userMusicTrack"
+          @update:model-value="setSettingValue('musicTrack', $event)"
+        )
 
     //div(v-else-if="currentTab === 'audio'").flex.flex-col.justify-between.items-center
     //  FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
@@ -224,6 +276,32 @@ const musicTrackList = computed(() => [
   flex-wrap: wrap
   justify-content: center
   gap: 0.6rem
+
+// The difficulty switch (roadmap #6): three painted slabs in a row, the
+// chosen one leaf green (the shop's "worn" colour), the others blue gem.
+.opt-diff
+  display: flex
+  flex-direction: column
+  gap: 0.25rem
+.opt-diff__label
+  margin: 0 0 0.1rem 0.2rem
+  +rk-label
+.opt-diff__row
+  display: grid
+  grid-template-columns: repeat(3, minmax(0, 1fr))
+  gap: 0.4rem
+  > *
+    width: 100%
+    min-width: 0
+.opt-diff__note
+  font-style: italic
+
+.opt-audio
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.2rem
+  padding: 0.4rem 0.2rem
 
 .opt-hint
   margin: 0

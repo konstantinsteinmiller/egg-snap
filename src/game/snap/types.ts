@@ -113,6 +113,9 @@ export interface SnapInitOptions {
   /** Rubber-banding after the player's losses (stages/rubberBand.ts): the
    *  egg's extra aim error and full-power habit. */
   npcHandicap?: { aimError: number; fullPower: number } | null
+  /** The difficulty's style (roadmap #6, stages/difficulty.ts): aim error,
+   *  deliberate mistakes, and a factor on the planner level. */
+  npcStyle?: import('./stages/difficulty').NpcStyle | null
   npcLevel?: number
   /** The egg's special pucks for this match, instead of the stage's own
    *  (Mirror Match, #worlds-29: it carries what the player owns). */

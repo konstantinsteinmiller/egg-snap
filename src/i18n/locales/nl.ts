@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'Bevroren! Beurt overgeslagen' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'Fase {n}', 'shrink': 'Het bord krimpt!' },
+    'difficulty': { 'easy': 'Makkelijk', 'normal': 'Normaal', 'hard': 'Moeilijk', 'next': 'Geldt vanaf de volgende partij.', 'hint': { 'easy': 'Het ei mist vaker en raakt zijn eigen schijven.', 'normal': 'Een eerlijk duel: het ei speelt het level zoals het is.', 'hard': 'Het ei mikt raak en denkt verder vooruit.' } },
     'ending': { 'title': 'Kampioen van de tafel!', 'body': 'Je hebt de grootmeester verslagen. Elk ei in het land buigt voor je!', 'remix': 'Remix spelen' },
     'bossShow': {
       'title': 'Baas',

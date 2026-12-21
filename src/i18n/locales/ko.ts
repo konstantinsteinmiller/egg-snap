@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': '얼었어요! 턴 건너뜀' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': '{n}단계', 'shrink': '판이 줄어들어요!' },
+    'difficulty': { 'easy': '쉬움', 'normal': '보통', 'hard': '어려움', 'next': '다음 경기부터 적용됩니다.', 'hint': { 'easy': '알이 더 자주 빗나가고 자기 말을 맞힙니다.', 'normal': '공정한 대결: 알이 스테이지 그대로 플레이합니다.', 'hard': '알이 정확히 조준하고 더 멀리 내다봅니다.' } },
     'ending': { 'title': '테이블의 챔피언!', 'body': '그랜드마스터를 이겼어요. 온 나라의 알이 당신께 고개 숙여요!', 'remix': '리믹스 플레이' },
     'bossShow': {
       'title': '보스',

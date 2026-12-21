@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'Bị đóng băng! Mất lượt' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'Giai đoạn {n}', 'shrink': 'Bàn cờ thu nhỏ!' },
+    'difficulty': { 'easy': 'Dễ', 'normal': 'Thường', 'hard': 'Khó', 'next': 'Áp dụng từ trận tiếp theo.', 'hint': { 'easy': 'Quả trứng trượt nhiều hơn và va vào quân của mình.', 'normal': 'Trận đấu công bằng: quả trứng chơi màn đúng như thiết kế.', 'hard': 'Quả trứng nhắm chuẩn và tính xa hơn.' } },
     'ending': { 'title': 'Nhà Vô Địch Bàn Cờ!', 'body': 'Bạn đã đánh bại Đại Kiện Tướng. Mọi quả trứng trong vùng đều cúi chào bạn!', 'remix': 'Chơi Remix' },
     'bossShow': {
       'title': 'Trùm',

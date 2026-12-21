@@ -60,6 +60,8 @@ export interface MatchEnd {
   shots: number
   knocked: number
   lost: number
+  /** The egg's difficulty this match (roadmap #6): easy, normal or hard. */
+  difficulty?: 'easy' | 'normal' | 'hard'
 }
 
 export class SnapAnalytics {
@@ -182,6 +184,11 @@ export class SnapAnalytics {
     if (this.att) this.send(what === 'ring' ? 'ring' : 'phase', sl(this.att.order), what === 'ring' ? `r${n}` : `p${n + 1}`)
   }
 
+  /** The player moved the difficulty switch in Options (roadmap #6). */
+  difficulty (d: 'easy' | 'normal' | 'hard'): void {
+    this.send('difficulty', 'set', d)
+  }
+
   /** The egg's shot took `n` (2+) of the player's pucks ("Ouch ×N"); once per shot, at its final count. */
   eggMulti (n: number): void {
     if (this.att) this.send('egg_multi', sl(this.att.order), n >= 4 ? 'n4+' : `n${n}`)
@@ -192,6 +199,8 @@ export class SnapAnalytics {
     if (!a) return
     const what = sl(a.order)
     this.send('result', what, e.result)
+    // Roadmap #6: results per difficulty, across stages (what = the difficulty).
+    if (e.difficulty) this.send('diff_result', e.difficulty, e.result)
     if (e.result === 'win' && e.stars > 0) this.send('stars', what, `st${Math.min(3, e.stars)}`)
     this.send('shots', what, countBucket(e.shots, 9))
     this.send('knock', what, countBucket(e.knocked, 6))

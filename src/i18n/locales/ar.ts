@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'تجمّدت! تخطّي الدور' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'المرحلة {n}', 'shrink': 'اللوحة تتقلص!' },
+    'difficulty': { 'easy': 'سهل', 'normal': 'عادي', 'hard': 'صعب', 'next': 'يسري من المباراة التالية.', 'hint': { 'easy': 'تخطئ البيضة أكثر وتصيب أقراصها.', 'normal': 'مبارزة عادلة: تلعب البيضة المرحلة كما صُممت.', 'hard': 'تصوّب البيضة بدقة وتفكر أبعد.' } },
     'ending': { 'title': 'بطل الطاولة!', 'body': 'هزمت الأستاذ الكبير. كل بيضة في البلاد تنحني لك!', 'remix': 'العب ريمكس' },
     'bossShow': {
       'title': 'الزعيم',

@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'Zamrożony! Tura przepada' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'Faza {n}', 'shrink': 'Plansza się kurczy!' },
+    'difficulty': { 'easy': 'Łatwy', 'normal': 'Normalny', 'hard': 'Trudny', 'next': 'Obowiązuje od następnego meczu.', 'hint': { 'easy': 'Jajo częściej pudłuje i trafia własne krążki.', 'normal': 'Uczciwy pojedynek: jajo gra etap tak, jak go zbudowano.', 'hard': 'Jajo celuje dokładnie i myśli dalej naprzód.' } },
     'ending': { 'title': 'Mistrz stołu!', 'body': 'Pokonałeś Arcymistrza. Każde jajo w krainie kłania ci się!', 'remix': 'Graj w Remix' },
     'bossShow': {
       'title': 'Boss',

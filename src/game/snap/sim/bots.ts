@@ -17,6 +17,7 @@ import { createRng, triNoise } from './rng'
 import type { Rng } from './rng'
 import { launchable, livingOnBoard } from './world'
 import type { World } from './world'
+import type { NpcStyle } from '../stages/difficulty'
 
 export type BotId = 'straight' | 'random' | 'lookahead'
 export type Bot = (world: World, side: PuckOwner, rng: Rng) => Shot | null
@@ -65,6 +66,8 @@ export interface PlayoutOptions {
   npcLevel?: number
   /** Rubber-banding (stages/rubberBand.ts). */
   npcHandicap?: NpcHandicap | null
+  /** The difficulty's style (roadmap #6, stages/difficulty.ts). */
+  npcStyle?: NpcStyle | null
 }
 
 export interface PlayoutResult {
@@ -83,8 +86,8 @@ export const playMatch = (o: PlayoutOptions): PlayoutResult => {
   const match = new SnapMatch({
     stage: o.stage,
     playerFirst: o.playerFirst,
-    npcLevel: o.npcLevel ?? o.stage.ai.level,
-    brain: brainFor(o.npcProfile ?? o.stage.ai.profile, o.npcHandicap),
+    npcLevel: (o.npcLevel ?? o.stage.ai.level) * (o.npcStyle?.levelScale ?? 1),
+    brain: brainFor(o.npcProfile ?? o.stage.ai.profile, o.npcHandicap, o.npcStyle),
     rng
   })
   match.world.record = false

@@ -178,6 +178,7 @@ export default {
     'frost': { 'skip': 'Eingefroren! Zug fällt aus' },
     // World 6 (#worlds-28/30) callouts and the campaign ending (#worlds-30/31).
     'masters': { 'phase': 'Phase {n}', 'shrink': 'Das Brett schrumpft!' },
+    'difficulty': { 'easy': 'Leicht', 'normal': 'Normal', 'hard': 'Schwer', 'next': 'Gilt ab dem nächsten Spiel.', 'hint': { 'easy': 'Das Ei verfehlt öfter und trifft eigene Pucks.', 'normal': 'Ein faires Duell: Das Ei spielt die Stufe wie gebaut.', 'hard': 'Das Ei zielt genau und denkt weiter voraus.' } },
     'ending': { 'title': 'Champion des Tisches!', 'body': 'Du hast den Großmeister besiegt. Jedes Ei im Land verneigt sich vor dir!', 'remix': 'Remix spielen' },
     'bossShow': {
       'title': 'Boss',
