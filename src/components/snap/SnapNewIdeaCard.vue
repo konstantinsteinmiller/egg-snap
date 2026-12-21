@@ -497,6 +497,25 @@ $dur: 2.4s
   line-height: 1.15
   text-shadow: 0 0.04em 0 rgba(255, 248, 228, 0.7)
 
+// A short screen (a phone in landscape, #18): the card is sized from the
+// height, so the whole card, its "New!" ribbon and the tap plate stay on
+// screen (it was ~400 px tall on a 360-390 px screen and lost the ribbon).
+@media (max-height: 480px)
+  .idea-card
+    width: min(84vw, 21rem, calc((100dvh - 10.5rem) * 1.333))
+    padding: 1.6rem 1.1rem 1rem
+  .idea-badge
+    font-size: 1.05rem
+    top: -0.7rem
+  .idea-caption
+    margin-top: 0.5rem
+  .idea-caption__text
+    font-size: 1rem
+  .idea-tap
+    margin-top: 0.5rem
+  .idea-tap__text
+    font-size: 0.95rem
+
 // ── World 3 (#worlds-7..12) ──
 .ice-patch
   position: absolute

@@ -183,3 +183,8 @@ body:has(.f-reward) > .modal-overlay:not([class*="z-["])
     transform: translateY(-15px) scale(1.06)
   63.5%, 84.5%
     transform: translateY(-7px) scale(1.03)
+
+// A dialog with one small message (the first-win gift) is as wide as that
+// message, not the 42rem sheet (UIA-09, 21 Dec 2026).
+.modal-overlay.fm-fit .model-container
+  max-width: min(100%, 30rem)

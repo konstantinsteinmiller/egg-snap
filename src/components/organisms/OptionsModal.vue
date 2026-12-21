@@ -173,8 +173,8 @@ const musicTrackList = computed(() => [
           p.opt-hint.px-1(class="text-[10px] md:text-xs") {{ difficultyHint }}
         template(v-if="!splitAudio")
           hr.opt-rule(v-if="!isMobileLandscape")
-          FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
-          FSlider.px-4(class="!py-1 !pb-2 !max-w-[300px]" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
+          FSlider.px-4(class="!py-1 !pb-3 w-full" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
+          FSlider.px-4(class="!py-1 !pb-2 w-full" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
         div(v-if="shown('musicTrack') && !splitAudio" class="z-[5] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
           FSelect(
             class="!text-[10px] md:text-[12px]"
@@ -195,9 +195,9 @@ const musicTrackList = computed(() => [
 
     //- Mobile landscape only (roadmap #6): the sound options on their own tab.
     div.opt-audio(v-else-if="currentTab === 'audio'")
-      FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
-      FSlider.px-4(class="!py-1 !pb-2 !max-w-[300px]" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
-      div(v-if="shown('musicTrack')" class="z-[5] flex flex-col gap-1 w-full max-w-[300px]")
+      FSlider.px-4(class="!py-1 !pb-3 w-full" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
+      FSlider.px-4(class="!py-1 !pb-2 w-full" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
+      div(v-if="shown('musicTrack')" class="z-[5] flex flex-col gap-1 w-full")
         FSelect(
           class="!text-[10px] md:text-[12px]"
           :label="t('options.musicTrack')"

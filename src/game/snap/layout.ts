@@ -9,19 +9,29 @@ export interface SnapLayout {
   egg: { left: number; top: number; w: number; h: number }
 }
 
+/** Bottom of the top-left HUD column (stage badge over the puck counter) on a
+ *  landscape screen, css px. */
+export const LANDSCAPE_HUD_BOTTOM = 165
+
 /** `clean`: the preview-video clean feed (`?clean=1`, DEV only) has no HUD
  *  rows, so the board and the egg grow into the whole frame (#base-52: the
  *  board filled only ~58 % of the square Poki clip). */
 export const rawLayout = (w: number, h: number, clean = false): SnapLayout => {
   const landscape = w > h * 1.05
-  const hudTop = clean ? 10 : landscape ? 56 : 64
+  // Landscape: the HUD lives in the side columns, so the board takes the full
+  // height (UIA-12, 21 Dec 2026; the turn badge left the top for the right column).
+  const hudTop = clean ? 10 : landscape ? 14 : 64
   const bottomBar = clean ? 10 : landscape ? 12 : 84
   if (landscape) {
     const side = Math.max(160, Math.min(h - hudTop - bottomBar, w * 0.6))
     const left = (w - side) / 2
     const top = hudTop + (h - hudTop - bottomBar - side) / 2
     const eggW = Math.max(0, Math.min(left - 24, side * 0.3))
-    return { side, left, top, egg: { left: left - eggW - 8, top: top + side * 0.06, w: eggW, h: eggW } }
+    // Below the top-left HUD (stage badge + puck counter, ~125 px tall), with
+    // room for a boss's crown, which rises ~45 px over its box: no egg ever
+    // covers the HUD (UIA-12/18, 21 Dec 2026).
+    const eggTop = clean ? top + side * 0.06 : Math.max(top + side * 0.06, LANDSCAPE_HUD_BOTTOM)
+    return { side, left, top, egg: { left: left - eggW - 8, top: eggTop, w: eggW, h: eggW } }
   }
   const avail = h - hudTop - bottomBar
   const eggH = Math.max(48, Math.min(avail * 0.2, 150))

@@ -1432,6 +1432,12 @@ const drawGhost: Layer = (ctx, s) => {
   const tail = Math.max(0, Math.min(1, (g.t - frames.length * g.play.frameDt) / 0.3))
   const alpha = 0.42 * (1 - tail)
   if (alpha <= 0.01) return
+  // Only on the playing field (UIA-15, 21 Dec 2026: a ghost egg knocked off
+  // drifted over the frame and read as a glitch): it vanishes at the edge.
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(s.rect.x, s.rect.y, s.units * s.rect.cell, s.units * s.rect.cell)
+  ctx.clip()
   for (const gp of frames[i]!.pucks) {
     const real = w.pucks.find((p) => p.id === gp.id)
     if (!real) continue
@@ -1440,6 +1446,7 @@ const drawGhost: Layer = (ctx, s) => {
     drawPuck(ctx, s, { ...real, x: gp.x, y: gp.y, spin: gp.spin, falling: gp.falling, fallT: gp.fallT, blasted: gp.blasted, holed: gp.holed }, true)
     ctx.restore()
   }
+  ctx.restore()
 }
 
 export const BOARD_LAYERS = ['board', 'elements', 'units', 'ghost', 'vfx'] as const

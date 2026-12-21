@@ -60,6 +60,12 @@ const lap = computed(() => lapOf(props.level))
 /** The first locked node previews its idea; later ones only show a lock. */
 const previewId = computed(() => nodes.value.find((n) => !n.unlocked)?.stage.id ?? null)
 const frontier = computed(() => nodes.value.find((n) => n.frontier) ?? nodes.value[0]!)
+/** "New!" marks the stage the player plays next, while its idea is still new
+ *  (first lap, not yet won); never a locked stop (UIA-05, 21 Dec 2026). */
+const newId = computed(() => {
+  const f = frontier.value
+  return lap.value === 0 && f.unlocked && !f.cleared ? f.stage.id : null
+})
 
 const shake = ref<string | null>(null)
 const pick = (id: string, unlocked: boolean): void => {
@@ -99,8 +105,8 @@ const pick = (id: string, unlocked: boolean): void => {
                 img.map-node__lock-art(v-else-if="lockArt" :src="lockArt" alt="" draggable="false")
                 span.map-node__lock(v-else)
                 span.map-node__num.game-text {{ n.stage.index }}
-                img.map-node__egg(v-if="n.stage.id !== previewId && eggOf(n.stage.id, n.boss)" :src="eggOf(n.stage.id, n.boss) ?? undefined" alt="" draggable="false")
-              span.map-node__new.game-text(v-ribbon-ink v-if="n.stage.id === previewId") {{ t('snap.idea.new') }}
+                img.map-node__egg(v-if="eggOf(n.stage.id, n.boss)" :src="eggOf(n.stage.id, n.boss) ?? undefined" alt="" draggable="false")
+                span.map-node__new.game-text(v-ribbon-ink v-if="n.stage.id === newId") {{ t('snap.idea.new') }}
               span.map-node__stars(v-if="n.unlocked")
                 template(v-if="starArt")
                   img.map-star-art(v-for="k in 3" :key="k" :src="starArt" :class="{ 'is-on': n.stars >= k }" alt="" draggable="false")
@@ -145,10 +151,18 @@ const pick = (id: string, unlocked: boolean): void => {
   justify-content: center
   gap: 0.6rem 1.2rem
 .map
+  // One size drives every stop (UIA-04): the medallion, its badge, egg,
+  // glyph and the trail between stops. Smaller on a narrow screen, so a whole
+  // world (five stops, six with Remix) stays on one road.
+  --d: 3.1rem
   display: flex
   flex-direction: column
   gap: 0.6rem
-  padding: 0.4rem 0.2rem 0.6rem
+  padding: 0.4rem 0.2rem 1rem
+  @media (max-width: 520px)
+    --d: 2.35rem
+    padding-left: 0
+    padding-right: 0
 .map__head
   display: flex
   align-items: baseline
@@ -183,33 +197,35 @@ const pick = (id: string, unlocked: boolean): void => {
   background: #b3164a
   color: #fff
 
-// Six stops: one row where there is width, 3 + 3 on a narrow portrait screen.
+// A world is one row of equal stops, centred (five, six with Remix), on every
+// screen (UIA-04: a phone broke it 3 + 2 and the road no longer read as one).
 .map__path
   list-style: none
   margin: 0
   padding: 0.6rem 0 0
-  display: grid
-  grid-template-columns: repeat(6, minmax(0, 1fr))
-  gap: 0.9rem 0.3rem
+  display: flex
+  justify-content: center
   position: relative
-  @media (max-width: 520px)
-    grid-template-columns: repeat(3, minmax(0, 1fr))
 
 .map-node
   position: relative
   display: flex
   justify-content: center
-  // The dotted path to the next stop.
+  flex: 1 1 0
+  min-width: 0
+  max-width: calc(100% / 6)
+  // The path to the next stop: the painted dot trail (UIP-08), gold once
+  // walked (this stop cleared), grey ahead.
   &:not(:last-child)::after
     content: ''
     position: absolute
-    top: 1.55rem
-    left: calc(50% + 1.7rem)
-    right: calc(-50% + 1.7rem)
-    border-top: 0.2rem dotted rgba(255, 215, 120, 0.55)
-  @media (max-width: 520px)
-    &:nth-child(3)::after
-      display: none
+    top: calc(var(--d) * 0.5 - var(--d) * 0.08)
+    left: calc(50% + var(--d) * 0.56)
+    right: calc(-50% + var(--d) * 0.56)
+    height: calc(var(--d) * 0.16)
+    background: var(--rk-path-trail-off) center / auto 100% round no-repeat
+  &.is-cleared:not(:last-child)::after
+    background-image: var(--rk-path-trail)
   &.is-denied .map-node__disc
     animation: map-deny 0.4s ease
 
@@ -224,12 +240,13 @@ const pick = (id: string, unlocked: boolean): void => {
   cursor: pointer
   color: inherit
   min-width: 0
+  max-width: 100%
   .is-teaser &
     cursor: default
 .map-node__disc
   position: relative
-  width: 3.1rem
-  height: 3.1rem
+  width: var(--d)
+  height: var(--d)
   border-radius: 50%
   display: flex
   align-items: center
@@ -240,9 +257,9 @@ const pick = (id: string, unlocked: boolean): void => {
   .map-node__btn:active &
     transform: scale(0.92)
   .is-boss &
-    width: 3.6rem
-    height: 3.6rem
-    margin-top: -0.25rem
+    width: calc(var(--d) * 1.16)
+    height: calc(var(--d) * 1.16)
+    margin-top: calc(var(--d) * -0.08)
     background: radial-gradient(circle at 40% 32%, #ffd1dc, #d2386a 62%, #6e0f2c)
     box-shadow: 0 0.25rem 0 #3b0716, inset 0 0 0 0.2rem #ffc2d4
   .is-locked &
@@ -271,9 +288,9 @@ const pick = (id: string, unlocked: boolean): void => {
   .map.is-painted .map-node.is-locked.is-boss:not(.is-preview) &
     filter: grayscale(0.3) brightness(0.8) drop-shadow(0 0.18rem 0 rgba(40, 20, 6, 0.55))
 .map-node__icon
-  font-size: 1.9rem
+  font-size: calc(var(--d) * 0.61)
   .is-boss &
-    font-size: 2.3rem
+    font-size: calc(var(--d) * 0.74)
 .map-node__num
   position: absolute
   left: -0.3rem
@@ -292,10 +309,11 @@ const pick = (id: string, unlocked: boolean): void => {
   justify-content: center
 // The painted number badge: a walnut face in a gold rim, cream digits.
 .map.is-painted .map-node__num
-  min-width: 1.45rem
-  height: 1.45rem
-  left: -0.45rem
-  top: -0.45rem
+  min-width: calc(var(--d) * 0.47)
+  height: calc(var(--d) * 0.47)
+  left: calc(var(--d) * -0.145)
+  top: calc(var(--d) * -0.145)
+  font-size: calc(var(--d) * 0.225)
   border: 0
   border-radius: 0
   padding: 0 0.25rem
@@ -303,23 +321,22 @@ const pick = (id: string, unlocked: boolean): void => {
   background: var(--pill) center / 100% 100% no-repeat
   text-shadow: 0 0.06rem 0 #2a180e, 0 0 0.12rem #2a180e
 // The stage's egg (owner 21 Dec 2026): a small figure on the top-right rim,
-// mostly outside the medallion so the stage's picture stays clear. The
-// "New!" ribbon owns that corner on the preview stop, so no egg there.
+// mostly outside the medallion so the stage's picture stays clear.
 .map-node__egg
   position: absolute
-  right: -0.62rem
-  top: -0.58rem
-  width: 1.5rem
-  height: 1.5rem
+  right: calc(var(--d) * -0.2)
+  top: calc(var(--d) * -0.19)
+  width: calc(var(--d) * 0.48)
+  height: calc(var(--d) * 0.48)
   object-fit: contain
   pointer-events: none
   filter: drop-shadow(0 0.08rem 0.05rem rgba(30, 14, 4, 0.7))
   transform: rotate(10deg)
   .is-boss &
-    width: 1.75rem
-    height: 1.75rem
-    right: -0.72rem
-    top: -0.62rem
+    width: calc(var(--d) * 0.56)
+    height: calc(var(--d) * 0.56)
+    right: calc(var(--d) * -0.23)
+    top: calc(var(--d) * -0.2)
   .map-node.is-locked:not(.is-preview) &
     filter: grayscale(0.85) brightness(0.7) drop-shadow(0 0.08rem 0.05rem rgba(30, 14, 4, 0.7))
 // Painted lock and stars (#base-110/#base-112), drawn ones without the art.
@@ -362,27 +379,30 @@ const pick = (id: string, unlocked: boolean): void => {
   font-weight: 900
   color: #c9d3ea
 .map-node__new
-  // The painted red ribbon, as on the result card (owner 2026-12-20).
+  // The painted red ribbon, as on the result card (owner 2026-12-20), across
+  // the medallion's lower right, clear of the number badge and the egg (UIA-05).
   position: absolute
-  top: -0.6rem
-  right: -0.4rem
+  z-index: 2
+  right: calc(var(--d) * -0.3)
+  bottom: calc(var(--d) * -0.06)
   padding-left: 0.3em
   padding-right: 0.3em
-  font-size: 0.6rem
+  font-size: calc(var(--d) * 0.19)
+  white-space: nowrap
   font-weight: 900
   text-transform: uppercase
   color: #fff4dc
   text-shadow: 0.08em 0 0 #3a0f06, -0.08em 0 0 #3a0f06, 0 0.08em 0 #3a0f06, 0 -0.08em 0 #3a0f06, 0.06em 0.06em 0 #3a0f06, -0.06em 0.06em 0 #3a0f06, 0.06em -0.06em 0 #3a0f06, -0.06em -0.06em 0 #3a0f06
   // centred on the painted band (_snap-ribbon.sass + v-ribbon-ink)
   +snap-ribbon-label(1.35em, true)
-  transform: rotate(8deg)
+  transform: rotate(-8deg)
   filter: drop-shadow(0 0.08em 0.08em rgba(0, 0, 0, 0.45))
   &::before
     +snap-ribbon-seam(1.35em)
 .map-node__stars
   display: flex
   gap: 0.05rem
-  font-size: 0.8rem
+  font-size: calc(var(--d) * 0.26)
   line-height: 1
 .map-star
   color: rgba(255, 255, 255, 0.25)
@@ -391,7 +411,7 @@ const pick = (id: string, unlocked: boolean): void => {
     text-shadow: 0 0 0.3rem rgba(255, 190, 40, 0.7)
 .map-node__name
   max-width: 5.6rem
-  font-size: 0.68rem
+  font-size: calc(var(--d) * 0.22)
   font-weight: 800
   line-height: 1.1
   text-align: center

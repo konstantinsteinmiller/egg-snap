@@ -115,8 +115,15 @@ $ink: #1a0d05
 .is-npc .pips__count
   color: #ffd27a
 .pips__dots
-  display: flex
-  gap: 0.12rem
+  // One plate width for every stage (UIA-17, 21 Dec 2026: it grew a pip a
+  // puck and slid under the egg): six slots; more pucks than that fan closer
+  // together (each track narrows, the pips overlap like a stack).
+  --step: 0.74rem
+  display: grid
+  grid-auto-flow: column
+  grid-auto-columns: minmax(0, var(--step))
+  align-items: center
+  width: calc(var(--step) * 6)
 .pip
   width: 0.62rem
   height: 0.62rem
@@ -145,6 +152,8 @@ $ink: #1a0d05
   100%
     transform: scale(1)
 @media (min-width: 640px)
+  .pips__dots
+    --step: 0.84rem
   .pip
     width: 0.72rem
     height: 0.72rem

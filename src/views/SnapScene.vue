@@ -97,6 +97,7 @@ import { starsFor, type StarBreakdown } from '@/game/snap/stages/stars'
 import { FIRST_WIN_GIFT, matchCoins, matchXp, multiKillBonus, multiKillOf } from '@/game/snap/economy'
 import type { MultiKill } from '@/game/snap/economy'
 import { installDevHandle } from '@/game/snap/devHandle'
+import { vFitText } from '@/directives/fitText'
 import { reportRun } from '@/use/useLeaderboard'
 import { snapRankScore, snapRankFlair } from '@/game/snap/leaderboard'
 import RankBadge from '@/components/atoms/RankBadge.vue'
@@ -528,6 +529,23 @@ const bannerPuck = computed(() => {
     ? (side === 'player' ? online.value.hostSkin : online.value.guestSkin)
     : (side === 'player' ? snap.equippedPuckSkin.value : 'classic')
   return puckArtSrc(skin, side)
+})
+/** Off the board (UIA-10, 21 Dec 2026: mid-board it hid the wall and the aim
+ *  for ~2 s every turn): in the campaign the badge sits in the free column
+ *  right of the board on a landscape screen, under the board on a portrait
+ *  one, sized to that room. The 2-player modes keep it mid-board, where both
+ *  seats read it. */
+const turnBannerDock = computed(() => {
+  if (versus.value || online.value) return null
+  const L = layout.value
+  if (landscape.value) {
+    const colL = L.left + L.side
+    const room = W.value - colL - 16
+    return { left: `${colL + (W.value - colL) / 2}px`, top: `${L.top + L.side * 0.42}px`, maxWidth: `${room}px`, fontSize: `${Math.max(11, Math.min(20, room / 16)).toFixed(1)}px` }
+  }
+  const below = L.top + L.side
+  const room = W.value - 132
+  return { left: '50%', top: `${below + Math.max(26, Math.min(48, (H.value - below) / 2))}px`, maxWidth: `${room}px`, fontSize: `${Math.max(11, Math.min(20, room / 16)).toFixed(1)}px` }
 })
 /** Face to face (#base-59): on a portrait screen the top seat reads its UI
  *  upside down from the bottom's view, so its banner and chip turn 180°. */
@@ -1695,10 +1713,11 @@ onBeforeUnmount(() => {
         div.turn-banner(
           v-if="turnBanner"
           :key="turnBanner"
-          :class="announceOwner === 'player' ? 'is-player' : 'is-npc'"
+          :class="[announceOwner === 'player' ? 'is-player' : 'is-npc', { 'is-docked': !!turnBannerDock }]"
+          :style="turnBannerDock ?? undefined"
         )
           img.turn-banner__puck(v-if="bannerPuck" :src="bannerPuck" alt="" draggable="false")
-          span.game-text {{ turnBanner }}
+          span.turn-banner__text.game-text(v-fit-text="0.6") {{ turnBanner }}
       Transition(name="goal-pop")
         div.goal-banner(v-if="showGoal")
           span.goal-banner__text.game-text {{ t('snap.goalHint') }}
@@ -2336,6 +2355,13 @@ onBeforeUnmount(() => {
   &.is-player
     color: #ffe066
     border-image-source: var(--rk-turn-badge-player)
+.turn-banner.is-docked
+  translate: -50% -50%
+  padding: 0.45em 1.3em 0.52em
+  white-space: nowrap
+.turn-banner__text
+  min-width: 0
+  overflow: hidden
 .turn-banner__puck
   width: 1.15em
   height: 1.15em

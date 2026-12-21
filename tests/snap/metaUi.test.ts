@@ -101,8 +101,10 @@ describe('stage map (#base-31)', () => {
     expect(nodes[0]!.querySelectorAll('.map-star.is-on')).toHaveLength(3)
     expect(nodes[1]!.classList.contains('is-frontier')).toBe(true)
     expect(nodes[2]!.classList.contains('is-locked')).toBe(true)
-    // The first locked stage previews its idea; the ones after it show a lock.
-    expect(nodes[2]!.querySelector('.map-node__new')).not.toBeNull()
+    // "New!" marks the stage played next (UIA-05), never a locked one; the
+    // first locked stage previews its idea, the ones after it show a lock.
+    expect(nodes[1]!.querySelector('.map-node__new')).not.toBeNull()
+    expect(document.body.querySelectorAll('.map-node__new')).toHaveLength(1)
     expect(nodes[2]!.querySelector('.idea-icon')).not.toBeNull()
     expect(nodes[3]!.querySelector('.map-node__lock')).not.toBeNull()
     expect(nodes[4]!.classList.contains('is-boss')).toBe(true)

@@ -32,7 +32,7 @@ const open = computed({ get: () => true, set: (v: boolean) => { if (!v) emit('an
 </script>
 
 <template lang="pug">
-  FModal(v-model="open" :title="t('snap.gift.title')")
+  FModal.fm-fit(v-model="open" :title="t('snap.gift.title')")
     div.gift
       span.gift__rays(aria-hidden="true" :class="{ 'is-art': !!raysArt }" :style="raysArt ? { backgroundImage: `url(${raysArt})` } : undefined")
       span.gift__puck(:style="swatch")

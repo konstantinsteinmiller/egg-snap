@@ -347,6 +347,11 @@ const handleTabChange = (val: string | number) => {
   z-index: 30
   top: calc(var(--rk-frame-w) * -0.66 - var(--close-s) / 2)
   right: calc(var(--rk-frame-w) * -0.66 - var(--close-s) / 2)
+  // A narrow screen pulls the gem in over the frame's corner, off the screen
+  // edge (UIA-09, 21 Dec 2026).
+  @media (max-width: 520px)
+    top: calc(var(--rk-frame-w) * -0.66 - var(--close-s) * 0.36)
+    right: calc(var(--rk-frame-w) * -0.66 - var(--close-s) * 0.22)
   width: var(--close-s)
   height: var(--close-s)
   padding: 0
