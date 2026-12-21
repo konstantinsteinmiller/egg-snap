@@ -109,12 +109,16 @@ describe('selector (#base-43)', () => {
   })
 })
 
-describe('free Bomb Puck in match 2 (#base-47)', () => {
-  it('is given once, at the start of the second match ever', async () => {
+describe('free Bomb Puck to try (#base-47, moved by roadmap #16)', () => {
+  it('is given once, at the first match after stage 2 is won (the specials bar unlock)', async () => {
     const { default: useSnapState } = await import('@/use/useSnapState')
     const snap = useSnapState()
     expect(snap.giveBombTrial()).toBe(false)
     snap.recordResult('lose', 1)
+    expect(snap.giveBombTrial()).toBe(false)
+    snap.recordResult('win', 3)
+    expect(snap.giveBombTrial()).toBe(false)
+    snap.recordResult('win', 3)
     expect(snap.giveBombTrial()).toBe(true)
     expect(snap.specialCount('bomb')).toBe(1)
     expect(snap.giveBombTrial()).toBe(false)

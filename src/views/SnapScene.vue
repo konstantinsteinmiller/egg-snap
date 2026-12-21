@@ -17,7 +17,7 @@
  * first press: a browser will not sound it before a gesture anyway, and its
  * 1.5 MB stay off the link until then (#base-10). The portal gameplay bracket is global (`usePortalGameplay`).
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
   setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnLab, setOnMasters, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnEggMulti, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
@@ -103,6 +103,7 @@ import { getStage, listStages } from '@/game/snap/stages'
 import { stageOpener } from '@/game/snap/stages/opener'
 import { mirrorSpecials } from '@/game/snap/stages/mirror'
 import { REMIX_SEEDS, isRemixId, remixIdFor } from '@/game/snap/stages/remix'
+import { SNAP_UNLOCK_IDS, UNLOCK_MARK_KEY, clearedStages, isUnlocked, newlyUnlocked, type SnapUnlockId } from '@/game/snap/unlocks'
 
 let uninstallDevHandle: () => void = () => {}
 
@@ -136,6 +137,9 @@ const cameraPunch = (): void => {
   punchCamera()
 }
 const snap = useSnapState()
+/** Campaign stages won so far, kept through a campaign reset (#16: menus unlock by it). */
+const clearedNow = computed(() => clearedStages(snap.level.value, snap.getMisc(UNLOCK_MARK_KEY)))
+watch(clearedNow, (n) => { if (n > snap.getMisc(UNLOCK_MARK_KEY)) snap.setMisc(UNLOCK_MARK_KEY, n) })
 /** Poki gameplay events (#base-50); a silent tracker on every other build. */
 let analytics: SnapAnalyticsHandle | null = null
 /** Local 2-player series (#base-57..60), or null in the campaign. Online
@@ -537,7 +541,8 @@ const lastStars = ref<StarBreakdown>({ stars: 0, win: false, keep: false, quick:
 const lastThresholds = ref<{ pucksLeft: number; shots: number } | null>(null)
 const lastNewBest = ref(false)
 const lastRankScore = ref(0)
-/** The HUD's rank chip: shown once a round is behind the player (round 2 on). */
+/** The rank score for the leaderboard window (round 2 on). The HUD chip itself
+ *  waits for its unlock (#16, `unlocked('rank')`). */
 const hudRankScore = computed(() => {
   const st = snap.state.value
   return st.wins + st.losses + st.draws >= 1 ? snapRankScore(st) : 0
@@ -560,6 +565,7 @@ watch(gameResult, (result) => {
   snap.funnelMatchEnd(matchCtx.stageId, result)
   playSound(result === 'win' ? 'snap/win' : result === 'draw' ? 'snap/draw' : 'snap/lose', result === 'lose' ? 0.03 : 0.06)
   if (result === 'win') triggerHappytime()
+  if (result === 'win' && matchCtx.frontier) revealOnNextStep = true
   let stage = null
   try { stage = getStage(matchCtx.stageId) } catch { stage = null }
   const stars = starsFor(stage ?? {}, { won: result === 'win', pucksLeft: engine.playerPucksLeft.value, shots: engine.playerShots() })
@@ -621,6 +627,8 @@ const offerUsed = ref(false)
 let offerBusy = false
 const resultOffer = computed(() => rewardedOffer({
   result: lastResult.value,
+  // No "rematch with a bomb" before the specials bar is unlocked (#16).
+  specialsOpen: isUnlocked('specials', clearedNow.value),
   coins: lastCoins.value,
   ready: isRewardedReady.value,
   graceOver: adGraceOver.value,
@@ -668,6 +676,64 @@ const showVersusResult = ref(false)
 /** The first-win gift's equip prompt (#base-39) waits for the result card. */
 const showGift = ref(false)
 let afterGift: (() => void) | null = null
+
+// ─── Menus that arrive one at a time (roadmap #16) ───────────────────────────
+//
+// A new menu does not appear behind the result card: the HUD shows the stages
+// won as of the last time the board was in view (`shownCleared`), so a button
+// earned by a win pops in when the player is back on the board. A menu that
+// arrives by a win pops and glows (`.reveal-pop .reveal-fresh`) each time it
+// appears until it is first used, across reloads (the meta row is only up
+// between matches, often behind the result card); one that arrives by a save
+// loading in shows quietly.
+const shownCleared = ref(clearedNow.value)
+const freshKey = (id: SnapUnlockId): string => `unlockFresh:${id}`
+const freshUnlocks = computed<ReadonlySet<SnapUnlockId>>(() =>
+  new Set(SNAP_UNLOCK_IDS.filter((id) => snap.getMisc(freshKey(id)) > 0)))
+/** A campaign win this session: the next step up is a reveal, not a save load. */
+let revealOnNextStep = false
+const boardInView = computed(() =>
+  !showReward.value && !showGift.value && !showEnding.value && !showIdea.value && !showVersusResult.value)
+// UIP-02 (owner 21 Dec 2026, options A + C): the meta row (achievements, duel
+// pass, daily rewards, free coins) is one instance that docks on the result
+// card or on the stage map while either is open, and sits in the corner
+// between matches otherwise. Its menus that arrive by a win (achievements,
+// daily) therefore appear at once, on the card; the rest wait for the board.
+const META_UNLOCKS: ReadonlySet<SnapUnlockId> = new Set(['achievements', 'daily'])
+const resultDock = shallowRef<HTMLElement | null>(null)
+const mapDock = shallowRef<HTMLElement | null>(null)
+const setResultDock = (el: unknown): void => { resultDock.value = (el as HTMLElement | null) ?? null }
+const setMapDock = (el: unknown): void => { mapDock.value = (el as HTMLElement | null) ?? null }
+const metaDock = computed(() => resultDock.value ?? mapDock.value)
+let markedUpTo = shownCleared.value
+let chimeOnView = false
+watch([clearedNow, boardInView], ([n, inView]) => {
+  if (n === shownCleared.value) return
+  // Shown at once if not earned by a win (a cloud save arriving, a lower save).
+  if (!revealOnNextStep || n < shownCleared.value) { shownCleared.value = n; markedUpTo = n; return }
+  if (n > markedUpTo) {
+    // Marked at once: the docked meta row shows its new menus on the card now.
+    const fresh = newlyUnlocked(markedUpTo, n)
+    markedUpTo = n
+    for (const id of fresh) snap.setMisc(freshKey(id), 1)
+    const onCard = fresh.some((id) => META_UNLOCKS.has(id))
+    const onBoard = fresh.some((id) => !META_UNLOCKS.has(id))
+    if (inView ? fresh.length : onCard) playSound('snap/chest', 0.04, 1.2)
+    chimeOnView = !inView && onBoard
+  }
+  if (!inView) return
+  shownCleared.value = n
+  revealOnNextStep = false
+  if (chimeOnView) { chimeOnView = false; playSound('snap/chest', 0.04, 1.2) }
+})
+const unlocked = (id: SnapUnlockId): boolean =>
+  isUnlocked(id, META_UNLOCKS.has(id) && metaDock.value ? clearedNow.value : shownCleared.value)
+/** The classes a just-unlocked menu wears until its first use. */
+const revealClass = (id: SnapUnlockId): string | undefined =>
+  freshUnlocks.value.has(id) ? 'reveal-pop reveal-fresh' : undefined
+const markUnlockUsed = (id: SnapUnlockId): void => {
+  if (freshUnlocks.value.has(id)) snap.setMisc(freshKey(id), 0)
+}
 
 // ─── Portal gameplay bracket (#base-49) and analytics positions (#base-50) ──
 //
@@ -774,11 +840,17 @@ const onMapPlay = (id: string): void => {
   // The map's Remix node asks for "remix": the next vetted board (#worlds-31).
   playStage(id === 'remix' ? nextRemixId() : id)
 }
-const openMap = (): void => { if (!showReward.value && !showEnding.value && !showIdea.value && !showVersusResult.value) showMap.value = true }
+/** The stage map is the level selector: there is nothing to pick before stage 1 is won (#16). */
+const openMap = (): void => {
+  if (!isUnlocked('map', clearedNow.value)) return
+  markUnlockUsed('map')
+  if (!showReward.value && !showEnding.value && !showIdea.value && !showVersusResult.value) showMap.value = true
+}
 
 // ─── Local 2-player (#base-57..60) ───────────────────────────────────────────
 
 const openModes = (arenas = false): void => {
+  markUnlockUsed('modes')
   if (showReward.value || showIdea.value || showVersusResult.value || showLobby.value) return
   modesOnArenas.value = arenas
   showModes.value = true
@@ -1627,7 +1699,8 @@ onBeforeUnmount(() => {
     //- HUD
     div.snap-hud(:style="{ paddingTop: 'calc(6px + env(safe-area-inset-top, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))' }")
       div.hud-left
-        button.stage-btn(v-if="!versus" type="button" :aria-label="t('snap.map.title')" @click="openMap")
+        //- Before stage 1 is won it is only the stage badge: no map to open yet (#16).
+        button.stage-btn(v-if="!versus" type="button" :class="{ 'is-locked': !unlocked('map') }" :aria-label="t('snap.map.title')" :aria-disabled="!unlocked('map')" @click="openMap")
           StageBadge(:stage-id="stageNumber" :world="stageWorld" :cleared="enemyKnockedOff" :target="startCounts.npc")
         SnapPips(
           v-if="inMatch || phase === 'game_over'"
@@ -1646,7 +1719,7 @@ onBeforeUnmount(() => {
       div.hud-right(v-if="!versus")
         //- The global rank from the second round on, left of the coins (owner 2026-12-20).
         div.hud-wallet
-          button.hud-rank-btn(v-if="hudRankScore > 0" type="button" :aria-label="t('snap.board.title')" @click="showBoard = true")
+          button.hud-rank-btn(v-if="hudRankScore > 0 && unlocked('rank')" type="button" :class="revealClass('rank')" :aria-label="t('snap.board.title')" @click="showBoard = true; markUnlockUsed('rank')")
             RankBadge.hud-rank(variant="chip" :score="hudRankScore")
           CoinBadge(ref="coinBadgeRef" chord="interstitial")
         TreasureChest(:target-el="coinBadgeEl")
@@ -1655,14 +1728,15 @@ onBeforeUnmount(() => {
       FMuteButton(v-if="!isCrazyWeb")
       //- The square HUD buttons (#base-108/#base-110): painted face and icon,
       //- drawn in the same tone with the drawn icon until the art ships.
-      button.map-btn(type="button" :aria-label="t('snap.map.title')" @click="openMap")
+      //- Each menu arrives after the stage that unlocks it is won (#16, game/snap/unlocks.ts).
+      button.map-btn(v-if="unlocked('map')" type="button" :class="revealClass('map')" :aria-label="t('snap.map.title')" @click="openMap")
         FHudSquare(tone="sage" icon="map")
           svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true")
             path(d="M3 6 l6 -2 l6 2 l6 -2 v14 l-6 2 l-6 -2 l-6 2 Z" fill="rgba(255,255,255,0.18)")
             path(d="M9 4 v14 M15 6 v14")
       //- Mode select (#base-57): campaign, 2 players, play a friend.
-      button.map-btn(v-if="hasModeChoice(modes)" type="button" :aria-label="t('snap.versus.title')" @click="openModes()")
-        FHudSquare(tone="teal" icon="modes")
+      button.map-btn.mode-btn(v-if="hasModeChoice(modes) && unlocked('modes')" type="button" :class="revealClass('modes')" :aria-label="t('snap.versus.title')" @click="openModes()")
+        FHudSquare(tone="teal" icon="versus")
           svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" aria-hidden="true")
             circle(cx="8" cy="15" r="5" fill="rgba(255,255,255,0.85)")
             circle(cx="16" cy="9" r="5" fill="rgba(20,20,30,0.85)")
@@ -1671,7 +1745,8 @@ onBeforeUnmount(() => {
     div.snap-corner.is-right(
       :style="{ bottom: `calc(8px + ${bottomInset})`, right: 'calc(8px + env(safe-area-inset-right, 0px))' }"
     )
-      SnapShop(v-if="!versus && (!inMatch || phase === 'player_turn')")
+      span.unlock-slot(v-if="!versus && unlocked('shop') && (!inMatch || phase === 'player_turn')" :class="revealClass('shop')" @click.capture="markUnlockUsed('shop')")
+        SnapShop
       //- Online: quick emotes (no free text; off when CrazyGames chat is off) and give up.
       div.online-tray(v-if="online && inMatch")
         div.online-tray__list(v-if="emoteTray")
@@ -1685,22 +1760,30 @@ onBeforeUnmount(() => {
               circle(cx="9" cy="10" r="1" fill="white")
               circle(cx="15" cy="10" r="1" fill="white")
       //- In a match: the specials (#base-43); between matches: the meta row.
-      SnapSpecialBar(
-        v-if="inMatch && !versus"
-        :counts="snap.specialPucks.value"
-        :armed="armedSpecial"
-        :enabled="phase === 'player_turn' && !isDragging"
-        :try-id="specialTryId"
-        @arm="onArm"
-        @hover="playSpecialLesson"
-        @deny="playSound('snap/deny', 0.03)"
-      )
-      div.meta-row(v-else-if="!versus")
-        SnapAchievementsButton(@coins-awarded="fireCoinExplosion")
-        BattlePass(v-if="loaderGone" :snap="true" @coins-awarded="fireCoinExplosion")
-        DailyRewards(v-if="loaderGone" @coins-awarded="fireCoinExplosion")
-        //- Never a video in an online match: the friend would wait behind it (#base-85).
-        AdRewardButton(v-if="loaderGone && hudRewardedAllowed(!!online)" @coins-awarded="fireCoinExplosion")
+      template(v-if="inMatch && !versus")
+        SnapSpecialBar(
+          v-if="unlocked('specials')"
+          :class="revealClass('specials')"
+          @click.capture="markUnlockUsed('specials')"
+          :counts="snap.specialPucks.value"
+          :armed="armedSpecial"
+          :enabled="phase === 'player_turn' && !isDragging"
+          :try-id="specialTryId"
+          @arm="onArm"
+          @hover="playSpecialLesson"
+          @deny="playSound('snap/deny', 0.03)"
+        )
+      //- One meta row: docked on the result card or the stage map while either is open (UIP-02).
+      Teleport(v-if="!versus && (!inMatch || metaDock)" :to="metaDock ?? 'body'" :disabled="!metaDock")
+        div.meta-row(:class="{ 'is-docked': !!metaDock }")
+          span.unlock-slot(v-if="unlocked('achievements')" :class="revealClass('achievements')" @click.capture="markUnlockUsed('achievements')")
+            SnapAchievementsButton(@coins-awarded="fireCoinExplosion")
+          BattlePass(v-if="loaderGone" :snap="true" @coins-awarded="fireCoinExplosion")
+          span.unlock-slot(v-if="loaderGone && unlocked('daily')" :class="revealClass('daily')" @click.capture="markUnlockUsed('daily')")
+            DailyRewards(@coins-awarded="fireCoinExplosion")
+          //- Never a video in an online match: the friend would wait behind it
+          //- (#base-85); nor on the result card, which offers its own video.
+          AdRewardButton(v-if="loaderGone && hudRewardedAllowed(!!online) && !resultDock" @coins-awarded="fireCoinExplosion")
 
     //- The campaign ending (#worlds-30): over the board, in place of the result card.
     SnapEnding(v-if="showEnding" @remix="onEndingRemix" @map="onEndingMap")
@@ -1721,12 +1804,15 @@ onBeforeUnmount(() => {
         :new-best="lastNewBest"
         :next="lastNext"
         :offer="resultOffer"
-        :rank-score="lastRankScore"
+        :rank-score="isUnlocked('rank', clearedNow) ? lastRankScore : 0"
+        :show-map="isUnlocked('map', clearedNow)"
         @ad="onResultAd"
         @next="onResultNext"
         @rematch="onResultRematch"
         @map="onResultMap"
       )
+      //- The meta row docks here (UIP-02 option A).
+      div.meta-dock(v-if="showReward && lastResult && !versus" :ref="setResultDock")
 
     SnapVersusResult(
       v-if="showVersusResult && versus"
@@ -1752,6 +1838,9 @@ onBeforeUnmount(() => {
     )
     SnapOnlineLobby(v-if="showLobby" v-model="showLobby")
     SnapStageMap(v-if="showMap" v-model="showMap" :level="snap.level.value" :stars="snap.stars.value" @play="onMapPlay")
+      //- …and here (UIP-02 option C).
+      template(v-if="!versus" #dock)
+        div.meta-dock.is-map(:ref="setMapDock")
     SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" @answer="onGiftAnswer")
 
     SnapLeaderboard(v-if="loaderGone" v-model="showBoard" :score="hudRankScore")
@@ -2045,6 +2134,14 @@ onBeforeUnmount(() => {
   background: none
   cursor: pointer
   text-align: start
+  &.is-locked
+    cursor: default
+// A menu that arrives later (#16): a box of its own, so the reveal pop scales it.
+.unlock-slot
+  // A flex box, not a block: a block round the inline button left a line box
+  // with a descender gap under it, so the daily button stood 6 px higher
+  // than its neighbours (owner 21 Dec 2026).
+  display: flex
 .hud-rank-btn
   display: block
   padding: 0
@@ -2183,6 +2280,19 @@ onBeforeUnmount(() => {
   display: flex
   align-items: flex-end
   gap: 0.25rem
+  // On the result card / map: the buttons keep the badge room round them.
+  &.is-docked
+    gap: 0.6rem
+    padding-top: 0.4rem
+    pointer-events: auto
+.meta-dock
+  display: flex
+  justify-content: center
+  margin-top: 0.9rem
+  &:empty
+    display: none
+  &.is-map
+    margin-top: 0
 
 .snap-banners
   position: absolute

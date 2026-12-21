@@ -24,6 +24,7 @@ import useEpicConfig from '@/use/useEpicConfig'
 import type { PuckOwner, SnapResult } from '@/game/snap/types'
 import { campaignOpener, otherSide } from '@/game/snap/stages/opener'
 import { nextLossStreak, rubberBand } from '@/game/snap/stages/rubberBand'
+import { UNLOCK_MARK_KEY, clearedStages, isUnlocked } from '@/game/snap/unlocks'
 
 export const DEFAULT_PUCK_SKIN = 'classic'
 export const DEFAULT_BOARD_SKIN = 'wood'
@@ -415,10 +416,11 @@ const useSnapState = () => ({
     commit((s) => { s.specialPucks = { ...s.specialPucks, [id]: specialCount(id) - 1 } })
     return true
   },
-  /** Match 2's free Bomb Puck (#base-47): once, on the second match ever. */
+  /** The free Bomb Puck to try (#base-47): once, at the first match with the
+   *  specials bar on the board (stage 2 won, roadmap #16; was match 2 before). */
   giveBombTrial: (): boolean => {
     const s0 = state.value
-    if (s0.bombTrialGiven || s0.wins + s0.losses + s0.draws !== 1) return false
+    if (s0.bombTrialGiven || !isUnlocked('specials', clearedStages(s0.level, s0.misc[UNLOCK_MARK_KEY] ?? 0))) return false
     commit((s) => {
       s.bombTrialGiven = true
       s.specialPucks = { ...s.specialPucks, bomb: (s.specialPucks.bomb ?? 0) + 1 }

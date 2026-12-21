@@ -148,6 +148,9 @@ const runOne = async (loc, view) => {
     if (await page.title() !== 'Egg Snap') throw new Error('wrong app')
     await page.waitForFunction(() => !!window.__snap && !!document.querySelector('canvas.snap-board') && !document.querySelector('.splash-backdrop:not(.splash-backdrop--out)'), null, { timeout: 60000 })
     await sleep(1800)
+    // Every menu on screen: they unlock with stages won (roadmap #16).
+    await page.evaluate(() => window.__snap.setLevel(9))
+    await sleep(500)
     res.dir = await page.evaluate(() => document.documentElement.dir)
     res.lang = await page.evaluate(() => document.documentElement.lang)
     await snap('hud')

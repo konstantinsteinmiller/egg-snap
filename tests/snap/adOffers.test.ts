@@ -21,6 +21,12 @@ describe('rewarded offer policy (#base-85)', () => {
     expect(rewardedOffer({ ...base, result: null })).toBeNull()
   })
 
+  it('no Bomb rematch before the specials bar is unlocked (roadmap #16)', () => {
+    expect(rewardedOffer({ ...base, result: 'lose', specialsOpen: false })).toBeNull()
+    expect(rewardedOffer({ ...base, result: 'lose', specialsOpen: true })).toBe('bomb')
+    expect(rewardedOffer({ ...base, specialsOpen: false })).toBe('double')
+  })
+
   it('only while a video can fill, after the grace, once per card, never for coins', () => {
     for (const r of ['win', 'lose'] as const) {
       expect(rewardedOffer({ ...base, result: r, ready: false })).toBeNull()
@@ -45,7 +51,8 @@ describe('no ad reaches an online match (#base-85)', () => {
   const scene = readFileSync(resolve(__dirname, '../../src/views/SnapScene.vue'), 'utf8')
 
   it('the HUD video button is gated on the online check', () => {
-    expect(scene).toMatch(/AdRewardButton\(v-if="loaderGone && hudRewardedAllowed\(!!online\)"/)
+    // …and not on the result card, which offers its own video (UIP-02).
+    expect(scene).toMatch(/AdRewardButton\(v-if="loaderGone && hudRewardedAllowed\(!!online\) && !resultDock"/)
   })
 
   it('the versus card plays the paced break only off line', () => {

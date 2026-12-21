@@ -3,7 +3,8 @@
  * rule so the ad policy can be pinned by tests.
  *
  *  - a win with coins: "×2 coins" (the video doubles what the card paid);
- *  - a loss: "Rematch with a free Bomb Puck";
+ *  - a loss: "Rematch with a free Bomb Puck" (once the specials bar is
+ *    unlocked, stage 2 won: roadmap #16);
  *  - a draw, a versus round, an ONLINE match: nothing. An ad in an online
  *    match would leave the friend waiting behind it;
  *  - nothing while no video can fill (`ready` is the provider's readiness
@@ -27,12 +28,14 @@ export interface RewardedOfferInput {
   used: boolean
   /** A build where rewards cost coins instead of a video. */
   coinMode: boolean
+  /** The specials bar is unlocked (roadmap #16): a bomb before it would have no button. */
+  specialsOpen?: boolean
 }
 
 export const rewardedOffer = (o: RewardedOfferInput): RewardedOffer => {
   if (o.online || o.versus || o.used || o.coinMode || !o.ready || !o.graceOver) return null
   if (o.result === 'win') return o.coins > 0 ? 'double' : null
-  if (o.result === 'lose') return 'bomb'
+  if (o.result === 'lose') return o.specialsOpen === false ? null : 'bomb'
   return null
 }
 

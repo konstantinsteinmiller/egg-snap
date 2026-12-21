@@ -46,7 +46,9 @@ const props = withDefaults(defineProps<{
   armDelayMs?: number
   /** The ranked score (lifetime wins against the egg, #base-87); 0 = not ranked. */
   rankScore?: number
-}>(), { newBest: false, next: null, offer: null, armDelayMs: 450, rankScore: 0 })
+  /** The stage map is unlocked (stage 1 won, roadmap #16): a loss before it offers only the rematch. */
+  showMap?: boolean
+}>(), { newBest: false, next: null, offer: null, armDelayMs: 450, rankScore: 0, showMap: true })
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -139,7 +141,7 @@ defineExpose({ coinEl })
           span.game-text +1
           SnapSpecialIcon.offer__icon(id="bomb")
     div.result__buttons
-      div(@pointerdown.capture="onPress(won ? 'rematch' : 'map')")
+      div(v-if="won || showMap" @pointerdown.capture="onPress(won ? 'rematch' : 'map')")
         FButton(type="secondary" size="md" @click="fire(won ? 'rematch' : 'map')") {{ won ? t('snap.result.rematch') : t('snap.result.stages') }}
       div(@pointerdown.capture="onPress(primary)")
         FButton(size="lg" :attention="true" @click="fire(primary)") {{ won ? t('snap.result.nextButton') : t('snap.result.rematch') }}

@@ -130,12 +130,20 @@ const pick = (id: string, unlocked: boolean): void => {
                 span.map-node__q.game-text {{ nextWorld }}
               span.map-node__name.game-text {{ t('snap.map.soon') }}
     template(#footer)
-      div.flex.justify-center
+      div.map-foot
+        //- The scene's meta row docks here (UIP-02 option C).
+        slot(name="dock")
         FButton(size="lg" @click="emit('play', frontier.stage.id)") {{ t('snap.map.play') }}
 </template>
 
 <style scoped lang="sass">
 @use '@/assets/css/snap-ribbon' as *
+.map-foot
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  justify-content: center
+  gap: 0.6rem 1.2rem
 .map
   display: flex
   flex-direction: column
