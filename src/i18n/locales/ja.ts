@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'ボムゴマ', 'desc': '最初の衝突で爆発し、近くのコマをまとめて吹き飛ばす。' },
       'glue': { 'name': 'ノリゴマ', 'desc': '止まった場所にくっつく。何にも押し出されない。' },
-      'orbit': { 'name': 'オービットゴマ', 'desc': '最初の衝突のあと弧を描き、まとめてなぎ払う。' }
+      'orbit': { 'name': 'オービットゴマ', 'desc': '最初の衝突のあと弧を描き、まとめてなぎ払う。' },
+      'airstrike': { 'name': '空爆', 'desc': '飛行船がたまごのコマを爆撃。タップで投下。ターンは使わない。' }
     },
     'unit': {
       'light': { 'name': '羽根ゴマ', 'desc': '小さくて軽い。よく滑り、当てられると遠くへ飛ぶ。' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'ランキング', 'empty': '次の接続時にランキングを読み込みます。', 'you': 'あなた', 'wins': '{n}勝' },
     'specials': { 'title': 'スペシャルゴマ', 'tryIt': '試してみて！', 'have': '所持数 {n}', 'packWhat': '×{n}って何?', 'packHelp': '1回の購入で{name}が{n}個。試合中にタップしてから自分のパックをタップ。' },
+    'airstrike': { 'packHelp': '1回の購入で{name}が{n}個。試合中、自分のターンにタップ。', 'drop': '爆弾を落とせ！', 'space': 'スペース', 'click': 'クリック', 'tap': 'タップ', 'auto': '待つと印のコマに落ちるよ' },
     'multi': { 'double': 'ダブル！', 'triple': 'トリプル！', 'mega': 'メガ！', 'ouch': 'いたっ ×{n}' },
     'pips': { 'you': 'あなたのコマ：{n}', 'them': '相手のコマ：{n}' },
     // #base-76: Big Yolk's boss presentation.

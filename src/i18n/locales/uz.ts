@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Bomba tosh', 'desc': 'Birinchi zarbada portlab, yaqindagi hammasini tozalaydi.' },
       'glue': { 'name': 'Yelim tosh', 'desc': 'To‘xtagan joyiga yopishadi. Uni hech narsa surolmaydi.' },
-      'orbit': { 'name': 'Orbita tosh', 'desc': 'Birinchi zarbadan keyin burilib, guruhni supurib ketadi.' }
+      'orbit': { 'name': 'Orbita tosh', 'desc': 'Birinchi zarbadan keyin burilib, guruhni supurib ketadi.' },
+      'airstrike': { 'name': 'Havo zarbasi', 'desc': 'Dirijabl tuxumning toshlarini bombalaydi: tashlash uchun bos. Navbat ketmaydi.' }
     },
     'unit': {
       'light': { 'name': 'Pat tosh', 'desc': 'Kichik va yengil: uzoqqa sirpanadi, zarbadan uchib ketadi.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Peshqadamlar jadvali', 'empty': 'Jadval keyingi ulanishda yuklanadi.', 'you': 'Siz', 'wins': '{n} g‘alaba' },
     'specials': { 'title': 'Maxsus toshlar', 'tryIt': 'Sinab ko‘r!', 'have': 'Senda: {n}', 'packWhat': '×{n} nimani anglatadi?', 'packHelp': 'Bir xarid {n} × {name} beradi. O‘yinda unga, keyin o‘z toshingga bosing.' },
+    'airstrike': { 'packHelp': 'Bir xarid {n} × {name} beradi. O‘yinda o‘z navbatingda unga bosing.', 'drop': 'Bombani tashla!', 'space': 'Probel', 'click': 'Bosish', 'tap': 'Bos', 'auto': 'Kutib tur — belgilangan toshga tegadi' },
     'multi': { 'double': 'Ikkitalik!', 'triple': 'Uchtalik!', 'mega': 'Mega!', 'ouch': 'Voy ×{n}' },
     'pips': { 'you': 'Sening toshlaring: {n}', 'them': 'Raqib toshlari: {n}' },
     // #base-76: Big Yolk's boss presentation.

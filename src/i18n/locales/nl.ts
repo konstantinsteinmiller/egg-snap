@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Bomschijf', 'desc': 'Ontploft bij de eerste botsing en ruimt alles dichtbij op.' },
       'glue': { 'name': 'Lijmschijf', 'desc': 'Plakt waar hij stopt. Niets duwt hem weg.' },
-      'orbit': { 'name': 'Baanschijf', 'desc': 'Draait na de eerste botsing een bocht en veegt de groep weg.' }
+      'orbit': { 'name': 'Baanschijf', 'desc': 'Draait na de eerste botsing een bocht en veegt de groep weg.' },
+      'airstrike': { 'name': 'Luchtaanval', 'desc': 'Een luchtschip bombardeert de stenen van het ei: tik om te gooien. Kost geen beurt.' }
     },
     'unit': {
       'light': { 'name': 'Veerschijf', 'desc': 'Klein en licht: glijdt ver en vliegt weg bij een tik.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Ranglijst', 'empty': 'De ranglijst laadt bij de volgende verbinding.', 'you': 'Jij', 'wins': '{n} overwinningen' },
     'specials': { 'title': 'Speciale schijven', 'tryIt': 'Probeer het!', 'have': 'Je hebt er {n}', 'packWhat': 'Wat betekent ×{n}?', 'packHelp': 'Eén aankoop geeft je {n} × {name}. Tik hem in een potje aan en daarna een van je stenen.' },
+    'airstrike': { 'packHelp': 'Eén aankoop geeft je {n} × {name}. Tik hem in een potje aan tijdens je beurt.', 'drop': 'Laat de bom vallen!', 'space': 'Spatie', 'click': 'Klik', 'tap': 'Tik', 'auto': 'Wacht, dan raakt het de gemarkeerde steen' },
     'multi': { 'double': 'Dubbel!', 'triple': 'Driedubbel!', 'mega': 'Mega!', 'ouch': 'Au ×{n}' },
     'pips': { 'you': 'Jouw schijven: {n}', 'them': 'Hun schijven: {n}' },
     // #base-76: Big Yolk's boss presentation.

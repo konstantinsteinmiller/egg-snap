@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Palet bombe', 'desc': 'Explose au premier choc et balaie tout autour.' },
       'glue': { 'name': 'Palet colle', 'desc': 'Colle là où il s’arrête. Rien ne peut le pousser.' },
-      'orbit': { 'name': 'Palet orbite', 'desc': 'Après son premier choc, il tourne et balaie le groupe.' }
+      'orbit': { 'name': 'Palet orbite', 'desc': 'Après son premier choc, il tourne et balaie le groupe.' },
+      'airstrike': { 'name': 'Frappe aérienne', 'desc': 'Un dirigeable bombarde les palets de l’œuf : touche pour lâcher. Sans perdre ton tour.' }
     },
     'unit': {
       'light': { 'name': 'Palet plume', 'desc': 'Petit et léger : il glisse loin et s\'envole au moindre choc.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Classement', 'empty': 'Le classement se charge à la prochaine connexion.', 'you': 'Toi', 'wins': '{n} victoires' },
     'specials': { 'title': 'Palets spéciaux', 'tryIt': 'Essaie !', 'have': 'Tu en as {n}', 'packWhat': 'Que veut dire ×{n} ?', 'packHelp': 'Un achat te donne {n} × {name}. En match, touche-le, puis un de tes palets.' },
+    'airstrike': { 'packHelp': 'Un achat te donne {n} × {name}. En match, touche-le pendant ton tour.', 'drop': 'Lâche la bombe !', 'space': 'Espace', 'click': 'Clic', 'tap': 'Touche', 'auto': 'Attends : il frappe le palet marqué' },
     'multi': { 'double': 'Double !', 'triple': 'Triple !', 'mega': 'Méga !', 'ouch': 'Aïe ×{n}' },
     'pips': { 'you': 'Tes palets : {n}', 'them': 'Palets adverses : {n}' },
     // #base-76: Big Yolk's boss presentation.

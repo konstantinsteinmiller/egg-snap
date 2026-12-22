@@ -20,7 +20,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSnapEngine, {
-  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnLab, setOnMasters, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnEggMulti, setOnBossDown, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
+  setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnLab, setOnMasters, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnEggMulti, setOnBossDown, setOnAirstrike, setOnFirstKnock, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { snapLayout } from '@/game/snap/layout'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
@@ -306,6 +306,58 @@ const inMatch = computed(() => ['deciding_turn', 'player_turn', 'player_launched
 
 /** The one-time "try it" bubble on the free bomb of match 2 (#base-47). */
 const tryBomb = ref(false)
+
+// ─── The Air Strike (owner 22 Dec 2026, #Event-Analysis: the early hook) ────
+// Stage 1 opens with the airship crossing the table; once it has passed, its
+// button arrives with a free strike and a "Try it!" bubble. Bought strikes
+// (shop, Specials tab) show the same button on every stage. A strike is no
+// turn: the bomb drops on a tap, a click or Space (sim/airstrike.ts).
+const { airstrikeOn, airstrikeDropped } = engine
+const freeStrike = ref(false)
+const tryStrike = ref(false)
+const strikeCount = computed(() => (snap.specialPucks.value.airstrike ?? 0) + (freeStrike.value ? 1 : 0))
+/** The drop tip shows the tap on touch screens, Space and a click elsewhere. */
+const strikeTouch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false)
+/** This match opens with the flyby and brings the free strike (relief.freeAirstrike). */
+let strikeOffer = false
+let flybyTimers: number[] = []
+const FLYBY_DELAY_MS = 1200
+const FLYBY_MS = 2600
+const clearFlyby = (): void => { for (const id of flybyTimers) clearTimeout(id); flybyTimers = [] }
+const playStageFlyby = (): void => {
+  strikeOffer = false
+  flybyTimers.push(window.setTimeout(() => {
+    if (!inMatch.value) return
+    engine.playFlyby()
+    playSound('snap/airship', 0.045)
+    flybyTimers.push(window.setTimeout(() => {
+      if (!inMatch.value) return
+      freeStrike.value = true
+      tryStrike.value = true
+      playSound('snap/tap', 0.035, 1.25)
+    }, FLYBY_MS))
+  }, FLYBY_DELAY_MS))
+}
+const onStrike = (): void => {
+  if (strikeCount.value <= 0) return
+  if (!engine.startAirstrike()) { playSound('snap/deny', 0.03); return }
+  if (freeStrike.value) freeStrike.value = false
+  else snap.useSpecial('airstrike')
+  tryStrike.value = false
+  // the strike is real play: Poki's gameplay bracket opens on it as on a drag
+  firstDragDone.value = true
+  campaignStats()?.special('airstrike')
+}
+const onStrikeKey = (e: KeyboardEvent): void => {
+  if (!airstrikeOn.value || airstrikeDropped.value || (e.code !== 'Space' && e.code !== 'Enter')) return
+  e.preventDefault()
+  e.stopPropagation()
+  engine.dropAirstrike()
+}
+onMounted(() => window.addEventListener('keydown', onStrikeKey, true))
+onBeforeUnmount(() => { window.removeEventListener('keydown', onStrikeKey, true); clearFlyby() })
+/** The egg flinches at the player's first pull of a match (the early hook). */
+let pulledThisMatch = false
 // The wordless special lesson (owner 2026-12-20): the first two times a player
 // hovers a special button or taps one, a hand shows button → puck → pull.
 type SpecialId = Exclude<SpecialPuckType, 'normal'>
@@ -334,7 +386,10 @@ const playSpecialLesson = (id: SpecialId): void => {
   }
 }
 watch(stageId, () => { specialLessonThisMatch = false; specialLesson.value = null })
-watch(isDragging, (d) => { if (d) specialLesson.value = null })
+watch(isDragging, (d) => {
+  if (d) specialLesson.value = null
+  if (d && !pulledThisMatch && !versus.value) { pulledThisMatch = true; reactEgg('hit', 800) }
+})
 
 const onArm = (id: Exclude<SpecialPuckType, 'normal'> | null): void => {
   engine.armSpecial(id)
@@ -346,7 +401,8 @@ const onArm = (id: Exclude<SpecialPuckType, 'normal'> | null): void => {
   } else playSound('snap/tap', 0.03, 0.8)
 }
 const specialTryId = computed(() =>
-  tryBomb.value && phase.value === 'player_turn' && !showIdea.value && !showLesson.value ? 'bomb' as const : null)
+  tryBomb.value && phase.value === 'player_turn' && !showIdea.value && !showLesson.value ? 'bomb' as const
+    : tryStrike.value && phase.value === 'player_turn' && !showIdea.value && !airstrikeOn.value ? 'airstrike' as const : null)
 
 // ─── Multi-kills (#base-41) and the egg's reactions (#base-42) ──────────────
 
@@ -430,6 +486,7 @@ watch(npcEmotion, (e, before) => {
 // A shot that knocks nothing off: the egg taunts a player's miss, sulks at its own.
 let pucksBeforeShot = 0
 watch(phase, (now, before) => {
+  if (now === 'player_turn' && strikeOffer) playStageFlyby()
   campaignStats()?.playerTurn(now === 'player_turn')
   // The first-shot clock starts when the player's first turn is announced
   // (after the egg's opening shot when the egg opens).
@@ -471,6 +528,11 @@ const buildMatch = (autoStart: boolean): void => {
   // First-timer relief (game/snap/onboarding.ts): stage 1 thrown by the egg until it is won, the tap lesson and the
   // weak-pull rule until stage 3 is won, a looser egg on stages 2-5 until stage 5 is won. Not for a stage the dev handle loaded.
   const relief = onboardingRelief(currentStage.value, clearedNow.value, !stageOverride.value)
+  clearFlyby()
+  freeStrike.value = false
+  tryStrike.value = false
+  strikeOffer = relief.freeAirstrike && !versus.value
+  pulledThisMatch = false
   engine.initGame({
     stage: currentStage.value,
     // Campaign: the opener switches every match (#base-20, stages/opener.ts);
@@ -1588,6 +1650,17 @@ onMounted(() => {
     playSound('snap/final', 0.05)
     haptic('merge')
   })
+  setOnAirstrike((what, kills) => {
+    if (what === 'start') { playSound('snap/airship', 0.05); reactEgg('hit', 900) }
+    else if (what === 'drop') playSound('snap/bomb-drop', 0.05)
+    else if (kills === 0 && inMatch.value) reactEgg('taunt', 1300)
+  })
+  // The first egg piece knocked off on the first stages: a bigger moment (engine: slow motion).
+  setOnFirstKnock(() => {
+    playSound('snap/final', 0.04)
+    haptic('heavy')
+    reactEgg('hit', 1000)
+  })
   const st = snap.state.value
   snap.funnelSession()
   analytics = installSnapAnalytics({ first: st.wins + st.losses + st.draws === 0 })
@@ -1693,6 +1766,8 @@ onBeforeUnmount(() => {
   setOnImpact(null)
   setOnFall(null)
   setOnEggMulti(null)
+  setOnAirstrike(null)
+  setOnFirstKnock(null)
 })
 </script>
 
@@ -1890,13 +1965,16 @@ onBeforeUnmount(() => {
       //- In a match: the specials (#base-43); between matches: the meta row.
       template(v-if="inMatch && !versus")
         SnapSpecialBar(
-          v-if="unlocked('specials')"
-          :class="revealClass('specials')"
-          @click.capture="markUnlockUsed('specials')"
+          v-if="unlocked('specials') || strikeCount > 0"
+          :class="unlocked('specials') ? revealClass('specials') : ''"
+          @click.capture="unlocked('specials') && markUnlockUsed('specials')"
           :counts="snap.specialPucks.value"
           :armed="armedSpecial"
-          :enabled="phase === 'player_turn' && !isDragging"
+          :enabled="phase === 'player_turn' && !isDragging && !airstrikeOn"
           :try-id="specialTryId"
+          :strike-count="strikeCount"
+          :strike-only="!unlocked('specials')"
+          @strike="onStrike"
           @arm="onArm"
           @hover="playSpecialLesson"
           @deny="playSound('snap/deny', 0.03)"
@@ -1973,6 +2051,27 @@ onBeforeUnmount(() => {
       //- …and here (UIP-02 option C).
       template(v-if="!versus" #dock)
         div.meta-dock.is-map(:ref="setMapDock")
+    //- The Air Strike in flight: any press drops the bomb; the tip says how (owner 22 Dec 2026).
+    div.strike-catch(v-if="airstrikeOn" @pointerdown.prevent.stop="engine.dropAirstrike()")
+      Transition(name="strike-tip" appear)
+        div.strike-tip(v-if="!airstrikeDropped" role="status")
+          span.strike-tip__title.game-text {{ t('snap.airstrike.drop') }}
+          span.strike-tip__how
+            span.strike-tip__way(v-if="strikeTouch")
+              svg.strike-tip__glyph(viewBox="0 0 24 24" aria-hidden="true")
+                path(d="M9 11 V4.5 a1.6 1.6 0 0 1 3.2 0 V10 l0.3 -1.2 a1.5 1.5 0 0 1 2.9 0.6 V11 a1.5 1.5 0 0 1 2.9 0.3 V12 a1.5 1.5 0 0 1 2.9 0.4 V16 a6 6 0 0 1 -6 6 h-1.5 a6 6 0 0 1 -5 -2.7 L5 15 a1.6 1.6 0 0 1 2.6 -1.9 L9 15 Z" fill="#fff4dc" stroke="#2b1a10" stroke-width="1.5" stroke-linejoin="round")
+                circle(cx="10.6" cy="3.2" r="2.6" fill="none" stroke="#b5462e" stroke-width="1.3" stroke-dasharray="2 1.4")
+              span.strike-tip__label {{ t('snap.airstrike.tap') }}
+            template(v-else)
+              span.strike-tip__way
+                kbd.strike-tip__key {{ t('snap.airstrike.space') }}
+              span.strike-tip__way
+                svg.strike-tip__glyph(viewBox="0 0 24 24" aria-hidden="true")
+                  rect(x="5" y="2.5" width="14" height="19" rx="7" fill="#fff4dc" stroke="#2b1a10" stroke-width="1.6")
+                  path(d="M12 2.5 V10 M5.2 10 H18.8" stroke="#2b1a10" stroke-width="1.4")
+                  path(d="M12 2.6 A7 7 0 0 0 5.1 9.9 H12 Z" fill="#e0782a" stroke="#2b1a10" stroke-width="1.2" stroke-linejoin="round")
+                span.strike-tip__label {{ t('snap.airstrike.click') }}
+          span.strike-tip__auto {{ t('snap.airstrike.auto') }}
     SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" :auto-ms="resultAutoNext(clearedNow, !versus && !stageOverride) ? GIFT_AUTO_MS : 0" :hold="showSkinGallery || isGamePaused" @answer="onGiftAnswer" @explore="showSkinGallery = true")
     //- "All skins" from the first-win gift (owner 22 Dec 2026): the shop's Pucks tab, before the shop itself unlocks.
     SnapShop(v-if="showSkinGallery" gallery @close="showSkinGallery = false")
@@ -2609,6 +2708,88 @@ onBeforeUnmount(() => {
   100%
     opacity: 1
     transform: scale(1) translateY(0)
+
+// The Air Strike's drop tip (owner 22 Dec 2026): the kit's paper plate, dark
+// ink lettering, below the board so the airship's lane stays in view.
+.strike-catch
+  position: fixed
+  inset: 0
+  z-index: 40
+  cursor: crosshair
+  touch-action: none
+.strike-tip
+  position: absolute
+  left: 50%
+  bottom: max(4.5rem, 7vh)
+  transform: translateX(-50%)
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.25rem
+  padding: 0.6rem 1.3rem 0.7rem
+  border: 1px solid transparent
+  border-image: var(--rk-tip-plate) 18% 8% fill / 0.6em 0.8em stretch
+  color: #2b1a10
+  text-align: center
+  filter: drop-shadow(0 0.2rem 0.3rem rgba(0, 0, 0, 0.5))
+  pointer-events: none
+  white-space: nowrap
+.strike-tip__title
+  font-size: 1.25rem
+  font-weight: 900
+  text-shadow: 0 0.04em 0 rgba(255, 248, 228, 0.7)
+.strike-tip__how
+  display: flex
+  gap: 0.9rem
+  align-items: center
+.strike-tip__way
+  display: inline-flex
+  align-items: center
+  gap: 0.3rem
+.strike-tip__glyph
+  width: 1.7rem
+  height: 1.7rem
+  animation: strike-press 0.9s ease-in-out infinite
+.strike-tip__key
+  // a keycap in the kit's colours: cream face, ink rim, a deeper bottom edge
+  display: inline-block
+  min-width: 4.2rem
+  padding: 0.15rem 0.6rem
+  border: 2px solid #2b1a10
+  border-bottom-width: 4px
+  border-radius: 0.4rem
+  background: #fff4dc
+  color: #2b1a10
+  font-size: 0.85rem
+  font-weight: 900
+  animation: strike-press 0.9s ease-in-out infinite
+.strike-tip__label
+  font-size: 0.85rem
+  font-weight: 900
+.strike-tip__auto
+  font-size: 0.75rem
+  font-weight: 700
+  color: #5a3a22
+@keyframes strike-press
+  0%, 100%
+    transform: translateY(0)
+  50%
+    transform: translateY(0.12rem)
+// Landscape: the board fills the height, so the tip sits beside it, not over the player's pucks.
+@media (orientation: landscape)
+  .strike-tip
+    left: auto
+    right: 2.5vw
+    bottom: auto
+    top: 42%
+    transform: none
+.strike-tip-enter-active, .strike-tip-leave-active
+  transition: opacity 0.2s ease, transform 0.2s ease
+.strike-tip-enter-from, .strike-tip-leave-to
+  opacity: 0
+  transform: translateX(-50%) translateY(0.5rem)
+  @media (orientation: landscape)
+    transform: translateY(0.5rem)
 
 @media (prefers-reduced-motion: reduce)
   .goal-banner, .npc-label

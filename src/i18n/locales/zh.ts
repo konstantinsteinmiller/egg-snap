@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': '炸弹棋子', 'desc': '第一次碰撞就爆炸，清掉附近的一切。' },
       'glue': { 'name': '胶水棋子', 'desc': '停在哪里就粘在哪里，谁也推不动。' },
-      'orbit': { 'name': '轨道棋子', 'desc': '第一次碰撞后会转弯，横扫整组棋子。' }
+      'orbit': { 'name': '轨道棋子', 'desc': '第一次碰撞后会转弯，横扫整组棋子。' },
+      'airstrike': { 'name': '空袭', 'desc': '飞艇轰炸蛋的棋子:点击投弹。不占用回合。' }
     },
     'unit': {
       'light': { 'name': '羽毛棋子', 'desc': '又小又轻：滑得很远，一撞就飞。' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': '排行榜', 'empty': '排行榜将在下次联网时加载。', 'you': '你', 'wins': '{n} 胜' },
     'specials': { 'title': '特殊棋子', 'tryIt': '试试看！', 'have': '拥有 {n} 个', 'packWhat': '×{n} 是什么意思?', 'packHelp': '购买一次得到 {n} 个{name}。对局中先点它,再点你的一枚棋子。' },
+    'airstrike': { 'packHelp': '购买一次得到 {n} 个{name}。对局中在你的回合点它。', 'drop': '投下炸弹!', 'space': '空格', 'click': '点击', 'tap': '轻触', 'auto': '等待,它会击中标记的棋子' },
     'multi': { 'double': '双杀！', 'triple': '三杀！', 'mega': '超杀！', 'ouch': '哎哟 ×{n}' },
     'pips': { 'you': '你的棋子：{n}', 'them': '对手棋子：{n}' },
     // #base-76: Big Yolk's boss presentation.

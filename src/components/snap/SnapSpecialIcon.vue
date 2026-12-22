@@ -5,11 +5,14 @@
  * stays sharp at any size and device pixel ratio.
  */
 import { computed } from 'vue'
-import type { SpecialPuckType } from '@/game/snap/types'
 import { shippedSrc } from '@/use/useArtOverrides'
 import { puckArtSrc } from '@/game/snap/puckArt'
+import type { SpecialShopId } from '@/game/snap/cosmetics'
 
-const props = defineProps<{ id: Exclude<SpecialPuckType, 'normal'> }>()
+const props = defineProps<{ id: SpecialShopId }>()
+// The Air Strike (owner 22 Dec 2026) is no puck: its own painted icon (art job
+// snap-airstrike), a drawn airship with its bomb until that ships.
+const strikeArt = shippedSrc('images/snap/el/fx/airstrike-icon.webp')
 // Painted (owner 2026-12-20, Image 20): the painted puck with the painted
 // emblem the board draws on it; the SVG stays the fallback.
 const puck = puckArtSrc('classic', 'player')
@@ -17,7 +20,18 @@ const mark = computed(() => shippedSrc(`images/snap/units/${props.id}.webp`))
 </script>
 
 <template lang="pug">
-  span.special-icon.is-painted(v-if="puck && mark" aria-hidden="true")
+  img.special-icon(v-if="id === 'airstrike' && strikeArt" :src="strikeArt" alt="" draggable="false" aria-hidden="true")
+  svg.special-icon(v-else-if="id === 'airstrike'" viewBox="0 0 48 48" aria-hidden="true")
+    path(d="M7 13 L3 6 L10 11 Z M7 19 L3 26 L10 21 Z" fill="#b5462e" stroke="#2b1a10" stroke-width="1.8" stroke-linejoin="round")
+    ellipse(cx="25" cy="16" rx="18" ry="10" fill="#f3e3c0" stroke="#2b1a10" stroke-width="2.2")
+    path(d="M17 7 v18 M27 6 v20 M36 8 v16" stroke="#b5462e" stroke-width="3.2" opacity="0.85")
+    ellipse(cx="25" cy="16" rx="18" ry="10" fill="none" stroke="#2b1a10" stroke-width="2.2")
+    path(d="M19 25 L21 30 M31 25 L29 30" stroke="#2b1a10" stroke-width="1.4")
+    path(d="M18 30 H32 L30.5 35 H19.5 Z" fill="#8a5a2a" stroke="#2b1a10" stroke-width="2" stroke-linejoin="round")
+    circle(cx="25" cy="28.5" r="3.2" fill="#fff4dc" stroke="#2b1a10" stroke-width="1.4")
+    ellipse(cx="25" cy="41" rx="3.4" ry="5" fill="#3a3d52" stroke="#14101a" stroke-width="1.6")
+    path(d="M22 36 H28 L26.5 38.5 H23.5 Z" fill="#b5462e" stroke="#14101a" stroke-width="1.2")
+  span.special-icon.is-painted(v-else-if="puck && mark" aria-hidden="true")
     img.special-icon__puck(:src="puck" alt="" draggable="false")
     img.special-icon__mark(:src="mark" alt="" draggable="false" :class="`is-${id}`")
   svg.special-icon(v-else viewBox="0 0 48 48" aria-hidden="true")

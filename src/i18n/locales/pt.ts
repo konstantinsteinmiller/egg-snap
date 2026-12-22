@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Peça bomba', 'desc': 'Explode no primeiro impacto e limpa tudo por perto.' },
       'glue': { 'name': 'Peça cola', 'desc': 'Gruda onde para. Nada consegue empurrá-la.' },
-      'orbit': { 'name': 'Peça órbita', 'desc': 'Depois do primeiro impacto, faz uma curva e varre o grupo.' }
+      'orbit': { 'name': 'Peça órbita', 'desc': 'Depois do primeiro impacto, faz uma curva e varre o grupo.' },
+      'airstrike': { 'name': 'Ataque aéreo', 'desc': 'Um dirigível bombardeia as peças do ovo: toque para soltar. Não gasta turno.' }
     },
     'unit': {
       'light': { 'name': 'Peça pena', 'desc': 'Pequena e leve: desliza longe e voa com um golpe.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Classificação', 'empty': 'A classificação carrega na próxima conexão.', 'you': 'Você', 'wins': '{n} vitórias' },
     'specials': { 'title': 'Peças especiais', 'tryIt': 'Experimente!', 'have': 'Você tem {n}', 'packWhat': 'O que significa ×{n}?', 'packHelp': 'Uma compra dá {n} × {name}. Na partida, toque nele e depois numa das suas peças.' },
+    'airstrike': { 'packHelp': 'Uma compra dá {n} × {name}. Na partida, toque nele no seu turno.', 'drop': 'Solte a bomba!', 'space': 'Espaço', 'click': 'Clique', 'tap': 'Toque', 'auto': 'Espere e ele acerta a peça marcada' },
     'multi': { 'double': 'Dupla!', 'triple': 'Tripla!', 'mega': 'Mega!', 'ouch': 'Ai ×{n}' },
     'pips': { 'you': 'Suas peças: {n}', 'them': 'Peças rivais: {n}' },
     // #base-76: Big Yolk's boss presentation.

@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Keping Bom', 'desc': 'Meledak di benturan pertama dan menyapu semua yang dekat.' },
       'glue': { 'name': 'Keping Lem', 'desc': 'Menempel di tempat ia berhenti. Tak ada yang bisa mendorongnya.' },
-      'orbit': { 'name': 'Keping Orbit', 'desc': 'Setelah benturan pertama ia berbelok dan menyapu kelompok.' }
+      'orbit': { 'name': 'Keping Orbit', 'desc': 'Setelah benturan pertama ia berbelok dan menyapu kelompok.' },
+      'airstrike': { 'name': 'Serangan Udara', 'desc': 'Kapal udara mengebom keping telur: ketuk untuk menjatuhkan. Tanpa memakai giliran.' }
     },
     'unit': {
       'light': { 'name': 'Keping Bulu', 'desc': 'Kecil dan ringan: meluncur jauh dan terlempar saat dihantam.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Papan peringkat', 'empty': 'Papan peringkat dimuat saat koneksi berikutnya.', 'you': 'Kamu', 'wins': '{n} menang' },
     'specials': { 'title': 'Keping spesial', 'tryIt': 'Coba!', 'have': 'Kamu punya {n}', 'packWhat': 'Apa arti ×{n}?', 'packHelp': 'Sekali beli dapat {n} × {name}. Di pertandingan, ketuk ini, lalu salah satu kepingmu.' },
+    'airstrike': { 'packHelp': 'Sekali beli dapat {n} × {name}. Di pertandingan, ketuk ini saat giliranmu.', 'drop': 'Jatuhkan bomnya!', 'space': 'Spasi', 'click': 'Klik', 'tap': 'Ketuk', 'auto': 'Tunggu, ia mengenai keping yang ditandai' },
     'multi': { 'double': 'Ganda!', 'triple': 'Tripel!', 'mega': 'Mega!', 'ouch': 'Aduh ×{n}' },
     'pips': { 'you': 'Kepingmu: {n}', 'them': 'Keping lawan: {n}' },
     // #base-76: Big Yolk's boss presentation.

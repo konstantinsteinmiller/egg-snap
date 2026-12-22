@@ -82,7 +82,7 @@ const buySpecial = (s: SpecialPuck): void => {
   else denyShake('special-' + s.id)
 }
 const specialRows = computed(() => SPECIAL_PUCKS.map((s) => ({
-  s, key: 'special-' + s.id, id: s.id as 'bomb' | 'glue' | 'orbit',
+  s, key: 'special-' + s.id, id: s.id,
   have: snap.specialPucks.value[s.id] ?? 0,
   isNew: unseenThisVisit.value.has('special-' + s.id)
 })))
@@ -258,7 +258,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
                 ) ?
               Transition(name="tip-pop")
                 span.special-row__tip(v-if="helpId === r.key" role="tooltip" @pointerdown.stop @click.stop)
-                  | {{ t('snap.specials.packHelp', { n: r.s.pack, name: t(`snap.special.${r.id}.name`) }) }}
+                  | {{ t(r.id === 'airstrike' ? 'snap.airstrike.packHelp' : 'snap.specials.packHelp', { n: r.s.pack, name: t(`snap.special.${r.id}.name`) }) }}
               span(@click.stop)
                 FButton(size="sm" tone="gold" :is-disabled="coins < r.s.price" @click="buySpecial(r.s)")
                   span.price-row

@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Pionek-bomba', 'desc': 'Wybucha przy pierwszym uderzeniu i czyści wszystko wokół.' },
       'glue': { 'name': 'Pionek-klej', 'desc': 'Przykleja się tam, gdzie stanie. Nic go nie zepchnie.' },
-      'orbit': { 'name': 'Pionek-orbita', 'desc': 'Po pierwszym uderzeniu skręca i zmiata grupę.' }
+      'orbit': { 'name': 'Pionek-orbita', 'desc': 'Po pierwszym uderzeniu skręca i zmiata grupę.' },
+      'airstrike': { 'name': 'Nalot', 'desc': 'Sterowiec bombarduje krążki jajka: dotknij, by zrzucić. Nie zużywa tury.' }
     },
     'unit': {
       'light': { 'name': 'Pionek-piórko', 'desc': 'Mały i lekki: sunie daleko, a po trafieniu odlatuje.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Ranking', 'empty': 'Ranking wczyta się przy następnym połączeniu.', 'you': 'Ty', 'wins': '{n} wygranych' },
     'specials': { 'title': 'Pionki specjalne', 'tryIt': 'Wypróbuj!', 'have': 'Masz: {n}', 'packWhat': 'Co znaczy ×{n}?', 'packHelp': 'Jeden zakup daje {n} × {name}. W meczu dotknij go, a potem jednego ze swoich krążków.' },
+    'airstrike': { 'packHelp': 'Jeden zakup daje {n} × {name}. W meczu dotknij go w swojej turze.', 'drop': 'Zrzuć bombę!', 'space': 'Spacja', 'click': 'Klik', 'tap': 'Dotknij', 'auto': 'Poczekaj, a trafi oznaczony krążek' },
     'multi': { 'double': 'Podwójne!', 'triple': 'Potrójne!', 'mega': 'Mega!', 'ouch': 'Auć ×{n}' },
     'pips': { 'you': 'Twoje pionki: {n}', 'them': 'Pionki rywala: {n}' },
     // #base-76: Big Yolk's boss presentation.

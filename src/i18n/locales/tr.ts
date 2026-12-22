@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Bomba taş', 'desc': 'İlk çarpışmada patlar ve yakındaki her şeyi temizler.' },
       'glue': { 'name': 'Yapışkan taş', 'desc': 'Durduğu yere yapışır. Hiçbir şey onu itemez.' },
-      'orbit': { 'name': 'Yörünge taşı', 'desc': 'İlk çarpışmadan sonra kıvrılır ve grubu süpürür.' }
+      'orbit': { 'name': 'Yörünge taşı', 'desc': 'İlk çarpışmadan sonra kıvrılır ve grubu süpürür.' },
+      'airstrike': { 'name': 'Hava saldırısı', 'desc': 'Bir zeplin yumurtanın pullarını bombalar: bırakmak için dokun. Sıra harcamaz.' }
     },
     'unit': {
       'light': { 'name': 'Tüy taş', 'desc': 'Küçük ve hafif: uzağa kayar, vurulunca uçar gider.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Lider tablosu', 'empty': 'Lider tablosu bir sonraki bağlantıda yüklenir.', 'you': 'Sen', 'wins': '{n} galibiyet' },
     'specials': { 'title': 'Özel taşlar', 'tryIt': 'Dene!', 'have': '{n} tane var', 'packWhat': '×{n} ne demek?', 'packHelp': 'Bir satın alma {n} × {name} verir. Maçta ona, sonra pullarından birine dokun.' },
+    'airstrike': { 'packHelp': 'Bir satın alma {n} × {name} verir. Maçta sıran geldiğinde ona dokun.', 'drop': 'Bombayı bırak!', 'space': 'Boşluk', 'click': 'Tıkla', 'tap': 'Dokun', 'auto': 'Bekle, işaretli pulu vurur' },
     'multi': { 'double': 'Çifte!', 'triple': 'Üçleme!', 'mega': 'Mega!', 'ouch': 'Ay ×{n}' },
     'pips': { 'you': 'Senin taşların: {n}', 'them': 'Rakip taşları: {n}' },
     // #base-76: Big Yolk's boss presentation.

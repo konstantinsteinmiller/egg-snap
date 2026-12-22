@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Quân bom', 'desc': 'Nổ ở cú va chạm đầu tiên và quét sạch mọi thứ gần đó.' },
       'glue': { 'name': 'Quân keo', 'desc': 'Dính chặt nơi nó dừng. Không gì đẩy được nó.' },
-      'orbit': { 'name': 'Quân quỹ đạo', 'desc': 'Sau cú va chạm đầu tiên, nó lượn vòng và quét cả nhóm.' }
+      'orbit': { 'name': 'Quân quỹ đạo', 'desc': 'Sau cú va chạm đầu tiên, nó lượn vòng và quét cả nhóm.' },
+      'airstrike': { 'name': 'Không kích', 'desc': 'Khinh khí cầu ném bom quân của trứng: chạm để thả. Không tốn lượt.' }
     },
     'unit': {
       'light': { 'name': 'Quân lông vũ', 'desc': 'Nhỏ và nhẹ: trượt xa, bị đánh là bay đi.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Bảng xếp hạng', 'empty': 'Bảng xếp hạng sẽ tải ở lần kết nối tới.', 'you': 'Bạn', 'wins': '{n} trận thắng' },
     'specials': { 'title': 'Quân đặc biệt', 'tryIt': 'Thử ngay!', 'have': 'Bạn có {n}', 'packWhat': '×{n} nghĩa là gì?', 'packHelp': 'Mua một lần được {n} × {name}. Trong trận, chạm vào nó rồi chạm một quân của bạn.' },
+    'airstrike': { 'packHelp': 'Mua một lần được {n} × {name}. Trong trận, chạm vào nó trong lượt của bạn.', 'drop': 'Thả bom!', 'space': 'Phím cách', 'click': 'Nhấp', 'tap': 'Chạm', 'auto': 'Chờ, nó sẽ trúng quân được đánh dấu' },
     'multi': { 'double': 'Đôi!', 'triple': 'Ba!', 'mega': 'Siêu!', 'ouch': 'Ui da ×{n}' },
     'pips': { 'you': 'Quân của bạn: {n}', 'them': 'Quân đối thủ: {n}' },
     // #base-76: Big Yolk's boss presentation.

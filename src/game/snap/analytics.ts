@@ -25,7 +25,7 @@
  *                                             itself between shots (arm sweep, trapdoor, conveyor), or a bomb blast
  *                                             (the remainder at match end: blasts skip the fall hook)
  *   multi       / S03 / double|triple|mega   a multi-kill callout
- *   special     / S03 / bomb|glue|orbit      a special puck launched
+ *   special     / S03 / bomb|glue|orbit|airstrike  a special puck launched, or an Air Strike called
  *   idle        / S03 / turn                 10 s of the player's turn without a press (once per match)
  *   abandon     / S03 / map                  a map pick left a running match
  *   leave       / S03 / <place> · leave_as / idle|active / S03     tab hidden
@@ -34,7 +34,7 @@
 export type Emit = (category: string, what: string, action: string) => void
 export type Place = 'match' | 'result' | 'map'
 export type Result = 'win' | 'lose' | 'draw'
-export type Special = 'bomb' | 'glue' | 'orbit'
+export type Special = 'bomb' | 'glue' | 'orbit' | 'airstrike'
 export type Multi = 'double' | 'triple' | 'mega'
 
 export const sl = (order: number): string => `S${String(Math.max(0, order | 0)).padStart(2, '0')}`

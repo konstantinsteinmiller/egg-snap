@@ -147,10 +147,11 @@ describe('shop Specials tab (#base-48)', () => {
     return { snap, w }
   }
 
-  it('lists the three with what they do; a buy adds a pack of three for its price', async () => {
+  it('lists the specials with what they do; a buy adds a pack of three for its price', async () => {
     const { snap, w } = await openSpecials()
     const rows = [...document.body.querySelectorAll<HTMLElement>('.special-row')]
-    expect(rows.map((r) => r.dataset.special)).toEqual(['glue', 'bomb', 'orbit'])
+    // the three special pucks, then the Air Strike (owner 22 Dec 2026)
+    expect(rows.map((r) => r.dataset.special)).toEqual(['glue', 'bomb', 'orbit', 'airstrike'])
     expect(rows[1]!.textContent).toContain('Bomb Puck')
     expect(rows[1]!.textContent).toContain('Blows up at its first hit')
     const bomb = SPECIAL_PUCKS.find((s) => s.id === 'bomb')!
@@ -175,7 +176,8 @@ describe('shop Specials tab (#base-48)', () => {
     const cheapestSkin = Math.min(...PUCK_SKINS.filter((s) => s.price > 0).map((s) => s.price))
     expect(cheapestSkin).toBeLessThanOrEqual(win1)
     for (const s of SPECIAL_PUCKS) {
-      expect(s.pack).toBe(3)
+      // a pack of three pucks; the Air Strike (an extra move) comes two at a time
+      expect(s.pack).toBe(s.id === 'airstrike' ? 2 : 3)
       expect(s.price).toBeLessThanOrEqual(win1 * 2.5)
     }
   })

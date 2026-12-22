@@ -225,7 +225,9 @@ export const GUARD_SHOTS = 2
 export const GUARD_MAX_REFUSALS = 2
 let guardRefusals = 0
 /** First-timer relief of this match (game/snap/onboarding.ts). */
-let relief: { guardAllShots: boolean; tapLesson: boolean; minPower: number } = { guardAllShots: false, tapLesson: false, minPower: 0 }
+let relief: { guardAllShots: boolean; tapLesson: boolean; minPower: number; firstKnockBeat: boolean } = { guardAllShots: false, tapLesson: false, minPower: 0, firstKnockBeat: false }
+/** The match's first knock-off by the player got its beat (relief.firstKnockBeat). */
+let firstKnockDone = false
 /** The guard is on for this release: the opening shots (every shot of a thrown stage 1), and not refused twice in a row. */
 const guardActive = (): boolean =>
   guardOwnLoss && (relief.guardAllShots || (match?.shots.player ?? 0) < GUARD_SHOTS) && guardRefusals < GUARD_MAX_REFUSALS
@@ -394,6 +396,11 @@ const mirror = (): void => {
   npcThinking.value = match.npcThinking
   if (npcArmed.value?.puckId !== match.npcArmed?.puckId) npcArmed.value = match.npcArmed ? { ...match.npcArmed } : null
   skipping.value = match.skipping
+  airstrikeOn.value = !!match.strike
+  const dropped = !!match.strike?.drop
+  // the player's release or the airship's own drop: the scene plays the whistle
+  if (dropped && !airstrikeDropped.value) onAirstrikeCb?.('drop', 0)
+  airstrikeDropped.value = dropped
   playerPucksLeft.value = match.left.player
   npcPucksLeft.value = match.left.npc
   enemyKnockedOff.value = match.world.knockedOff.npc
@@ -449,6 +456,19 @@ const feelForLoss = (w: World, owner: PuckOwner): void => {
   onFinalKillCb?.(owner)
 }
 
+/** The first egg piece the player knocks off in a match on the first stages
+ *  lands with a bigger moment (#Event-Analysis, the early hook): slow motion,
+ *  the camera punch, and the scene's cheer. */
+const FIRST_KNOCK_SLOW = 0.6
+const feelForFirstKnock = (owner: PuckOwner): void => {
+  if (!relief.firstKnockBeat || firstKnockDone || owner !== 'npc' || shotBy !== 'player') return
+  firstKnockDone = true
+  slowLeft = Math.max(slowLeft, FIRST_KNOCK_SLOW)
+  slowMotion.value = true
+  punchCamera()
+  onFirstKnockCb?.()
+}
+
 /** Sim events → particles, sounds, the egg's reaction. */
 const drainEvents = (): void => {
   if (!match) return
@@ -466,6 +486,7 @@ const drainEvents = (): void => {
       spawnFallDust(vfx, e.x, e.y)
       lastFall.value = { owner: e.puck.owner, at: w.time }
       onFallCb?.(e.puck.owner)
+      feelForFirstKnock(e.puck.owner)
       feelForEggShot(w, e.puck.owner, e.puck.id)
       if (isBossUnit(e.puck.unit) && e.puck.owner === 'npc' && !hotSeat.value) {
         spawnBossBurst(vfx, e.x, e.y)
@@ -486,6 +507,7 @@ const drainEvents = (): void => {
       liveDirty = true
       if (countsKill(e.puck.owner)) shotKills.value++
       lastFall.value = { owner: e.puck.owner, at: w.time }
+      feelForFirstKnock(e.puck.owner)
       feelForEggShot(w, e.puck.owner, e.puck.id)
       feelForLoss(w, e.puck.owner)
     } else if (e.kind === 'glued') {
@@ -578,8 +600,12 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   guardOwnLoss = !!opts.guardOwnLoss && !hotSeat.value
   guardRefusals = 0
   relief = hotSeat.value
-    ? { guardAllShots: false, tapLesson: false, minPower: 0 }
-    : { guardAllShots: !!opts.relief?.guardAllShots, tapLesson: !!opts.relief?.tapLesson, minPower: Math.max(0, opts.relief?.minPower ?? 0) }
+    ? { guardAllShots: false, tapLesson: false, minPower: 0, firstKnockBeat: false }
+    : { guardAllShots: !!opts.relief?.guardAllShots, tapLesson: !!opts.relief?.tapLesson, minPower: Math.max(0, opts.relief?.minPower ?? 0), firstKnockBeat: !!opts.relief?.firstKnockBeat }
+  firstKnockDone = false
+  flybyAt = -1
+  airstrikeOn.value = false
+  airstrikeDropped.value = false
   shooter.value = null
   pullBack.value = null
 
@@ -598,6 +624,12 @@ const initGame = (opts: SnapInitOptions = {}): void => {
     npcSpecials: opts.npcSpecials
   })
   match.onTurn = () => { clearDrag(); resetHint(); remoteAim.value = null; remoteAimRaw = null }
+  match.onStrikeEnd = () => {
+    const kills = shotKills.value
+    shotBy = null
+    shooter.value = null
+    onAirstrikeCb?.('end', kills)
+  }
   match.onNpcArm = () => onFrostCb?.('arm')
   match.onSkip = () => onFrostCb?.('skip')
   duel = online ? new NetDuel(match, online.localSide, online.send, {
@@ -623,7 +655,7 @@ const selectedPuck = (): Puck | null => puckById(selectedId)
 /** The side whose person may drag right now: the player on their turn, the
  *  top side on its turn in hot-seat versus, else nobody. */
 const activeSide = (): PuckOwner | null => {
-  if (!match) return null
+  if (!match || match.strike) return null
   let side: PuckOwner | null = null
   if (match.phase === 'player_turn') side = 'player'
   else if (match.phase === 'npc_turn' && hotSeat.value) side = 'npc'
@@ -965,7 +997,7 @@ const publishHint = (): void => {
 
 const stepHint = (): void => {
   if (!match || hotSeat.value) return
-  if (match.phase !== 'player_turn' || isDragging.value) {
+  if (match.phase !== 'player_turn' || isDragging.value || match.strike) {
     if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
     return
   }
@@ -1047,7 +1079,13 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
   ctx.save()
   if (zoom !== 1) { ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2) }
   if (viewFlip) { ctx.save(); ctx.translate(W, H); ctx.scale(-1, -1) }
+  if (flybyAt === -2) flybyAt = time
+  const flyT = flybyAt >= 0 ? time - flybyAt : null
+  if (flyT !== null && flyT > FLYBY_S) flybyAt = -1
   renderBoard(ctx, W, H, {
+    strike: match?.strike ?? null,
+    flyby: flyT !== null && flyT <= FLYBY_S ? flyT / FLYBY_S : null,
+    pilotSkin: match?.world.pucks.find((p) => p.owner === 'player')?.skin ?? 'classic',
     rect: boardRect,
     units: layoutUnits,
     world: match?.world ?? null,
@@ -1065,6 +1103,41 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
   if (viewFlip) ctx.restore()
   ctx.restore()
 }
+
+// ─── The Air Strike (sim/airstrike.ts) ──────────────────────────────────────
+
+const airstrikeOn = ref(false)
+const airstrikeDropped = ref(false)
+let onAirstrikeCb: ((what: 'start' | 'drop' | 'end', kills: number) => void) | null = null
+export const setOnAirstrike = (cb: typeof onAirstrikeCb): void => { onAirstrikeCb = cb }
+let onFirstKnockCb: (() => void) | null = null
+export const setOnFirstKnock = (cb: (() => void) | null): void => { onFirstKnockCb = cb }
+
+/** Call the airstrike: false when it cannot fly now (not the player's turn at
+ *  rest, or no egg piece but a boss). Its kills count like a shot's. */
+const startAirstrike = (): boolean => {
+  if (!match || hotSeat.value || isDragging.value || !match.startStrike()) return false
+  clearDrag()
+  resetHint()
+  shotBy = 'player'
+  shooter.value = 'player'
+  shotKills.value = 0
+  eggShotLosses = 0
+  mirror()
+  onAirstrikeCb?.('start', 0)
+  return true
+}
+/** Release its bomb where the airship is now. */
+const dropAirstrike = (): boolean => {
+  if (!match || !match.releaseStrike()) return false
+  mirror()
+  return true
+}
+
+/** The airship's harmless crossing that opens stage 1 (the early hook): presentation only. */
+const FLYBY_S = 2.6
+let flybyAt = -1
+const playFlyby = (): void => { flybyAt = -2 }
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
@@ -1145,6 +1218,12 @@ const useSnapEngine = () => ({
   netResyncs: (): number => duel?.resyncs ?? 0,
   /** The side whose person may drag right now, or null. */
   activeSide: computed(() => { void phase.value; return activeSide() }),
+  /** An airstrike is flying (sim/airstrike.ts), and its bomb is released. */
+  airstrikeOn,
+  airstrikeDropped,
+  startAirstrike,
+  dropAirstrike,
+  playFlyby,
   livePucks: computed(() => livePucks.value),
   liveUnits: computed(() => liveUnits.value),
   enemyKnockedOff,

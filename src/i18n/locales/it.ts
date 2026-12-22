@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Pedina bomba', 'desc': 'Esplode al primo urto e spazza via tutto lì intorno.' },
       'glue': { 'name': 'Pedina colla', 'desc': 'Si incolla dove si ferma. Niente può spostarla.' },
-      'orbit': { 'name': 'Pedina orbita', 'desc': 'Dopo il primo urto curva e spazza il gruppo.' }
+      'orbit': { 'name': 'Pedina orbita', 'desc': 'Dopo il primo urto curva e spazza il gruppo.' },
+      'airstrike': { 'name': 'Attacco aereo', 'desc': 'Un dirigibile bombarda le pedine dell’uovo: tocca per sganciare. Non usa il turno.' }
     },
     'unit': {
       'light': { 'name': 'Pedina piuma', 'desc': 'Piccola e leggera: scivola lontano e vola via a ogni colpo.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Classifica', 'empty': 'La classifica si carica alla prossima connessione.', 'you': 'Tu', 'wins': '{n} vittorie' },
     'specials': { 'title': 'Pedine speciali', 'tryIt': 'Provala!', 'have': 'Ne hai {n}', 'packWhat': 'Cosa significa ×{n}?', 'packHelp': 'Un acquisto ti dà {n} × {name}. In partita, toccalo e poi una delle tue pedine.' },
+    'airstrike': { 'packHelp': 'Un acquisto ti dà {n} × {name}. In partita, toccalo nel tuo turno.', 'drop': 'Sgancia la bomba!', 'space': 'Spazio', 'click': 'Clic', 'tap': 'Tocca', 'auto': 'Aspetta e colpisce la pedina segnata' },
     'multi': { 'double': 'Doppia!', 'triple': 'Tripla!', 'mega': 'Mega!', 'ouch': 'Ahi ×{n}' },
     'pips': { 'you': 'Le tue pedine: {n}', 'them': 'Pedine avversarie: {n}' },
     // #base-76: Big Yolk's boss presentation.

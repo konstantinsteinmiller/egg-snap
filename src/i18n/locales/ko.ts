@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': '폭탄 말', 'desc': '첫 충돌에서 터져 주변을 싹 쓸어버려요.' },
       'glue': { 'name': '접착 말', 'desc': '멈춘 자리에 딱 붙어요. 아무것도 밀어낼 수 없어요.' },
-      'orbit': { 'name': '궤도 말', 'desc': '첫 충돌 후 휘어 돌며 무리를 쓸어버려요.' }
+      'orbit': { 'name': '궤도 말', 'desc': '첫 충돌 후 휘어 돌며 무리를 쓸어버려요.' },
+      'airstrike': { 'name': '공습', 'desc': '비행선이 알의 말을 폭격해요. 탭해서 투하. 턴을 쓰지 않아요.' }
     },
     'unit': {
       'light': { 'name': '깃털 말', 'desc': '작고 가벼워요. 멀리 미끄러지고, 맞으면 날아가요.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': '순위표', 'empty': '다음 연결 때 순위표를 불러옵니다.', 'you': '나', 'wins': '{n}승' },
     'specials': { 'title': '스페셜 말', 'tryIt': '써 보세요!', 'have': '보유 {n}개', 'packWhat': '×{n}은 무슨 뜻인가요?', 'packHelp': '한 번 사면 {name} {n}개. 경기 중에 누른 뒤 내 퍽 하나를 누르세요.' },
+    'airstrike': { 'packHelp': '한 번 사면 {name} {n}개. 경기 중 내 턴에 누르세요.', 'drop': '폭탄 투하!', 'space': '스페이스', 'click': '클릭', 'tap': '탭', 'auto': '기다리면 표시된 말에 떨어져요' },
     'multi': { 'double': '더블!', 'triple': '트리플!', 'mega': '메가!', 'ouch': '아야 ×{n}' },
     'pips': { 'you': '내 말: {n}', 'them': '상대 말: {n}' },
     // #base-76: Big Yolk's boss presentation.

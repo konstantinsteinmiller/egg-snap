@@ -7,6 +7,10 @@
  * keeps it armed and a disarm costs nothing.
  *
  * `tryId` points the one-time "try it" bubble at a button (#base-47).
+ *
+ * The Air Strike (owner 22 Dec 2026) sits at the end: no arming, a tap calls
+ * the airship at once (sim/airstrike.ts). It shows even before the specials
+ * unlock, since stage 1 brings one for free (`strikeCount`).
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -21,12 +25,21 @@ const props = defineProps<{
   armed: SpecialPuckType | null
   /** False outside the player's turn: the buttons show but do not arm. */
   enabled: boolean
-  tryId?: SpecialId | null
+  tryId?: SpecialId | 'airstrike' | null
+  /** Air Strikes to call (bought, plus stage 1's free one). */
+  strikeCount?: number
+  /** Hide the special pucks (not unlocked yet): only the Air Strike shows. */
+  strikeOnly?: boolean
 }>()
-const emit = defineEmits<{ (e: 'arm', id: SpecialId | null): void; (e: 'deny'): void; (e: 'hover', id: SpecialId): void }>()
+const emit = defineEmits<{ (e: 'arm', id: SpecialId | null): void; (e: 'deny'): void; (e: 'hover', id: SpecialId): void; (e: 'strike'): void }>()
 const { t } = useI18n()
 
-const owned = computed(() => ORDER.filter((id) => (props.counts[id] ?? 0) > 0 || props.armed === id))
+const owned = computed(() => (props.strikeOnly ? [] : ORDER.filter((id) => (props.counts[id] ?? 0) > 0 || props.armed === id)))
+const strikes = computed(() => props.strikeCount ?? 0)
+const pressStrike = (): void => {
+  if (!props.enabled) { emit('deny'); return }
+  emit('strike')
+}
 
 const press = (id: SpecialId): void => {
   if (!props.enabled) { emit('deny'); return }
@@ -35,7 +48,7 @@ const press = (id: SpecialId): void => {
 </script>
 
 <template lang="pug">
-  div.special-bar(v-if="owned.length" role="group" :aria-label="t('snap.specials.title')")
+  div.special-bar(v-if="owned.length || strikes > 0" role="group" :aria-label="t('snap.specials.title')")
     button.special-btn(
       v-for="id in owned"
       :key="id"
@@ -52,6 +65,18 @@ const press = (id: SpecialId): void => {
       span.special-btn__count.game-text {{ counts[id] ?? 0 }}
       Transition(name="try-pop")
         span.special-btn__try.game-text(v-if="tryId === id && armed !== id") {{ t('snap.specials.tryIt') }}
+    button.special-btn.is-strike(
+      v-if="strikes > 0"
+      type="button"
+      :class="{ 'is-off': !enabled, 'is-try': tryId === 'airstrike' }"
+      :aria-label="t('snap.special.airstrike.name')"
+      data-special="airstrike"
+      @click="pressStrike"
+    )
+      SnapSpecialIcon(id="airstrike")
+      span.special-btn__count.game-text {{ strikes }}
+      Transition(name="try-pop")
+        span.special-btn__try.game-text(v-if="tryId === 'airstrike'") {{ t('snap.specials.tryIt') }}
 </template>
 
 <style scoped lang="sass">

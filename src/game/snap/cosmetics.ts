@@ -64,8 +64,12 @@ export interface BoardSkin {
   retired?: boolean
 }
 
+/** What the Specials tab sells: the special pucks, and the Air Strike (an extra
+ *  move, not a puck: sim/airstrike.ts). */
+export type SpecialShopId = Exclude<SpecialPuckType, 'normal'> | 'airstrike'
+
 export interface SpecialPuck {
-  id: SpecialPuckType
+  id: SpecialShopId
   name: string
   /** Coin price per pack. */
   price: number
@@ -269,6 +273,16 @@ export const SPECIAL_PUCKS: SpecialPuck[] = [
     desc: 'After first impact it curves in a tight ellipse, sweeping nearby pucks.',
     color: '#6bb8ff',
     glyph: '🌀'
+  },
+  {
+    // Owner 22 Dec 2026 (#Event-Analysis): stage 1 brings one for free.
+    id: 'airstrike',
+    name: 'Air Strike',
+    price: 160,
+    pack: 2,
+    desc: 'An airship crosses the egg’s pucks; tap to drop its bomb. Not a turn.',
+    color: '#e0782a',
+    glyph: '✈'
   }
 ]
 

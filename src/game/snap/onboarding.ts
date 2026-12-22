@@ -66,17 +66,23 @@ export interface OnboardingRelief {
   minPower: number
   /** The egg's aim slack (merged with the rubber band's, the larger of each), or null for the egg as tuned. */
   eggHandicap: NpcHandicap | null
+  /** The first egg piece the player knocks off lands with a bigger moment (slow motion, the egg's yelp). */
+  firstKnockBeat: boolean
+  /** Stage 1 brings a free Air Strike, announced by the airship crossing the table (the early hook). */
+  freeAirstrike: boolean
 }
 
-const NONE: OnboardingRelief = Object.freeze({ throwing: false, guardAllShots: false, tapLesson: false, minPower: 0, eggHandicap: null })
+const NONE: OnboardingRelief = Object.freeze({ throwing: false, guardAllShots: false, tapLesson: false, minPower: 0, eggHandicap: null, firstKnockBeat: false, freeAirstrike: false })
 
 /** The relief for a match of `stageId` by a player who has won `cleared` campaign stages. */
 export const onboardingRelief = (stageId: string, cleared: number, campaign: boolean): OnboardingRelief => {
   if (!campaign || !(cleared < SOFT_EGG_STAGES)) return NONE
   const thrown = stageId === THROWN_STAGE && cleared === 0
   const eggHandicap = SOFT_EGG[stageId] ?? null
-  if (!(cleared < ONBOARDING_STAGES)) return { ...NONE, eggHandicap }
-  return { throwing: thrown, guardAllShots: thrown, tapLesson: true, minPower: ONBOARDING_MIN_POWER, eggHandicap }
+  // #Event-Analysis, the early hook (owner 22 Dec 2026): 13 % were gone by 15 s.
+  const hook = { firstKnockBeat: true, freeAirstrike: stageId === THROWN_STAGE }
+  if (!(cleared < ONBOARDING_STAGES)) return { ...NONE, eggHandicap, ...hook }
+  return { throwing: thrown, guardAllShots: thrown, tapLesson: true, minPower: ONBOARDING_MIN_POWER, eggHandicap, ...hook }
 }
 
 /** Two handicaps at once (the rubber band and the first-timer slack): the larger of each. */

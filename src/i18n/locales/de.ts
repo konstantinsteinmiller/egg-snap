@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Bomben-Stein', 'desc': 'Explodiert beim ersten Treffer und räumt alles in der Nähe ab.' },
       'glue': { 'name': 'Kleber-Stein', 'desc': 'Bleibt kleben, wo er stoppt. Nichts schiebt ihn weg.' },
-      'orbit': { 'name': 'Orbit-Stein', 'desc': 'Dreht nach dem ersten Treffer eine Kurve und fegt die Gruppe weg.' }
+      'orbit': { 'name': 'Orbit-Stein', 'desc': 'Dreht nach dem ersten Treffer eine Kurve und fegt die Gruppe weg.' },
+      'airstrike': { 'name': 'Luftangriff', 'desc': 'Ein Luftschiff bombt die Steine des Eis: tippen zum Abwerfen. Kostet keinen Zug.' }
     },
     'unit': {
       'light': { 'name': 'Feder-Stein', 'desc': 'Klein und leicht: rutscht weit und fliegt bei einem Treffer davon.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Bestenliste', 'empty': 'Die Bestenliste lädt mit der nächsten Verbindung.', 'you': 'Du', 'wins': '{n} Siege' },
     'specials': { 'title': 'Spezialsteine', 'tryIt': 'Probier’s!', 'have': 'Du hast {n}', 'packWhat': 'Was bedeutet ×{n}?', 'packHelp': 'Ein Kauf gibt dir {n} × {name}. Im Match: antippen, dann einen deiner Steine.' },
+    'airstrike': { 'packHelp': 'Ein Kauf gibt dir {n} × {name}. Im Match in deinem Zug antippen.', 'drop': 'Bombe abwerfen!', 'space': 'Leertaste', 'click': 'Klick', 'tap': 'Tippen', 'auto': 'Warte, dann trifft es den markierten Stein' },
     'multi': { 'double': 'Doppel!', 'triple': 'Dreifach!', 'mega': 'Mega!', 'ouch': 'Autsch ×{n}' },
     'pips': { 'you': 'Deine Steine: {n}', 'them': 'Gegnerische Steine: {n}' },
     // #base-76: Big Yolk's boss presentation.

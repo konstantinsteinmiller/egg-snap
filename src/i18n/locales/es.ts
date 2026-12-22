@@ -157,7 +157,8 @@ export default {
     'special': {
       'bomb': { 'name': 'Ficha bomba', 'desc': 'Explota en su primer golpe y limpia todo lo cercano.' },
       'glue': { 'name': 'Ficha pegamento', 'desc': 'Se pega donde se detiene. Nada puede moverla.' },
-      'orbit': { 'name': 'Ficha órbita', 'desc': 'Tras su primer golpe gira y barre el grupo.' }
+      'orbit': { 'name': 'Ficha órbita', 'desc': 'Tras su primer golpe gira y barre el grupo.' },
+      'airstrike': { 'name': 'Ataque aéreo', 'desc': 'Un dirigible bombardea las fichas del huevo: toca para soltar. No gasta turno.' }
     },
     'unit': {
       'light': { 'name': 'Ficha pluma', 'desc': 'Pequeña y ligera: se desliza lejos y sale volando con un golpe.' },
@@ -172,6 +173,7 @@ export default {
     },
     'board': { 'title': 'Clasificación', 'empty': 'La clasificación se carga con la próxima conexión.', 'you': 'Tú', 'wins': '{n} victorias' },
     'specials': { 'title': 'Fichas especiales', 'tryIt': '¡Pruébala!', 'have': 'Tienes {n}', 'packWhat': '¿Qué significa ×{n}?', 'packHelp': 'Una compra te da {n} × {name}. En la partida, tócalo y luego una de tus fichas.' },
+    'airstrike': { 'packHelp': 'Una compra te da {n} × {name}. En la partida, tócalo en tu turno.', 'drop': '¡Suelta la bomba!', 'space': 'Espacio', 'click': 'Clic', 'tap': 'Toca', 'auto': 'Si esperas, golpea la ficha marcada' },
     'multi': { 'double': '¡Doble!', 'triple': '¡Triple!', 'mega': '¡Mega!', 'ouch': '¡Ay! ×{n}' },
     'pips': { 'you': 'Tus fichas: {n}', 'them': 'Fichas rivales: {n}' },
     // #base-76: Big Yolk's boss presentation.
