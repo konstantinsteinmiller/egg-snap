@@ -723,6 +723,18 @@ export const jobs = [
     'SPEECH BUBBLE, TAIL LEFT — a wide cream paper speech bubble (#f6ead0 with faint paper grain), three times as wide as tall, softly rounded rectangle with a dark ink outline, a short pointed tail on the middle of its LEFT edge pointing left. The bubble is plain and empty.',
     'SPEECH BUBBLE, TAIL DOWN — the same cream paper speech bubble, three times as wide as tall, but its short pointed tail sits on the middle of its BOTTOM edge pointing down. Plain and empty.'
   ], KIT_STYLE, [ui('scroll-rail'), ui('scroll-thumb'), ui('badge-dot'), ui('badge-pill'), ui('bubble-left'), ui('bubble-down')], 384),
+  // Owner 22 Dec 2026 (#Event-Analysis): the Air Strike. The airship is drawn with the
+  // player's own puck seated in its gondola by code: the gondola is EMPTY, its top rim one
+  // straight line at about 80 % of the airship's height (AIR_COCKPIT in boardRenderer.ts;
+  // re-measure after cutting). The propeller is a separate part spun by code.
+  job('snap-airstrike', 3, 2, 'Paint a sprite sheet of a toy airship and its bomb for a cozy tabletop puck-flicking game.', [
+    'TOY AIRSHIP, SIDE VIEW — a chubby wind-up toy airship seen exactly from the side, its round nose pointing to the RIGHT: a plump cream canvas balloon (#f3e3c0) with three brick-red (#b5462e) stripes around it and two small red tail fins at the left end; under the balloon, hanging on two short ropes, a small open honey-wood gondola like a little tub. The gondola is EMPTY (nobody sits in it) and open at the top: its top rim is ONE straight horizontal line, and above the rim there is only empty background between the two ropes. NO propeller anywhere (it is added later). Nothing hangs below the gondola.',
+    'PROPELLER — one small toy propeller seen exactly from the BACK: two rounded honey-wood blades (#d79a3a) crossing a brass hub, standing upright, the blades pointing up and down.',
+    'TOY AIR BOMB — one small round-bellied cartoon bomb seen from the side, nose pointing straight DOWN: a dark navy-grey body (#3a3d52) with a cream highlight, two small brick-red tail fins at the TOP, standing perfectly upright.',
+    'DROP TARGET MARK — a target mark seen exactly from straight above: a ring of red-orange (#ff5a3c) painted brush strokes with four short crosshair ticks pointing inward at the top, bottom, left and right. The middle is EMPTY.',
+    'AIR STRIKE ICON — a game button icon: the same chubby cream toy airship with red stripes in a slight three-quarter view flying to the right, its little round bomb falling below it with two short motion lines. Chunky and readable at 48 px.',
+    'SMALL CLOUD — one small puffy cartoon cloud, soft cream-white with a light grey-blue underside and an ink outline.'
+  ], PIECE_STYLE, ['fx/airship', 'fx/propeller', 'fx/air-bomb', 'fx/strike-target', 'fx/airstrike-icon', 'fx/cloud'].map(el), 512),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [

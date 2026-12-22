@@ -78,5 +78,13 @@
  "max-power": {
   "take": 4,
   "design": "Click-lock"
+ },
+ "airship": {
+  "take": 1,
+  "design": "Propeller putter"
+ },
+ "bomb-drop": {
+  "take": 3,
+  "design": "Release clunk + whistle"
  }
 }

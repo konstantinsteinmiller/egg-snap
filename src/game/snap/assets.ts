@@ -44,7 +44,7 @@ export const SNAP_AFTER_FIRST_SCREEN = [
 /** Snap's own sound set (#base-77 picks, scripts/sfx/snap/): `snap/<cue>`. */
 export const SNAP_CUES = [
   'flick', 'clack', 'wall', 'bumper', 'fall', 'blast', 'crate', 'glue', 'orbit', 'final',
-  'multi', 'boss-down', 'win', 'lose', 'draw', 'tap', 'deny', 'buy', 'chest', 'max-power'
+  'multi', 'boss-down', 'win', 'lose', 'draw', 'tap', 'deny', 'buy', 'chest', 'max-power', 'airship', 'bomb-drop'
 ] as const
 
 /** Sounds decoded in the background once the first screen is up (#base-118: Snap's set only). */

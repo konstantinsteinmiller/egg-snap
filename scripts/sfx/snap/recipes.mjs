@@ -170,5 +170,20 @@ export const CUES = [
     { name: 'Rubber stretch creak', build: () => ahr(svf(osc('saw', glide(300, 520, 0.08), 0.12), 'bp', 1600, 5), 0.005, 0.05, 0.05) },
     { name: 'Click-lock', build: () => stack(0.12, [[plastic(1600, 0.02, 252, 0.06), 0, 1], [plastic(2300, 0.015, 253, 0.05), 0.03, 0.8]]) },
     { name: 'Rising blip', build: () => ad(osc('sine', glide(N('G5'), N('C6'), 0.04), 0.1), 0.002, 0.06) }
+  ] },
+  // #Event-Analysis (owner 22 Dec 2026): the Air Strike, a toy airship crossing the table.
+  { id: 'airship', title: 'Air Strike airship crossing', cat: 'combat', note: 'The toy airship crosses the board in about 2.8 s: comes in, passes, fades out.', designs: [
+    { name: 'Propeller putter', build: () => { const d = 3; const x = buf(d); const prop = svf(shape(osc('saw', (t) => 46 + 4 * Math.sin(2 * Math.PI * 0.7 * t), d), 2.5), 'lp', 900, 1.2); const chop = osc('sine', 23, d); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] = prop[i] * (0.55 + 0.45 * Math.max(0, chop[i])) * Math.sin(Math.PI * t / d) ** 1.5 } return x } },
+    { name: 'Wind-up toy buzz', build: () => { const d = 3; const x = svf(osc('square', (t) => 120 + 10 * Math.sin(2 * Math.PI * 9 * t), d), 'bp', 700, 3); for (let i = 0; i < x.length; i++) x[i] *= 0.6 * Math.sin(Math.PI * i / x.length) ** 1.5; return x } },
+    { name: 'Airy fly-by', build: () => stack(3, [[whoosh(3, 300, 1400, 2, 261, 0.6), 0, 1], [ahr(svf(osc('saw', 70, 3), 'lp', 500, 1), 0.8, 1.2, 1, 0.5), 0, 1]]) },
+    { name: 'Kazoo engine', build: () => { const d = 2.9; const x = kazoo(N('C3'), d, 0.8); for (let i = 0; i < x.length; i++) x[i] *= Math.sin(Math.PI * i / x.length) ** 1.2; return x } },
+    { name: 'Rubber-band motor', build: () => { const d = 3; const x = svf(osc('saw', (t) => 32 + 2 * Math.sin(2 * Math.PI * 1.3 * t), d), 'bp', (t) => 500 + 300 * Math.sin(Math.PI * t / d), 2); for (let i = 0; i < x.length; i++) x[i] *= Math.sin(Math.PI * i / x.length) ** 1.5; return x } }
+  ] },
+  { id: 'bomb-drop', title: 'Air Strike bomb falling', cat: 'combat', note: 'The released bomb falls for 0.42 s, then the blast cue plays.', designs: [
+    { name: 'Falling whistle', build: () => ahr(osc('sine', glide(N('C6'), N('G4'), 0.42), 0.45), 0.01, 0.32, 0.08, 0.8) },
+    { name: 'Slide whistle down', build: () => ahr(svf(osc('tri', glide(N('E6'), N('C5'), 0.42), 0.45), 'lp', 3000, 0.8), 0.02, 0.3, 0.1) },
+    { name: 'Release clunk + whistle', build: () => stack(0.5, [[wood(520, 0.03, 271, 0.1), 0, 0.9], [ahr(osc('sine', glide(N('A5'), N('E4'), 0.38), 0.4), 0.02, 0.28, 0.08, 0.6), 0.04, 1]]) },
+    { name: 'Air rush', build: () => whoosh(0.45, 3000, 600, 2, 272, 0.9) },
+    { name: 'Cartoon drop', build: () => stack(0.5, [[plastic(900, 0.03, 273, 0.1), 0, 0.8], [ahr(svf(osc('saw', glide(N('C6'), N('C5'), 0.4), 0.42), 'lp', 2500, 1), 0.01, 0.3, 0.1, 0.4), 0.03, 1]]) }
   ] }
 ]
