@@ -390,14 +390,26 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   optimize levels and gameplay behaviour. I want to use this data collection with the next and following Poki builds
   → done for Egg Snap (#base-50, extended 21 Dec 2026): the catalogue in `POKI-TEST.md` covers session start, every stage start/complete/fail, highest stage reached, the live position (the quit point), active minute marks, seconds to the first shot, time, shots, knock-offs and own pucks lost per stage, idle turns, leave and quit. New: `lost_by` per own puck lost (the egg's shot, your own shot, the board between shots, a bomb blast), the Snap version of "died to enemies vs fell off the edge". All 25 stages of worlds 1-5 carry their own `S01`…`S25` label, and new worlds get theirs automatically (pinned by `tests/snap/analyticsCoverage.test.ts`). A project memory makes every later world, mechanic or loss cause add its events.
 
-- [ ] #Event-Analysis I ran a Player Fit Test was an average playtime
- of 6 minutes 57 seconds with version "0.1.2". In order for this game to be successful it 
+- [x] #Event-Analysis I ran a Player Fit Test was an average playtime
+ of 2 minutes 52 seconds with version "0.1.4". In order for this game to be successful it 
  needs to reach a minimum of 8 minutes' average playtime (which is the new goal). 
- Analyze the game events page https://app.poki.dev/hyperg8/games/4413f109-1139-48f3-b46b-5d46a38cf7ae/game-events/progress-events as we had added the analytics events. 
+ Analyze the game events page https://app.poki.dev/hyperg8/games/53ec980b-2263-4a67-ba57-e18b306e0c11/game-events/progress-events as we had added the analytics events. 
  Find out why the players are quitting at certain moments and how we can avoid that. 
  Is it something in the level design that we can change to make the game more interesting to play? Is it some point in the level that is frustrating or some point in the level that is so boring that people quit? How can we raise the average playtime and keep more players engaged because I can see a lot of players are playing for 5 to 10 minutes? A big cohort is actually playing exactly 5 minutes. How can we keep early quitters from quitting? The lightning strike entrance is already a cool start but maybe it needs some kind of attention hook. Maybe something in the background flying around or maybe some other cool shit that is happening early, which surprises 
  the player and keeps him interested in the game to try out.
  create and open a structured report in brave
+  → done 22 Dec 2026, report reports/event-analysis-014/index.html (P4D events per version, 0.1.4: 549 players).
+  Four leaks in the first three minutes: 34 % never saw a stage-1 result although the egg throws it (0.1.2: 24 %;
+  the thrown match ran long, 20 % past 60 s); 24 % left between the stage-1 win card and stage 2 (the gift prompt
+  waited for an answer); stages 2-5 lost 40-50 % of matches and half of the stage-3 players never reached stage 4;
+  only 9 % reached world 2. 0.1.4 sits at 0.1.1's level, below 0.1.2, on every device. Changed (owner 22 Dec 2026:
+  make the first 5 stages enjoyable, egg skins reskin the player pucks): the throwing egg loses two of its own per turn
+  (fumbler median 75 → 65 s); a per-stage looser egg on stages 2-5 until stage 5 is won (lesson follower 25/35/30/0 →
+  80/60/70/10 %, the fumbler floor ≤ 50 %); the first-win gift is Santa's Elf (egg skin), worn by itself after a 5 s
+  fuse, with "All skins" opening the shop's Pucks tab as a gallery before the shop unlocks; the Eggs tab merged into
+  Pucks; coloured pucks 60-150 coins (were 200-900); bomb units keep their plain puck under egg skins. Measured and
+  dropped: blasts sparing the player's pucks (the "blast" losses are mostly the player's own spent bomb). Open: an
+  early attention hook, stage-1 self knock-offs (half the matches), a separate "spent bomb" event, the next Fit Test.
 
 
 - [ ] it seems our changes to the first few minutes are not enough as the engagement is still at 36% and average playtime did not rise, actually so far the 0.1.0 version with the old art performed better. Why can that be? 
@@ -476,7 +488,51 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   → done 22 Dec 2026: a locked tier shakes with the deny sound and the "How to earn XP" note pulses into view; any
   dialog closed over the result card (pass, achievements, daily) makes its main button bounce. The close ✕ is the
   big painted one already.
-- [ ] #rec-7 Read the remaining 0.1.2 recordings once encoded (the board is visible now) and re-check 1-3 on desktop players.
+- [x] #rec-7 Read the remaining 0.1.2 recordings once encoded (the board is visible now) and re-check 1-3 on desktop players.
+  → done 22 Dec 2026: all 20 finished 0.1.2 recordings (10 desktop, 8 mobile, 2 tablet; read from the public video files,
+  none marked watched). Playtime 0.1.1 → 0.1.2: mean 93 → 191 s, median 73 → 149 s, 3 min+ 3 → 7 of 20; two of them were
+  players who walked away (10 min on a stage-1 win card, 15 min idle in stage 2), without them mean 124 s, median 114 s.
+  Before 0.1.3's relief, what they show:
+  1. Starting is still the first wall, desktop too: 4 of 20 leave before a second shot (11 s no shot after the lesson
+     hand; 12 s a tablet player dragging the EMPTY middle of the board, which answers nothing; 21 s and 98 s one shot,
+     then gone). Players who stay follow the lesson hand well (PY, CO, US, KR copy it shot for shot).
+  2. Stage 1 lost on the first try by 6 of 15 who finished it (desktop PY, PE; mobile CR, IQ, AZ, MX); CR lost it three
+     times plus a draw and left on the loss card at 3:44. The thrown stage 1 in 0.1.3 is the answer.
+  3. Result cards hold players: 37 s (tablet), 35 s (IQ, loss), 25 s (KR) on a card; CO left ON the stage-1 win card at
+     55 s. 0.1.3's auto-next and rematch-only loss card are the answer.
+  4. The next quit point is the first loss after stage 1: PE (stage 3), US (stage 4), BR (stage 3), PY (losing stage 3)
+     all leave on or right after it, at 3-4 min; 2 more leave within seconds of stage 2 starting (54 s, 84 s).
+  5. Recording artefact: on slow phones the page layer of the video keeps the last card (a loss card, an idea card, a
+     puck tip) over live play for up to 1.5 min (the recorder takes no in-play page snapshots there, by design), so
+     those stretches read like a player stuck on a card when they are playing.
+- [x] #rec-8 A press on the empty board on the first stages answers: the lesson at once, and the suggested puck's glow
+  pulses (the tablet player who dragged the board's middle left after 12 s with no answer). Same path as the egg-puck
+  tap in `beginDrag` (#rec-7 1).
+  → done 22 Dec 2026: a press or drag on the empty board while the tap lesson is on (until stage 3 is won) answers like a
+  tap on a puck: the pull-back hand at the lesson's puck (the nearest own puck while the lesson is still being planned),
+  then the lesson from it. No glow: the suggested puck has no ring on purpose (owner 2026-12-20), the hand says which.
+  Checked in headless Chrome on a fresh save (stage 1, phone 412x915).
+- [ ] #rec-9 The first loss after stage 1 (stages 3-4) is where players who got going leave. Measure first-try win rates of
+  w1-3/w1-4 for a fumbling and a straight player (`pnpm balance`, onboarding.test.ts bots), then pick: first-try relief
+  on stages 3-4 (the rubber band from the first loss), and/or a loss card that says how close it was ("1 puck away") with
+  the rematch as the only big button (#rec-7 4).
+  → done 22 Dec 2026: measured first tries (20 seeds, the egg as tuned). Stage 3 (walls) is a wall even for the
+  straight bot (5-10 %); the rubber band hardly moves it (2 losses in a row: 10-25 %). A player who copies the lesson
+  hand every other shot (±12°, ±20 % power) wins stages 2/3/4 25/30/30 % on the first try. Picked: first-try relief.
+  Until stage 4 is won, the egg on stages 2-4 plays from the first try the way it does after two losses in a row
+  (`HANDICAP_TWO_LOSSES`; onboarding.ts `SOFT_EGG`, merged with the rubber band, the larger of each): lesson follower
+  60/60/50 %, fumbler 10/20/15 % (the floor, pinned in onboarding.test.ts). A wider aim (20 %) broke the floor on stage 3
+  (fumbler 60 %). The "1 puck away" loss card is left out: new copy in 21 locales for a card players already leave.
+- [x] #rec-10 Recorder: after a full-screen card closes, take one page snapshot at the next turn banner even on a slow phone
+  (one short freeze per match start, while nothing can be played), so the video stops showing a stale card over play
+  (`pokiRecording.ts` `playHtmlOff`, #rec-7 5).
+  → done 22 Dec 2026: a match start or a closed puck tip owes one snapshot (`owePokiSnapshot`). It is taken 250 ms into
+  the egg's next turn (after the turn banner has faded; nothing can be played), not at the banner, which it would
+  freeze into the video. Capped to protect the player: not on a phone whose snapshot costs over 3 s (a 4x slower CPU:
+  ~4.5 s), and at most one per 30 s. Unit-tested; not yet seen in a real slow-phone recording (#rec-11).
+- [ ] #rec-11 Read the 0.1.3 playtest once one runs: first-try stage-1 losses (0.1.2: 6 of 15), quits on the stage-1 win
+  card, quits before the second shot (0.1.2: 4 of 20), time to stage 3. P4D also lists a 0.1.4 that this readout did
+  not touch.
 
 - [x] #ads-1.0 **REVERT BEFORE 1.0.0.** The first interstitial of a session waits 8 minutes of active play on Poki(
   `BREAK_AD_FIRST_GAP_S = 480`,
