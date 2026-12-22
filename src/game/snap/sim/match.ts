@@ -14,6 +14,7 @@ import type { Brain } from './ai/types'
 import { anyMoving, createWorld, launchPuck, launchable, livingOnBoard, startTurnMotion, stepWorld, sweepDead, thawSide } from './world'
 import type { World, WorldOptions } from './world'
 import { applySnapshot, hashSnapshot, takeSnapshot } from '../net/snapshot'
+import { planStrikePath, releaseStrike, stepStrike, strikeGone, type StrikeState } from './airstrike'
 import type { BoardSnapshot } from '../net/snapshot'
 
 export const FIXED_DT = 1 / 120
@@ -74,6 +75,12 @@ export class SnapMatch {
   onSkip: ((owner: PuckOwner) => void) | null = null
   /** The NPC armed a special (the host plays its warning). */
   onNpcArm: ((special: NpcSpecialId) => void) | null = null
+  /** The player's airstrike in flight (sim/airstrike.ts), or null. It is no
+   *  turn: the phase stays 'player_turn', and the turn goes on after it. */
+  strike: StrikeState | null = null
+  private strikeSettle = 0
+  /** An airstrike came to rest (the match may have ended with it). */
+  onStrikeEnd: (() => void) | null = null
   /** Shots fired by both sides so far: the turn number the protocol checks. */
   get turn(): number { return this.shots.player + this.shots.npc }
 
@@ -124,13 +131,49 @@ export class SnapMatch {
   /** Dev/test: end now with this result. */
   forceResult(result: SnapResult): void {
     if (this.phase === 'game_over') return
+    this.strike = null
     this.tasks = []
     this.resolving = false
     this.endMatch(result)
   }
 
+  /** The player calls an airstrike: only on their own turn with the board at
+   *  rest, offline, and with an egg piece to bomb. */
+  startStrike(): boolean {
+    if (this.phase !== 'player_turn' || this.strike || this.resolving || this.skipping || this.remoteSide || this.humanNpc) return false
+    if (anyMoving(this.world)) return false
+    const path = planStrikePath(this.world)
+    if (!path) return false
+    this.strike = { path, t: 0, drop: null, landed: false }
+    this.strikeSettle = 0
+    return true
+  }
+
+  /** The player releases the airstrike's bomb now. */
+  releaseStrike(): boolean {
+    return !!this.strike && releaseStrike(this.world, this.strike)
+  }
+
+  private stepStrikeRun(dt: number): void {
+    const s = this.strike
+    if (!s) return
+    stepStrike(this.world, s, dt)
+    if (!strikeGone(s) || (s.drop && !s.landed)) return
+    if (anyMoving(this.world)) { this.strikeSettle = 0; return }
+    this.strikeSettle += dt
+    if (this.strikeSettle < SETTLE_TIME) return
+    this.strike = null
+    sweepDead(this.world)
+    this.tally()
+    const result = outcomeFor(this.left.player, this.left.npc)
+    if (result !== null && this.phase === 'player_turn') this.endMatch(result)
+    else this.idleSince = this.world.time
+    this.onStrikeEnd?.()
+  }
+
   step(dt: number): void {
     stepWorld(this.world, dt)
+    this.stepStrikeRun(dt)
     if (this.resolving) {
       if (anyMoving(this.world)) this.settleTimer = 0
       else {

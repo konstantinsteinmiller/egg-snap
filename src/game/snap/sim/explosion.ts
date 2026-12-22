@@ -9,7 +9,7 @@
 
 import type { Puck, PuckOwner } from '../types'
 import { isAnchored } from '../physics'
-import { unitType } from '../stages/units'
+import { isBossUnit, unitType } from '../stages/units'
 import type { World } from './world'
 
 /** Delay before a bomb caught in a blast goes off (s): reads as a chain. */
@@ -33,6 +33,10 @@ export interface PendingBlast {
   /** The bomb's id and owner. */
   by: number
   owner: PuckOwner
+  /** The push round it, as a share of SHOVE_SPEED (an airstrike pushes less). */
+  shove?: number
+  /** A boss caught in it is pushed, not destroyed (an airstrike). */
+  spareBoss?: boolean
 }
 
 /** A launched bomb that went off did its job: it is spent, not lost. The
@@ -81,7 +85,7 @@ const goOff = (w: World, b: PendingBlast): void => {
     const dy = p.y - b.y
     const d = Math.hypot(dx, dy)
     const u = unitType(p.unit)
-    if (p.id === b.by || (d < b.r && !u.blastProof)) {
+    if (p.id === b.by || (d < b.r && !u.blastProof && !(b.spareBoss && isBossUnit(p.unit)))) {
       // A live bomb caught in the blast goes off a moment later, where it sits.
       if (p.id !== b.by && isLiveBomb(p)) detonate(w, p, p.x, p.y, CHAIN_DELAY)
       destroy(w, p)
@@ -93,7 +97,7 @@ const goOff = (w: World, b: PendingBlast): void => {
     const k = d < b.r ? 1 : 1 - (d - b.r) / (reach - b.r)
     const nx = d > 1e-6 ? dx / d : 0
     const ny = d > 1e-6 ? dy / d : 1
-    const v = (SHOVE_SPEED * k) / p.mass
+    const v = (SHOVE_SPEED * (b.shove ?? 1) * k) / p.mass
     p.vx += nx * v
     p.vy += ny * v
     p.trail = Math.max(p.trail, 0.6)
