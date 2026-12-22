@@ -16,6 +16,7 @@ import { FIXED_DT, SnapMatch } from './match'
 import { createRng, triNoise } from './rng'
 import type { Rng } from './rng'
 import { launchable, livingOnBoard } from './world'
+import { playout } from './playout'
 import type { World } from './world'
 import type { NpcStyle } from '../stages/difficulty'
 
@@ -68,6 +69,25 @@ export interface PlayoutOptions {
   npcHandicap?: NpcHandicap | null
   /** The difficulty's style (roadmap #6, stages/difficulty.ts). */
   npcStyle?: NpcStyle | null
+  /** The first-time guard as the player meets it (engine.ts): a shot that would lose an own puck is refused and the
+   *  bot asked again, at most `maxRefusals` times in a row; `shots` = how many opening shots it covers. */
+  guard?: { shots: number; maxRefusals: number }
+  /** Shots weaker than this share of full power do not fire (onboarding.ts `minPower`): the bot is asked again. */
+  minPower?: number
+}
+
+/** Ask the bot until its shot passes the guard and the weak-pull rule, the way the player re-aims after a refusal. */
+const guardedShot = (o: PlayoutOptions, match: SnapMatch, rng: Rng): Shot | null => {
+  let refusals = 0
+  for (let tries = 0; tries < 40; tries++) {
+    const shot = o.bot(match.world, 'player', rng)
+    if (!shot) return null
+    if (o.minPower && Math.hypot(shot.vx, shot.vy) < o.minPower * MAX_LAUNCH_SPEED) continue
+    const g = o.guard
+    if (g && match.shots.player < g.shots && refusals < g.maxRefusals && playout(match.world, 'player', shot.puckId, shot.vx, shot.vy).ownLost > 0) { refusals++; continue }
+    return shot
+  }
+  return o.bot(match.world, 'player', rng)
 }
 
 export interface PlayoutResult {
@@ -98,7 +118,7 @@ export const playMatch = (o: PlayoutOptions): PlayoutResult => {
   const phase = (): SnapPhase => match.phase
   while (match.phase !== 'game_over' && total() <= MAX_SHOTS) {
     if (match.phase === 'player_turn' && match.skipping !== 'player') {
-      const shot = o.bot(match.world, 'player', rng)
+      const shot = o.guard || o.minPower ? guardedShot(o, match, rng) : o.bot(match.world, 'player', rng)
       const p = shot ? match.world.pucks.find((q) => q.id === shot.puckId) : null
       if (!shot || !p) break
       match.launch(p, shot.vx, shot.vy, 'player')

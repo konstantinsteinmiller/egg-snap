@@ -391,7 +391,7 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   → done for Egg Snap (#base-50, extended 21 Dec 2026): the catalogue in `POKI-TEST.md` covers session start, every stage start/complete/fail, highest stage reached, the live position (the quit point), active minute marks, seconds to the first shot, time, shots, knock-offs and own pucks lost per stage, idle turns, leave and quit. New: `lost_by` per own puck lost (the egg's shot, your own shot, the board between shots, a bomb blast), the Snap version of "died to enemies vs fell off the edge". All 25 stages of worlds 1-5 carry their own `S01`…`S25` label, and new worlds get theirs automatically (pinned by `tests/snap/analyticsCoverage.test.ts`). A project memory makes every later world, mechanic or loss cause add its events.
 
 - [ ] #Event-Analysis I ran a Player Fit Test was an average playtime
- of 6 minutes 57 seconds with version "0.4.6". In order for this game to be successful it 
+ of 6 minutes 57 seconds with version "0.1.2". In order for this game to be successful it 
  needs to reach a minimum of 8 minutes' average playtime (which is the new goal). 
  Analyze the game events page https://app.poki.dev/hyperg8/games/4413f109-1139-48f3-b46b-5d46a38cf7ae/game-events/progress-events as we had added the analytics events. 
  Find out why the players are quitting at certain moments and how we can avoid that. 
@@ -420,10 +420,63 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   does the onboarding have? The goal is to optimize the first levels, so the average casual first-time player is guided through these levels without   getting bored and dropping off. The playtesters must play like usual gamers
   or young audiences would, jumping a lot, bored shots here and there, not acting like a stupid bot. At the end create and open a structured browser report in brave.
 
-- [ ] #playtest-readout read out the https://app.poki.dev  
-  /game-events/progress-events game events page for 0.6.1 which was a   
+- [ ] #playtest-readout read out the 
+  game events page for 0.1.1 and 0.1.2 which was a   
   500 player Player Fit Test with desktop players only, and derive actionable   
   improvements from it.
+
+- [x] #playtest-recordings-readout read out the 
+  game recordings from https://app.poki.dev/hyperg8/games/53ec980b-2263-4a67-ba57-e18b306e0c11/playtests page  
+  for 0.1.1 and 0.1.2, and derive actionable   
+  improvements from it as it seems quite bad ad far from our 8 minutes average playtime. The game doesnt seem to stick with the players and I don't know why.
+  most players play 1-2 minutes.
+  → done 21 Dec 2026 (33 finished recordings: 31 of 0.1.1, 2 of 0.1.2; 4 more 0.1.2 were still recording). 0.1.1: mean 93 s,
+  median 73 s, 2.5 plays, 3 of 31 past 3 min, 7 gone inside 30 s. Its videos show only the DOM layer (the recording bug fixed in
+  0.1.2: no board, no pucks), 11 of 31 not even that; the 0.1.2 videos show the whole game. What they show:
+  1. The controls are not understood. Both 0.1.2 players spend their first 10-20 s TAPPING pucks, one his own, the other the
+     egg's (the targets). A tap is a cancel, and a cancel resets the idle clock (`cancelDrag`, engine.ts), so the drag lesson
+     waits 2 s after EVERY tap: a player who keeps tapping never sees it (it appears at 0:27, when he paused).
+  2. A short tug fires: a pull of one puck radius (0.4 of 3.2) launches a ~12 % dribble that ends the turn, and the egg answers.
+  3. Stage 1 is lost by first-timers: both 0.1.2 players (0:46, 1:05) and one 0.1.1 player lost the easy stage while still
+     learning the pull; the egg clears their row while they fumble. Six 0.1.1 players won it (victory-gift modal at 35-50 s).
+  4. Result screens are quit points: 3 sessions end on the first result card (a stage-1 win at 28 s, a stage-1 loss at 45 s, a
+     win at 139 s), 3 on the "Nuevo!" new-idea card, 2 on the stage map.
+  5. The duel pass ate 2 minutes of the longest session (13 plays): opened on a loss card, the player tapped locked reward nodes
+     for 1:50 (nothing answers), never found rematch, and left. (The pass now waits for stage 3.)
+
+- [x] #rec-1 A tap on a puck (no pull) answers at once on the first stages: the pull demo plays from THAT puck (the hand drags it
+  back) and a short "Pull back!" plate; a tap on the egg's puck points to your own. Taps must not reset the idle clock that
+  gates the drag lesson (`cancelDrag` sets `idleSince`); count taps-without-pull as the reason to show it now (#playtest-recordings-readout 1).
+  → done 22 Dec 2026 (game/snap/onboarding.ts, until stage 3 is won): a tap on one's own puck plays the painted
+  pull-back hand at that puck and the lesson then shows from THAT puck; a press on an egg's puck gets the ✕ and the lesson
+  at once. Taps no longer push the lesson back. Wordless, so no new copy.
+- [x] #rec-2 On the first stages a weak pull (under ~20 % power) is a cancel with the pull hint, not a dribble that ends the turn (2).
+  → done 22 Dec 2026: on the first three stages a pull under 20 % power is no shot: the aim shows the cancel
+  ring while pulling, and the release answers like a tap.
+- [x] #rec-3 First-time stage 1 cannot be lost while the player is still learning: no egg shot knocks a puck off before the
+  player's first real shot, then the stage plays as tuned (onboarding relief, `casual-game-onboarding-player-optimization`) (3).
+  → done 22 Dec 2026, owner: "an easy win with the enemy shooting down his own pucks on purpose from recoils". Until
+  stage 1 is first won the egg THROWS the match: it never takes a player puck, knocks its own off on purpose (recoils
+  off the player's pucks first, then hits on its neighbours), keeps one behind the player, and throws its last one too
+  once the player's own misses leave them two. The own-loss guard covers every shot of that match. Measured, 120
+  seeds, win rate as tuned → thrown: fumbler 2 % → 100 %, random shots 5 → 99 %, hard-pulling wild beginner 8 → 100 %,
+  straight shots 75 → 100 %, lookahead 94 → 100 %; four clumsy browser matches all won, the egg took no puck. Stage 2
+  on is unchanged (a fumbler still loses there; pinned in tests/snap/onboarding.test.ts).
+- [x] #rec-4 Result cards on the first stages carry the player on: after a win the next stage starts by itself after a short
+  count (tap to stay), after a loss the rematch is the one big button; measure the quit rate on the card before/after (4).
+  → done 22 Dec 2026: until stage 3 is won a won card goes on by itself after 4 s (a gold fuse burns down under
+  "Next"; any press keeps the card; it holds behind the first-win gift, an ad or a hidden tab), and owner: no stage-map
+  button on the result card for the first three stages, so a loss there offers only the rematch. Quit rate on the
+  card: re-read with the next playtest (#rec-7).
+- [x] #rec-5 The new-idea card: shorter, its demo playing at once, tap anywhere to play; or the idea shown on the board in play (4).
+  → done 22 Dec 2026: the card stays two passes of its demo (5.8 s, was 8 s) and a tap closes it from 1.2 s (was 3 s).
+  The demo already plays at once.
+- [x] #rec-6 The duel pass: a tap on a locked node answers (wiggle + "win duels to fill it"), the close is obvious, and a pass
+  opened over a result card returns to that card's main action (5).
+  → done 22 Dec 2026: a locked tier shakes with the deny sound and the "How to earn XP" note pulses into view; any
+  dialog closed over the result card (pass, achievements, daily) makes its main button bounce. The close ✕ is the
+  big painted one already.
+- [ ] #rec-7 Read the remaining 0.1.2 recordings once encoded (the board is visible now) and re-check 1-3 on desktop players.
 
 - [x] #ads-1.0 **REVERT BEFORE 1.0.0.** The first interstitial of a session waits 8 minutes of active play on Poki(
   `BREAK_AD_FIRST_GAP_S = 480`,

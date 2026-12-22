@@ -1,6 +1,6 @@
-// #base-29: the "New!" card. Owner 21 Dec 2026: it shows the stage's idea in
-// motion for 8 s (the demo replays) and closes itself; a press anywhere or a
-// key skips it only after 3 s, when "Tap anywhere" shows; a pause holds it. Every stage idea has copy in all shipped locales, and
+// #base-29: the "New!" card. Owner 21 Dec 2026, shortened 22 Dec (#rec-5): it shows the stage's idea in
+// motion for two passes of the demo (5.8 s) and closes itself; a press anywhere or a
+// key skips it only after 1.2 s, when "Tap anywhere" shows; a pause holds it. Every stage idea has copy in all shipped locales, and
 // the English source keeps to five words.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
@@ -38,7 +38,7 @@ const mountCard = (props: { idea: string; paused?: boolean }) =>
   mount(SnapNewIdeaCard, { props, global: { plugins: [i18n] }, attachTo: document.body })
 
 describe('"New!" card', () => {
-  it('shows the badge and the idea, replays the demo, then closes itself after 8 s', async () => {
+  it('shows the badge and the idea, replays the demo, then closes itself after two passes (5.8 s)', async () => {
     const w = mountCard({ idea: 'w1_2' })
     expect(w.text()).toContain('New!')
     expect(w.text()).toContain(en.snap.idea.w1_2)
@@ -47,7 +47,7 @@ describe('"New!" card', () => {
     run(3000)
     await nextTick()
     expect(w.find('.idea-demo').element).not.toBe(first) // a fresh pass of the demo
-    run(4900)
+    run(2700)
     expect(w.emitted('done')).toBeUndefined()
     run(200)
     expect(w.emitted('done')).toHaveLength(1)
@@ -56,16 +56,16 @@ describe('"New!" card', () => {
     w.unmount()
   })
 
-  it('a press or key in the first 3 s is ignored; then "Tap anywhere" shows and either skips it', async () => {
+  it('a press or key in the first 1.2 s is ignored; then "Tap anywhere" shows and either skips it', async () => {
     const w = mountCard({ idea: 'w1_3' })
     run(100)
     expect(w.find('.idea-tap').classes()).not.toContain('is-on')
     await w.find('.idea-overlay').trigger('pointerdown')
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))
-    run(2700)
+    run(1000)
     await w.find('.idea-overlay').trigger('pointerdown')
     expect(w.emitted('done')).toBeUndefined()
-    run(300)
+    run(200)
     await nextTick()
     expect(w.find('.idea-tap').classes()).toContain('is-on')
     expect(w.find('.idea-tap').text()).toBe(en.snap.idea.tapAnywhere)

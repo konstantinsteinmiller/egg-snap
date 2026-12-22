@@ -41,9 +41,12 @@ export interface HintJob {
 /** Playouts tried at the end to find a shot that touches an enemy. */
 const MAX_CONFIRM = 12
 
-export const beginHint = (world: World, side: PuckOwner, seed = 0x41a7): HintJob => {
+/** `puckId`: only shots of that puck (the lesson answers a tap on it, game/snap/onboarding.ts). */
+export const beginHint = (world: World, side: PuckOwner, seed = 0x41a7, puckId?: number): HintJob => {
   const rng: Rng = createRng(seed)
-  return { world, side, todo: candidateShots(world, side, rng), done: [] }
+  const all = candidateShots(world, side, rng)
+  const own = puckId === undefined ? all : all.filter((c) => c.puckId === puckId)
+  return { world, side, todo: own.length ? own : all, done: [] }
 }
 
 export const workHint = (job: HintJob, n = 2): void => {

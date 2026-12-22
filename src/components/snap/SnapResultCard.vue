@@ -10,6 +10,10 @@
  * (a drag that started on the board and ends here never counts). Enter /
  * Space press the primary button, never on key repeat.
  *
+ * Auto-next (owner 22 Dec 2026, game/snap/onboarding.ts): on the first stages a won card goes on to the next stage
+ * by itself `autoNextMs` after it arms, counted down on the Next button. Any press anywhere keeps the card; the
+ * count holds while `holdAutoNext` (a gift prompt, an ad, a hidden tab).
+ *
  * Rewarded offer (#base-85): the scene decides (`rewardedOffer`) whether a
  * "×2 coins" or "Rematch with a Bomb" video is offered; the card only shows
  * it, with the film badge, under the same press guard. Keys never press it:
@@ -18,7 +22,7 @@
 import RankBadge from '@/components/atoms/RankBadge.vue'
 import { BUILT_WORLDS } from '@/game/snap/stages/campaign'
 import { isAnyModalOpen } from '@/use/useModalState'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { vRibbonInk } from '@/use/ribbonInk'
 import FButton from '@/components/atoms/FButton.vue'
@@ -46,9 +50,13 @@ const props = withDefaults(defineProps<{
   armDelayMs?: number
   /** The ranked score (lifetime wins against the egg, #base-87); 0 = not ranked. */
   rankScore?: number
-  /** The stage map is unlocked (stage 1 won, roadmap #16): a loss before it offers only the rematch. */
+  /** A loss offers the stage map beside the rematch (not on the first stages' cards, onboarding.ts). */
   showMap?: boolean
-}>(), { newBest: false, next: null, offer: null, armDelayMs: 450, rankScore: 0, showMap: true })
+  /** A win goes on by itself after this long (ms, 0 = never). */
+  autoNextMs?: number
+  /** The auto-next count holds (a prompt or a pause on top). */
+  holdAutoNext?: boolean
+}>(), { newBest: false, next: null, offer: null, armDelayMs: 450, rankScore: 0, showMap: true, autoNextMs: 0, holdAutoNext: false })
 
 const emit = defineEmits<{
   (e: 'next'): void
@@ -94,8 +102,43 @@ const onKey = (e: KeyboardEvent): void => {
   if (primary.value === 'next') emit('next')
   else emit('rematch')
 }
-onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+// A dialog opened from the card (the pass, achievements, daily rewards) closes: the main button bounces, the way on
+// (#rec-6: a 0.1.1 playtester left from the pass without finding the rematch under it).
+const nudge = ref(false)
+watch(isAnyModalOpen, (open, was) => {
+  if (!was || open) return
+  nudge.value = false
+  requestAnimationFrame(() => { nudge.value = true })
+})
+
+// ─── Auto-next ───────────────────────────────────────────────────────────────
+const AUTO_TICK_MS = 100
+const autoLeft = ref(props.autoNextMs)
+const autoOn = ref(won.value && props.autoNextMs > 0)
+let autoTimer: ReturnType<typeof setInterval> | null = null
+const stopAuto = (): void => {
+  autoOn.value = false
+  if (autoTimer !== null) { clearInterval(autoTimer); autoTimer = null }
+}
+/** Any press keeps the card: the player wants to look (or to press something else). */
+const onAnyPress = (): void => { if (autoOn.value) stopAuto() }
+const autoShare = computed(() => (props.autoNextMs > 0 ? Math.max(0, autoLeft.value) / props.autoNextMs : 0))
+
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  if (!autoOn.value) return
+  window.addEventListener('pointerdown', onAnyPress, true)
+  autoTimer = setInterval(() => {
+    if (!armed() || props.holdAutoNext || isAnyModalOpen.value) return
+    autoLeft.value -= AUTO_TICK_MS
+    if (autoLeft.value <= 0) { stopAuto(); emit('next') }
+  }, AUTO_TICK_MS)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('pointerdown', onAnyPress, true)
+  stopAuto()
+})
 
 const coinEl = ref<HTMLElement | null>(null)
 defineExpose({ coinEl })
@@ -143,12 +186,47 @@ defineExpose({ coinEl })
     div.result__buttons
       div(v-if="won || showMap" @pointerdown.capture="onPress(won ? 'rematch' : 'map')")
         FButton(type="secondary" size="md" @click="fire(won ? 'rematch' : 'map')") {{ won ? t('snap.result.rematch') : t('snap.result.stages') }}
-      div(@pointerdown.capture="onPress(primary)")
+      div.result__primary(:class="{ 'is-nudge': nudge }" @pointerdown.capture="onPress(primary)" @animationend.self="nudge = false")
         FButton(size="lg" :attention="true" @click="fire(primary)") {{ won ? t('snap.result.nextButton') : t('snap.result.rematch') }}
+        //- The auto-next count: a gold fuse under Next that burns down to the left.
+        div.result__fuse(v-if="autoOn" aria-hidden="true")
+          div.result__fuse-fill(:style="{ transform: `scaleX(${autoShare})` }")
 </template>
 
 <style scoped lang="sass">
 @use '@/assets/css/snap-ribbon' as *
+.result__primary
+  position: relative
+  &.is-nudge
+    animation: result-nudge 0.7s ease-out
+@keyframes result-nudge
+  0%, 100%
+    scale: 1
+  25%
+    scale: 1.14
+  50%
+    scale: 0.96
+  75%
+    scale: 1.05
+@media (prefers-reduced-motion: reduce)
+  .result__primary.is-nudge
+    animation: none
+.result__fuse
+  position: absolute
+  left: 12%
+  right: 12%
+  bottom: -0.55rem
+  height: 0.42rem
+  border-radius: 0.3rem
+  background: #2a1606
+  box-shadow: 0 0 0 0.12rem #2a1606, inset 0 0.08rem 0.12rem rgba(0, 0, 0, 0.6)
+  overflow: hidden
+  pointer-events: none
+.result__fuse-fill
+  height: 100%
+  transform-origin: left center
+  background: linear-gradient(180deg, #fff1b8, #f2b93b 60%, #c9801b)
+  transition: transform 0.1s linear
 .result
   // Its own stacking context: the rays sit at -1, behind every row of the card.
   isolation: isolate

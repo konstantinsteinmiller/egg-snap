@@ -22,6 +22,12 @@ export interface NpcHandicap {
   aimError: number
   /** Chance (0..1) that the egg only considers full-power shots this turn. */
   fullPower: number
+  /**
+   * A first-timer's stage 1 (owner 22 Dec 2026, game/snap/onboarding.ts): the egg throws the match. It never takes a
+   * player puck while a shot that takes none exists, knocks its OWN pucks off on purpose where it can (recoils off the
+   * player's pucks, hits on its own neighbours), never its last one, and fires that plan without aim noise.
+   */
+  throwing?: boolean
 }
 
 /**

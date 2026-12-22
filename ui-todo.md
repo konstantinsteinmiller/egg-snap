@@ -186,6 +186,7 @@ need art that already exists wired in. UIA-16's chip was found again as UIP-11 (
 | UIP-11 | **low** Treasure chest "+100" flat orange pill (= UIA-16) | `TreasureChest.vue` | The short painted label ribbon (UI-03) with dark-ink text | done 21 Dec 2026 (closes UIA-16's chip): the painted short label ribbon, cream lettering in an ink ring, the chest's aura glowing round it |
 | UIP-13 | **low** New 21 Dec 2026: the HUD notification badge (`.hud-badge` in `components.sass`: shop dot, achievement / pass counts, daily dot, the video's "+50") is one CSS badge now, red with a cream ring and ink line, its centre on each square's top-right corner | `src/assets/css/components.sass` `.hud-badge` | Uniform and high-contrast already. Paint a small gold-rimmed red enamel badge (dot + pill) only with the next kit sheet | done 21 Dec 2026: painted red enamel dot and pill in a gold rim (sheet `snap-kit-finish`); the video's "+50" uses the pill too |
 | UIP-14 | **low** New 21 Dec 2026: the online turn clock beside a seat plate is a CSS walnut tag with a gold border | `SnapScene.vue` `.vs-seat__clock` | Could use the seat sheet's spare plates or a small painted tag; online only | done 21 Dec 2026: the painted walnut chip of the coin badge with the painted hourglass in its socket, gold seconds from 5 left |
+| UIP-15 | **low** New 22 Dec 2026 (#rec-4): the auto-next fuse under "Next" on the first three stages' won cards is a CSS gold bar in a dark ink groove that burns down to the left | `SnapResultCard.vue` `.result__fuse` | Paint a short brass fuse groove with a gold burning cord (and a spark cap at its end) on the next kit sheet; high contrast already (gold on near-black) | open |
 
 ## Not painted on purpose
 
@@ -194,6 +195,9 @@ need art that already exists wired in. UIA-16's chip was found again as UIP-11 (
 - **Menu reveal (#16, 21 Dec 2026):** a menu that unlocks pops in and glows (`.reveal-pop .reveal-fresh`) on its own
   painted button until first used: motion on painted art, no new part.
   The duel pass joined the schedule (stage 3 won, owner 21 Dec 2026) and reveals the same way; the treasure chest is never gated.
+- **First-timer answers (#rec-1, #rec-6, 22 Dec 2026):** the tap on one's own puck replays the painted pull-back hand
+  (SnapPullBack); a locked duel-pass tier shakes and the painted "how to earn" note pulses; the result card's main
+  button bounces when a dialog over it closes. Motion on painted art, no new part.
 - **The egg's angry face (#17, 21 Dec 2026):** squeezed eyes, angry brows and a frown, from the painted face parts
   the rig already has; no new painting.
 - **Share buttons:** WhatsApp, Telegram and Snapchat get generic painted symbols (chat bubble, paper plane, ghost) plus the service's name as a label, never a repainted brand logo.

@@ -114,7 +114,7 @@ export interface SnapInitOptions {
   /** NPC difficulty tier (1 = easiest; defaults to the stage's level). */
   /** Rubber-banding after the player's losses (stages/rubberBand.ts): the
    *  egg's extra aim error and full-power habit. */
-  npcHandicap?: { aimError: number; fullPower: number } | null
+  npcHandicap?: { aimError: number; fullPower: number; throwing?: boolean } | null
   /** The difficulty's style (roadmap #6, stages/difficulty.ts): aim error,
    *  deliberate mistakes, and a factor on the planner level. */
   npcStyle?: import('./stages/difficulty').NpcStyle | null
@@ -127,6 +127,8 @@ export interface SnapInitOptions {
   /** First-time player guard (#base-16): a release that would lose one of the
    *  player's own pucks does not fire; the lesson shows the right way. */
   guardOwnLoss?: boolean
+  /** First-timer relief on the first campaign stages (game/snap/onboarding.ts). */
+  relief?: { guardAllShots?: boolean; tapLesson?: boolean; minPower?: number }
   /** Local 2-player (#base-58): a person plays the top side too. No hint,
    *  no guard; both sides drag their own pucks on their own turn. */
   hotSeat?: boolean

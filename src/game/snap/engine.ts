@@ -224,9 +224,11 @@ let guardOwnLoss = false
 export const GUARD_SHOTS = 2
 export const GUARD_MAX_REFUSALS = 2
 let guardRefusals = 0
-/** The guard is on for this release: the opening shots, and not refused twice in a row. */
+/** First-timer relief of this match (game/snap/onboarding.ts). */
+let relief: { guardAllShots: boolean; tapLesson: boolean; minPower: number } = { guardAllShots: false, tapLesson: false, minPower: 0 }
+/** The guard is on for this release: the opening shots (every shot of a thrown stage 1), and not refused twice in a row. */
 const guardActive = (): boolean =>
-  guardOwnLoss && (match?.shots.player ?? 0) < GUARD_SHOTS && guardRefusals < GUARD_MAX_REFUSALS
+  guardOwnLoss && (relief.guardAllShots || (match?.shots.player ?? 0) < GUARD_SHOTS) && guardRefusals < GUARD_MAX_REFUSALS
 let guardAt = -Infinity
 let guardKey = ''
 let guardBlocked = false
@@ -575,6 +577,9 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   remoteAimRaw = null
   guardOwnLoss = !!opts.guardOwnLoss && !hotSeat.value
   guardRefusals = 0
+  relief = hotSeat.value
+    ? { guardAllShots: false, tapLesson: false, minPower: 0 }
+    : { guardAllShots: !!opts.relief?.guardAllShots, tapLesson: !!opts.relief?.tapLesson, minPower: Math.max(0, opts.relief?.minPower ?? 0) }
   shooter.value = null
   pullBack.value = null
 
@@ -685,8 +690,9 @@ const refreshAim = (): void => {
   const cell = boardRect.cell
   const c = boardToPixel(p.x, p.y)
   const f = boardToPixel(dragCurrent.x, dragCurrent.y)
-  const cancel = mag < p.radius
   const full = mag > 1e-6 ? fullPullFor(p, dx / mag, dy / mag) : 1
+  const cancelR = cancelRadius(p, full)
+  const cancel = mag < cancelR
   const ratio = cancel ? 0 : Math.min(mag / full, 1)
   const wasMax = dragPower.value >= 0.999
   dragPower.value = ratio
@@ -723,7 +729,7 @@ const refreshAim = (): void => {
     fx: f.x, fy: f.y,
     ratio, nx: sd.x, ny: sd.y,
     cancel,
-    near: cancel ? 1 : Math.max(0, Math.min(1, 1 - (mag - p.radius) / (p.radius * 0.9))),
+    near: cancel ? 1 : Math.max(0, Math.min(1, 1 - (mag - cancelR) / (p.radius * 0.9))),
     pathPx, end, endOwner,
     blocked: guardBlocked,
     backward: wrongWay,
@@ -740,7 +746,16 @@ const beginDrag = (ux: number, uy: number): void => {
     const side = activeSide()
     const iced = match.world.pucks.find((p) => p.owner === side && p.alive && !p.falling && (p.frozen ?? 0) > 0
       && Math.hypot(ux - p.x, uy - p.y) < p.radius * GRAB_REACH)
-    if (iced) { refusedPuck = { id: iced.id, at: renderTime }; onRefusedCb?.() }
+    if (iced) { refusedPuck = { id: iced.id, at: renderTime }; onRefusedCb?.(); return }
+    // A press on one of the egg's pucks on the first stages (0.1.2 playtest: a player tapped the targets for 20 s):
+    // the ✕ on it, and the lesson at once from one of the player's own.
+    const foe = relief.tapLesson ? match.world.pucks.find((p) => p.owner !== side && p.alive && !p.falling
+      && Math.hypot(ux - p.x, uy - p.y) < p.radius * GRAB_REACH) : undefined
+    if (foe) {
+      spawnRefusedVfx(vfx, foe.x, foe.y)
+      onRefusedCb?.()
+      match.idleSince = match.time - IDLE_HINT_SECONDS
+    }
     return
   }
   const [first, second] = cands
@@ -788,6 +803,27 @@ const updateDrag = (ux: number, uy: number): void => {
   dragCurrent.x = ux; dragCurrent.y = uy
   if (pendingGrab) resolveGrab(ux, uy)
   refreshAim()
+}
+
+/** Inside this distance from the puck a release fires nothing: the puck's rim, or on the first stages the
+ *  weakest pull that counts as a shot (onboarding.ts `minPower`, of the full pull `full`). */
+const cancelRadius = (p: Puck, full: number): number => Math.max(p.radius, relief.minPower * full)
+
+/** The answer to a tap on one's own puck (onboarding.ts): the pull-back hand at that puck, then the lesson from it. */
+const answerTap = (p: Puck): void => {
+  if (!match) return
+  const c = boardToPixel(p.x, p.y)
+  const back = backDirection(match.world, p.owner)
+  const sd = screenDir(back.x, back.y)
+  pullBack.value = { x: c.x, y: c.y, r: p.radius * boardRect.cell, bx: sd.x, by: sd.y, key: performance.now() }
+  match.idleSince = match.time - IDLE_HINT_SECONDS + PULL_BACK_S
+  if (hintPlan?.puckId === p.id) return
+  hintPlan = null
+  hint.value = null
+  hintPuck.value = null
+  suggested.value = null
+  ghostStart = -1
+  hintJob = beginHint(match.world, 'player', 0x41a7 + match.shots.player, p.id)
 }
 
 const cancelDrag = (): void => {
@@ -842,8 +878,13 @@ const releaseDrag = (): void => {
   const dx = dragCurrent.x - p.x
   const dy = dragCurrent.y - p.y
   const mag = Math.hypot(dx, dy)
-  if (mag < p.radius) { cancelDrag(); return }
-  const v = launchVelocity(dx, dy, fullPullFor(p, dx / mag, dy / mag))
+  const full = mag > 1e-6 ? fullPullFor(p, dx / mag, dy / mag) : 1
+  if (mag < cancelRadius(p, full)) {
+    // A tap, or a pull too short to be a shot, on the first stages: show how (onboarding.ts).
+    if (relief.tapLesson && p.owner === 'player') { const was = isDragging.value; clearDrag(); if (duel && was) duel.endAim(); answerTap(p); return }
+    cancelDrag(); return
+  }
+  const v = launchVelocity(dx, dy, full)
   if (!v) { cancelDrag(); return }
   // A release that sends the puck back towards its own side was pulled the
   // wrong way (forward, like a push).

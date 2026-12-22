@@ -16,6 +16,8 @@
 //      error, and on purpose some shots that hit a player puck and an own
 //      piece together, friendly fire, a bomb that catches one puck only and
 //      a glue puck that rolls off after its hit
+//   6. a first-timer's stage 1 (`handicap.throwing`, game/snap/onboarding.ts): the
+//      egg throws the match, its own pucks off by recoils, never a player's
 //
 // Work is spread over the think pause: `work` evaluates a few candidates per
 // fixed step; `decide` finishes whatever is left, so the result does not
@@ -86,8 +88,15 @@ export const GLUE_DROP_TRY = 0.5
 const other = (side: PuckOwner): PuckOwner => (side === 'npc' ? 'player' : 'npc')
 const slot = (x: number, y: number): string => `${Math.round(x * 2)},${Math.round(y * 2)}`
 
-/** Candidate shots for `side`, most promising lines first. */
-export const candidateShots = (world: World, side: PuckOwner, rng: Rng): Candidate[] => {
+/** Powers of the throwing egg's own→own lines: hard enough to knock a neighbour off. */
+const OWN_LINE_POWERS = [0.75, 1]
+/** The throwing egg's soft nudges: directions round the clock, powers. */
+const SOFT_DIRS = 8
+const SOFT_POWERS = [0.3, 0.6]
+
+/** Candidate shots for `side`, most promising lines first. `ownLines`: also
+ *  own puck → own puck (the throwing egg's "accidents"). */
+export const candidateShots = (world: World, side: PuckOwner, rng: Rng, opts: { ownLines?: boolean } = {}): Candidate[] => {
   const mine = launchable(world, side)
   const foes = livingOnBoard(world, other(side))
   const lines: { P: (typeof mine)[number]; E: (typeof foes)[number]; pre: number }[] = []
@@ -125,7 +134,47 @@ export const candidateShots = (world: World, side: PuckOwner, rng: Rng): Candida
     const P = mine[Math.floor(rng() * mine.length)]!
     out.push({ puckId: P.id, angle: rng() * Math.PI * 2, power: 0.45 + rng() * 0.55, key: `${slot(P.x, P.y)}>rand` })
   }
+  if (opts.ownLines) {
+    const all = livingOnBoard(world, side)
+    for (const P of mine) {
+      for (const Q of all) {
+        if (Q === P) continue
+        const d = Math.hypot(Q.x - P.x, Q.y - P.y)
+        const reach = Math.asin(Math.min(1, (P.radius + Q.radius) / Math.max(d, 1e-6)))
+        const base = Math.atan2(Q.y - P.y, Q.x - P.x)
+        for (const off of AIM_OFFSETS) for (const power of OWN_LINE_POWERS) out.push({ puckId: P.id, angle: base + off * reach, power, key: `${slot(P.x, P.y)}>own${slot(Q.x, Q.y)}` })
+      }
+      // Soft nudges all round: a shot that harms nobody almost always exists among them.
+      for (let k = 0; k < SOFT_DIRS; k++) for (const power of SOFT_POWERS) out.push({ puckId: P.id, angle: (k / SOFT_DIRS) * Math.PI * 2, power, key: `${slot(P.x, P.y)}>soft` })
+    }
+  }
   return out
+}
+
+/** The throwing egg may throw its last puck too (the player wins without a hit) once the player is down to this many. */
+export const THROWING_RESCUE_AT = 2
+
+/**
+ * The throwing egg's pick (`handicap.throwing`): a shot that takes no player puck (or the fewest, when every shot
+ * takes one), best of all one that knocks its own off and looks like an accident (it touched a player puck first, or
+ * hit its own neighbour). It throws enough to stay behind the player (one more than the gap, one at least) and never
+ * its last puck, so the player wins with a hit of their own; unless the player is down to `THROWING_RESCUE_AT`
+ * pucks, their own misses having flown off: then the last one goes too.
+ */
+export const throwingPick = (evaluated: Evaluated[], ownCount: number, rng: Rng, foeCount = Infinity): Evaluated | null => {
+  const cap = foeCount <= THROWING_RESCUE_AT ? ownCount : ownCount - 1
+  const want = Math.max(1, Math.min(cap, Number.isFinite(foeCount) ? ownCount - foeCount + 1 : 1))
+  const least = Math.min(...evaluated.map((e) => e.theirLost))
+  // Nothing spares the player: the shot that takes the fewest, never more of the egg's own than it may throw.
+  const harmless = evaluated.filter((e) => e.theirLost === least && e.ownLost <= cap && e.score > -Infinity && (e.score > -900 || cap === ownCount))
+  if (!harmless.length) return null
+  const oops = harmless.filter((e) => e.ownLost > 0)
+  if (oops.length) {
+    const look = (e: Evaluated): number => ((e.foeHits ?? 0) > 0 ? 2 : 0) + ((e.ownHits ?? 0) > 0 ? 1 : 0) - Math.abs(e.ownLost - want) * 1.5 + rng() * 0.5
+    return oops.map((e) => ({ e, s: look(e) })).sort((a, b) => b.s - a.s)[0]!.e
+  }
+  // Nothing to throw: the shot that takes nothing and leaves its own pucks safest.
+  return harmless.map((e) => ({ e, s: -e.ownLost * 20 + rng() * 2 })).sort((a, b) => b.s - a.s)[0]!.e
 }
 
 /** Play one candidate to rest on a copy of the world and score it. */
@@ -180,9 +229,13 @@ export const choosePlan = (
   evaluated: Evaluated[],
   level: number,
   rng: Rng,
-  opts: { opener?: boolean; avoidKey?: string | null; scoreNoise?: boolean; handicap?: NpcHandicap; swingIds?: ReadonlySet<number>; style?: NpcStyle } = {}
+  opts: { opener?: boolean; avoidKey?: string | null; scoreNoise?: boolean; handicap?: NpcHandicap; swingIds?: ReadonlySet<number>; style?: NpcStyle; ownCount?: number; foeCount?: number } = {}
 ): Evaluated | null => {
   if (!evaluated.length) return null
+  if (opts.handicap?.throwing) {
+    const t = throwingPick(evaluated, opts.ownCount ?? Infinity, rng, opts.foeCount)
+    if (t) return t
+  }
   const blur = opts.scoreNoise === false ? 0 : 7 / Math.sqrt(Math.max(1, level))
   const pick = (list: Evaluated[]): Evaluated =>
     list.map((e) => ({ e, s: e.score + triNoise(rng) * blur })).sort((a, b) => b.s - a.s)[0]!.e
@@ -297,7 +350,7 @@ export const plannerBrain = (handicap?: NpcHandicap, style?: NpcStyle): Brain =>
   let shotsTaken = 0
   return {
     begin(world, side) {
-      queue = { world, cands: candidateShots(world, side, world.rng), done: [], side }
+      queue = { world, cands: candidateShots(world, side, world.rng, { ownLines: !!handicap?.throwing }), done: [], side }
     },
     work() {
       if (!queue) return
@@ -313,10 +366,12 @@ export const plannerBrain = (handicap?: NpcHandicap, style?: NpcStyle): Brain =>
       queue = null
       const opener = shotsTaken === 0
       const swingIds = handicap ? new Set(world.pucks.filter((p) => p.owner === side && (unitType(p.unit).launch ?? 1) >= 1).map((p) => p.id)) : undefined
-      const plan = choosePlan(q.done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null, handicap, swingIds, style })
+      const plan = choosePlan(q.done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null, handicap, swingIds, style, ownCount: livingOnBoard(world, side).length, foeCount: livingOnBoard(world, other(side)).length })
       if (!plan) return null
       if (opener) lastOpenerKey = plan.key
       shotsTaken++
+      // The throwing egg's "accident" is planned to the millimetre: no aim noise, or it hits the player after all.
+      if (handicap?.throwing) return executePlan(plan, level, world.rng, false)
       return executePlan(plan, level, world.rng, true, handicap, style)
     }
   }

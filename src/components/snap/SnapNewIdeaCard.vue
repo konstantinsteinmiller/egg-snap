@@ -10,9 +10,12 @@
  * then breaking, a puck freezing, the ice wall growing back).
  *
  * Owner 21 Dec 2026: the card stays up long enough to connect the words with
- * the motion: 8 s on its own, and a tap anywhere (or a key) closes it only
- * after 3 s, when a slowly blinking "Tap anywhere" appears under it. The demo
- * replays meanwhile. Holds while the game is paused (an ad, a hidden tab).
+ * the motion. Shortened 22 Dec 2026 (#rec-5): three 0.1.1 playtest sessions
+ * ended on this card, so it now stays two passes of the demo (5.8 s) on its
+ * own, and a tap anywhere (or a key) closes it after 1.2 s, when a slowly
+ * blinking "Tap anywhere" appears under it (the arm delay only keeps a tap
+ * carried over from the screen before from skipping it). The demo plays at
+ * once and replays meanwhile. Holds while the game is paused (an ad, a hidden tab).
  * Emits `done` exactly once.
  */
 import { isAnyModalOpen } from '@/use/useModalState'
@@ -32,12 +35,12 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'done'): void }>()
 const { t } = useI18n()
 
-/** How long the card stays up on its own (ms). */
-const SHOW_MS = 8000
-/** Presses and keys before this are ignored, and "Tap anywhere" shows from here on (ms). */
-const ARM_MS = 3000
 /** One pass of the demo: its 2.4 s animation and a short rest before it replays (ms). */
 const LOOP_MS = 2900
+/** How long the card stays up on its own (ms): two passes of the demo. */
+const SHOW_MS = LOOP_MS * 2
+/** Presses and keys before this are ignored, and "Tap anywhere" shows from here on (ms). */
+const ARM_MS = 1200
 
 const elapsed = ref(0)
 const armed = computed(() => elapsed.value >= ARM_MS)

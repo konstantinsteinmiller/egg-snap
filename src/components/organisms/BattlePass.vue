@@ -107,6 +107,23 @@ const xpSources = computed(() => props.snap ? [
   { xp: LEGION_XP_SOURCES.crown, label: t('legionMeta.battlePass.perCrown') }
 ])
 
+// A tap on a tier not reached yet answers (#rec-6: a 0.1.1 playtester tapped locked tiers for 1:50 with no answer and
+// left): the tier shakes its head, and the "how to earn XP" note pulses into view, the answer already on the page.
+const deniedStage = ref(0)
+const earnPulse = ref(0)
+const earnEl = ref<HTMLElement | null>(null)
+const onLocked = (stage: number): void => {
+  deniedStage.value = 0
+  requestAnimationFrame(() => { deniedStage.value = stage })
+  earnPulse.value += 1
+  playSound('snap/deny', 0.03)
+  earnEl.value?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+}
+const onNode = (stage: number, sourceEl: HTMLElement): void => {
+  if (!isStageUnlocked(stage)) { onLocked(stage); return }
+  if (!isStageClaimed(stage)) onClaim(stage, sourceEl)
+}
+
 const onClaim = (stage: number, sourceEl: HTMLElement) => {
   const res = claimStage(stage)
   if (!res) return
@@ -179,7 +196,7 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
 
       //- "How to earn XP" — mirrors LEGION_XP_SOURCES so the player always sees
       //- why the bar is moving (or not).
-      div.bp-earn.flex.flex-col.gap-1.p-2(:class="{ 'is-note': noteArt }")
+      div.bp-earn.flex.flex-col.gap-1.p-2(ref="earnEl" :key="'earn' + earnPulse" :class="{ 'is-note': noteArt, 'is-pulse': earnPulse > 0 }")
         div.bp-earn__title.text-center.uppercase(class="text-[10px] sm:text-xs")
           | {{ t('battlePass.howToEarn') }}
         div.flex.justify-around.gap-1.text-white.game-text(class="text-[10px] sm:text-xs")
@@ -200,10 +217,11 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
           :key="n.stage"
           type="button"
           :style="{ gridRow: n.row, gridColumn: n.col, '--f': n.fill }"
-          :class="[n.link ? 'link-' + n.link : '', { 'is-claimed': stageCards[i].claimed, 'is-unlocked': stageCards[i].unlocked && !stageCards[i].claimed, 'is-locked': !stageCards[i].unlocked, 'is-current': stageCards[i].inProgress, 'is-chest': stageCards[i].reward.chest }]"
-          :disabled="!stageCards[i].unlocked || stageCards[i].claimed"
+          :class="[n.link ? 'link-' + n.link : '', { 'is-claimed': stageCards[i].claimed, 'is-unlocked': stageCards[i].unlocked && !stageCards[i].claimed, 'is-locked': !stageCards[i].unlocked, 'is-current': stageCards[i].inProgress, 'is-chest': stageCards[i].reward.chest, 'is-denied': deniedStage === n.stage }]"
+          :disabled="stageCards[i].claimed"
+          :aria-disabled="!stageCards[i].unlocked"
           :aria-label="tierLabel(stageCards[i])"
-          @click="onClaim(n.stage, $event.currentTarget)"
+          @click="onNode(n.stage, $event.currentTarget)"
         )
           span.bp-link(v-if="n.link" aria-hidden="true")
             span.bp-link__fill
@@ -220,8 +238,8 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
           v-for="card in stageCards"
           :key="card.stage"
           class="bp-card relative flex flex-col items-center justify-center py-1"
-          :class="{ 'is-claimed': card.claimed, 'is-unlocked': card.unlocked && !card.claimed, 'is-locked': !card.unlocked, 'is-current': card.inProgress, 'is-chest': card.reward.chest }"
-          @click="card.unlocked && !card.claimed ? onClaim(card.stage, $event.currentTarget) : null"
+          :class="{ 'is-claimed': card.claimed, 'is-unlocked': card.unlocked && !card.claimed, 'is-locked': !card.unlocked, 'is-current': card.inProgress, 'is-chest': card.reward.chest, 'is-denied': deniedStage === card.stage }"
+          @click="onNode(card.stage, $event.currentTarget)"
         )
           span.bp-card__stage(class="text-[9px] sm:text-[10px]") {{ card.stage }}
           //- Reward glyph: a war chest on every 5th tier, else a coin. Merge
@@ -493,4 +511,33 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
   .bp-earn__xp
     color: #2f6b66
     text-shadow: none
+// #rec-6: a locked tier shakes its head, the earn note pulses.
+.is-denied
+  animation: bp-deny 0.42s ease-in-out
+@keyframes bp-deny
+  0%, 100%
+    translate: 0 0
+  20%
+    translate: -0.3rem 0
+  40%
+    translate: 0.3rem 0
+  60%
+    translate: -0.2rem 0
+  80%
+    translate: 0.15rem 0
+.bp-earn.is-pulse
+  animation: bp-earn-pulse 0.9s ease-out
+@keyframes bp-earn-pulse
+  0%
+    scale: 1
+    filter: brightness(1)
+  30%
+    scale: 1.06
+    filter: brightness(1.35) drop-shadow(0 0 0.5rem rgba(255, 214, 102, 0.9))
+  100%
+    scale: 1
+    filter: brightness(1)
+@media (prefers-reduced-motion: reduce)
+  .is-denied, .bp-earn.is-pulse
+    animation: none
 </style>

@@ -108,6 +108,7 @@ import { getStage, listStages } from '@/game/snap/stages'
 import { stageOpener } from '@/game/snap/stages/opener'
 import { mirrorSpecials } from '@/game/snap/stages/mirror'
 import { REMIX_SEEDS, isRemixId, remixIdFor } from '@/game/snap/stages/remix'
+import { AUTO_NEXT_MS, onboardingRelief, resultAutoNext, resultShowsMap } from '@/game/snap/onboarding'
 import { SNAP_UNLOCK_IDS, UNLOCK_MARK_KEY, clearedStages, isUnlocked, newlyUnlocked, type SnapUnlockId } from '@/game/snap/unlocks'
 
 let uninstallDevHandle: () => void = () => {}
@@ -467,6 +468,9 @@ const buildMatch = (autoStart: boolean): void => {
     boss: isBossStage({ index }),
     opener: stageOpener(currentStage.value, firstTry, band.opener)
   }
+  // First-timer relief (game/snap/onboarding.ts): stage 1 thrown by the egg until it is won, the tap lesson and the
+  // weak-pull rule until stage 3 is won. Not for a stage the dev handle loaded.
+  const relief = onboardingRelief(currentStage.value, clearedNow.value, !stageOverride.value)
   engine.initGame({
     stage: currentStage.value,
     // Campaign: the opener switches every match (#base-20, stages/opener.ts);
@@ -479,7 +483,8 @@ const buildMatch = (autoStart: boolean): void => {
     npcSkin: eggPuckSkin(currentStage.value, matchCtx.boss, (() => { try { return getStage(currentStage.value).world } catch { return undefined } })()),
     boardSkin: snap.equippedBoardSkin.value,
     npcLevel: stageOverride.value ? undefined : play.npcLevel,
-    npcHandicap: band.handicap,
+    npcHandicap: relief.throwing ? { ...(band.handicap ?? { aimError: 0, fullPower: 0 }), throwing: true } : band.handicap,
+    relief,
     // The difficulty switch in Options (roadmap #6); a match in progress keeps its own.
     npcStyle: npcStyleFor((matchDifficulty = snapDifficultyOf(userDifficulty.value))),
     // Mirror Match (#worlds-29): the egg carries what the player owns.
@@ -1917,7 +1922,9 @@ onBeforeUnmount(() => {
         :next="lastNext"
         :offer="resultOffer"
         :rank-score="isUnlocked('rank', clearedNow) ? lastRankScore : 0"
-        :show-map="isUnlocked('map', clearedNow)"
+        :show-map="resultShowsMap(clearedNow)"
+        :auto-next-ms="lastResult === 'win' && resultAutoNext(clearedNow, !versus && !stageOverride) ? AUTO_NEXT_MS : 0"
+        :hold-auto-next="isGamePaused || (showGift && !!snap.giftPending.value)"
         @ad="onResultAd"
         @next="onResultNext"
         @rematch="onResultRematch"
