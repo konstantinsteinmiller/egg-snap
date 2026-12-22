@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'Presente de vitória!',
       'body': 'Este visual de peça é seu. Usar agora?',
-      'later': 'Depois'
+      'later': 'Depois',
+      'allSkins': 'Todas as skins'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'Winstcadeau!',
       'body': 'Dit schijfuiterlijk is van jou. Nu dragen?',
-      'later': 'Later'
+      'later': 'Later',
+      'allSkins': 'Alle skins'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

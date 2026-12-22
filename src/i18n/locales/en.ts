@@ -154,7 +154,8 @@ export default {
     'gift': {
       'title': 'First win gift!',
       'body': 'This puck skin is yours. Wear it now?',
-      'later': 'Later'
+      'later': 'Later',
+      'allSkins': 'All skins'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

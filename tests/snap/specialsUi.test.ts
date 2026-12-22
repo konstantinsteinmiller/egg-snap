@@ -168,11 +168,15 @@ describe('shop Specials tab (#base-48)', () => {
     w.unmount()
   })
 
-  it('a pack costs less than the cheapest skin, so the first one comes early', () => {
+  it('the first purchase comes early: a coloured puck within one stage-1 win, a pack within about two', () => {
+    // #Event-Analysis (owner 22 Dec 2026): the coloured pucks cost about one win each now, so a skin is the first buy
+    // and a pack of specials the second (was: a pack below the cheapest skin).
+    const win1 = matchCoins({ result: 'win', knockedOff: 5, stageIndex: 1, lap: 0, newStars: 1 })
     const cheapestSkin = Math.min(...PUCK_SKINS.filter((s) => s.price > 0).map((s) => s.price))
+    expect(cheapestSkin).toBeLessThanOrEqual(win1)
     for (const s of SPECIAL_PUCKS) {
       expect(s.pack).toBe(3)
-      expect(s.price).toBeLessThanOrEqual(cheapestSkin + 10)
+      expect(s.price).toBeLessThanOrEqual(win1 * 2.5)
     }
   })
 })

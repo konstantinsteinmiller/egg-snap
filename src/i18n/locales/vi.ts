@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'Quà chiến thắng!',
       'body': 'Giao diện quân này là của bạn. Dùng ngay chứ?',
-      'later': 'Để sau'
+      'later': 'Để sau',
+      'allSkins': 'Tất cả giao diện'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

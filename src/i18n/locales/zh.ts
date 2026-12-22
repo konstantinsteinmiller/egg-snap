@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': '首胜礼物!',
       'body': '这款棋子外观归你了。现在装备吗?',
-      'later': '稍后'
+      'later': '稍后',
+      'allSkins': '全部皮肤'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

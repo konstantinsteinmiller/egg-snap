@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest'
 import { COINS, FIRST_WIN_GIFT, matchCoins, matchXp } from '@/game/snap/economy'
 import { TYPICAL_PLAYER, shopCatalogue, simulateEconomy } from '@/game/snap/economySim'
-import { PUCK_SKINS } from '@/game/snap/cosmetics'
+import { PUCK_SKINS, PUCK_SKIN_MAP } from '@/game/snap/cosmetics'
+import { existsSync } from 'node:fs'
 import { createRng } from '@/game/snap/sim/rng'
 import { BP_TOTAL_STAGES, BP_XP_PER_STAGE, bpCoinReward } from '@/use/useBattlePass'
 import { getStage } from '@/game/snap/stages'
@@ -45,8 +46,11 @@ describe('economy', () => {
   })
 
   it('the first-win gift is a real shop skin that costs coins', () => {
-    const gift = PUCK_SKINS.find((s) => s.id === FIRST_WIN_GIFT)
+    const gift = PUCK_SKIN_MAP[FIRST_WIN_GIFT]
     expect(gift && gift.price > 0).toBe(true)
+    // an egg skin whose painting ships: the player's pieces turn into eggs
+    expect(gift?.egg).toBe(true)
+    expect(existsSync(`public/images/snap/pucks/${FIRST_WIN_GIFT}.webp`)).toBe(true)
   })
 })
 

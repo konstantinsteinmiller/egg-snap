@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': '初勝利のプレゼント!',
       'body': 'このコマのスキンはあなたのもの。今すぐ着ける?',
-      'later': 'あとで'
+      'later': 'あとで',
+      'allSkins': 'すべてのスキン'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

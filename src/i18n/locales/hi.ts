@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'पहली जीत का तोहफ़ा!',
       'body': 'यह गोटी स्किन आपकी है। अभी पहनें?',
-      'later': 'बाद में'
+      'later': 'बाद में',
+      'allSkins': 'सभी स्किन'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'Geschenk zum ersten Sieg!',
       'body': 'Dieser Stein-Skin gehört dir. Jetzt tragen?',
-      'later': 'Später'
+      'later': 'Später',
+      'allSkins': 'Alle Skins'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

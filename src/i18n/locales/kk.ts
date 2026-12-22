@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'Жеңіс сыйлығы!',
       'body': 'Бұл тас келбеті сенікі. Қазір киесің бе?',
-      'later': 'Кейін'
+      'later': 'Кейін',
+      'allSkins': 'Барлық скиндер'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

@@ -80,6 +80,8 @@ export interface SpecialPuck {
 }
 
 // ─── Puck skins ──────────────────────────────────────────────────────────────
+// The coloured pucks cost about one win each (owner 22 Dec 2026, #Event-Analysis:
+// were 200-900, two to nine wins): a first purchase within the first stages.
 
 export const PUCK_SKINS: PuckSkin[] = [
   {
@@ -92,14 +94,14 @@ export const PUCK_SKINS: PuckSkin[] = [
   {
     id: 'neon',
     name: 'Neon Pulse',
-    price: 200,
+    price: 60,
     player: { light: '#d6fff6', base: '#3ef0d0', dark: '#12a892', ring: '#0b6b5d', glow: '#5cffe6' },
     npc: { light: '#ffd6f5', base: '#ff4fcb', dark: '#b00f86', ring: '#6e0a55', glow: '#ff7ada' }
   },
   {
     id: 'gold',
     name: 'Royal Gold',
-    price: 600,
+    price: 120,
     rare: true,
     player: { light: '#fff3c4', base: '#ffcf3f', dark: '#c8920a', ring: '#8a6204', glow: '#ffe27a' },
     npc: { light: '#e6e9ff', base: '#9aa6ff', dark: '#5560c8', ring: '#333a8a', glow: '#c0c8ff' }
@@ -107,21 +109,21 @@ export const PUCK_SKINS: PuckSkin[] = [
   {
     id: 'ruby',
     name: 'Ruby Fire',
-    price: 500,
+    price: 80,
     player: { light: '#ffd9d2', base: '#ff6a5a', dark: '#c22a20', ring: '#7d160f', glow: '#ff9a87' },
     npc: { light: '#d2e7ff', base: '#4f9cff', dark: '#1e5fc2', ring: '#0f357d', glow: '#86bcff' }
   },
   {
     id: 'emerald',
     name: 'Emerald',
-    price: 500,
+    price: 80,
     player: { light: '#d6ffe4', base: '#37e07a', dark: '#10a04d', ring: '#0a6630', glow: '#73ffac' },
     npc: { light: '#efe2ff', base: '#a86bff', dark: '#6a2fc2', ring: '#43197d', glow: '#c79aff' }
   },
   {
     id: 'galaxy',
     name: 'Galaxy',
-    price: 900,
+    price: 150,
     rare: true,
     player: { light: '#e9d6ff', base: '#9a6bff', dark: '#5a2fb0', ring: '#7c4dff', glow: '#c9a6ff' },
     npc: { light: '#cde8ff', base: '#3aa0ff', dark: '#1257b0', ring: '#0a3a8a', glow: '#7cc4ff' }

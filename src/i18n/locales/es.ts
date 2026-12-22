@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': '¡Regalo de victoria!',
       'body': 'Esta apariencia de ficha es tuya. ¿Usarla ya?',
-      'later': 'Más tarde'
+      'later': 'Más tarde',
+      'allSkins': 'Todos los aspectos'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

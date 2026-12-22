@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'Приз за перемогу!',
       'body': 'Цей вигляд фішки твій. Вдягнути зараз?',
-      'later': 'Пізніше'
+      'later': 'Пізніше',
+      'allSkins': 'Усі скіни'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

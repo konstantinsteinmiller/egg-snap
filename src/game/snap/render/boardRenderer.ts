@@ -506,7 +506,10 @@ export const FALL_SLIDE = 0
 const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost = false): void => {
   const { cell } = s.rect
   const c = toPx(s, p.x, p.y)
-  const skin = getPuckSkin(p.skin)
+  // A bomb unit keeps the plain puck of its side under an egg skin (#Event-Analysis): on an egg its emblem shrinks to
+  // a belly badge, and stage 2's whole lesson is that bomb (the first-win gift makes the player's pieces elves).
+  const look = p.unit === 'bomb' && isEggSkin(p.skin) ? 'classic' : p.skin
+  const skin = getPuckSkin(look)
   const pal = p.owner === 'player' ? skin.player : skin.npc
   const r = p.radius * cell
   let scale = 1
@@ -561,7 +564,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.globalAlpha = alpha * (grabbed ? 0.95 : 0.85)
     // An egg stands upright and would hide a ring round it: its ring lies flat
     // on the floor round its feet instead, a little wider.
-    const upright = isEggSkin(p.skin)
+    const upright = isEggSkin(look)
     if (upright) { ctx.translate(0, r * 0.72); ctx.scale(1, 0.46) }
     ctx.rotate(s.time * (grabbed ? 0.9 : 0.5))
     const d = r * (upright ? 3.1 : grabbed ? 2.7 : 2.6) * (1 + Math.sin(s.time * 3) * 0.025)
@@ -578,8 +581,8 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.stroke()
     ctx.restore()
   }
-  const picture = puckPicture(p.skin, p.owner)
-  const egg = !!picture && isEggSkin(p.skin)
+  const picture = puckPicture(look, p.owner)
+  const egg = !!picture && isEggSkin(look)
   // A stuck glue puck wears its painted goo (owner 2026-12-20, GLUE-01): over
   // a round puck's rim, but BEHIND an egg piece so its face stays seen.
   const coat = !ghost && !p.falling && isAnchored(p) ? paintedMark('glue-coat') : null
@@ -592,7 +595,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   if (egg) drawCoat()
   // The player's egg skins stand on a painted gold stand (ES-03), so they never
   // read as the opponent's eggs (those stand on the board).
-  const stand = egg && isPlayerEggSkin(p.skin) ? paintedAt(FX('egg-stand')) : null
+  const stand = egg && isPlayerEggSkin(look) ? paintedAt(FX('egg-stand')) : null
   if (stand) {
     const sw = r * 2.15
     const sh = (sw * stand.naturalHeight) / stand.naturalWidth

@@ -843,6 +843,7 @@ const leaveResult = (action: () => void, breakAd = true): void => {
   if (snap.giftPending.value) { afterGift = action; showGift.value = true; return }
   action()
 }
+const showSkinGallery = ref(false)
 const onGiftAnswer = (equip: boolean): void => {
   snap.answerGift(equip)
   showGift.value = false
@@ -1972,7 +1973,9 @@ onBeforeUnmount(() => {
       //- …and here (UIP-02 option C).
       template(v-if="!versus" #dock)
         div.meta-dock.is-map(:ref="setMapDock")
-    SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" @answer="onGiftAnswer")
+    SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" :auto-ms="resultAutoNext(clearedNow, !versus && !stageOverride) ? GIFT_AUTO_MS : 0" :hold="showSkinGallery || isGamePaused" @answer="onGiftAnswer" @explore="showSkinGallery = true")
+    //- "All skins" from the first-win gift (owner 22 Dec 2026): the shop's Pucks tab, before the shop itself unlocks.
+    SnapShop(v-if="showSkinGallery" gallery @close="showSkinGallery = false")
 
     SnapLeaderboard(v-if="loaderGone" v-model="showBoard" :score="hudRankScore")
     OptionsModal(v-if="loaderGone" :is-open="showOptions" :hide="['musicTrack']" difficulty-switch :resettable="!online" @close="showOptions = false" @reset="onResetCampaign")

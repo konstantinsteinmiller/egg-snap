@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'هدية الفوز الأول!',
       'body': 'مظهر القطعة هذا لك. هل ترتديه الآن؟',
-      'later': 'لاحقًا'
+      'later': 'لاحقًا',
+      'allSkins': 'كل المظاهر'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

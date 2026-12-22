@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'Hadiah kemenangan!',
       'body': 'Skin keping ini milikmu. Pakai sekarang?',
-      'later': 'Nanti'
+      'later': 'Nanti',
+      'allSkins': 'Semua skin'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

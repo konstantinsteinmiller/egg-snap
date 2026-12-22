@@ -10,6 +10,11 @@
  * player has not seen yet wears a dot for the visit it is first seen in.
  * Specials (#base-48): packs of three, bought as often as wanted, each row
  * saying what the puck does and how many the player holds.
+ * Egg skins (owner 22 Dec 2026): they reskin the player's pucks, so they sit
+ * in the Pucks tab after the coloured pucks, not on a tab of their own.
+ * `gallery`: no bag button; the modal opens at once on the Pucks tab and
+ * emits `close` when shut (the first-win gift's "all skins", which also comes
+ * before the shop itself is unlocked).
  */
 import { puckArtSrc } from '@/game/snap/puckArt'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -34,37 +39,40 @@ import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import { runeIconSrc } from '@/use/useRuneKit'
 import bagUrl from '@/assets/images/snap/bag.webp'
 
+const props = defineProps<{ gallery?: boolean }>()
+const emit = defineEmits<{ (e: 'close'): void }>()
 const { t } = useI18n()
 const { playSound } = useSounds()
 const snap = useSnapState()
 const { coins } = snap
 
-const open = ref(false)
-type Tab = 'pucks' | 'eggs' | 'boards' | 'specials'
+const open = ref(!!props.gallery)
+watch(open, (o) => { if (!o && props.gallery) emit('close') })
+type Tab = 'pucks' | 'boards' | 'specials'
 // Egg skins (owner 21 Dec 2026): only those whose painting ships are offered.
 const eggSkins = computed(() => shopEggSkins((path) => !!shippedSrc(path)))
-const TABS: Tab[] = ['pucks', 'eggs', 'boards', 'specials']
-const activeTab = ref<Tab>(TABS.includes(snap.state.value.shopTab as Tab) ? snap.state.value.shopTab as Tab : 'pucks')
-const keysOf = (tab: Tab): string[] => tab === 'pucks' ? PUCK_SKINS.map((p) => 'puck-' + p.id)
-  : tab === 'eggs' ? eggSkins.value.map((p) => 'puck-' + p.id)
+const TABS: Tab[] = ['pucks', 'boards', 'specials']
+const activeTab = ref<Tab>(!props.gallery && TABS.includes(snap.state.value.shopTab as Tab) ? snap.state.value.shopTab as Tab : 'pucks')
+const keysOf = (tab: Tab): string[] => tab === 'pucks' ? [...PUCK_SKINS, ...eggSkins.value].map((p) => 'puck-' + p.id)
   : tab === 'boards' ? BOARD_SKINS.filter((b) => !b.retired).map((b) => 'board-' + b.id)
     : SPECIAL_PUCKS.map((s) => 'special-' + s.id)
 const allKeys = (): string[] => TABS.flatMap(keysOf)
 /** Items unseen when this visit began: their dots stay until the shop closes. */
 const unseenThisVisit = ref<Set<string>>(new Set())
 const anyUnseen = computed(() => allKeys().some((k) => !snap.state.value.seenShopItems.includes(k)))
-watch(open, (o) => {
+const onOpen = (o: boolean): void => {
   if (!o) return
   unseenThisVisit.value = new Set(allKeys().filter((k) => !snap.state.value.seenShopItems.includes(k)))
   snap.markShopSeen(keysOf(activeTab.value))
-})
+}
+watch(open, onOpen)
+if (open.value) onOpen(true)
 watch(activeTab, (tab) => {
   snap.setShopTab(tab)
   if (open.value) snap.markShopSeen(keysOf(tab))
 })
 const tabs = computed(() => [
   { label: t('snap.shop.pucks'), value: 'pucks' },
-  ...(eggSkins.value.length ? [{ label: t('snap.shop.eggs'), value: 'eggs' }] : []),
   { label: t('snap.shop.boards'), value: 'boards' },
   { label: t('snap.shop.specials'), value: 'specials' }
 ])
@@ -155,16 +163,18 @@ const buyBoard = (s: BoardSkin): void => {
   else denyShake('board-' + s.id)
 }
 
-type Card = { key: string; id: string; name: string; price: number; rare: boolean; owned: boolean; equipped: boolean; isNew: boolean; buy: () => void; ad?: boolean }
+type Card = { key: string; id: string; name: string; price: number; rare: boolean; owned: boolean; equipped: boolean; isNew: boolean; buy: () => void; ad?: boolean; egg?: boolean }
 const cards = computed<Card[]>(() => activeTab.value === 'pucks'
-  ? PUCK_SKINS.map((s) => ({
-    key: 'puck-' + s.id, id: s.id, name: t(`snap.skin.${s.id}`), price: s.price, rare: !!s.rare,
-    owned: snap.ownsPuckSkin(s.id), equipped: snap.equippedPuckSkin.value === s.id, isNew: unseenThisVisit.value.has('puck-' + s.id), buy: () => buyPuck(s)
-  }))
-  : activeTab.value === 'eggs' ? eggSkins.value.map((s) => ({
-    key: 'puck-' + s.id, id: s.id, name: t(`snap.eggSkin.${s.name}`), price: s.price, rare: !!s.rare, ad: !buffsCostCoins,
-    owned: snap.ownsPuckSkin(s.id), equipped: snap.equippedPuckSkin.value === s.id, isNew: unseenThisVisit.value.has('puck-' + s.id), buy: () => { void buyEgg(s) }
-  }))
+  ? [
+      ...PUCK_SKINS.map((s) => ({
+        key: 'puck-' + s.id, id: s.id, name: t(`snap.skin.${s.id}`), price: s.price, rare: !!s.rare,
+        owned: snap.ownsPuckSkin(s.id), equipped: snap.equippedPuckSkin.value === s.id, isNew: unseenThisVisit.value.has('puck-' + s.id), buy: () => buyPuck(s)
+      })),
+      ...eggSkins.value.map((s) => ({
+        key: 'puck-' + s.id, id: s.id, name: t(`snap.eggSkin.${s.name}`), price: s.price, rare: !!s.rare, ad: !buffsCostCoins, egg: true,
+        owned: snap.ownsPuckSkin(s.id), equipped: snap.equippedPuckSkin.value === s.id, isNew: unseenThisVisit.value.has('puck-' + s.id), buy: () => { void buyEgg(s) }
+      }))
+    ]
   : shopBoardSkins((id) => snap.ownsBoardSkin(id)).map((s) => ({
     key: 'board-' + s.id, id: s.id, name: t(`snap.boardSkin.${s.id}`), price: s.price, rare: !!s.rare,
     owned: snap.ownsBoardSkin(s.id), equipped: snap.equippedBoardSkin.value === s.id, isNew: unseenThisVisit.value.has('board-' + s.id), buy: () => buyBoard(s)
@@ -200,6 +210,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
 <template lang="pug">
   div.snap-shop
     button.shop-btn.relative.cursor-pointer.pointer-events-auto(
+      v-if="!gallery"
       type="button"
       :aria-label="t('snap.shop.title')"
       :class="{ 'is-deal': hasAffordable }"
@@ -207,7 +218,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
     )
       FHudSquare(tone="ochre" icon="bag")
         img.shop-btn__bag(:src="bagUrl" alt="" draggable="false")
-      span.hud-badge.is-dot(v-if="hasAffordable || anyUnseen")
+      span.hud-badge.is-dot(v-if="!gallery && (hasAffordable || anyUnseen)")
 
     FModal(
       v-model="open"
@@ -262,7 +273,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
             :style="cardStyle(c.equipped)"
             @click="c.buy()"
           )
-            span.shop-card__swatch(v-if="activeTab === 'pucks' || activeTab === 'eggs'" :class="{ 'is-egg': activeTab === 'eggs' }" :style="puckSwatch(puckOf(c.id))")
+            span.shop-card__swatch(v-if="activeTab === 'pucks'" :class="{ 'is-egg': c.egg }" :style="puckSwatch(puckOf(c.id))")
             span.shop-card__checker(v-else :class="{ 'is-framed': frameOf(c.id) }" :style="frameOf(c.id) ? undefined : { boxShadow: `0 0 0 3px ${boardOf(c.id).frame}` }")
               span(:style="{ background: tileFill(c.id, 'light') }")
               span(:style="{ background: tileFill(c.id, 'dark') }")

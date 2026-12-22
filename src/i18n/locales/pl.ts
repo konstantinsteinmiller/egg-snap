@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'Prezent za wygraną!',
       'body': 'Ten wygląd pionka jest twój. Założyć teraz?',
-      'later': 'Później'
+      'later': 'Później',
+      'allSkins': 'Wszystkie skórki'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

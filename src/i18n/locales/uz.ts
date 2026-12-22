@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'Birinchi g‘alaba sovg‘asi!',
       'body': 'Bu tosh ko‘rinishi seniki. Hozir taqasanmi?',
-      'later': 'Keyinroq'
+      'later': 'Keyinroq',
+      'allSkins': 'Barcha skinlar'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {

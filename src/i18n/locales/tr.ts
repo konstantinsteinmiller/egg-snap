@@ -150,7 +150,8 @@ export default {
     'gift': {
       'title': 'İlk galibiyet hediyesi!',
       'body': 'Bu taş görünümü artık senin. Şimdi kullan?',
-      'later': 'Sonra'
+      'later': 'Sonra',
+      'allSkins': 'Tüm görünümler'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
     'special': {
