@@ -1,3 +1,5 @@
+import type { NpcHandicap } from './sim/ai/types'
+
 /**
  * First-timer relief (owner 22 Dec 2026, roadmap #rec-1..#rec-6): what the first campaign stages cost a beginner, in
  * ONE place. The stages say what the board holds; this says how much slack a player who has not won much yet gets.
@@ -12,7 +14,15 @@
  *     of the match, not just the first two (still never more than two refusals in a row, the #base-82 soft-lock).
  *     Measured 22 Dec 2026, 120 seeds, stage 1 won as tuned → thrown: a fumbler (rough aim, weak) 2 % → 100 %,
  *     random shots 5 → 99 %, a hard-pulling wild beginner 8 → 100 %, straight shots 75 → 100 %, the lookahead
- *     94 → 100 %. Stage 2 on is the game as tuned (the floor, tests/snap/onboarding.test.ts)
+ *     94 → 100 %. From stage 2 on the egg does not throw (the floor, tests/snap/onboarding.test.ts)
+ *   - stages 2-5, until stage 5 is won (#rec-9, #Event-Analysis): the egg plays from the first try with a per-stage
+ *     slack (`SOFT_EGG`: a wider aim, mostly full power, like the rubber band after losses). The 0.1.4 Player Fit
+ *     Test (549 players) lost 40-50 % of the first tries of stages 2-5 and half its players between stage 3 and 4.
+ *     Measured 22 Dec 2026, 20 seeds, first try as tuned → relieved, for a player who copies the lesson hand every
+ *     other shot (±12°, ±20 % power): stage 2 25 → 80 %, stage 3 35 → 60 %, stage 4 30 → 70 %, stage 5 0 → 10 %
+ *     (bots are poor at the boss; real players won 52 % of its matches); a fumbler (the floor) 0 → 20 / 20 / 45 / 0 %.
+ *     Stage 3 keeps the mild slack: a wider aim there let the fumbler win 60 % (the egg's own full-power misses fly
+ *     off past the walls)
  *   - the first three stages, until stage 3 is won: a tap on a puck without a pull answers at once (the pull-back hand
  *     at that puck, then the lesson from it); a tap on an egg's puck answers with the ✕ and the lesson from one of the
  *     player's own; a pull weaker than `minPower` is not a shot but the same answer as a tap
@@ -26,6 +36,15 @@
 
 /** Stages that must be won before the relief is gone (the result card's map button returns with it). */
 export const ONBOARDING_STAGES = 3
+/** Stages that must be won before the egg plays as tuned from the first try (#rec-9, #Event-Analysis). */
+export const SOFT_EGG_STAGES = 5
+/** The egg's slack per stage for a player who has not won stage 5 yet (the measured numbers are in the header). */
+export const SOFT_EGG: Readonly<Record<string, NpcHandicap>> = Object.freeze({
+  'w1-2': { aimError: 0.3, fullPower: 0.9 },
+  'w1-3': { aimError: 0.12, fullPower: 0.8 },
+  'w1-4': { aimError: 0.2, fullPower: 0.8 },
+  'w1-5': { aimError: 0.2, fullPower: 0.8 }
+})
 /** The stage whose egg throws the match until the player first wins it. */
 export const THROWN_STAGE = 'w1-1'
 /** The weakest pull that still fires on the first stages (share of full power): the 0.1.2 players' short tugs were
@@ -33,6 +52,8 @@ export const THROWN_STAGE = 'w1-1'
 export const ONBOARDING_MIN_POWER = 0.2
 /** How long a won result card counts before it goes on to the next stage by itself (ms, after the card arms). */
 export const AUTO_NEXT_MS = 4000
+/** How long the first-win gift prompt counts before the gift is worn and play goes on (#Event-Analysis). */
+export const GIFT_AUTO_MS = 5000
 
 export interface OnboardingRelief {
   /** The egg throws the match (sim/ai/types.ts `NpcHandicap.throwing`). */
@@ -43,15 +64,25 @@ export interface OnboardingRelief {
   tapLesson: boolean
   /** Pulls below this share of full power do not fire (0 = any pull past the puck's rim fires). */
   minPower: number
+  /** The egg's aim slack (merged with the rubber band's, the larger of each), or null for the egg as tuned. */
+  eggHandicap: NpcHandicap | null
 }
 
-const NONE: OnboardingRelief = Object.freeze({ throwing: false, guardAllShots: false, tapLesson: false, minPower: 0 })
+const NONE: OnboardingRelief = Object.freeze({ throwing: false, guardAllShots: false, tapLesson: false, minPower: 0, eggHandicap: null })
 
 /** The relief for a match of `stageId` by a player who has won `cleared` campaign stages. */
 export const onboardingRelief = (stageId: string, cleared: number, campaign: boolean): OnboardingRelief => {
-  if (!campaign || !(cleared < ONBOARDING_STAGES)) return NONE
+  if (!campaign || !(cleared < SOFT_EGG_STAGES)) return NONE
   const thrown = stageId === THROWN_STAGE && cleared === 0
-  return { throwing: thrown, guardAllShots: thrown, tapLesson: true, minPower: ONBOARDING_MIN_POWER }
+  const eggHandicap = SOFT_EGG[stageId] ?? null
+  if (!(cleared < ONBOARDING_STAGES)) return { ...NONE, eggHandicap }
+  return { throwing: thrown, guardAllShots: thrown, tapLesson: true, minPower: ONBOARDING_MIN_POWER, eggHandicap }
+}
+
+/** Two handicaps at once (the rubber band and the first-timer slack): the larger of each. */
+export const mergeHandicap = (a: NpcHandicap | null | undefined, b: NpcHandicap | null | undefined): NpcHandicap | null => {
+  if (!a || !b) return a ?? b ?? null
+  return { ...a, ...b, aimError: Math.max(a.aimError, b.aimError), fullPower: Math.max(a.fullPower, b.fullPower) }
 }
 
 /** The result card shows the stage-map button (owner 22 Dec 2026: not on the first three stages' cards). */

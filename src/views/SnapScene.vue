@@ -108,7 +108,7 @@ import { getStage, listStages } from '@/game/snap/stages'
 import { stageOpener } from '@/game/snap/stages/opener'
 import { mirrorSpecials } from '@/game/snap/stages/mirror'
 import { REMIX_SEEDS, isRemixId, remixIdFor } from '@/game/snap/stages/remix'
-import { AUTO_NEXT_MS, onboardingRelief, resultAutoNext, resultShowsMap } from '@/game/snap/onboarding'
+import { AUTO_NEXT_MS, GIFT_AUTO_MS, mergeHandicap, onboardingRelief, resultAutoNext, resultShowsMap } from '@/game/snap/onboarding'
 import { SNAP_UNLOCK_IDS, UNLOCK_MARK_KEY, clearedStages, isUnlocked, newlyUnlocked, type SnapUnlockId } from '@/game/snap/unlocks'
 
 let uninstallDevHandle: () => void = () => {}
@@ -469,7 +469,7 @@ const buildMatch = (autoStart: boolean): void => {
     opener: stageOpener(currentStage.value, firstTry, band.opener)
   }
   // First-timer relief (game/snap/onboarding.ts): stage 1 thrown by the egg until it is won, the tap lesson and the
-  // weak-pull rule until stage 3 is won. Not for a stage the dev handle loaded.
+  // weak-pull rule until stage 3 is won, a looser egg on stages 2-5 until stage 5 is won. Not for a stage the dev handle loaded.
   const relief = onboardingRelief(currentStage.value, clearedNow.value, !stageOverride.value)
   engine.initGame({
     stage: currentStage.value,
@@ -483,7 +483,7 @@ const buildMatch = (autoStart: boolean): void => {
     npcSkin: eggPuckSkin(currentStage.value, matchCtx.boss, (() => { try { return getStage(currentStage.value).world } catch { return undefined } })()),
     boardSkin: snap.equippedBoardSkin.value,
     npcLevel: stageOverride.value ? undefined : play.npcLevel,
-    npcHandicap: relief.throwing ? { ...(band.handicap ?? { aimError: 0, fullPower: 0 }), throwing: true } : band.handicap,
+    npcHandicap: relief.throwing ? { ...(band.handicap ?? { aimError: 0, fullPower: 0 }), throwing: true } : mergeHandicap(band.handicap, relief.eggHandicap),
     relief,
     // The difficulty switch in Options (roadmap #6); a match in progress keeps its own.
     npcStyle: npcStyleFor((matchDifficulty = snapDifficultyOf(userDifficulty.value))),

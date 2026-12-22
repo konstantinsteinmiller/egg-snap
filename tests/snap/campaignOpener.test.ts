@@ -111,8 +111,8 @@ describe('the scene uses the saved opener for campaign matches only', () => {
     // opener, owner 2026-12-20; tests/snap/rubberBand.test.ts).
     expect(scene).toMatch(/const band = snap\.nextCampaignBand\.value/)
     expect(scene).toMatch(/opener: stageOpener\(currentStage\.value, firstTry, band\.opener\)/)
-    // the band's handicap, with the thrown stage 1 on top for a first-timer (game/snap/onboarding.ts)
-    expect(scene).toMatch(/npcHandicap: relief\.throwing \? \{ \.\.\.\(band\.handicap \?\? \{ aimError: 0, fullPower: 0 \}\), throwing: true \} : band\.handicap/)
+    // the band's handicap, with the thrown stage 1 or the looser egg of stages 2-4 on top for a first-timer (game/snap/onboarding.ts)
+    expect(scene).toMatch(/npcHandicap: relief\.throwing \? \{ \.\.\.\(band\.handicap \?\? \{ aimError: 0, fullPower: 0 \}\), throwing: true \} : mergeHandicap\(band\.handicap, relief\.eggHandicap\)/)
     expect(scene).toMatch(/playerFirst: matchCtx\.opener === 'player'/)
     expect(scene).toMatch(/opener: matchCtx\.opener\s*\}\)/)
   })

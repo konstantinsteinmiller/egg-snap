@@ -153,6 +153,11 @@ export const candidateShots = (world: World, side: PuckOwner, rng: Rng, opts: { 
 
 /** The throwing egg may throw its last puck too (the player wins without a hit) once the player is down to this many. */
 export const THROWING_RESCUE_AT = 2
+/** How many of its own pucks a throwing egg aims to lose per turn at least, more when it is ahead (#Event-Analysis:
+ *  0.1.4 players left during the thrown stage 1 before its result: 35 % of them, 23 % in 0.1.2). Measured 22 Dec 2026,
+ *  30 seeds, 1 → 2: a fumbler's match median 75 → 65 s (slowest quarter 144 → 104 s), a lesson follower 24 → 23 s
+ *  (33 → 25 s); every player model still wins all of them. */
+export const THROWING_MIN_WANT = 2
 
 /**
  * The throwing egg's pick (`handicap.throwing`): a shot that takes no player puck (or the fewest, when every shot
@@ -163,7 +168,7 @@ export const THROWING_RESCUE_AT = 2
  */
 export const throwingPick = (evaluated: Evaluated[], ownCount: number, rng: Rng, foeCount = Infinity): Evaluated | null => {
   const cap = foeCount <= THROWING_RESCUE_AT ? ownCount : ownCount - 1
-  const want = Math.max(1, Math.min(cap, Number.isFinite(foeCount) ? ownCount - foeCount + 1 : 1))
+  const want = Math.max(Math.min(cap, THROWING_MIN_WANT), Math.min(cap, Number.isFinite(foeCount) ? ownCount - foeCount + 1 : 1))
   const least = Math.min(...evaluated.map((e) => e.theirLost))
   // Nothing spares the player: the shot that takes the fewest, never more of the egg's own than it may throw.
   const harmless = evaluated.filter((e) => e.theirLost === least && e.ownLost <= cap && e.score > -Infinity && (e.score > -900 || cap === ownCount))

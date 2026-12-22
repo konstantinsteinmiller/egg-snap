@@ -8,7 +8,8 @@ import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import en from '@/i18n/locales/en'
 import '@/game/snap/mechanics/index'
-import { AUTO_NEXT_MS, ONBOARDING_MIN_POWER, onboardingRelief, resultAutoNext, resultShowsMap } from '@/game/snap/onboarding'
+import { AUTO_NEXT_MS, ONBOARDING_MIN_POWER, SOFT_EGG, mergeHandicap, onboardingRelief, resultAutoNext, resultShowsMap } from '@/game/snap/onboarding'
+import { HANDICAP_ONE_LOSS } from '@/game/snap/stages/rubberBand'
 import { MAX_LAUNCH_SPEED } from '@/game/snap/physics'
 import { FIXED_DT, SnapMatch } from '@/game/snap/sim/match'
 import { brainFor } from '@/game/snap/sim/ai/index'
@@ -29,7 +30,24 @@ describe('who gets the relief', () => {
     expect(onboardingRelief('w1-3', 2, true)).toMatchObject({ throwing: false, tapLesson: true })
     expect(onboardingRelief('w1-4', 3, true)).toMatchObject({ throwing: false, tapLesson: false, minPower: 0 })
     // a stage the dev handle loaded (and versus) gets none of it
-    expect(onboardingRelief('w1-1', 0, false)).toMatchObject({ throwing: false, tapLesson: false, minPower: 0 })
+    expect(onboardingRelief('w1-1', 0, false)).toMatchObject({ throwing: false, tapLesson: false, minPower: 0, eggHandicap: null })
+  })
+
+  it('the looser egg: stages 2-5 until stage 5 is won, not on stage 1 (#rec-9, #Event-Analysis)', () => {
+    expect(onboardingRelief('w1-1', 0, true).eggHandicap).toBeNull()
+    expect(onboardingRelief('w1-1', 2, true).eggHandicap).toBeNull()
+    for (const [id, cleared] of [['w1-2', 1], ['w1-3', 2], ['w1-4', 3], ['w1-5', 4]] as const) expect(onboardingRelief(id, cleared, true).eggHandicap).toBe(SOFT_EGG[id])
+    expect(onboardingRelief('w1-5', 5, true).eggHandicap).toBeNull()
+    expect(onboardingRelief('w2-1', 4, true).eggHandicap).toBeNull()
+    expect(onboardingRelief('w1-3', 2, false).eggHandicap).toBeNull()
+    // past stage 3 only the looser egg is left
+    expect(onboardingRelief('w1-4', 3, true)).toMatchObject({ tapLesson: false, minPower: 0, eggHandicap: SOFT_EGG['w1-4'] })
+    // with the rubber band: the larger of each
+    const s3 = SOFT_EGG['w1-3']!
+    expect(mergeHandicap(HANDICAP_ONE_LOSS, s3)).toEqual({ aimError: s3.aimError, fullPower: s3.fullPower })
+    expect(mergeHandicap({ aimError: 0.5, fullPower: 0 }, s3)).toEqual({ aimError: 0.5, fullPower: s3.fullPower })
+    expect(mergeHandicap(null, null)).toBeNull()
+    expect(mergeHandicap(null, s3)).toBe(s3)
   })
 
   it('the result card: no map button and the auto-next on the first three stages only', () => {
@@ -77,10 +95,13 @@ describe('the thrown stage 1 (measured 22 Dec 2026, 120 seeds: fumbler 2 % → 1
   it('the rescue: the egg throws its last puck only once the player is down to two', () => {
     const e = (ownLost: number, theirLost = 0): Evaluated => ({ puckId: 1, angle: 0, power: 1, key: 'k', score: ownLost >= 3 ? -1000 : -14 * ownLost, theirLost, ownLost, foeHits: 1 })
     const all = [e(0), e(1), e(2), e(3), e(1, 1)]
-    // egg 3, player 5: one at a time, never the last, never a player's puck
-    expect(throwingPick(all, 3, createRng(1), 5)!.ownLost).toBe(1)
-    // egg 3, player 3: one more than the gap
-    expect(throwingPick(all, 3, createRng(1), 3)!.ownLost).toBe(1)
+    // egg 3, player 5: two at a time (THROWING_MIN_WANT, #Event-Analysis: a quicker first match), never the last,
+    // never a player's puck
+    expect(throwingPick(all, 3, createRng(1), 5)!.ownLost).toBe(2)
+    // egg 3, player 3: two
+    expect(throwingPick(all, 3, createRng(1), 3)!.ownLost).toBe(2)
+    // egg 2, player 5: one, the last kept
+    expect(throwingPick([e(0), e(1), e(2), e(1, 1)], 2, createRng(1), 5)!.ownLost).toBe(1)
     // egg 3, player 2: one more than the gap, the last kept
     expect(throwingPick(all, 3, createRng(1), THROWING_RESCUE_AT)!.ownLost).toBe(2)
     // the egg's last puck: kept while the player has 3, thrown once they are down to 2 (the rescue)
@@ -135,10 +156,58 @@ describe('the thrown stage 1 (measured 22 Dec 2026, 120 seeds: fumbler 2 % → 1
     expect(winRate('w1-1', lookaheadBot, true, 6)).toBe(1)
   }, 240_000)
 
-  it('the floor: from stage 2 on the egg plays as tuned, and a fumbler still loses there', () => {
+  it('the floor: from stage 2 on the egg does not throw, and a fumbler still loses there', () => {
     for (const id of ['w1-2', 'w1-3']) expect(onboardingRelief(id, 1, true).throwing).toBe(false)
     expect(winRate('w1-2', fumbler, false, 16)).toBeLessThanOrEqual(0.5)
   }, 240_000)
+})
+
+// A player who has got going: copies the lesson hand every other shot (a strong plan, with a human hand: ±12°, ±20 %
+// power), otherwise aims at the nearest egg puck (±15°, medium pull).
+const learner: Bot = (world, side, rng) => {
+  const mine = launchable(world, side)
+  if (!mine.length) return null
+  const foes = livingOnBoard(world, side === 'player' ? 'npc' : 'player')
+  let P = mine[0]!
+  let E = foes[0] ?? P
+  let bd = Infinity
+  for (const m of mine) for (const f of foes) { const d = Math.hypot(f.x - m.x, f.y - m.y); if (d < bd) { bd = d; P = m; E = f } }
+  const a = Math.atan2(E.y - P.y, E.x - P.x) + (rng() - 0.5) * 0.52
+  const sp = (0.35 + rng() * 0.4) * MAX_LAUNCH_SPEED
+  return { puckId: P.id, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }
+}
+const follower: Bot = (world, side, rng) => {
+  if (rng() < 0.5) return learner(world, side, rng)
+  const s = lookaheadBot(world, side, rng)
+  if (!s) return learner(world, side, rng)
+  const a = Math.atan2(s.vy, s.vx) + (rng() - 0.5) * 0.42
+  const sp = Math.min(MAX_LAUNCH_SPEED, Math.hypot(s.vx, s.vy) * (0.8 + rng() * 0.4))
+  return { puckId: s.puckId, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }
+}
+const firstTry = (stageId: string, bot: Bot, soft: boolean, n: number): number => {
+  let wins = 0
+  for (let i = 0; i < n; i++) {
+    const r = playMatch({
+      stage: getStage(stageId), bot, seed: 17 + i * 7919, playerFirst: true, npcLevel: getStage(stageId).ai.level,
+      npcHandicap: soft ? SOFT_EGG[stageId] : null, minPower: ['w1-2', 'w1-3'].includes(stageId) ? ONBOARDING_MIN_POWER : undefined
+    })
+    if (r.result === 'win') wins++
+  }
+  return wins / n
+}
+
+describe('the looser egg of stages 2-4 (#rec-9, #Event-Analysis, measured 22 Dec 2026, 20 seeds: a lesson follower 25-35 % → 60-80 % first try, a fumbler 0 → 20-45 %)', () => {
+  it('a player who follows the lesson wins most first tries; the egg as tuned beats them', () => {
+    const soft = ['w1-2', 'w1-3', 'w1-4'].map((id) => firstTry(id, follower, true, 12))
+    const tuned = ['w1-2', 'w1-3', 'w1-4'].map((id) => firstTry(id, follower, false, 12))
+    expect(soft.reduce((a, b) => a + b) / 3).toBeGreaterThanOrEqual(0.55)
+    for (const w of soft) expect(w).toBeGreaterThanOrEqual(0.4)
+    expect(tuned.reduce((a, b) => a + b) / 3).toBeLessThanOrEqual(0.4)
+  }, 600_000)
+
+  it('the floor: a fumbler still loses stages 2-4 at least half the time against the looser egg', () => {
+    for (const id of ['w1-2', 'w1-3', 'w1-4']) expect(firstTry(id, fumbler, true, 12), id).toBeLessThanOrEqual(0.5)
+  }, 600_000)
 })
 
 describe('engine input on the first stages (#rec-1, #rec-2)', () => {
