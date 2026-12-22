@@ -31,6 +31,8 @@ export interface MatchSummary {
   newStars: number
   /** Multi-kill bonuses earned in the match (#base-41), paid whatever the result. */
   multiBonus?: number
+  /** Given up by the white flag: no loss base, so surrender → rematch can't farm coins. */
+  surrendered?: boolean
 }
 
 /** Multi-kills (#base-41): enemies one shot knocks off → its callout tier. */
@@ -52,7 +54,7 @@ const baseCoins = (m: MatchSummary): number => {
       + COINS.perKnockOff * m.knockedOff + COINS.perNewStar * Math.max(0, m.newStars)
   }
   if (m.result === 'draw') return COINS.draw
-  return COINS.loseBase + COINS.losePerKnockOff * m.knockedOff
+  return (m.surrendered ? 0 : COINS.loseBase) + COINS.losePerKnockOff * m.knockedOff
 }
 
 /** Pass XP (#base-36): per win, per enemy knocked off, per star of the match. */

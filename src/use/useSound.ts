@@ -1,5 +1,5 @@
 import { prependBaseUrl } from '@/utils/function'
-import useUser, { MUSIC_TRACK_FILES, MUSIC_TRACK_LUFS, DEFAULT_MUSIC_TRACK, DEFAULT_MUSIC_VOLUME, type MusicTrack } from '@/use/useUser'
+import useUser, { MUSIC_TRACK_FILES, MUSIC_TRACK_LUFS, DEFAULT_MUSIC_TRACK, DEFAULT_MUSIC_VOLUME, DEFAULT_SOUND_VOLUME, MUSIC_TOP_GAIN, sliderGain, type MusicTrack } from '@/use/useUser'
 import { createMusicElement } from '@/use/musicLoop'
 import { getAudioContext, loadAudioBuffer, resourceCache, registerHtmlAudio, unregisterHtmlAudio, isAudioSuspended, registerOneShotSource } from '@/use/useAssets'
 import { isAudioPaused } from '@/use/useGamePause'
@@ -76,14 +76,14 @@ const resolveSfx = (name: string): string => {
 // and 0 is silence. The files keep their own mastering (the Snap loops are
 // mastered to −16 LUFS / −1.5 dBTP); only this factor places them in the mix.
 const MUSIC_REFERENCE_LUFS = -16
-const MUSIC_BED_LUFS_AT_DEFAULT = -47
-const MUSIC_VOLUME_SCALE =
-  Math.pow(10, (MUSIC_BED_LUFS_AT_DEFAULT - MUSIC_REFERENCE_LUFS) / 20) / DEFAULT_MUSIC_VOLUME // ≈ 0.047
-/** Element volume (0..1) for a slider value and track. Exported for tests. */
+/** Element volume (0..1) for a slider value and track. Exported for tests.
+ *  The slider is perceptual (useUser `sliderGain`, 22 Dec 2026): its top is
+ *  −42 LUFS (`MUSIC_TOP_GAIN`), the default −47, and each step a fixed number
+ *  of decibels down from there. */
 export const musicLevel = (slider: number | null | undefined, track: MusicTrack): number => {
   const s = Number.isFinite(slider as number) ? (slider as number) : DEFAULT_MUSIC_VOLUME
   const trim = Math.pow(10, (MUSIC_REFERENCE_LUFS - (MUSIC_TRACK_LUFS[track] ?? MUSIC_REFERENCE_LUFS)) / 20)
-  return Math.max(0, Math.min(1, s * MUSIC_VOLUME_SCALE * trim))
+  return Math.max(0, Math.min(1, sliderGain(s) * MUSIC_TOP_GAIN * trim))
 }
 
 // We keep the audio instance outside the hook so it's a true Singleton. Where
@@ -485,8 +485,9 @@ const makeWebAudioHandle = (source: AudioBufferSourceNode): SoundHandle => {
 const useSounds = () => {
   const { userSoundVolume } = useUser()
 
+  // The slider is perceptual (useUser `sliderGain`): equal steps sound like equal steps.
   const clampVolume = (ratio: number): number =>
-    Math.max(0, Math.min(1, (userSoundVolume.value ?? 0.7) * ratio))
+    Math.max(0, Math.min(1, sliderGain(userSoundVolume.value ?? DEFAULT_SOUND_VOLUME) * ratio))
 
   const playViaWebAudio = (
     ctx: AudioContext,

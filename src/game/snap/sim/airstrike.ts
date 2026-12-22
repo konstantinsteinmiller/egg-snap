@@ -27,16 +27,25 @@ export const AIRSTRIKE_SHOVE = 0.35
 export const AIRSTRIKE_LANE = 0.6
 /** How long the airship takes to cross the board edge to edge (s). */
 export const AIRSTRIKE_CROSS_S = 2.8
-/** It starts and ends this far outside the board (units). */
+/** It starts and ends this far outside the board (units), unless the host
+ *  says how far the screen reaches (it flies in and out at the screen edges). */
 export const AIRSTRIKE_MARGIN = 1.4
+/** Half the airship's drawn length (units): it is gone once its centre is this far past the screen edge. */
+export const AIRSHIP_HALF = 0.95
+
+/** How far the flight reaches past each side of the board (units). */
+export interface StrikeMargins { left: number; right: number }
 /** A released bomb's fall (s). */
 export const AIRSTRIKE_FALL_S = 0.42
 /** The blast's `by`: no puck carries it. */
 export const AIRSTRIKE_ID = -77
 
 export interface StrikePath {
-  /** The lane (board units). */
+  /** The lane's height at the board's middle (board units). */
   y: number
+  /** The lane's slant over the board (units of y per unit of x), fitted through
+   *  the egg's pieces it passes: it flies level outside the board. */
+  tilt: number
   /** +1 flies left to right, -1 right to left. */
   dir: 1 | -1
   x0: number
@@ -67,7 +76,7 @@ export const strikeTargets = (w: World): Puck[] => w.pucks.filter((p) => p.owner
  * preferring a lane between two rows (where a lucky drop takes several). Null
  * when there is nothing to bomb (no egg piece but a boss).
  */
-export const planStrikePath = (w: World, rng: () => number = w.rng): StrikePath | null => {
+export const planStrikePath = (w: World, rng: () => number = w.rng, margins?: StrikeMargins | null): StrikePath | null => {
   const foes = strikeTargets(w)
   if (!foes.length) return null
   const ys = new Set<number>()
@@ -86,13 +95,47 @@ export const planStrikePath = (w: World, rng: () => number = w.rng): StrikePath 
     if (score > best.score + 1e-9) best = { y, score }
   }
   const dir: 1 | -1 = rng() < 0.5 ? 1 : -1
-  const lane = foes.filter((p) => Math.abs(p.y - best.y) <= AIRSTRIKE_LANE)
+  // Slant the lane a little through the pieces round it (owner 22 Dec 2026:
+  // the flight follows where the pieces stand), never more than AIRSTRIKE_TILT.
+  const near = foes.filter((p) => Math.abs(p.y - best.y) <= AIRSTRIKE_LANE + 0.5)
+  const { y, tilt } = fitLane(near, best.y, w.units)
+  const path0 = { y, tilt }
+  const lane = foes.filter((p) => Math.abs(p.y - laneY(path0, p.x, w.units)) <= AIRSTRIKE_LANE)
+  const pool = lane.length ? lane : near
   // the last one along the flight
-  const auto = lane.reduce((a, p) => (dir * p.x > dir * a.x ? p : a), lane[0]!)
-  const x0 = dir > 0 ? -AIRSTRIKE_MARGIN : w.units + AIRSTRIKE_MARGIN
-  const x1 = dir > 0 ? w.units + AIRSTRIKE_MARGIN : -AIRSTRIKE_MARGIN
-  return { y: best.y, dir, x0, x1, speed: (w.units + 2 * AIRSTRIKE_MARGIN) / AIRSTRIKE_CROSS_S, autoId: auto.id }
+  const auto = pool.reduce((a, p) => (dir * p.x > dir * a.x ? p : a), pool[0]!)
+  const left = Math.max(AIRSTRIKE_MARGIN, margins?.left ?? 0)
+  const right = Math.max(AIRSTRIKE_MARGIN, margins?.right ?? 0)
+  const x0 = dir > 0 ? -left : w.units + right
+  const x1 = dir > 0 ? w.units + right : -left
+  // the same speed on every screen: a wider one only adds the flight off the board
+  return { y, tilt, dir, x0, x1, speed: (w.units + 2 * AIRSTRIKE_MARGIN) / AIRSTRIKE_CROSS_S, autoId: auto.id }
 }
+
+/** The steepest slant a lane takes (units of y per unit of x). */
+export const AIRSTRIKE_TILT = 0.22
+
+/** A least-squares line through the pieces (their mean, a clamped slope); level
+ *  for fewer than two pieces or pieces stacked in one column. */
+const fitLane = (pieces: readonly Puck[], y0: number, units: number): { y: number; tilt: number } => {
+  if (pieces.length < 2) return { y: y0, tilt: 0 }
+  const mx = pieces.reduce((a, p) => a + p.x, 0) / pieces.length
+  const my = pieces.reduce((a, p) => a + p.y, 0) / pieces.length
+  let sxx = 0, sxy = 0
+  for (const p of pieces) { sxx += (p.x - mx) ** 2; sxy += (p.x - mx) * (p.y - my) }
+  if (sxx < 1) return { y: y0, tilt: 0 }
+  const tilt = Math.max(-AIRSTRIKE_TILT, Math.min(AIRSTRIKE_TILT, sxy / sxx))
+  // through the pieces' mean, as the height at the board's middle; kept near the chosen lane
+  const mid = my + tilt * (units / 2 - mx)
+  return { y: Math.max(y0 - 0.5, Math.min(y0 + 0.5, mid)), tilt }
+}
+
+/** The lane's height at `x` (units): slanted over the board, level past its sides. */
+export const laneY = (path: { y: number; tilt: number }, x: number, units: number): number =>
+  path.y + path.tilt * (Math.max(0, Math.min(units, x)) - units / 2)
+
+/** The lane's height under the airship now. */
+export const strikeY = (s: StrikeState, units: number): number => laneY(s.path, strikeX(s), units)
 
 /** The airship's position along its lane now. */
 export const strikeX = (s: StrikeState): number => s.path.x0 + s.path.dir * s.path.speed * s.t
@@ -109,8 +152,9 @@ const queueBlast = (w: World, x: number, y: number, r: number): void => {
 export const releaseStrike = (w: World, s: StrikeState): boolean => {
   if (s.drop || strikeGone(s)) return false
   const x = strikeX(s)
-  s.drop = { x, y: s.path.y, at: w.time, auto: false }
-  queueBlast(w, x, s.path.y, AIRSTRIKE_BLAST)
+  const y = laneY(s.path, x, w.units)
+  s.drop = { x, y, at: w.time, auto: false }
+  queueBlast(w, x, y, AIRSTRIKE_BLAST)
   return true
 }
 

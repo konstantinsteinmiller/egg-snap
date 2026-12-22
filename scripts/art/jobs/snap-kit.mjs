@@ -76,6 +76,8 @@ const RETURNS = {
   'snap-fx-moves': { joinRects: cellRects(4, 3, 1152, [[4, 284], [292, 572], [580, 860]]) },
   'snap-board-tiles-a': { targets: [null, board('elven-light'), board('wild-light'), board('dark-light'), null, board('elven-dark'), board('wild-dark'), board('dark-dark')] },
   'snap-fx-bomb': { clearRects: [[0, 336, 1200, 440], [0, 782, 1200, 896]], joinRects: cellRects(4, 2, 1200, [[8, 334], [450, 780]]) },
+  // 22 Dec 2026: the Air Strike icon's bomb and motion lines float apart from its airship: one element per cell.
+  'snap-airstrike': { joinRects: cellRects(3, 2, 1152, [[4, 428], [436, 860]]) },
   // The sunburst is sixteen separate rays: one element.
   'snap-kit-reward': { joinRects: [[50, 455, 475, 880]] },
   // Painted on a dull magenta (#D346AB), like the 19 Dec sheets.
@@ -166,6 +168,56 @@ const playerEggs = () => {
       'EGGTASTIC — a superhero egg: a shiny golden egg with a flowing red cape, a small blue domino mask over its eyes, a cream star emblem on its front, a confident grin.',
       'EASTER EGG — a pastel Easter egg painted with zig-zag bands, dots and little flowers in lilac, sky blue, butter yellow and coral, a happy smile.'
     ], GROUND_GREEN, ['santa', 'candy', 'unicorn', 'yolk', 'eggtastic', 'easter'])
+  ]
+}
+
+// Owner 22 Dec 2026: 25 more egg skins for the player, painted as CANDIDATES;
+// the owner picks which ship (tools/egg-candidates report). Same style as
+// playerEggs(). Green costumes on magenta, red / pink / pastel ones on green.
+const playerEggsMore = () => {
+  const style = 'STYLE — "Storybook Gouache" cartoon characters for a cozy tabletop game: hand-painted gouache with visible brush texture, loose confident dark-brown ink outlines (#2b1a10), soft warm lamp light from the top left, one soft highlight on the shell. Every piece is a cute plump BABY EGG character standing upright, seen from the front and a little above, squat and round so it fits a circle, all pieces the same size, big round ink eyes, no arms unless named, no legs, no cast shadow, no ground under it. Original designs only: no character from any film, game or brand.'
+  const sheet = (id, cols, rows, items, ground, names) => ({
+    id,
+    textOnly: true,
+    prompt: [`Paint a sprite sheet of ${items.length === 1 ? 'one cute baby egg character' : `${items.length} different cute baby egg characters`}: the skins a player unlocks for their own game pieces. Each one must be instantly recognisable by its costume.`, '', layout(cols, rows), ...items.map((t, i) => `${i + 1}. ${t}`), '', style, '', ground, '', out(cols * rows)].join('\n'),
+    cut: { count: cols * rows, maxPx: 384, ...(ground === GROUND ? {} : { ground: [0, 255, 0] }), targets: names.map((n) => `images/snap/pucks/egg-${n}`) }
+  })
+  return [
+    sheet('snap-egg-skins-c', 3, 2, [
+      'PIRATE — a cream baby egg wearing a black tricorn hat with a small white skull-and-bones badge, a black eye patch over one eye, a gold hoop earring, a cheeky lopsided grin.',
+      'NINJA — a charcoal-black baby egg wrapped in a dark-navy ninja hood that leaves only a band for its big eyes, a long blue headband tail fluttering to one side, determined eyebrows.',
+      'WIZARD — a cream baby egg under a tall floppy deep-blue wizard hat with tiny golden stars and a crescent moon, a long fluffy white beard over its lower half, wise twinkling eyes.',
+      'KNIGHT — a baby egg in a round silver knight helmet with the visor pushed up so its face shows, a tall sky-blue plume on top, a small blue shield emblem on its front, a brave smile.',
+      'VIKING — a cream baby egg in a round iron viking helmet with two curved cream horns, a big braided ginger beard with two tiny braids, rosy cheeks, a hearty grin.',
+      'DEEP-SEA DIVER — a baby egg inside a round brass diving helmet with three round glass portholes, its face in the front porthole, rivets round the rims, a few tiny air bubbles rising, a curious look.'
+    ], GROUND, ['pirate', 'ninja', 'wizard', 'knight', 'viking', 'diver']),
+    sheet('snap-egg-skins-d', 3, 2, [
+      'CHEF — a cream baby egg wearing a tall puffy white chef toque, a curled black moustache, a small red neckerchief, a proud smile.',
+      'PANDA — a white baby egg in a cuddly panda hoodie: round black ears, black eye patches round its big eyes, a tiny black nose, a sleepy happy smile.',
+      'BUMBLEBEE — a round golden-yellow baby egg with three soft black stripes, two little antennae with round tips, two small translucent pale-blue wings, a buzzing happy smile.',
+      'PENGUIN — a baby egg in a penguin suit: a dark navy-black back and hood, a white face and tummy, a small orange beak, a tiny red bow tie, a cheerful smile.',
+      'KITTEN — a calico baby egg with orange and brown patches on cream, two pointy cat ears with pink insides, three whiskers each side, a small pink nose, a playful smile.',
+      'PRINCESS — a soft pink baby egg with a small golden tiara set with a pink jewel, long eyelashes, rosy cheeks, a little pearl necklace, a sweet smile.'
+    ], GROUND_GREEN, ['chef', 'panda', 'bee', 'penguin', 'kitten', 'princess']),
+    sheet('snap-egg-skins-e', 3, 2, [
+      'KING — a cream baby egg with a golden crown set with red jewels, a red velvet cape collar trimmed with white ermine spots, a proud little smile.',
+      'ROBOT — a shiny tin-silver baby egg robot with rivets, two round glowing amber eyes, a small antenna with a red ball tip, a tiny control panel with three coloured buttons on its front, a happy beep smile.',
+      'SNOWMAN — a snow-white baby egg with a short orange carrot nose, coal-black dot smile, a small black top hat, a striped red-and-white knitted scarf, two snowflakes beside it.',
+      'FIREFIGHTER — a cream baby egg in a shiny red firefighter helmet with a gold badge on the front, a tiny yellow collar, a brave grin.',
+      'VAMPIRE — a pale lilac baby egg with slick black hair in a widow\'s peak, a tall black cape collar lined with red, two tiny white fangs in a cheeky smile.',
+      'ROCKSTAR — a cream baby egg with a tall black pompadour quiff, star-shaped pink sunglasses, a small golden lightning-bolt badge, a cool grin.'
+    ], GROUND_GREEN, ['king', 'robot', 'snowman', 'firefighter', 'vampire', 'rockstar']),
+    sheet('snap-egg-skins-f', 3, 2, [
+      'FROG — a baby egg in a bright green frog hood with two big round frog eyes on top, a pale cream tummy, rosy cheeks, a wide happy frog smile.',
+      'BABY DRAGON — a baby egg in a teal-green dragon hood with two small cream horns, a row of soft orange spikes down the top, two tiny bat-like wings, a puff of smoke from a cheeky grin.',
+      'DINOSAUR — a baby egg in a lime-green dinosaur hood with a row of rounded yellow back plates, a few darker green spots, a big toothy friendly grin.',
+      'STRAWBERRY — a glossy red strawberry egg dotted with tiny golden seeds, a leafy green strawberry cap with a short stem on top, a sweet smile.',
+      'MUMMY — a cream baby egg wrapped in loose white bandages with one loose end dangling, one big eye peeking out between the wraps, a shy smile.',
+      'DETECTIVE — a cream baby egg in a brown checked deerstalker cap with ear flaps, a round brass monocle over one eye, a tiny bow tie, a thoughtful look.'
+    ], GROUND, ['frog', 'dragon', 'dino', 'strawberry', 'mummy', 'detective']),
+    sheet('snap-egg-skins-g', 1, 1, [
+      'BUNNY — a white baby egg in a fluffy white bunny hood with two long upright bunny ears with pink insides, a small pink nose, two front teeth in a happy smile.'
+    ], GROUND_GREEN, ['bunny'])
   ]
 }
 
@@ -607,6 +659,7 @@ export const jobs = [
   ], ICON_STYLE, ['campaign', 'versus', 'online', 'friends', 'chat', 'plane', 'ghost', 'mail', 'link', 'special-glue', 'special-bomb', 'special-orbit'].map((n) => ui(`icons/${n}`)), 256),
   // ── Owner round 5 (21 Dec 2026): player egg skins and every effect that was still drawn ──
   ...playerEggs(),
+  ...playerEggsMore(),
   job('snap-fx-frost', 4, 2, 'Paint a sprite sheet of frost and ice effects, all seen exactly from straight above, for a cozy tabletop puck-flicking game on a frozen pond.', [
     'FROST RING — a hollow ring-shaped burst of thick painted strokes in icy pale blue and white (#cfeeff to #6fb6e8) with a cream inner edge and six small six-pointed snowflake sparks round it. The middle is EMPTY.',
     'FROST RING, LATE — the same burst one moment later: wider, thinner strokes broken into separate arcs, the snowflakes drifting outward. The middle is EMPTY.',
@@ -727,6 +780,25 @@ export const jobs = [
   // player's own puck seated in its gondola by code: the gondola is EMPTY, its top rim one
   // straight line at about 80 % of the airship's height (AIR_COCKPIT in boardRenderer.ts;
   // re-measure after cutting). The propeller is a separate part spun by code.
+  // Owner 22 Dec 2026: the lucky wheel after a boss win (and the first stage-1 win).
+  // The face is drawn by code (its prizes change); the rim, pointer and hub are painted.
+  job('snap-roulette', 2, 2, 'Paint a sprite sheet of the parts of a toy prize wheel for a cozy tabletop game.', [
+    'WHEEL RIM — a perfectly round, flat ring seen exactly from the front, like a toy wooden prize wheel\'s outer rim: thick honey wood (#d79a3a) with a dark ink outline, twelve small round brass studs evenly spaced around it, a soft cream gloss on its upper part. The ring is only about one fifth of the radius wide; the whole round middle INSIDE the ring is EMPTY background.',
+    'POINTER — a chunky wooden toy pointer seen from the front, pointing straight DOWN: a round brick-red (#b5462e) cap with a brass bolt in its middle on top, tapering into a short pointed honey-wood tip below. Ink outline.',
+    'HUB — a round brass hub cap seen from the front, like the centre of a toy wheel: a domed brass disc with an ink outline and a small cream five-pointed star embossed in its middle.',
+    'GOLD STAR BURST — a small burst of golden ochre (#ffcf3f) rays around a plump five-pointed star, cream shine, ink outline: the mark of the wheel\'s jackpot slice.'
+  ], KIT_STYLE, ['roulette-rim', 'roulette-pointer', 'roulette-hub', 'roulette-star'].map(ui), 640),
+  // Owner 22 Dec 2026: the rim alone, full size (the 2×2 sheet cut it to 364 px and a
+  // phone at 3× drew it ~1000 px wide: soft). Same ring, nothing else on the sheet.
+  job('snap-roulette-rim', 1, 1, 'Paint ONE part of a toy prize wheel for a cozy tabletop game, large, filling most of the picture height.', [
+    'WHEEL RIM — a perfectly round, flat ring seen exactly from the front, like a toy wooden prize wheel\'s outer rim: thick honey wood (#d79a3a) with a dark ink outline, twelve small round brass studs evenly spaced around it, a soft cream gloss on its upper part. The ring is only about one sixth of the radius wide; the whole round middle INSIDE the ring is EMPTY background.'
+  ], KIT_STYLE, [ui('roulette-rim')], 1024),
+  // Owner 22 Dec 2026: the white flag left of the treasure chest during a stage
+  // (replay, surrender or change stage) and its menu's replay arrow.
+  job('snap-icons-flag', 2, 1, 'Paint a sprite sheet of two game-interface icons.', [
+    'WHITE FLAG — a small cream-white cloth flag (#f6efdc) waving to the right on a short dark-wood pole with a round brass knob on top, the cloth with two soft folds and a light grey-blue shade in them.',
+    'REPLAY ARROW — one chunky circular arrow going round clockwise almost a full circle, cream with ochre shading, a big rounded arrowhead at its end.'
+  ], ICON_STYLE, ['flag', 'replay'].map((n) => ui(`icons/${n}`)), 256),
   job('snap-airstrike', 3, 2, 'Paint a sprite sheet of a toy airship and its bomb for a cozy tabletop puck-flicking game.', [
     'TOY AIRSHIP, SIDE VIEW — a chubby wind-up toy airship seen exactly from the side, its round nose pointing to the RIGHT: a plump cream canvas balloon (#f3e3c0) with three brick-red (#b5462e) stripes around it and two small red tail fins at the left end; under the balloon, hanging on two short ropes, a small open honey-wood gondola like a little tub. The gondola is EMPTY (nobody sits in it) and open at the top: its top rim is ONE straight horizontal line, and above the rim there is only empty background between the two ropes. NO propeller anywhere (it is added later). Nothing hangs below the gondola.',
     'PROPELLER — one small toy propeller seen exactly from the BACK: two rounded honey-wood blades (#d79a3a) crossing a brass hub, standing upright, the blades pointing up and down.',

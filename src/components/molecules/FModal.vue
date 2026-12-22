@@ -394,7 +394,7 @@ const handleTabChange = (val: string | number) => {
   .modal-footer-slot :deep(.f-button)
     font-size: var(--rk-t-sm)
     min-width: 0
-    padding: 0.45em 0.95em 0.6em
+    padding: 0.62em 0.95em 0.43em
 
 // ─── Landscape mobile: tighter chrome ────────────────────────────────────────
 //

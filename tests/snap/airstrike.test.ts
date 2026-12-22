@@ -10,7 +10,7 @@ import { ANNOUNCE_S, FIXED_DT, SnapMatch } from '@/game/snap/sim/match'
 import { createRng } from '@/game/snap/sim/rng'
 import { createWorld } from '@/game/snap/sim/world'
 import { legacyBrain } from '@/game/snap/sim/ai/legacy'
-import { AIRSTRIKE_BLAST, AIRSTRIKE_LANE, planStrikePath, strikeX } from '@/game/snap/sim/airstrike'
+import { AIRSTRIKE_BLAST, AIRSTRIKE_LANE, AIRSTRIKE_TILT, laneY, planStrikePath, strikeX } from '@/game/snap/sim/airstrike'
 import { PUCK_RADIUS } from '@/game/snap/physics'
 import type { StageDef } from '@/game/snap/stages/types'
 import { onboardingRelief } from '@/game/snap/onboarding'
@@ -42,6 +42,30 @@ describe('the lane', () => {
     const back = planStrikePath(w, () => 0.8)!
     expect(back.dir).toBe(-1)
     expect(w.pucks.find((p) => p.id === back.autoId)).toMatchObject({ x: 2, y: 2 })
+  })
+  it('slants a little through pieces standing on a diagonal (owner 22 Dec 2026)', () => {
+    // a gentle diagonal, 0.2 down per cell
+    const w = createWorld(stageOf([P(1, 2), P(3, 2.4), P(5, 2.8), P(7, 3.2)]), { rng: createRng(1) })
+    const path = planStrikePath(w, () => 0.2)!
+    expect(path.tilt).toBeCloseTo(0.2, 5)
+    // it passes over every one of them, and bombs the last along its flight
+    for (const p of w.pucks.filter((q) => q.owner === 'npc')) expect(Math.abs(laneY(path, p.x, w.units) - p.y)).toBeLessThan(0.05)
+    expect(w.pucks.find((p) => p.id === path.autoId)).toMatchObject({ x: 7 })
+    // level outside the board, where it comes in and leaves
+    expect(laneY(path, -3, w.units)).toBeCloseTo(laneY(path, 0, w.units))
+    expect(laneY(path, w.units + 3, w.units)).toBeCloseTo(laneY(path, w.units, w.units))
+  })
+  it('never slants more than AIRSTRIKE_TILT, and a tap drops on the slanted lane', () => {
+    const steep = createWorld(stageOf([P(1, 2), P(2, 2.6), P(3, 3.2)]), { rng: createRng(1) })
+    // 0.6 down per cell, held to the cap
+    expect(planStrikePath(steep, () => 0.2)!.tilt).toBeCloseTo(AIRSTRIKE_TILT, 6)
+    const m = matchOn(stageOf([P(1, 2), P(3, 2.4), P(5, 2.8), P(7, 3.2)]))
+    expect(m.startStrike()).toBe(true)
+    const s = m.strike!
+    while (s.path.dir * (strikeX(s) - 5) < 0) m.step(FIXED_DT)
+    expect(m.releaseStrike()).toBe(true)
+    expect(s.drop!.y).toBeCloseTo(laneY(s.path, s.drop!.x, m.world.units), 6)
+    expect(Math.abs(s.drop!.y - 2.8)).toBeLessThan(0.05)
   })
   it('never targets a boss, and does not fly when only a boss is left', () => {
     const w = createWorld(stageOf([P(4, 2, 'heavy')]), { rng: createRng(1) })

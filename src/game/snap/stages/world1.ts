@@ -51,7 +51,8 @@ export const theDivider: StageDef = {
     player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), ...row([2.9, 5.1], 6.2)],
     npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), ...row([2.9, 5.1], 1.8)]
   },
-  mechanics: [{ id: 'walls', params: { segments: [[1.2, 4, 3.1, 4], [4.9, 4, 6.8, 4]] } }],
+  // Each wall turns by its own −10° to 23° every match (owner 22 Dec 2026: two level bars were dull).
+  mechanics: [{ id: 'walls', params: { segments: [[1.2, 4, 3.1, 4], [4.9, 4, 6.8, 4]] }, turn: { key: 'segments', minDeg: -10, maxDeg: 23 } }],
   ai: { level: 2, profile: 'planner' },
   opener: 'player',
   newIdea: 'w1_3',

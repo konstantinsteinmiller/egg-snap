@@ -25,6 +25,11 @@ export interface StageMechanic {
    *  An entry never moves closer to a puck or to another entry than authored
    *  (beyond a small slack) and stays on the board. */
   scatter?: { key: string; amount: number }
+  /** Turned bars (owner 22 Dec 2026, stage 3's walls): each entry of
+   *  `params[key]` (a segment x1, y1, x2, y2) turns about its middle by its own
+   *  angle between `minDeg` and `maxDeg`, seeded from the match's random source
+   *  (both sides of an online match draw the same). */
+  turn?: { key: string; minDeg: number; maxDeg: number }
 }
 
 export type NpcProfile = 'planner' | 'legacy'

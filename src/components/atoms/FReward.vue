@@ -14,11 +14,17 @@
       @pointerdown="onOverlayPress"
       @click="handleOverlayClick"
     )
+      //- Full-bleed layers (ported from Glyphyx, 22 Dec 2026: the gift reveal's
+      //- rays and confetti). The root's backdrop-filter makes it the containing
+      //- block of their `position: fixed`, so they span the whole overlay,
+      //- padding included; z 0 falls behind the content (z 2), z 3 in front.
+      div.reward-layers(v-if="$slots.stage" aria-hidden="true")
+        slot(name="stage")
       //- Parchment-ribbon header. Bitmap background scales to fit the
       //- responsive wrap; the slot content (or a fallback "Rewards"
       //- label) renders on top of the ribbon, centred horizontally and
       //- biased above the bottom curl so the tails stay visible.
-      div.ribbon-wrap.relative.mb-10.shrink-0(
+      div.ribbon-wrap.reward-front.relative.shrink-0(
         v-if="$slots.ribbon"
         :class="{ '!mb-1 -mt-1 scale-90': isCompact, 'is-desktop': !isCompact && !isMobilePortrait }"
       )
@@ -27,11 +33,13 @@
             slot(name="ribbon")
               span.text-white.font-black.uppercase.italic.game-text {{ t('rewards') }}
 
-      //- Content area. In landscape it scrolls inside the remaining height
-      //- (min-h-0) so a tall reward block never collides with the inline
-      //- "tap to continue" footer below; elsewhere it stays vertically centred.
-      div.relative.w-full.flex.flex-col.items-center.justify-center(
-        :class="isCompact ? 'flex-1 min-h-0 overflow-y-auto py-1' : 'h-full'"
+      //- Content area: the height left under the ribbon (min-h-0), its content
+      //- centred in it. It used to be `h-full` outside landscape: the ribbon's
+      //- height on top of a full-height block overflowed a short window and the
+      //- centring pushed the ribbon off its top (owner 22 Dec 2026). In
+      //- landscape it scrolls so a tall block never meets the inline footer.
+      div.reward-front.relative.w-full.flex.flex-col.items-center.justify-center.flex-1.min-h-0(
+        :class="isCompact ? 'overflow-y-auto py-1' : ''"
       )
         slot
 
@@ -140,6 +148,14 @@ onUnmounted(() => {
 
 <style scoped lang="sass">
 @use '@/assets/css/rune-kit' as *
+// The stage's layers and the content, ordered (Glyphyx): rays z 0 < content z 2
+// < confetti z 3. No transform / filter here, or the layers' `fixed` re-anchors.
+.reward-layers
+  position: absolute
+  inset: 0
+  pointer-events: none
+.reward-front
+  z-index: 2
 .fade-enter-active, .fade-leave-active
   transition: opacity 0.4s ease
 
@@ -155,6 +171,8 @@ onUnmounted(() => {
   position: relative
   width: 80vw
   max-width: 480px
+  // the gap under it follows the window's height (was a fixed 2.5 rem)
+  margin-bottom: clamp(0.5rem, 4.5dvh, 2.5rem)
 
   &.is-desktop
     @media (min-height: 501px)
@@ -168,7 +186,7 @@ onUnmounted(() => {
 .ribbon-banner
   position: relative
   width: 100%
-  min-height: clamp(2.7rem, 7.5vmin, 3.6rem)
+  min-height: clamp(2.2rem, min(7.5vmin, 6.5dvh), 3.6rem)
   +rk-art(title-plaque, 26% 13%, 0.8em 1.7em)
   border-radius: var(--rk-r-md)
   background: none
@@ -181,7 +199,7 @@ onUnmounted(() => {
 // The cloth ribbon: a 3-slice (the swallow tails keep their shape, the band
 // stretches), the label lifted onto the band above the hanging tails.
 .ribbon-banner.is-cloth
-  --rb-h: clamp(3rem, 8.5vmin, 4rem)
+  --rb-h: clamp(2.4rem, min(8.5vmin, 7dvh), 4rem)
   min-height: 0
   height: var(--rb-h)
   border-width: 0 calc(var(--rb-h) * 0.82)

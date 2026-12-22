@@ -75,7 +75,12 @@ const onKey = (e: KeyboardEvent, i: number): void => {
   position: relative
   min-height: var(--rk-touch)
   min-width: 5.5em
-  padding: 0.45em 1.1em 0.4em
+  // The plate's lower lip is part of the painting: the label centres on the
+  // face above it (owner 22 Dec 2026: it sat low), so more room below.
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  padding: 0.3em 1.1em 0.58em
   cursor: pointer
   font-size: clamp(0.78rem, 2.4vmin, 1rem)
   +rk-art(tab, 30% 18% 8%, 0.7em 1em 0.3em)
@@ -131,7 +136,9 @@ const onKey = (e: KeyboardEvent, i: number): void => {
     min-width: 0
     padding-inline: 0.5em
   .f-tab__label
-    display: block
+    display: flex
+    align-items: center
+    justify-content: center
     max-width: 100%
     overflow: hidden
     min-height: 2.2rem

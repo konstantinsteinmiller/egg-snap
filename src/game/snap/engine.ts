@@ -34,7 +34,8 @@ import { blastRadius, isLiveBomb } from '@/game/snap/sim/explosion'
 import { brainFor } from '@/game/snap/sim/ai/index'
 import { classicStage, getStage } from '@/game/snap/stages'
 import type { StageDef } from '@/game/snap/stages'
-import { renderBoard } from '@/game/snap/render/boardRenderer'
+import { AIRSHIP_HALF, planStrikePath, type StrikeMargins } from '@/game/snap/sim/airstrike'
+import { renderAirLayer, renderBoard, type BoardLayerId, type BoardScene } from '@/game/snap/render/boardRenderer'
 import { NetDuel } from '@/game/snap/net/protocol'
 import type { SnapNetMessage } from '@/game/snap/net/protocol'
 import { createRng } from '@/game/snap/sim/rng'
@@ -257,7 +258,7 @@ let onMaxPowerCb: (() => void) | null = null
 let onBlastCb: ((x: number, y: number) => void) | null = null
 let onBumpCb: ((strength: number) => void) | null = null
 let onWallCb: ((strength: number) => void) | null = null
-type SpecialCb = (what: 'used' | 'glued' | 'orbit', special: SpecialPuckType) => void
+type SpecialCb = (what: 'used' | 'glued' | 'orbit' | 'spent', special: SpecialPuckType) => void
 let onSpecialCb: SpecialCb | null = null
 /** A special was fired, stuck or started its curve (#base-43..46). */
 export const setOnSpecial = (cb: SpecialCb | null): void => { onSpecialCb = cb }
@@ -505,6 +506,8 @@ const drainEvents = (): void => {
       onBlastCb?.(e.x, e.y)
     } else if (e.kind === 'blasted') {
       liveDirty = true
+      // the player's own bomb went off: spent, not lost (analytics lost_by / spent)
+      if (e.spent && e.puck.owner === 'player' && !hotSeat.value) onSpecialCb?.('spent', 'bomb')
       if (countsKill(e.puck.owner)) shotKills.value++
       lastFall.value = { owner: e.puck.owner, at: w.time }
       feelForFirstKnock(e.puck.owner)
@@ -870,7 +873,9 @@ const answerTap = (p: Puck): void => {
 const cancelDrag = (): void => {
   const was = isDragging.value
   clearDrag()
-  if (match) match.idleSince = match.time
+  // The idle demo pull is NOT restarted here (owner 22 Dec 2026): a click, a tap
+  // or a pull too short to shoot is no pull. Only a real shot (a new turn) or
+  // the turn's start restart its count (sim/match.ts beginTurn).
   if (duel && was) { duel.endAim(); aimSentKey = '' }
 }
 
@@ -1066,7 +1071,9 @@ const stopPhysics = (): void => {
 
 /** Draw one frame into a W×H CSS-px canvas (the caller applied the DPR scale).
  *  `ghost`: the drag lesson is on screen, so play its ghost shot. */
-const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, opts: { ghost?: boolean } = {}): void => {
+/** Draw one frame. `air`: the airship's own full-screen canvas, its transform
+ *  set to this canvas's origin; the airship goes there instead of here. */
+const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, opts: { ghost?: boolean; air?: CanvasRenderingContext2D | null } = {}): void => {
   renderTime = time
   if (W !== canvasW || H !== canvasH || units() !== layoutUnits) { setViewport(W, H); if (hint.value) publishHint() }
   let ghost = null
@@ -1082,9 +1089,12 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
   if (flybyAt === -2) flybyAt = time
   const flyT = flybyAt >= 0 ? time - flybyAt : null
   if (flyT !== null && flyT > FLYBY_S) flybyAt = -1
-  renderBoard(ctx, W, H, {
+  const scene: BoardScene = {
+    airMargin: strikeMargins(),
+    airTop: stageBounds?.top ?? 0,
     strike: match?.strike ?? null,
     flyby: flyT !== null && flyT <= FLYBY_S ? flyT / FLYBY_S : null,
+    flybyLane,
     pilotSkin: match?.world.pucks.find((p) => p.owner === 'player')?.skin ?? 'classic',
     rect: boardRect,
     units: layoutUnits,
@@ -1099,10 +1109,13 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
     armed: armedSpecial.value,
     npcArmed: match?.npcArmed ?? null,
     refused: refusedPuck && renderTime - refusedPuck.at < 0.4 ? { id: refusedPuck.id, t: renderTime - refusedPuck.at } : null
-  })
+  }
+  renderBoard(ctx, W, H, scene, opts.air ? AIR_SKIP : undefined)
   if (viewFlip) ctx.restore()
   ctx.restore()
+  if (opts.air) renderAirLayer(opts.air, scene)
 }
+const AIR_SKIP: ReadonlySet<BoardLayerId> = new Set<BoardLayerId>(['air'])
 
 // ─── The Air Strike (sim/airstrike.ts) ──────────────────────────────────────
 
@@ -1115,8 +1128,19 @@ export const setOnFirstKnock = (cb: (() => void) | null): void => { onFirstKnock
 
 /** Call the airstrike: false when it cannot fly now (not the player's turn at
  *  rest, or no egg piece but a boss). Its kills count like a shot's. */
+/** How far the screen reaches past the board's sides (units, plus half the
+ *  airship): the airship comes in and leaves at the screen edges. */
+const strikeMargins = (): StrikeMargins | null => {
+  if (!stageBounds || !boardRect.cell) return null
+  const c = boardRect.cell
+  return {
+    left: (boardRect.x - stageBounds.left) / c + AIRSHIP_HALF,
+    right: (stageBounds.right - (boardRect.x + layoutUnits * c)) / c + AIRSHIP_HALF
+  }
+}
+
 const startAirstrike = (): boolean => {
-  if (!match || hotSeat.value || isDragging.value || !match.startStrike()) return false
+  if (!match || hotSeat.value || isDragging.value || !match.startStrike(strikeMargins())) return false
   clearDrag()
   resetHint()
   shotBy = 'player'
@@ -1137,7 +1161,15 @@ const dropAirstrike = (): boolean => {
 /** The airship's harmless crossing that opens stage 1 (the early hook): presentation only. */
 const FLYBY_S = 2.6
 let flybyAt = -1
-const playFlyby = (): void => { flybyAt = -2 }
+/** Stage 1's flyby lane, over the egg's pieces as they stand when it starts. */
+let flybyLane: { y: number; tilt: number } | null = null
+const playFlyby = (): void => {
+  flybyAt = -2
+  const path = match ? planStrikePath(match.world, () => 0, null) : null
+  flybyLane = path ? { y: path.y, tilt: path.tilt } : null
+}
+/** An airship is up (a strike or the flyby): the scene draws its canvas only then. */
+const airBusy = (): boolean => !!match?.strike || flybyAt !== -1
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
@@ -1224,6 +1256,9 @@ const useSnapEngine = () => ({
   startAirstrike,
   dropAirstrike,
   playFlyby,
+  airBusy,
+  surrender,
+  reskin,
   livePucks: computed(() => livePucks.value),
   liveUnits: computed(() => liveUnits.value),
   enemyKnockedOff,
@@ -1264,6 +1299,21 @@ export const __stepFor = (seconds: number): void => {
 export const __pucks = (): Puck[] => (match?.world.pucks ?? []).map((p) => ({ ...p }))
 /** Test/dev only: the running match. */
 export const __match = (): SnapMatch | null => match
+
+/** The shop's new puck / board skin, worn at once mid-match (owner 22 Dec 2026):
+ *  every piece of the player's side and the board change, nothing else does. */
+const reskin = (playerSkin: string, boardSkin: string): void => {
+  boardSkinId = boardSkin
+  if (match) for (const p of match.world.pucks) if (p.owner === 'player') p.skin = playerSkin
+  liveDirty = true
+}
+
+/** The player gives the stage up (the white flag): the match ends as a loss. */
+const surrender = (): void => {
+  if (!match || match.phase === 'game_over') return
+  match.forceResult('lose')
+  mirror()
+}
 
 /** Dev/test only: end the match now with this result. */
 export const __forceResult = (result: SnapResult): void => {

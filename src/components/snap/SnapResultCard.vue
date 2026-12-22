@@ -156,7 +156,7 @@ defineExpose({ coinEl })
         span.result-star__goal.game-text {{ g.label }}
     div.result__best.game-text(v-if="newBest") {{ t('snap.result.newBest') }}
     div.result__coins(ref="coinEl")
-      IconCoin(class="w-7 h-7 sm:w-8 sm:h-8 text-yellow-300")
+      IconCoin.result__coin(class="text-yellow-300")
       span.game-text +{{ coins }}
     //- The global rank (#base-87): renders nothing without a board or a placing.
     RankBadge.result__rank(v-if="rankScore > 0" :score="rankScore")
@@ -178,7 +178,7 @@ defineExpose({ coinEl })
       )
         span.offer(v-if="offer === 'double'")
           span.game-text ×2
-          IconCoin(class="w-5 h-5 text-yellow-300")
+          IconCoin.offer__coin(class="text-yellow-300")
         //- Wordless, like ×2: a second "Rematch" beside the big one read as a duplicate.
         span.offer(v-else)
           span.game-text +1
@@ -215,9 +215,9 @@ defineExpose({ coinEl })
   position: absolute
   left: 12%
   right: 12%
-  bottom: -0.55rem
-  height: 0.42rem
-  border-radius: 0.3rem
+  bottom: calc(var(--u) * -0.55)
+  height: calc(var(--u) * 0.42)
+  border-radius: calc(var(--u) * 0.3)
   background: #2a1606
   box-shadow: 0 0 0 0.12rem #2a1606, inset 0 0.08rem 0.12rem rgba(0, 0, 0, 0.6)
   overflow: hidden
@@ -228,16 +228,27 @@ defineExpose({ coinEl })
   background: linear-gradient(180deg, #fff1b8, #f2b93b 60%, #c9801b)
   transition: transform 0.1s linear
 .result
+  // Fit to the window's height (owner 22 Dec 2026: on a small window the
+  // card ran off the top). Every size below is a multiple of --u, one unit
+  // that is 1 rem on a screen 820 px tall or more and shrinks with the
+  // viewport's height below that, so the whole card always fits. Small text
+  // keeps a readable floor, the buttons a touch-size floor.
+  --u: clamp(0.55rem, 1.95dvh, 1rem)
+  --rk-t-sm: max(0.72rem, min(clamp(0.82rem, 3vw, 0.94rem), calc(var(--u) * 0.94)))
+  --rk-t-md: max(0.78rem, min(clamp(0.94rem, 3.6vw, 1.12rem), calc(var(--u) * 1.12)))
+  --rk-t-lg: max(0.85rem, min(clamp(1.1rem, 4.8vw, 1.55rem), calc(var(--u) * 1.55)))
+  --rk-touch: max(2.1rem, calc(var(--u) * 2.75))
   // Its own stacking context: the rays sit at -1, behind every row of the card.
   isolation: isolate
   display: flex
   flex-direction: column
   align-items: center
-  gap: 0.7rem
+  gap: calc(var(--u) * 0.7)
   padding: 0 0.5rem
   cursor: default
 .result__title
-  font-size: clamp(1.8rem, 6vw, 2.8rem)
+  font-size: clamp(calc(var(--u) * 1.8), 6vw, calc(var(--u) * 2.8))
+  line-height: 1.1
   font-weight: 900
   color: #fff
   text-shadow: 0 0.2rem 0 rgba(0, 0, 0, 0.45)
@@ -249,7 +260,7 @@ defineExpose({ coinEl })
 .result__stars
   position: relative
   display: flex
-  gap: 0.6rem
+  gap: calc(var(--u) * 0.6)
   align-items: flex-end
 // The rays sit behind the stars, centred on the middle star, and turn slowly
 // (paused with the other idle loops for reduced motion).
@@ -257,7 +268,7 @@ defineExpose({ coinEl })
   position: absolute
   left: 50%
   top: 42%
-  width: clamp(11rem, 38vmin, 16rem)
+  width: clamp(calc(var(--u) * 11), 38vmin, calc(var(--u) * 16))
   aspect-ratio: 1
   translate: -50% -50%
   pointer-events: none
@@ -289,12 +300,12 @@ defineExpose({ coinEl })
   display: flex
   flex-direction: column
   align-items: center
-  gap: 0.15rem
-  width: 5.6rem
+  gap: calc(var(--u) * 0.15)
+  width: calc(var(--u) * 5.6)
   &:nth-child(2) .result-star__glyph
-    font-size: 3.4rem
+    font-size: calc(var(--u) * 3.4)
 .result-star__glyph
-  font-size: 2.7rem
+  font-size: calc(var(--u) * 2.7)
   line-height: 1
   color: rgba(255, 255, 255, 0.18)
   -webkit-text-stroke: 2px rgba(0, 0, 0, 0.35)
@@ -305,21 +316,21 @@ defineExpose({ coinEl })
     animation-delay: var(--d)
 // The painted star (#base-112): dim and grey until earned.
 .result-star__glyph.is-art
-  width: 2.7rem
-  height: 2.7rem
+  width: calc(var(--u) * 2.7)
+  height: calc(var(--u) * 2.7)
   object-fit: contain
   -webkit-text-stroke: 0
   filter: grayscale(1) brightness(0.5)
   opacity: 0.45
   pointer-events: none
   .result-star:nth-child(2) &
-    width: 3.4rem
-    height: 3.4rem
+    width: calc(var(--u) * 3.4)
+    height: calc(var(--u) * 3.4)
   .is-on &
     filter: drop-shadow(0 0 0.5rem rgba(255, 190, 40, 0.7))
     opacity: 1
 .result-star__goal
-  font-size: 0.7rem
+  font-size: max(0.62rem, calc(var(--u) * 0.7))
   font-weight: 800
   line-height: 1.1
   text-align: center
@@ -327,9 +338,9 @@ defineExpose({ coinEl })
   .is-on &
     color: #fff
 .result__best
-  padding: 0.1rem 0.7rem
+  padding: calc(var(--u) * 0.1) calc(var(--u) * 0.7)
   border-radius: 1rem
-  font-size: 0.8rem
+  font-size: max(0.65rem, calc(var(--u) * 0.8))
   font-weight: 900
   color: #3a2200
   background: linear-gradient(180deg, #ffe680, #ffb31f)
@@ -337,8 +348,18 @@ defineExpose({ coinEl })
 .result__coins
   display: flex
   align-items: center
-  gap: 0.4rem
-  font-size: clamp(1.5rem, 5vw, 2.2rem)
+  gap: calc(var(--u) * 0.4)
+  font-size: clamp(calc(var(--u) * 1.5), 5vw, calc(var(--u) * 2.2))
+  line-height: 1.1
+.result__coin
+  width: 0.85em
+  height: 0.85em
+.offer__coin
+  width: 1.2em
+  height: 1.2em
+// The rank badge sizes itself from its container; here it follows the card.
+.result :deep(.rank-badge)
+  font-size: max(0.7rem, calc(var(--u) * 1))
   font-weight: 900
   color: #ffd23f
 .result__next
@@ -347,11 +368,11 @@ defineExpose({ coinEl })
   gap: 0.35rem
   flex-wrap: wrap
   justify-content: center
-  font-size: 0.95rem
+  font-size: max(0.72rem, calc(var(--u) * 0.95))
   font-weight: 800
   color: #fff
 .result__icon
-  font-size: 2.1rem
+  font-size: calc(var(--u) * 2.1)
 .result__name
   color: #ffd76a
 .result__new
@@ -360,7 +381,7 @@ defineExpose({ coinEl })
   position: relative
   padding-left: 0.35em
   padding-right: 0.35em
-  font-size: 0.7rem
+  font-size: max(0.6rem, calc(var(--u) * 0.7))
   font-weight: 900
   text-transform: uppercase
   color: #fff4dc
@@ -382,10 +403,10 @@ defineExpose({ coinEl })
   height: 1.35em
 .result__buttons
   display: flex
-  gap: 0.8rem
+  gap: calc(var(--u) * 0.8)
   align-items: center
   justify-content: center
-  margin-top: 0.3rem
+  margin-top: calc(var(--u) * 0.3)
 
 @keyframes star-pop
   from
@@ -395,20 +416,10 @@ defineExpose({ coinEl })
     transform: scale(1) rotate(0)
     opacity: 1
 
-// A short landscape phone: tighter.
+// A short landscape phone: the rows close up (the sizes follow --u).
 @media (orientation: landscape) and (max-height: 500px)
   .result
-    gap: 0.25rem
-  .result__title
-    font-size: 1.7rem
-  .result-star
-    width: 5rem
-  .result-star__glyph
-    font-size: 1.8rem
-  .result-star:nth-child(2) .result-star__glyph
-    font-size: 2.2rem
-  .result__coins
-    font-size: 1.4rem
+    gap: calc(var(--u) * 0.35)
   .result__buttons
-    margin-top: 0.1rem
+    margin-top: 0
 </style>

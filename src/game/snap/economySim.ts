@@ -19,7 +19,7 @@ export const TYPICAL_PLAYER: PlayerModel = { winRate: 0.55, starOdds: [0.6, 0.28
 export interface ShopItem { key: string; price: number }
 
 export const shopCatalogue = (): ShopItem[] => [
-  ...PUCK_SKINS.filter((s) => s.price > 0 && s.id !== FIRST_WIN_GIFT).map((s) => ({ key: 'puck-' + s.id, price: s.price })),
+  ...PUCK_SKINS.filter((s) => s.price > 0 && !s.retired && s.id !== FIRST_WIN_GIFT).map((s) => ({ key: 'puck-' + s.id, price: s.price })),
   ...BOARD_SKINS.filter((s) => s.price > 0 && !s.retired).map((s) => ({ key: 'board-' + s.id, price: s.price }))
 ]
 

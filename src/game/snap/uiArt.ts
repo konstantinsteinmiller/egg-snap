@@ -2,6 +2,7 @@
 // resolved through the build's public manifest: null until the file ships,
 // so every caller keeps its drawn look as the fallback.
 import { shippedSrc } from '@/use/useArtOverrides'
+import { cssUrl } from '@/utils/function'
 
 /** `images/snap/ui/<name>.webp`, or null. */
 export const snapUiSrc = (name: string): string | null => shippedSrc(`images/snap/ui/${name}.webp`)
@@ -10,5 +11,5 @@ export const snapIconSrc = (name: string): string | null => shippedSrc(`images/s
 /** A CSS `url("…")` for a painted part, or `undefined` (leave the variable unset). */
 export const snapUiUrl = (name: string): string | undefined => {
   const src = snapUiSrc(name)
-  return src ? `url("${src}")` : undefined
+  return src ? cssUrl(src) : undefined
 }

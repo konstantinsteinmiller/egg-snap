@@ -71,6 +71,8 @@ describe('useCrazyMuteSync.toggleMute', () => {
 
   it('mute → unmute restores the exact prior volumes via the snapshot', async () => {
     const { setState, getState } = await import('@/use/useEpicState')
+    // values in today's (perceptual) slider format, not an old save to convert
+    setState('snap_volume_curve', 2)
     setState(MUSIC_KEY, 0.4)
     setState(SOUND_KEY, 0.5)
 

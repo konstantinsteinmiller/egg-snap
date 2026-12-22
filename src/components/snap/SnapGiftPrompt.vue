@@ -9,17 +9,26 @@
  * down on a fuse under Equip (0.1.4 events: a quarter of the players who left the
  * stage-1 win card never started stage 2; this prompt waited for an answer).
  * Any press keeps the prompt; the count holds while `hold` (the gallery is open).
+ *
+ * A REVEAL since 22 Dec 2026 (owner: "Santa's Elf gifted after the stage-1 win
+ * in an FReward reveal"): the reward overlay with Glyphyx's stage behind it (two
+ * counter-turning ray planes and a confetti throw, in the skin's own glow), the
+ * egg rising into the light. The wheel's, the pass's and the daily streak's
+ * skins open the same reveal (`title`).
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import FModal from '@/components/molecules/FModal.vue'
+import FReward from '@/components/atoms/FReward.vue'
+import RewardStage from '@/components/reward/RewardStage.vue'
+import RewardConfetti from '@/components/reward/RewardConfetti.vue'
+import { isMobileLandscape, isShortViewport } from '@/use/useUser'
 import FButton from '@/components/atoms/FButton.vue'
 import { getPuckSkin } from '@/game/snap/cosmetics'
 import { puckArtSrc } from '@/game/snap/puckArt'
 import { shippedSrcHiDpi } from '@/use/useArtOverrides'
 import { runeKitSrc } from '@/use/useRuneKit'
 
-const props = withDefaults(defineProps<{ skinId: string; autoMs?: number; hold?: boolean }>(), { autoMs: 0, hold: false })
+const props = withDefaults(defineProps<{ skinId: string; autoMs?: number; hold?: boolean; title?: string }>(), { autoMs: 0, hold: false, title: '' })
 const emit = defineEmits<{ (e: 'answer', equip: boolean): void; (e: 'explore'): void }>()
 const { t } = useI18n()
 // UIP-07: the painted reward rays of the result card, so both reward moments shine alike.
@@ -36,7 +45,13 @@ const swatch = computed(() => {
     boxShadow: `inset 0 0 0 0.35rem ${skin.value.player.ring}, 0 0 1.6rem ${skin.value.player.glow}`
   }
 })
-const open = computed({ get: () => true, set: (v: boolean) => { if (!v) emit('answer', false) } })
+const compact = computed(() => isMobileLandscape.value || isShortViewport.value)
+// The reveal's beats (Glyphyx ChestOverlay): the egg rises first, the rays flare
+// as it lands, the confetti a beat after, so it falls through the flare.
+const BEATS = { stage: 260, confetti: 380 } as const
+const lit = ref(false)
+const thrown = ref(false)
+const beatTimers: number[] = []
 
 const TICK_MS = 100
 const autoLeft = ref(props.autoMs)
@@ -49,6 +64,8 @@ const stopAuto = (): void => {
 const onAnyPress = (): void => { if (autoOn.value) stopAuto() }
 const autoShare = computed(() => (props.autoMs > 0 ? Math.max(0, autoLeft.value) / props.autoMs : 0))
 onMounted(() => {
+  beatTimers.push(window.setTimeout(() => { lit.value = true }, BEATS.stage))
+  beatTimers.push(window.setTimeout(() => { thrown.value = true }, BEATS.confetti))
   if (!autoOn.value) return
   window.addEventListener('pointerdown', onAnyPress, true)
   timer = setInterval(() => {
@@ -58,20 +75,28 @@ onMounted(() => {
   }, TICK_MS)
 })
 onBeforeUnmount(() => {
+  for (const id of beatTimers) clearTimeout(id)
   window.removeEventListener('pointerdown', onAnyPress, true)
   stopAuto()
 })
 </script>
 
 <template lang="pug">
-  FModal.fm-fit(v-model="open" :title="t('snap.gift.title')")
-    div.gift
-      span.gift__rays(aria-hidden="true" :class="{ 'is-art': !!raysArt }" :style="raysArt ? { backgroundImage: `url(${raysArt})` } : undefined")
-      span.gift__puck(:class="{ 'is-egg': skin.egg }" :style="swatch")
+  FReward(:model-value="true" :show-continue="false" :arm-delay-ms="500")
+    template(v-if="!compact" #ribbon)
+      span.text-white.font-black.uppercase.italic.game-text(class="sm:text-2xl") {{ props.title || t('snap.gift.title') }}
+    //- full-bleed, behind (rays) and in front of (confetti) the gift: FReward's stage slot
+    template(#stage)
+      RewardStage(:active="true" :burst="lit" :tone="skin.player.glow")
+      RewardConfetti(:burst="thrown" :tone="skin.player.glow")
+    div.gift(data-gift-reveal @click.stop)
+      div.gift__title.game-text(v-if="compact") {{ props.title || t('snap.gift.title') }}
+      div.gift__hero
+        span.gift__rays(aria-hidden="true" :class="{ 'is-art': !!raysArt }" :style="raysArt ? { backgroundImage: `url(${raysArt})` } : undefined")
+        span.gift__puck(:class="{ 'is-egg': skin.egg }" :style="swatch")
       div.gift__name.game-text {{ name }}
       p.gift__body.game-text {{ t('snap.gift.body') }}
-    template(#footer)
-      div.flex.flex-col.items-center.gap-2
+      div.gift__actions.flex.flex-col.items-center.gap-2
         div.flex.justify-center.gap-3
           FButton(type="secondary" @click="emit('answer', false)") {{ t('snap.gift.later') }}
           div.gift__equip
@@ -88,19 +113,30 @@ onBeforeUnmount(() => {
   display: flex
   flex-direction: column
   align-items: center
-  gap: 0.5rem
-  // room above the puck, so the whole shine fits inside (the window clips)
-  padding: 2.2rem 0.5rem 0.4rem
-  overflow: hidden
+  gap: 0.6rem
+  padding: 0.5rem
+  max-width: 100%
+  overflow-x: clip
+  cursor: default
+.gift__title
+  font-size: 1.2rem
+  font-weight: 900
+  color: #fff4dc
+.gift__hero
+  // the egg rises into the light, overshoots a little and settles (the reveal)
+  position: relative
+  display: flex
+  align-items: center
+  justify-content: center
+  width: var(--hero)
+  height: var(--hero)
+  --hero: clamp(8rem, 34vmin, 13rem)
+  animation: gift-rise 0.62s cubic-bezier(0.2, 1.4, 0.4, 1) both
+.gift__actions
+  margin-top: 0.4rem
 .gift__rays
-  // a 9rem disc centred on the puck (its centre sits 2.2 + 2.5 = 4.7rem down),
-  // the ray ends fading out instead of being cut by the window's edge
   position: absolute
-  top: 0.2rem
-  left: 50%
-  width: 9rem
-  height: 9rem
-  margin-left: -4.5rem
+  inset: -12%
   border-radius: 50%
   background: repeating-conic-gradient(rgba(255, 215, 90, 0.32) 0 10deg, transparent 10deg 30deg)
   -webkit-mask-image: radial-gradient(circle, #000 52%, transparent 71%)
@@ -117,14 +153,14 @@ onBeforeUnmount(() => {
     mask-image: radial-gradient(circle, transparent 12%, #000 24%, #000 52%, transparent 71%)
 .gift__puck
   position: relative
-  width: 5rem
-  height: 5rem
+  width: 62%
+  height: 62%
   border-radius: 50%
-  animation: gift-bob 1.4s ease-in-out infinite alternate
+  animation: gift-bob 1.4s 0.62s ease-in-out infinite alternate
   // an egg piece stands upright: no round clip, a little taller
   &.is-egg
     border-radius: 0
-    height: 6rem
+    height: 74%
 .gift__equip
   position: relative
 .gift__fuse
@@ -145,7 +181,7 @@ onBeforeUnmount(() => {
   transition: transform 0.1s linear
 .gift__name
   position: relative
-  font-size: 1.2rem
+  font-size: clamp(1.3rem, 4.6vmin, 1.9rem)
   font-weight: 900
   color: #ffd76a
 .gift__body
@@ -157,6 +193,16 @@ onBeforeUnmount(() => {
 @keyframes gift-spin
   to
     transform: rotate(360deg)
+@keyframes gift-rise
+  from
+    opacity: 0
+    transform: translateY(2.5rem) scale(0.35)
+  to
+    opacity: 1
+    transform: none
+@media (prefers-reduced-motion: reduce)
+  .gift__hero
+    animation: none
 @keyframes gift-bob
   from
     transform: translateY(0)

@@ -13,6 +13,14 @@ export interface SnapLayout {
  *  landscape screen, css px. */
 export const LANDSCAPE_HUD_BOTTOM = 165
 
+/** The board's share of the room it could take (owner 22 Dec 2026: ~10 %
+ *  smaller, so a pull has room to reach full charge). Everything on it, units
+ *  and obstacles, is sized in board cells and shrinks with it. */
+export const BOARD_SCALE = 0.9
+/** Of the room the smaller board frees, the share that goes ABOVE it: most
+ *  goes below, where the player's pull runs. */
+const FREED_ABOVE = 0.25
+
 /** `clean`: the preview-video clean feed (`?clean=1`, DEV only) has no HUD
  *  rows, so the board and the egg grow into the whole frame (#base-52: the
  *  board filled only ~58 % of the square Poki clip). */
@@ -22,10 +30,12 @@ export const rawLayout = (w: number, h: number, clean = false): SnapLayout => {
   // height (UIA-12, 21 Dec 2026; the turn badge left the top for the right column).
   const hudTop = clean ? 10 : landscape ? 14 : 64
   const bottomBar = clean ? 10 : landscape ? 12 : 84
+  const k = clean ? 1 : BOARD_SCALE
   if (landscape) {
-    const side = Math.max(160, Math.min(h - hudTop - bottomBar, w * 0.6))
+    const full = Math.max(160, Math.min(h - hudTop - bottomBar, w * 0.6))
+    const side = full * k
     const left = (w - side) / 2
-    const top = hudTop + (h - hudTop - bottomBar - side) / 2
+    const top = hudTop + (h - hudTop - bottomBar - full) / 2 + (full - side) * FREED_ABOVE
     const eggW = Math.max(0, Math.min(left - 24, side * 0.3))
     // Below the top-left HUD (stage badge + puck counter, ~125 px tall), with
     // room for a boss's crown, which rises ~45 px over its box: no egg ever
@@ -35,9 +45,10 @@ export const rawLayout = (w: number, h: number, clean = false): SnapLayout => {
   }
   const avail = h - hudTop - bottomBar
   const eggH = Math.max(48, Math.min(avail * 0.2, 150))
-  const side = Math.max(160, Math.min(w - 6, avail - eggH))
+  const full = Math.max(160, Math.min(w - 6, avail - eggH))
+  const side = full * k
   const left = (w - side) / 2
-  const top = hudTop + eggH + (avail - eggH - side) / 2
+  const top = hudTop + eggH + (avail - eggH - full) / 2 + (full - side) * FREED_ABOVE
   return { side, left, top, egg: { left: (w - eggH) / 2, top: top - eggH + side * 0.04, w: eggH, h: eggH } }
 }
 

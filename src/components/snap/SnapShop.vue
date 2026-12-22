@@ -28,7 +28,7 @@ import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import { vFitText } from '@/directives/fitText'
 import useSnapState from '@/use/useSnapState'
 import useSounds from '@/use/useSound'
-import { PUCK_SKINS, BOARD_SKINS, SPECIAL_PUCKS, EGG_SKINS, shopBoardSkins, shopEggSkins, type PuckSkin, type BoardSkin, type SpecialPuck } from '@/game/snap/cosmetics'
+import { PUCK_SKINS, BOARD_SKINS, SPECIAL_PUCKS, EGG_SKINS, shopBoardSkins, shopEggSkins, shopPuckSkins, type PuckSkin, type BoardSkin, type SpecialPuck } from '@/game/snap/cosmetics'
 import { isRewardedReady, showRewardedAd } from '@/use/useAds'
 import { adGraceOver } from '@/use/useAdGrace'
 import { noteExternalInterstitial } from '@/use/useBreakInterstitial'
@@ -53,7 +53,7 @@ type Tab = 'pucks' | 'boards' | 'specials'
 const eggSkins = computed(() => shopEggSkins((path) => !!shippedSrc(path)))
 const TABS: Tab[] = ['pucks', 'boards', 'specials']
 const activeTab = ref<Tab>(!props.gallery && TABS.includes(snap.state.value.shopTab as Tab) ? snap.state.value.shopTab as Tab : 'pucks')
-const keysOf = (tab: Tab): string[] => tab === 'pucks' ? [...PUCK_SKINS, ...eggSkins.value].map((p) => 'puck-' + p.id)
+const keysOf = (tab: Tab): string[] => tab === 'pucks' ? [...shopPuckSkins((id) => snap.ownsPuckSkin(id)), ...eggSkins.value].map((p) => 'puck-' + p.id)
   : tab === 'boards' ? BOARD_SKINS.filter((b) => !b.retired).map((b) => 'board-' + b.id)
     : SPECIAL_PUCKS.map((s) => 'special-' + s.id)
 const allKeys = (): string[] => TABS.flatMap(keysOf)
@@ -81,6 +81,23 @@ const buySpecial = (s: SpecialPuck): void => {
   if (snap.spendCoins(s.price)) { snap.addSpecial(s.id, s.pack); playSound('snap/buy', 0.05) }
   else denyShake('special-' + s.id)
 }
+/** Ad builds (owner 22 Dec 2026): the pack for one rewarded video, beside its
+ *  coin price. Never where rewarded buys cost coins (localhost, CrazyGames basic). */
+const specialAdOffered = !buffsCostCoins
+let specialBusy = false
+const buySpecialAd = async (s: SpecialPuck): Promise<void> => {
+  if (specialBusy || !eggAdReady.value) { denyShake('special-' + s.id); return }
+  specialBusy = true
+  try {
+    const granted = await showRewardedAd()
+    if (!granted) return
+    noteExternalInterstitial()
+    snap.addSpecial(s.id, s.pack)
+    playSound('snap/buy', 0.05)
+  } finally {
+    specialBusy = false
+  }
+}
 const specialRows = computed(() => SPECIAL_PUCKS.map((s) => ({
   s, key: 'special-' + s.id, id: s.id,
   have: snap.specialPucks.value[s.id] ?? 0,
@@ -89,7 +106,7 @@ const specialRows = computed(() => SPECIAL_PUCKS.map((s) => ({
 
 /** Something new is affordable: the button bounces and wears a dot. */
 const hasAffordable = computed(() =>
-  PUCK_SKINS.some((s) => !snap.ownsPuckSkin(s.id) && s.price > 0 && coins.value >= s.price)
+  PUCK_SKINS.some((s) => !s.retired && !snap.ownsPuckSkin(s.id) && s.price > 0 && coins.value >= s.price)
   || BOARD_SKINS.some((s) => !s.retired && !snap.ownsBoardSkin(s.id) && s.price > 0 && coins.value >= s.price)
 )
 
@@ -166,7 +183,7 @@ const buyBoard = (s: BoardSkin): void => {
 type Card = { key: string; id: string; name: string; price: number; rare: boolean; owned: boolean; equipped: boolean; isNew: boolean; buy: () => void; ad?: boolean; egg?: boolean }
 const cards = computed<Card[]>(() => activeTab.value === 'pucks'
   ? [
-      ...PUCK_SKINS.map((s) => ({
+      ...shopPuckSkins((id) => snap.ownsPuckSkin(id)).map((s) => ({
         key: 'puck-' + s.id, id: s.id, name: t(`snap.skin.${s.id}`), price: s.price, rare: !!s.rare,
         owned: snap.ownsPuckSkin(s.id), equipped: snap.equippedPuckSkin.value === s.id, isNew: unseenThisVisit.value.has('puck-' + s.id), buy: () => buyPuck(s)
       })),
@@ -259,11 +276,23 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
               Transition(name="tip-pop")
                 span.special-row__tip(v-if="helpId === r.key" role="tooltip" @pointerdown.stop @click.stop)
                   | {{ t(r.id === 'airstrike' ? 'snap.airstrike.packHelp' : 'snap.specials.packHelp', { n: r.s.pack, name: t(`snap.special.${r.id}.name`) }) }}
-              span(@click.stop)
+              span.special-row__buttons(@click.stop)
                 FButton(size="sm" tone="gold" :is-disabled="coins < r.s.price" @click="buySpecial(r.s)")
                   span.price-row
                     span.price {{ r.s.price }}
                     IconCoin.price-coin(aria-hidden="true")
+                //- ad builds: the same pack for one rewarded video (owner 22 Dec 2026)
+                FButton(
+                  v-if="specialAdOffered"
+                  size="sm" tone="gem" :rewarded="true"
+                  :is-disabled="!eggAdReady"
+                  :aria-label="t('snap.shop.watch')"
+                  data-special-ad
+                  @click="buySpecialAd(r.s)"
+                )
+                  span.price-row
+                    IconMovie.price-movie(aria-hidden="true")
+                    span.price {{ eggAdReady ? t('snap.shop.watch') : t('snap.shop.noVideo') }}
             span.shop-card__new(v-if="r.isNew" aria-hidden="true")
         div.grid.grid-cols-3.gap-2(v-else class="sm:grid-cols-4 max-h-[46vh] overflow-y-auto px-1 pb-3")
           div.shop-card(
@@ -273,19 +302,22 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
             :style="cardStyle(c.equipped)"
             @click="c.buy()"
           )
-            span.shop-card__swatch(v-if="activeTab === 'pucks'" :class="{ 'is-egg': c.egg }" :style="puckSwatch(puckOf(c.id))")
-            span.shop-card__checker(v-else :class="{ 'is-framed': frameOf(c.id) }" :style="frameOf(c.id) ? undefined : { boxShadow: `0 0 0 3px ${boardOf(c.id).frame}` }")
-              span(:style="{ background: tileFill(c.id, 'light') }")
-              span(:style="{ background: tileFill(c.id, 'dark') }")
-              span(:style="{ background: tileFill(c.id, 'dark') }")
-              span(:style="{ background: tileFill(c.id, 'light') }")
-              img.shop-card__frame(v-if="frameOf(c.id)" :src="frameOf(c.id) ?? ''" alt="" draggable="false")
-            span.shop-card__new(v-if="c.isNew && !c.owned" aria-hidden="true")
+            span.shop-card__art
+              span.shop-card__swatch(v-if="activeTab === 'pucks'" :class="{ 'is-egg': c.egg }" :style="puckSwatch(puckOf(c.id))")
+              span.shop-card__checker(v-else :class="{ 'is-framed': frameOf(c.id) }" :style="frameOf(c.id) ? undefined : { boxShadow: `0 0 0 3px ${boardOf(c.id).frame}` }")
+                span(:style="{ background: tileFill(c.id, 'light') }")
+                span(:style="{ background: tileFill(c.id, 'dark') }")
+                span(:style="{ background: tileFill(c.id, 'dark') }")
+                span(:style="{ background: tileFill(c.id, 'light') }")
+                img.shop-card__frame(v-if="frameOf(c.id)" :src="frameOf(c.id) ?? ''" alt="" draggable="false")
+              //- "Rare" as a badge on the picture's top-right corner (owner 22 Dec
+              //- 2026): a line of its own pushed the card's button down
+              span.shop-card__rare(v-if="c.rare" :style="chipArt ? { '--chip': chipArt } : undefined" :class="{ 'is-plate': !!chipArt }")
+                img.shop-card__star(v-if="rareStar" :src="rareStar" alt="" draggable="false")
+                template(v-else) ★
+                | {{ t('snap.shop.rare') }}
+            span.shop-card__new(v-if="c.isNew && !c.owned" :class="{ 'is-left': c.rare }" aria-hidden="true")
             span.shop-card__name.game-text(v-fit-text) {{ c.name }}
-            span.shop-card__rare(v-if="c.rare")
-              img.shop-card__star(v-if="rareStar" :src="rareStar" alt="" draggable="false")
-              template(v-else) ★
-              | {{ t('snap.shop.rare') }}
             span.shop-card__action(@click.stop)
               FButton(size="sm" :tone="toneOf(c)" :is-disabled="isShort(c)" :aria-label="c.name" @click="c.buy()")
                 template(v-if="c.equipped")
@@ -359,6 +391,10 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
   border-radius: 50%
   background: var(--rk-badge-dot) center / 100% 100% no-repeat
   box-shadow: 0 0 0 2px #1a0d05
+  // the rare badge holds the right corner
+  &.is-left
+    right: auto
+    left: 0.3rem
 .shop-card__swatch
   width: 3rem
   height: 3rem
@@ -400,11 +436,30 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
   line-height: 1.1
   text-align: center
   text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
+.shop-card__art
+  position: relative
+  display: flex
+  justify-content: center
 .shop-card__rare
-  // UIA-08: readable (11 px and up), the painted star beside it
+  // UIA-08: readable (11 px and up), the painted star beside it; since 22 Dec
+  // 2026 a badge on the picture's top-right corner, on the kit's chip plate
+  position: absolute
+  z-index: 1
+  top: -0.45rem
+  right: -1.7rem
   display: inline-flex
   align-items: center
-  gap: 0.2em
+  gap: 0.15em
+  padding: 0.12rem 0.4rem 0.05rem 0.3rem
+  border-radius: 0.6rem
+  background: #2b1a10
+  box-shadow: 0 0 0 1px #ffe066
+  pointer-events: none
+  &.is-plate
+    background: none
+    box-shadow: none
+    border: 1px solid transparent
+    border-image: var(--chip) 30% 22% fill / 0.4rem 0.6rem stretch
   color: #ffe066
   font-weight: 900
   font-size: 0.7rem
@@ -416,10 +471,12 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
   object-fit: contain
   filter: drop-shadow(0 0.05em 0.04em rgba(0, 0, 0, 0.6))
 .shop-card__action
-  margin-top: 0.25rem
+  // every card's button on one line, whatever sits above it
+  margin-top: auto
+  padding-top: 0.25rem
   :deep(.f-button)
     min-width: 0
-    padding: 0.35em 0.8em 0.5em
+    padding: 0.52em 0.8em 0.33em
 .check
   margin-right: 0.25em
   color: #fff8e0
@@ -494,12 +551,17 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
   color: #ffe066
   font-size: 0.68rem
   font-weight: 900
+.special-row__buttons
+  // the coin price, and on ad builds the video beside it (to its right)
+  display: inline-flex
+  align-items: center
+  gap: 0.3rem
 .special-row__buy
   // static: the help tip anchors to the whole row (a list that scrolls clips
   // anything outside its own box, so the tip stays inside the row)
   position: static
   flex: none
-  width: 6.4rem
+  min-width: 6.4rem
   display: flex
   flex-direction: column
   align-items: center

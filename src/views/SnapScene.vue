@@ -40,7 +40,11 @@ import { lowFx, noteBattleFrame } from '@/use/useQuality'
 import { SNAP_AFTER_FIRST_SCREEN, SNAP_FIRST_SCREEN, SNAP_LATE_KIT, SNAP_SFX } from '@/game/snap/assets'
 import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
 import { isBreakAdDue, noteExternalInterstitial, playCountdownInterstitial, tickBreakInterstitial } from '@/use/useBreakInterstitial'
-import { isRewardedReady, showRewardedAd } from '@/use/useAds'
+import { adProviderName, isRewardedReady, showRewardedAd } from '@/use/useAds'
+import { flushSaveNow } from '@/use/useSaveStatus'
+import SnapWheel from '@/components/snap/SnapWheel.vue'
+import { WHEEL_INTRO_STAGE, firstLandingExtra, landingValue, respinOffered, wheelDue, type WheelPrize } from '@/game/snap/wheel'
+import useSkinSlots from '@/use/useSkinSlots'
 import { adGraceOver } from '@/use/useAdGrace'
 import { hudRewardedAllowed, rewardedOffer } from '@/game/snap/adOffers'
 import { setSceneGameplayLive } from '@/use/usePortalGameplay'
@@ -59,6 +63,7 @@ import FIconButton from '@/components/atoms/FIconButton.vue'
 import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import FReward from '@/components/atoms/FReward.vue'
 import SnapShop from '@/components/snap/SnapShop.vue'
+import SnapStageMenu from '@/components/snap/SnapStageMenu.vue'
 import SnapSeatPlate from '@/components/snap/SnapSeatPlate.vue'
 import SnapLeaderboard from '@/components/snap/SnapLeaderboard.vue'
 import SnapOpponent from '@/components/snap/SnapOpponent.vue'
@@ -184,6 +189,8 @@ let matchCtx: MatchCtx = { stageId: '', frontier: false, lap: 0, index: 0, boss:
 
 const stageEl = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+/** The airship's own canvas: the whole stage, so it flies in and out at the screen edges. */
+const airRef = ref<HTMLCanvasElement | null>(null)
 const W = ref(0)
 const H = ref(0)
 const landscape = computed(() => W.value > H.value * 1.05)
@@ -255,6 +262,11 @@ const sizeCanvas = (): void => {
   const dpr = Math.min(window.devicePixelRatio || 1, 3)
   const px = Math.max(1, Math.round((layout.value.side + bleed.value * 2) * dpr))
   if (c.width !== px || c.height !== px) { c.width = px; c.height = px; boardDirty = true }
+  const a = airRef.value
+  if (a) {
+    const aw = Math.max(1, Math.round(W.value * dpr)), ah = Math.max(1, Math.round(H.value * dpr))
+    if (a.width !== aw || a.height !== ah) { a.width = aw; a.height = ah }
+  }
 }
 
 const measure = (): void => {
@@ -271,6 +283,8 @@ let renderRaf: number | null = null
 let lastFrame = 0
 /** A resize cleared the canvas: draw once even while nothing may be seen. */
 let boardDirty = true
+/** The airship's canvas holds a frame to clear. */
+let airDrawn = false
 const renderLoop = (now: number): void => {
   renderRaf = requestAnimationFrame(renderLoop)
   const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0
@@ -295,7 +309,19 @@ const renderLoop = (now: number): void => {
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.clearRect(0, 0, c.width, c.height)
   ctx.setTransform(k, 0, 0, k, b * k, b * k)
-  engine.render(ctx, side, side, now / 1000, { ghost: showLesson.value })
+  // The airship's canvas is touched only while one is up (and once after, to clear it).
+  const busy = engine.airBusy()
+  const a = busy || airDrawn ? airRef.value : null
+  const actx = a?.getContext('2d') ?? null
+  if (a && actx) {
+    const ka = a.width / Math.max(1, W.value)
+    actx.setTransform(1, 0, 0, 1, 0, 0)
+    actx.clearRect(0, 0, a.width, a.height)
+    // the engine's origin is the board box's top left (stage px)
+    actx.setTransform(ka, 0, 0, ka, layout.value.left * ka, layout.value.top * ka)
+  }
+  airDrawn = busy
+  engine.render(ctx, side, side, now / 1000, { ghost: showLesson.value, air: busy ? actx : null })
 }
 
 // ─── Match lifecycle ─────────────────────────────────────────────────────────
@@ -454,7 +480,9 @@ const eggVoice = createEggVoice()
 const sayEgg = (cue: EggCue): void => {
   if (versus.value) return
   const line = eggVoice.pick(cue, performance.now() / 1000)
-  if (line) playSound(line, cue === 'win' || cue === 'lose' ? 0.06 : 0.05)
+  // The voice sits on top of the music (owner 22 Dec 2026: at 0.05 the egg was
+  // ~6 dB under the music bed; 0.16 puts its lines level with the loudest SFX).
+  if (line) playSound(line, cue === 'win' || cue === 'lose' ? 0.18 : 0.16)
 }
 const reactEgg = (emotion: BlobEmotion, ms: number): void => {
   // A grumble owns the face (and the voice) for its length: the "sad" of the
@@ -502,6 +530,7 @@ watch(phase, (now, before) => {
 })
 
 const buildMatch = (autoStart: boolean): void => {
+  surrendered = false
   rewardGranted = false
   matchBonus = 0
   shotBonus = 0
@@ -686,15 +715,25 @@ watch(gameResult, (result) => {
   // the tie-break. Posts only on a new record; never awaited, never throws.
   lastRankScore.value = snapRankScore(snap.state.value)
   void reportRun(lastRankScore.value, snapRankFlair(snap.state.value), { force: true })
-  const coins = matchCoins({ result, knockedOff: knocked, stageIndex: matchCtx.index, lap: matchCtx.lap, newStars: outcome.newStars, multiBonus: matchBonus })
+  const coins = matchCoins({ result, knockedOff: knocked, stageIndex: matchCtx.index, lap: matchCtx.lap, newStars: outcome.newStars, multiBonus: matchBonus, surrendered })
+  surrendered = false
   tryBomb.value = false
   snap.addCoins(coins)
   battlePass.awardXp(matchXp({ result, knockedOff: knocked, stars: stars.stars }))
   if (result === 'win') snap.giveFirstWinGift(FIRST_WIN_GIFT)
   snap.markTutorialDone()
+  // The lucky wheel (owner 22 Dec 2026): after a boss win, and once after the
+  // first stage-1 win. The win's coins are paid above; the wheel adds to them.
+  const wheel = wheelDue({ result, versus: !!versus.value, boss: matchCtx.boss, stageId: matchCtx.stageId, introDone: snap.getMisc(WHEEL_INTRO_KEY) > 0 })
+  if (wheel) {
+    if (matchCtx.stageId === WHEEL_INTRO_STAGE) snap.setMisc(WHEEL_INTRO_KEY, 1)
+    wheelBase.value = coins
+    dealWheelSkins()
+  }
   lastResult.value = result
   lastCoins.value = coins
-  offerUsed.value = false
+  // A wheel win shows no "×2 coins" video: the wheel carries its own (the respin).
+  offerUsed.value = wheel
   lastStars.value = stars
   lastThresholds.value = stage?.stars ?? null
   lastNewBest.value = outcome.newStars > 0 && !outcome.firstClear
@@ -708,10 +747,80 @@ watch(gameResult, (result) => {
   // A short beat so the last fall reads before the card covers the board.
   window.setTimeout(() => {
     if (ending) { showEnding.value = true; return }
+    if (wheel) { showWheel.value = true; return }
     showReward.value = true
     void nextTick(() => fireCoinExplosion(resultCardRef.value?.coinEl ?? null))
   }, ending ? 1400 : 650)
 })
+
+// ─── The lucky wheel (owner 22 Dec 2026, game/snap/wheel.ts) ─────────────────
+
+const WHEEL_INTRO_KEY = 'wheelIntro'
+const showWheel = ref(false)
+const wheelRef = ref<{ resultEl: HTMLElement | null } | null>(null)
+/** The wheel's landings already flew the coins: the card that follows doesn't again. */
+let wheelCoinsFlown = false
+const wheelBase = ref(0)
+const wheelNormal = ref<string | null>(null)
+const wheelRare = ref<string | null>(null)
+/** The skins a fresh wheel shows: one unowned normal egg skin and one rare one. */
+const skinSlotsApi = useSkinSlots()
+const dealWheelSkins = (): void => {
+  const owned = new Set(snap.ownedPuckSkins.value)
+  const pick = (ids: string[]): string | null => {
+    const free = ids.filter((id) => !owned.has(id))
+    return free.length ? free[Math.floor(Math.random() * free.length)]! : null
+  }
+  wheelNormal.value = pick(skinSlotsApi.pools.normal)
+  wheelRare.value = pick(skinSlotsApi.pools.rare)
+}
+const wheelRespin = computed(() => respinOffered({
+  provider: adProviderName,
+  host: typeof location !== 'undefined' ? location.hostname : '',
+  coinMode: buffsCostCoins,
+  ready: isRewardedReady.value,
+  graceOver: adGraceOver.value
+}))
+/** A skin the wheel paid, offered to wear once the card is up. */
+let wheelSkinWon: string | null = null
+const WHEEL_LABEL = (p: WheelPrize): string =>
+  p.kind === 'coins' ? `x${String(p.mult).replace('.', '')}` : p.skin ? (p.tier === 'rare' ? 'rare' : 'skin') : 'bonus'
+/** A landing is paid at once (and saved before any video is offered): the first
+ *  adds to the win's coins already paid, the respin pays its whole landing. */
+const onWheelLanded = (prize: WheelPrize, respin: boolean): void => {
+  const v = landingValue(prize, wheelBase.value)
+  const paid = respin ? v.coins : firstLandingExtra(prize, wheelBase.value)
+  if (paid > 0) snap.addCoins(paid)
+  lastCoins.value += paid
+  if (v.skin) { snap.grantPuckSkin(v.skin); wheelSkinWon = v.skin }
+  campaignStats()?.wheel(WHEEL_LABEL(prize), respin)
+  void flushSaveNow()
+  // Coins fly to the badge on every landing (owner 22 Dec 2026), the respin's
+  // too; the first carries the win's own coins with it.
+  if (paid > 0 || !respin) { wheelCoinsFlown = true; void nextTick(() => fireCoinExplosion(wheelRef.value?.resultEl ?? null)) }
+  // the respin's wheel shows other skins: the one just won is owned now
+  dealWheelSkins()
+}
+const playWheelAd = async (): Promise<boolean> => {
+  await flushSaveNow()
+  const ok = await showRewardedAd()
+  if (ok) noteExternalInterstitial()
+  return ok
+}
+const onWheelDone = (): void => {
+  showWheel.value = false
+  showReward.value = true
+  if (!wheelCoinsFlown) void nextTick(() => fireCoinExplosion(resultCardRef.value?.coinEl ?? null))
+  wheelCoinsFlown = false
+  if (wheelSkinWon) { skinReveal.value = wheelSkinWon; wheelSkinWon = null }
+}
+
+/** A skin just paid by the wheel, the pass or the daily streak: "Wear it now?". */
+const skinReveal = ref<string | null>(null)
+const onSkinReveal = (equip: boolean): void => {
+  if (equip && skinReveal.value) snap.equipPuckSkin(skinReveal.value)
+  skinReveal.value = null
+}
 
 // ─── Rewarded offers on the result card (#base-85) ───────────────────────────
 //
@@ -867,9 +976,9 @@ watch(currentStage, () => {
   if (untouched) snap.funnelMatchStart(matchCtx.stageId, orderNow.value)
 })
 /** A campaign match left for another (map pick, a mode): no result, no penalty. */
-const abandonCampaignMatch = (): void => {
+const abandonCampaignMatch = (why: 'map' | 'replay' = 'map'): void => {
   if (!inMatch.value) return
-  campaignStats()?.abandon()
+  campaignStats()?.abandon(why)
   if (!versus.value) snap.funnelMatchEnd(matchCtx.stageId, null)
 }
 // The result position comes from the match end itself (the frontier has
@@ -937,6 +1046,39 @@ const onMapPlay = (id: string): void => {
   // The map's Remix node asks for "remix": the next vetted board (#worlds-31).
   playStage(id === 'remix' ? nextRemixId() : id)
 }
+// ─── The white flag (owner 22 Dec 2026): replay, surrender or change stage ───
+
+const showStageMenu = ref(false)
+/** The match on the board was given up (the result pays no loss base). */
+let surrendered = false
+/** The flag shows through a campaign stage, beside the treasure chest. */
+const flagShown = computed(() => inMatch.value && !versus.value && !online.value && !showReward.value)
+const openStageMenu = (): void => {
+  if (!flagShown.value) return
+  playSound('snap/tap', 0.03)
+  showStageMenu.value = true
+}
+/** The stage again from the start: the match on the board is left (no result, no penalty). */
+const onFlagReplay = (): void => {
+  showStageMenu.value = false
+  abandonCampaignMatch('replay')
+  onRematchNow()
+}
+/** The stage map over the match: a pick leaves it, closing the map plays on. */
+const onFlagStages = (): void => {
+  showStageMenu.value = false
+  openMap()
+}
+/** Gives the stage up: a loss, with its result card (rematch / map). */
+const onFlagSurrender = (): void => {
+  showStageMenu.value = false
+  if (!inMatch.value) return
+  campaignStats()?.surrender()
+  surrendered = true
+  engine.surrender()
+}
+watch(inMatch, (on) => { if (!on) showStageMenu.value = false })
+
 /** The stage map is the level selector: there is nothing to pick before stage 1 is won (#16). */
 const openMap = (): void => {
   if (!isUnlocked('map', clearedNow.value)) return
@@ -1223,12 +1365,12 @@ const topChipStyle = computed(() => landscape.value
 /** The badge shows the stage's number in its world. */
 const stageNumber = computed(() => { try { return Math.max(1, getStage(stageId.value).index) } catch { return 1 } })
 
-// Re-skin a not-yet-started match when the shop changes cosmetics.
-watch([snap.equippedPuckSkin, snap.equippedBoardSkin], () => {
+// The shop's new skins are worn at once, where the match stands (owner 22 Dec
+// 2026): never a rebuild once a match has begun, which put moved pieces back.
+watch([snap.equippedPuckSkin, snap.equippedBoardSkin], ([puck, board]) => {
   if (versus.value) return
-  if (phase.value === 'tap_to_start' || phase.value === 'player_turn' && engine.playerPucksLeft.value === startCounts.value.player && engine.npcPucksLeft.value === startCounts.value.npc) {
-    buildMatch(phase.value !== 'tap_to_start')
-  }
+  if (phase.value === 'tap_to_start') buildMatch(false)
+  else engine.reskin(puck, board)
 })
 
 // ─── Input (whole stage, so a pull may leave the canvas) ─────────────────────
@@ -1566,6 +1708,7 @@ onMounted(() => {
   })
   setOnSpecial((what, special) => {
     if (what === 'used') { snap.useSpecial(special); if (special !== 'normal') campaignStats()?.special(special) }
+    else if (what === 'spent') campaignStats()?.ownSpent()
     else if (what === 'glued') playSound('snap/glue', 0.05)
     else if (what === 'orbit') playSound('snap/orbit', 0.04)
   })
@@ -1794,6 +1937,8 @@ onBeforeUnmount(() => {
 
     SnapPuckTip(v-if="puckTip" :key="puckTip.id" :kind="puckTip.kind" :x="puckTip.x" :y="puckTip.y" :r="puckTip.r" :stage-w="puckTip.w")
 
+    //- The Air Strike's airship flies over everything on the table, edge to edge of the screen.
+    canvas.snap-air(ref="airRef" aria-hidden="true" data-rec-layer)
     div.snap-shake(:style="shakeStyle" :class="{ 'is-slowmo': slowMotion }")
       canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true" data-rec-layer)
       SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")
@@ -1925,7 +2070,14 @@ onBeforeUnmount(() => {
           button.hud-rank-btn(v-if="hudRankScore > 0 && unlocked('rank')" type="button" :class="revealClass('rank')" :aria-label="t('snap.board.title')" @click="showBoard = true; markUnlockUsed('rank')")
             RankBadge.hud-rank(variant="chip" :score="hudRankScore")
           CoinBadge(ref="coinBadgeRef" chord="interstitial")
-        TreasureChest(:target-el="coinBadgeEl")
+        //- The white flag, left of the chest (owner 22 Dec 2026): replay, surrender, change stage.
+        div.hud-chest-row
+          button.flag-btn(v-if="flagShown" type="button" data-flag="open" :aria-label="t('snap.flag.open')" @click="openStageMenu")
+            FHudSquare(tone="teal" icon="flag")
+              svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" aria-hidden="true")
+                path(d="M6 21 V3")
+                path(d="M6 4 h11 l-2.5 4 l2.5 4 h-11" fill="rgba(255,255,255,0.9)")
+          TreasureChest(:target-el="coinBadgeEl")
 
     div.snap-corner.is-left(:style="{ bottom: `calc(8px + ${bottomInset})`, left: 'calc(8px + env(safe-area-inset-left, 0px))' }")
       FMuteButton(v-if="!isCrazyWeb")
@@ -1948,7 +2100,8 @@ onBeforeUnmount(() => {
     div.snap-corner.is-right(
       :style="{ bottom: `calc(8px + ${bottomInset})`, right: 'calc(8px + env(safe-area-inset-right, 0px))' }"
     )
-      span.unlock-slot(v-if="!versus && unlocked('shop') && (!inMatch || phase === 'player_turn')" :class="revealClass('shop')" @click.capture="markUnlockUsed('shop')")
+      //- The shop stays up through the whole match (owner 22 Dec 2026); its modal pauses the match.
+      span.unlock-slot(v-if="!versus && unlocked('shop')" :class="revealClass('shop')" @click.capture="markUnlockUsed('shop')")
         SnapShop
       //- Online: quick emotes (no free text; off when CrazyGames chat is off) and give up.
       div.online-tray(v-if="online && inMatch")
@@ -1985,9 +2138,9 @@ onBeforeUnmount(() => {
           span.unlock-slot(v-if="unlocked('achievements')" :class="revealClass('achievements')" @click.capture="markUnlockUsed('achievements')")
             SnapAchievementsButton(@coins-awarded="fireCoinExplosion")
           span.unlock-slot(v-if="loaderGone && unlocked('pass')" :class="revealClass('pass')" @click.capture="markUnlockUsed('pass')")
-            BattlePass(:snap="true" @coins-awarded="fireCoinExplosion")
+            BattlePass(:snap="true" @coins-awarded="fireCoinExplosion" @skin-claimed="skinReveal = $event")
           span.unlock-slot(v-if="loaderGone && unlocked('daily')" :class="revealClass('daily')" @click.capture="markUnlockUsed('daily')")
-            DailyRewards(@coins-awarded="fireCoinExplosion")
+            DailyRewards(:snap="true" @coins-awarded="fireCoinExplosion" @skin-claimed="skinReveal = $event")
           //- Never a video in an online match: the friend would wait behind it
           //- (#base-85); nor on the result card, which offers its own video.
           AdRewardButton(v-if="loaderGone && hudRewardedAllowed(!!online) && !resultDock" @coins-awarded="fireCoinExplosion")
@@ -2072,6 +2225,9 @@ onBeforeUnmount(() => {
                   path(d="M12 2.6 A7 7 0 0 0 5.1 9.9 H12 Z" fill="#e0782a" stroke="#2b1a10" stroke-width="1.2" stroke-linejoin="round")
                 span.strike-tip__label {{ t('snap.airstrike.click') }}
           span.strike-tip__auto {{ t('snap.airstrike.auto') }}
+    SnapWheel(v-if="showWheel" ref="wheelRef" :base="wheelBase" :normal-skin="wheelNormal" :rare-skin="wheelRare" :can-respin="wheelRespin" :play-ad="playWheelAd" @landed="onWheelLanded" @done="onWheelDone")
+    SnapGiftPrompt(v-if="skinReveal && !showWheel" :skin-id="skinReveal" :title="t('snap.wheel.newSkin')" @answer="onSkinReveal" @explore="showSkinGallery = true")
+    SnapStageMenu(v-if="showStageMenu" :stage="stageNumber" :can-change="unlocked('map')" @close="showStageMenu = false" @replay="onFlagReplay" @surrender="onFlagSurrender" @stages="onFlagStages")
     SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" :auto-ms="resultAutoNext(clearedNow, !versus && !stageOverride) ? GIFT_AUTO_MS : 0" :hold="showSkinGallery || isGamePaused" @answer="onGiftAnswer" @explore="showSkinGallery = true")
     //- "All skins" from the first-win gift (owner 22 Dec 2026): the shop's Pucks tab, before the shop itself unlocks.
     SnapShop(v-if="showSkinGallery" gallery @close="showSkinGallery = false")
@@ -2128,6 +2284,14 @@ onBeforeUnmount(() => {
 
 .snap-board
   position: absolute
+  display: block
+  pointer-events: none
+.snap-air
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  z-index: 5
   display: block
   pointer-events: none
 
@@ -2356,6 +2520,18 @@ onBeforeUnmount(() => {
   display: flex
   align-items: center
   gap: 0.4rem
+.hud-chest-row
+  display: flex
+  align-items: center
+  gap: 0.5rem
+.flag-btn
+  --sq-size: 2.5rem
+  --sq-size-sm: 2.8rem
+  pointer-events: auto
+  padding: 0
+  border: 0
+  background: none
+  cursor: pointer
 
 .snap-corner
   position: absolute

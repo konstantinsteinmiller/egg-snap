@@ -104,6 +104,8 @@ export interface SnapProgress {
   /** Cooldown timestamps and other small numbers. */
   misc: Record<string, number>
   funnel: SnapFunnel
+  /** The skin each reward slot shows (battle pass tiers, daily days: game/snap/skinSlots.ts). */
+  skinSlots: Record<string, string>
 }
 
 export const defaultSnapProgress = (): SnapProgress => ({
@@ -137,6 +139,7 @@ export const defaultSnapProgress = (): SnapProgress => ({
   equippedSpecial: null,
   ads: { battlesSinceAd: 1, firstMidgameAdShown: false },
   misc: {},
+  skinSlots: {},
   funnel: { sessions: 0, highestStage: 0, lossesByStage: {}, firstShotSeconds: -1, openMatch: '', quitsByStage: {}, lastQuitStage: '' }
 })
 
@@ -169,6 +172,7 @@ export const hydrateSnapProgress = (stored: unknown): SnapProgress => {
   out.level = Math.max(1, Math.floor(out.level))
   if (out.campaignOpener !== 'player' && out.campaignOpener !== 'npc') out.campaignOpener = 'player'
   out.lossStreak = Math.max(0, Math.floor(out.lossStreak))
+  out.skinSlots = Object.fromEntries(Object.entries(out.skinSlots).filter(([, v]) => typeof v === 'string')) as Record<string, string>
   const stars: Record<string, number> = {}
   for (const [k, v] of Object.entries(out.stars)) {
     if (typeof v === 'number' && Number.isFinite(v) && v >= 1) stars[k] = Math.min(3, Math.floor(v))
@@ -332,6 +336,13 @@ const useSnapState = () => ({
   markGoalSeen: () => { if (!state.value.goalSeen) commit((s) => { s.goalSeen = true }) },
   markIdeaSeen: (id: string) => { if (!state.value.seenIdeas.includes(id)) commit((s) => { s.seenIdeas = [...s.seenIdeas, id] }) },
   ownsPuckSkin: (id: string) => state.value.ownedPuckSkins.includes(id),
+  skinSlots: computed(() => state.value.skinSlots),
+  setSkinSlots: (next: Record<string, string>) => {
+    const cur = state.value.skinSlots
+    const same = Object.keys(next).length === Object.keys(cur).length && Object.entries(next).every(([k, v]) => cur[k] === v)
+    if (!same) commit((s) => { s.skinSlots = { ...next } })
+  },
+  ownedPuckSkins: computed(() => state.value.ownedPuckSkins),
   grantPuckSkin: (id: string) => {
     if (!state.value.ownedPuckSkins.includes(id)) commit((s) => { s.ownedPuckSkins = [...s.ownedPuckSkins, id] })
   },
@@ -355,6 +366,9 @@ const useSnapState = () => ({
     s.seenIdeas = []
     s.winStreak = 0
     s.campaignOpener = 'player'
+    // a fresh campaign turns the lucky wheel again on its first stage-1 win
+    const { wheelIntro: _w, ...misc } = s.misc
+    s.misc = misc
   }),
   addSpecial: (id: string, n = 1) => commit((s) => {
     s.specialPucks = { ...s.specialPucks, [id]: Math.max(0, specialCount(id) + n) }

@@ -102,7 +102,11 @@ const tap = (): void => {
   gap: 0.4em
   min-width: 7em
   min-height: var(--rk-touch)
-  padding: 0.55em 1.5em 0.7em
+  // The label centres on the painted face, not on the box (owner 22 Dec 2026:
+  // the labels sat high). The slab's bottom rim is thicker than its top, and
+  // the display face's capitals ride high in their line box: measured on the
+  // rendered buttons, 0.72 / 0.53 puts the caps' middle on the face's middle.
+  padding: 0.72em 1.5em 0.53em
   cursor: pointer
   user-select: none
   -webkit-tap-highlight-color: transparent
@@ -115,12 +119,12 @@ const tap = (): void => {
   &.size-sm
     font-size: var(--rk-t-sm)
     min-width: 5em
-    padding: 0.4em 1.1em 0.55em
+    padding: 0.56em 1.1em 0.39em
   &.size-lg
     font-size: var(--rk-t-lg)
   &.size-xl
     font-size: var(--rk-t-xl)
-    padding: 0.5em 1.8em 0.7em
+    padding: 0.69em 1.8em 0.51em
 
 .f-button__text
   position: relative

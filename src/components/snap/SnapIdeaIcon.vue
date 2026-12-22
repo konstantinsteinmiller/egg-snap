@@ -8,13 +8,21 @@ import { computed } from 'vue'
 import { shippedSrc } from '@/use/useArtOverrides'
 
 const props = defineProps<{ idea: string }>()
+/** A world's boss idea (w<n>_5) shows that boss's egg painting, the very piece it
+ *  plays on the board (owner 22 Dec 2026: the result card's "Next" and the map
+ *  still showed the old boss icons: a yolk puck, Clank's arm, ice crystals, a
+ *  gummy bear, the old Dr. Ohm and Grandmaster). */
+const bossEggOf = (idea: string): string | null => {
+  const m = /^w(\d+)_5$/.exec(idea)
+  return m ? shippedSrc(`images/snap/pucks/eggboss-w${m[1]}.webp`) : null
+}
 // The painted icon (owner 2026-12-20) when it has shipped; the glyph otherwise.
-const painted = computed(() => shippedSrc(`images/snap/ui/ideas/${props.idea}.webp`))
+const painted = computed(() => bossEggOf(props.idea) ?? shippedSrc(`images/snap/ui/ideas/${props.idea}.webp`))
 </script>
 
 <template lang="pug">
   span.idea-icon(:class="'is-' + idea" aria-hidden="true")
-    img.ii-painted(v-if="painted" :src="painted" alt="" draggable="false")
+    img.ii-painted(v-if="painted" :src="painted" :class="{ 'is-boss': !!bossEggOf(idea) }" alt="" draggable="false")
     template(v-else-if="idea === 'w1_1'")
       span.ii-trail
       span.ii-puck
@@ -106,6 +114,11 @@ const painted = computed(() => shippedSrc(`images/snap/ui/ideas/${props.idea}.we
   pointer-events: none
   user-select: none
   filter: drop-shadow(0 0.04em 0.04em rgba(0, 0, 0, 0.45))
+  // a boss egg stands taller than the square icons: a little larger, its crown free
+  &.is-boss
+    inset: -16% -10% -6%
+    width: 120%
+    height: 122%
 
 .ii-puck
   left: 30%

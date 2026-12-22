@@ -24,6 +24,7 @@ import { useI18n } from 'vue-i18n'
 import { shippedSrc } from '@/use/useArtOverrides'
 import { puckArtSrc } from '@/game/snap/puckArt'
 import { vRibbonInk } from '@/use/ribbonInk'
+import { cssUrl } from '@/utils/function'
 
 const props = defineProps<{
   /** The stage's idea id (`StageDef.newIdea`), e.g. `w1_2`. */
@@ -151,7 +152,7 @@ const pieceArt = (() => {
   const cls: string[] = []
   for (const [k, src] of Object.entries(PIECES)) {
     if (!src) continue
-    style[`--art-${k}`] = `url("${src}")`
+    style[`--art-${k}`] = cssUrl(src)
     cls.push(`art-${k}`)
   }
   return { style, cls }
@@ -167,13 +168,21 @@ const demoArt = computed(() => {
   const light = shippedSrc(`images/snap/boards/${skin}-light.webp`)
   const dark = shippedSrc(`images/snap/boards/${skin}-dark.webp`)
   if (light && dark) {
-    style['--tile-light'] = `url("${light}")`
-    style['--tile-dark'] = `url("${dark}")`
+    style['--tile-light'] = cssUrl(light)
+    style['--tile-dark'] = cssUrl(dark)
     cls.push('art-tiles')
   }
   if (FRAME) {
-    style['--board-frame'] = `url("${FRAME}")`
+    style['--board-frame'] = cssUrl(FRAME)
     cls.push('art-frame')
+  }
+  // The opponent's plain pieces stand as its world's egg, as on the board (owner
+  // 22 Dec 2026: one look for the opponent everywhere); special ones keep theirs.
+  const world = /^w(\d+)_/.exec(props.idea)?.[1]
+  const foeEgg = world ? shippedSrc(`images/snap/pucks/egg-w${world}.webp`) : null
+  if (foeEgg) {
+    style['--art-foe-egg'] = cssUrl(foeEgg)
+    cls.push('foe-egg')
   }
   return { style, cls }
 })
@@ -1662,6 +1671,13 @@ $dur: 2.4s
   aspect-ratio: 456 / 512
   margin-left: -8.5%
   background-image: var(--art-handOpen)
+// A world's plain opponent piece: its egg, upright on the puck's spot.
+.idea-demo.foe-egg .pk.is-foe:not(.is-egg1):not(.is-egg):not(.is-light):not(.is-freezer):not(.is-jaw):not(.is-shard):not(.is-king):not(.is-magnet):not(.is-ohm):not(.is-bomb):not(.is-master)
+  aspect-ratio: 222 / 285
+  margin-top: -10.5%
+  border-color: transparent
+  border-radius: 0
+  background: var(--art-foe-egg) center bottom / contain no-repeat
 // The stage-1 egg, upright on its puck's spot (as the board draws it).
 .idea-demo.art-egg1 .pk.is-foe.is-egg1
   aspect-ratio: 222 / 285

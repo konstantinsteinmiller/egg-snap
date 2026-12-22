@@ -14,7 +14,7 @@ import type { Brain } from './ai/types'
 import { anyMoving, createWorld, launchPuck, launchable, livingOnBoard, startTurnMotion, stepWorld, sweepDead, thawSide } from './world'
 import type { World, WorldOptions } from './world'
 import { applySnapshot, hashSnapshot, takeSnapshot } from '../net/snapshot'
-import { planStrikePath, releaseStrike, stepStrike, strikeGone, type StrikeState } from './airstrike'
+import { planStrikePath, releaseStrike, stepStrike, strikeGone, type StrikeMargins, type StrikeState } from './airstrike'
 import type { BoardSnapshot } from '../net/snapshot'
 
 export const FIXED_DT = 1 / 120
@@ -139,10 +139,10 @@ export class SnapMatch {
 
   /** The player calls an airstrike: only on their own turn with the board at
    *  rest, offline, and with an egg piece to bomb. */
-  startStrike(): boolean {
+  startStrike(margins?: StrikeMargins | null): boolean {
     if (this.phase !== 'player_turn' || this.strike || this.resolving || this.skipping || this.remoteSide || this.humanNpc) return false
     if (anyMoving(this.world)) return false
-    const path = planStrikePath(this.world)
+    const path = planStrikePath(this.world, this.world.rng, margins)
     if (!path) return false
     this.strike = { path, t: 0, drop: null, landed: false }
     this.strikeSettle = 0
@@ -166,8 +166,8 @@ export class SnapMatch {
     sweepDead(this.world)
     this.tally()
     const result = outcomeFor(this.left.player, this.left.npc)
+    // The idle demo pull keeps its count through a strike: only a real pull restarts it (owner 22 Dec 2026).
     if (result !== null && this.phase === 'player_turn') this.endMatch(result)
-    else this.idleSince = this.world.time
     this.onStrikeEnd?.()
   }
 

@@ -19,7 +19,7 @@ import type { World } from '../sim/world'
 import { BLAST_S, type Blast, type HitKind, type Vfx } from './vfx'
 import type { Playout } from '../sim/playout'
 import { isBossUnit } from '../stages/units'
-import { AIRSTRIKE_MARGIN, strikeBombFall, strikeX, type StrikeState } from '../sim/airstrike'
+import { AIRSTRIKE_MARGIN, laneY, strikeBombFall, strikeX, strikeY, type StrikeMargins, type StrikeState } from '../sim/airstrike'
 
 export interface BoardScene {
   rect: BoardRect
@@ -50,6 +50,13 @@ export interface BoardScene {
   flyby?: number | null
   /** The skin of the player's puck flying the airship. */
   pilotSkin?: string
+  /** How far the screen reaches past the board's sides (units), and its top
+   *  edge (px in this canvas): the airship flies in and out at the screen edges
+   *  and never leaves it at the top. */
+  airMargin?: StrikeMargins | null
+  airTop?: number
+  /** Stage 1's flyby lane over the egg's pieces as they stand (null: a third down the board). */
+  flybyLane?: { y: number; tilt: number } | null
 }
 
 /** Each special's colour (shop swatch, ring, selector). */
@@ -159,6 +166,8 @@ export const primeBoardFx = (): void => {
   ringsPrimed = true
   priming = true
   for (const path of IMPACT_RINGS) paintedAt(path)
+  // the airship (~75 kB): stage 1 flies it over the table a few seconds in
+  for (const n of ['airship', 'propeller', 'air-bomb', 'strike-target', 'cloud']) paintedAt(FX(n))
   priming = false
 }
 // One painting per hit kind (FX-06/07), early and late frame; `band` is where its
@@ -513,9 +522,10 @@ export const FALL_SLIDE = 0
 const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost = false): void => {
   const { cell } = s.rect
   const c = toPx(s, p.x, p.y)
-  // A bomb unit keeps the plain puck of its side under an egg skin (#Event-Analysis): on an egg its emblem shrinks to
-  // a belly badge, and stage 2's whole lesson is that bomb (the first-win gift makes the player's pieces elves).
-  const look = p.unit === 'bomb' && isEggSkin(p.skin) ? 'classic' : p.skin
+  // Every unit wears its side's skin, eggs included (owner 22 Dec 2026: a bomb
+  // used to fall back to the plain puck under an egg skin). On an egg the
+  // emblem is a belly badge, the bomb's a little larger (stage 2's lesson).
+  const look = p.skin
   const skin = getPuckSkin(look)
   const pal = p.owner === 'player' ? skin.player : skin.npc
   const r = p.radius * cell
@@ -661,10 +671,14 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     : p.unit === 'light' || p.unit === 'freezer' || p.unit === 'splitter' || p.unit === 'shard' || p.unit === 'magnet' ? p.unit
       : p.unit && p.unit !== 'normal' ? null : special === 'glue' ? 'glue' : special === 'orbit' ? 'orbit' : null)
   if (mark) {
-    let k = p.unit === 'bomb' || special === 'bomb' ? 1.3 : p.unit === 'shard' ? 1.05 : 1.2
-    ctx.save()
+    const bombMark = p.unit === 'bomb' || special === 'bomb'
+    let k = bombMark ? 1.3 : p.unit === 'shard' ? 1.05 : 1.2
     // On an egg the emblem is a badge on its belly, so the face stays seen.
-    if (egg) { ctx.translate(r * 0.5, r * 0.5); k *= 0.6 }
+    const bx = egg ? r * 0.5 : 0
+    const by = egg ? r * 0.5 : 0
+    if (egg) k *= bombMark ? 0.7 : 0.6
+    ctx.save()
+    ctx.translate(bx, by)
     if (p.unit === 'freezer') ctx.rotate(s.time * 0.6)
     else if (p.unit === 'splitter' || special === 'orbit') ctx.rotate(p.spin + (special === 'orbit' && (p.orbitT ?? 0) > 0 ? s.time * 6 : 0))
     else if (p.unit === 'magnet' && (p.vx !== 0 || p.vy !== 0)) ctx.rotate(Math.sin(s.time * 30) * 0.12)
@@ -676,16 +690,20 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
       // Lit: the fuse's red pulse, the same telegraph as the drawn bomb.
       const pulse = 0.5 + 0.5 * Math.sin(s.time * 18)
       ctx.strokeStyle = `rgba(255, 70, 40, ${0.5 + 0.5 * pulse})`
-      ctx.lineWidth = r * 0.14
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2); ctx.stroke()
+      ctx.lineWidth = r * (egg ? 0.1 : 0.14)
+      // round the puck, or round the egg's belly badge
+      ctx.beginPath(); ctx.arc(bx, by, egg ? w * 0.6 : r * 0.92, 0, Math.PI * 2); ctx.stroke()
       // and a painted spark flaring over the emblem's own at the fuse tip (FX-05)
       const spark = paintedAt(FX('fuse-spark'))
       if (spark) {
         const a = ctx.globalAlpha
-        sprite(ctx, spark, w * 0.31, -h * 0.3125 + r * 0.06, r * (0.55 + 0.25 * pulse), a, s.time * 7)
+        sprite(ctx, spark, bx + w * 0.31, by - h * 0.3125 + r * 0.06, r * (egg ? 0.4 : 0.55 + 0.25 * pulse), a, s.time * 7)
         ctx.globalAlpha = a
       }
     }
+  } else if ((p.unit === 'bomb' || special === 'bomb') && egg) {
+    // the drawn bomb as the egg's belly badge, too
+    ctx.save(); ctx.translate(r * 0.5, r * 0.5); ctx.scale(0.6, 0.6); drawBombMark(ctx, r, s.time, !!p.lit); ctx.restore()
   } else if (p.unit === 'bomb' || special === 'bomb') drawBombMark(ctx, r, s.time, !!p.lit)
   else if (egg && isBossUnit(p.unit)) { /* the egg painting is the boss */ }
   else if (p.unit === 'heavy') drawEggFace(ctx, r, p.owner === 'npc')
@@ -1490,15 +1508,18 @@ const drawGhost: Layer = (ctx, s) => {
 // its lane: its shadow and the drop mark on the board show where the bomb
 // lands. Painted parts (art job snap-airstrike) when shipped, drawn until then.
 
-/** Airship length (cells), its gondola bottom's height over the lane, the bomb's size. */
-const AIR_LEN = 2.5
-const AIR_LIFT = 1.15
-const AIR_BOMB = 0.42
+/** Airship length (cells), its gondola bottom's height over the lane, the bomb's
+ *  size. 35 % smaller than first drawn (owner 22 Dec 2026): a toy over the
+ *  table, so the bomb's drop reads as a drop. */
+const AIR_LEN = 1.5
+const AIR_LIFT = 0.8
+const AIR_BOMB = 0.3
 /** Where the pilot sits in the airship picture (shares of its box, nose right):
- *  the gondola's centre and its top rim, which hides the pilot's lower part. */
-const AIR_COCKPIT = { x: 0.56, rim: 0.8, bottom: 0.97, pilot: 0.3 }
-/** The propeller's hub (shares of the box), at the gondola's back. */
-const AIR_PROP = { x: 0.2, y: 0.86, d: 0.2 }
+ *  the gondola's centre and its top rim, which hides the pilot's lower part.
+ *  Measured on the painted airship (snap-airstrike, 22 Dec 2026). */
+const AIR_COCKPIT = { x: 0.554, rim: 0.77, bottom: 0.96, pilot: 0.3 }
+/** The propeller's hub at the balloon's tail spike (shares of the box) and its height (share of the airship's length). */
+const AIR_PROP = { x: 0.025, y: 0.34, d: 0.34 }
 
 const airArt = (n: string): HTMLImageElement | null => paintedAt(FX(n))
 
@@ -1550,11 +1571,11 @@ const airGeometry = (s: BoardScene, laneY: number): { w: number; h: number; bott
   const body = airArt('airship')
   const w = AIR_LEN * cell
   const h = body ? (w * body.naturalHeight) / body.naturalWidth : w * 0.62
-  const bottom = Math.max(laneY - AIR_LIFT * cell, h * AIR_COCKPIT.bottom + cell * 0.08)
+  const bottom = Math.max(laneY - AIR_LIFT * cell, (s.airTop ?? 0) + h * AIR_COCKPIT.bottom + cell * 0.08)
   return { w, h, bottom }
 }
 
-const drawAirship = (ctx: CanvasRenderingContext2D, s: BoardScene, cx: number, laneY: number, dir: 1 | -1, carrying: boolean): void => {
+const drawAirship = (ctx: CanvasRenderingContext2D, s: BoardScene, cx: number, laneY: number, dir: 1 | -1, carrying: boolean, bank = 0): void => {
   const cell = s.rect.cell
   const body = airArt('airship')
   const { w, h, bottom } = airGeometry(s, laneY)
@@ -1566,6 +1587,8 @@ const drawAirship = (ctx: CanvasRenderingContext2D, s: BoardScene, cx: number, l
   ctx.save()
   // the gondola's centre is the drop point
   ctx.translate(cx, bottom)
+  // it banks a little with its lane's slant (radians, nose up when climbing)
+  ctx.rotate(bank)
   ctx.scale(dir, 1)
   ctx.translate(-w * AIR_COCKPIT.x, -h * AIR_COCKPIT.bottom)
   ctx.translate(0, Math.sin(s.time * 3.1) * cell * 0.05)
@@ -1599,8 +1622,10 @@ const drawAirship = (ctx: CanvasRenderingContext2D, s: BoardScene, cx: number, l
   const prop = airArt('propeller')
   const ppx = w * AIR_PROP.x, ppy = h * AIR_PROP.y, pdd = w * AIR_PROP.d
   if (prop) {
-    ctx.save(); ctx.translate(ppx, ppy); ctx.scale(Math.cos(s.time * 40) * 0.9 + 0.1, 1)
-    ctx.drawImage(prop, -pdd / 2, -pdd / 2, pdd, pdd); ctx.restore()
+    // seen from the side: the turning blades are a narrow streak that grows and shrinks
+    const pw = (pdd * prop.naturalWidth) / prop.naturalHeight
+    ctx.save(); ctx.translate(ppx, ppy); ctx.scale(0.55, 0.15 + 0.85 * Math.abs(Math.cos(s.time * 38)))
+    ctx.drawImage(prop, -pw / 2, -pdd / 2, pw, pdd); ctx.restore()
   } else {
     ctx.save(); ctx.translate(ppx, ppy)
     ctx.fillStyle = 'rgba(243, 227, 192, 0.55)'
@@ -1660,18 +1685,40 @@ const drawStrikeMark = (ctx: CanvasRenderingContext2D, s: BoardScene, x: number,
   ctx.restore()
 }
 
+/** Little cloud puffs left behind the airship's tail, fading as they drift. */
+const drawAirPuffs = (ctx: CanvasRenderingContext2D, s: BoardScene, cx: number, laneY: number, dir: 1 | -1): void => {
+  const cloud = airArt('cloud')
+  if (!cloud) return
+  const cell = s.rect.cell
+  const { w, h, bottom } = airGeometry(s, laneY)
+  const tailX = cx - dir * w * (AIR_COCKPIT.x - AIR_PROP.x + 0.08)
+  const tailY = bottom - h * AIR_COCKPIT.bottom + h * AIR_PROP.y
+  for (let i = 0; i < 3; i++) {
+    const k = ((s.time * 1.6 + i / 3) % 1)
+    sprite(ctx, cloud, tailX - dir * k * cell * 1.6, tailY + Math.sin(i * 2.1 + s.time) * cell * 0.08, cell * (0.35 + 0.4 * k), 0.7 * (1 - k))
+  }
+  ctx.globalAlpha = 1
+}
+
 const drawAir: Layer = (ctx, s) => {
   const cell = s.rect.cell
   const w = s.world
   if (s.flyby !== null && s.flyby !== undefined) {
     // stage 1's opening: the airship crosses over the egg's side and is gone
-    const x = -AIRSTRIKE_MARGIN + (s.units + 2 * AIRSTRIKE_MARGIN) * s.flyby
-    const p = toPx(s, x, s.units * 0.3)
-    drawAirship(ctx, s, p.x, p.y, 1, true)
+    const left = Math.max(AIRSTRIKE_MARGIN, s.airMargin?.left ?? 0)
+    const right = Math.max(AIRSTRIKE_MARGIN, s.airMargin?.right ?? 0)
+    const x = -left + (s.units + left + right) * s.flyby
+    const fl = s.flybyLane ?? { y: s.units * 0.3, tilt: 0 }
+    const p = toPx(s, x, laneY(fl, x, s.units))
+    const bank = x > 0 && x < s.units ? Math.atan(fl.tilt) * 0.6 : 0
+    drawAirPuffs(ctx, s, p.x, p.y, 1)
+    drawAirship(ctx, s, p.x, p.y, 1, true, bank)
   }
   const st = s.strike
   if (!st || !w) return
-  const lane = toPx(s, strikeX(st), st.path.y)
+  const sx = strikeX(st)
+  const lane = toPx(s, sx, strikeY(st, s.units))
+  const bank = sx > 0 && sx < s.units ? Math.atan(st.path.tilt) * 0.6 : 0
   if (!st.drop) {
     const target = w.pucks.find((p) => p.id === st.path.autoId && p.alive && !p.falling)
     if (target) { const t = toPx(s, target.x, target.y); drawStrikeMark(ctx, s, t.x, t.y, target.radius * cell * 1.25, true) }
@@ -1680,15 +1727,19 @@ const drawAir: Layer = (ctx, s) => {
   const fall = strikeBombFall(w, st)
   if (st.drop && fall !== null) {
     const d = toPx(s, st.drop.x, st.drop.y)
-    const from = airGeometry(s, toPx(s, 0, st.path.y).y).bottom + cell * AIR_BOMB * 0.45
+    const from = airGeometry(s, toPx(s, 0, laneY(st.path, st.drop.x, s.units)).y).bottom + cell * AIR_BOMB * 0.45
     const y = from + (d.y - from) * fall * fall
     ctx.save()
     ctx.translate(d.x, y)
     drawAirBomb(ctx, cell * AIR_BOMB * (1 - 0.2 * fall), st.path.dir * 0.25 * (1 - fall))
     ctx.restore()
   }
-  if (lane.x > s.rect.x - cell * 4 && lane.x < s.rect.x + (s.units + 4) * cell) drawAirship(ctx, s, lane.x, lane.y, st.path.dir, !st.drop)
+  drawAirPuffs(ctx, s, lane.x, lane.y, st.path.dir)
+  drawAirship(ctx, s, lane.x, lane.y, st.path.dir, !st.drop, bank)
 }
+/** The airship alone, on its own full-screen canvas (the board's canvas stops
+ *  a little past the frame, which cut the airship off mid-screen). */
+export const renderAirLayer = (ctx: CanvasRenderingContext2D, s: BoardScene): void => drawAir(ctx, s)
 
 export const BOARD_LAYERS = ['board', 'elements', 'units', 'ghost', 'vfx', 'air'] as const
 export type BoardLayerId = (typeof BOARD_LAYERS)[number]

@@ -64,7 +64,7 @@ export const touch = (w: World, p: Puck, x: number, y: number): void => {
   if (isLiveBomb(p)) detonate(w, p, x, y)
 }
 
-const destroy = (w: World, p: Puck): void => {
+const destroy = (w: World, p: Puck, spent = false): void => {
   p.falling = true
   p.blasted = true
   p.fallT = 0
@@ -73,7 +73,7 @@ const destroy = (w: World, p: Puck): void => {
   p.fallDirX = 0
   p.fallDirY = 0
   p.spinVel = (w.rng() - 0.5) * 30
-  if (w.record) w.events.push({ kind: 'blasted', puck: p })
+  if (w.record) w.events.push(spent ? { kind: 'blasted', puck: p, spent } : { kind: 'blasted', puck: p })
 }
 
 const goOff = (w: World, b: PendingBlast): void => {
@@ -88,7 +88,7 @@ const goOff = (w: World, b: PendingBlast): void => {
     if (p.id === b.by || (d < b.r && !u.blastProof && !(b.spareBoss && isBossUnit(p.unit)))) {
       // A live bomb caught in the blast goes off a moment later, where it sits.
       if (p.id !== b.by && isLiveBomb(p)) detonate(w, p, p.x, p.y, CHAIN_DELAY)
-      destroy(w, p)
+      destroy(w, p, p.id === b.by)
       continue
     }
     const reach = b.r * SHOVE_REACH

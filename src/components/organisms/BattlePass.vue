@@ -30,6 +30,10 @@ import { formatBig } from '@/utils/bigNumber'
 import useSounds from '@/use/useSound.ts'
 import { SNAP_XP } from '@/game/snap/economy'
 import FProgressBar from '@/components/atoms/FProgressBar.vue'
+import useSkinSlots from '@/use/useSkinSlots'
+import { passSlot } from '@/game/snap/skinSlots'
+import { puckArtSrc } from '@/game/snap/puckArt'
+import { getPuckSkin } from '@/game/snap/cosmetics'
 
 const props = withDefaults(defineProps<{
   /** Modal open state when driven from outside (`v-model:open`). */
@@ -47,6 +51,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   (e: 'coins-awarded', sourceEl: HTMLElement): void
   (e: 'update:open', v: boolean): void
+  /** Egg Snap: a skin tier was claimed (the scene may offer to wear it). */
+  (e: 'skin-claimed', skinId: string): void
 }>()
 
 const {
@@ -82,12 +88,25 @@ const progressFraction = computed(() =>
   Math.max(0, Math.min(1, currentXp.value / BP_XP_PER_STAGE))
 )
 
+// Egg Snap (owner 22 Dec 2026): skin tiers — low-cost pucks along the way, a
+// rare egg at tier 50. Re-dealt when the window opens, so a skin owned some
+// other way in the meantime is replaced by another one of its tier.
+const skinSlots = useSkinSlots()
+watch(isModalOpen, (open) => { if (open && props.snap) skinSlots.refreshPass(isStageClaimed) }, { immediate: true })
+const skinName = (id: string): string => {
+  const sk = getPuckSkin(id)
+  return sk.egg ? t('snap.eggSkin.' + sk.name) : t('snap.skin.' + id)
+}
+
 const stageCards = computed(() =>
   Array.from({ length: BP_TOTAL_STAGES }, (_, i) => {
     const stage = i + 1
+    const slot = props.snap ? skinSlots.slotReward(passSlot(stage)) : null
     return {
       stage,
-      reward: bpReward(stage),
+      slot,
+      skinArt: slot?.skin ? puckArtSrc(slot.skin, 'player') : null,
+      reward: slot ? { ...bpReward(stage), coins: slot.skin ? 0 : slot.coins } : bpReward(stage),
       unlocked: isStageUnlocked(stage),
       claimed: isStageClaimed(stage),
       inProgress: stage === inProgressStage.value
@@ -125,6 +144,17 @@ const onNode = (stage: number, sourceEl: HTMLElement): void => {
 }
 
 const onClaim = (stage: number, sourceEl: HTMLElement) => {
+  const slot = props.snap ? passSlot(stage) : null
+  if (slot) {
+    if (!claimStage(stage, { payCoins: false })) return
+    const r = skinSlots.claimSlot(slot)
+    playSound('reward-continue', 0.045)
+    if (r.skin) { emit('skin-claimed', r.skin); return }
+    emit('coins-awarded', sourceEl)
+    const target = walletRef.value?.rootEl
+    if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: 20, variant: 'coin' })
+    return
+  }
   const res = claimStage(stage)
   if (!res) return
   emit('coins-awarded', sourceEl)
@@ -154,8 +184,9 @@ watch(trackEl, (el) => {
 })
 onBeforeUnmount(() => trackRo?.disconnect())
 const trackNodes = computed(() => buildPassTrack(BP_TOTAL_STAGES, trackCols.value, unlockedStages.value, isMaxed.value ? 1 : progressFraction.value))
-const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolean } }) =>
-  t(card.reward.chest ? 'snap.pass.tierChest' : 'snap.pass.tier', { n: card.stage, coins: formatBig(card.reward.coins) })
+const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolean }; slot: { skin: string | null } | null }) =>
+  card.slot?.skin ? t('snap.pass.tierSkin', { n: card.stage, name: skinName(card.slot.skin) })
+    : t(card.reward.chest ? 'snap.pass.tierChest' : 'snap.pass.tier', { n: card.stage, coins: formatBig(card.reward.coins) })
 </script>
 
 <template lang="pug">
@@ -217,7 +248,7 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
           :key="n.stage"
           type="button"
           :style="{ gridRow: n.row, gridColumn: n.col, '--f': n.fill }"
-          :class="[n.link ? 'link-' + n.link : '', { 'is-claimed': stageCards[i].claimed, 'is-unlocked': stageCards[i].unlocked && !stageCards[i].claimed, 'is-locked': !stageCards[i].unlocked, 'is-current': stageCards[i].inProgress, 'is-chest': stageCards[i].reward.chest, 'is-denied': deniedStage === n.stage }]"
+          :class="[n.link ? 'link-' + n.link : '', { 'is-skin': !!stageCards[i].slot?.skin, 'is-rare': stageCards[i].slot?.tier === 'rare', 'is-claimed': stageCards[i].claimed, 'is-unlocked': stageCards[i].unlocked && !stageCards[i].claimed, 'is-locked': !stageCards[i].unlocked, 'is-current': stageCards[i].inProgress, 'is-chest': stageCards[i].reward.chest, 'is-denied': deniedStage === n.stage }]"
           :disabled="stageCards[i].claimed"
           :aria-disabled="!stageCards[i].unlocked"
           :aria-label="tierLabel(stageCards[i])"
@@ -227,10 +258,14 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
             span.bp-link__fill
           span.bp-node__box
             span.bp-token
-              img.bp-token__glyph.is-chest(v-if="stageCards[i].reward.chest && chestArt" :src="chestArt" alt="" draggable="false")
+              //- A skin tier shows the skin itself (its painting, else its colours).
+              img.bp-token__glyph.is-skin(v-if="stageCards[i].slot?.skin && stageCards[i].skinArt" :src="stageCards[i].skinArt" alt="" draggable="false")
+              span.bp-token__glyph.is-skin.is-swatch(v-else-if="stageCards[i].slot?.skin" :style="{ background: getPuckSkin(stageCards[i].slot.skin).player.base, borderColor: getPuckSkin(stageCards[i].slot.skin).player.ring }")
+              img.bp-token__glyph.is-chest(v-else-if="stageCards[i].reward.chest && chestArt" :src="chestArt" alt="" draggable="false")
               IconCoin.bp-token__glyph(v-else)
               span.bp-token__tier {{ n.stage }}
-          span.bp-node__amount +{{ formatBig(stageCards[i].reward.coins) }}
+          span.bp-node__amount(v-if="stageCards[i].slot?.skin") {{ t(stageCards[i].slot.tier === 'rare' ? 'snap.pass.rareSkin' : 'snap.pass.skin') }}
+          span.bp-node__amount(v-else) +{{ formatBig(stageCards[i].reward.coins) }}
 
       //- Tier cards
       div.grid.gap-1.bp-stage-grid(v-else :style="checkStyle")
@@ -436,6 +471,20 @@ const tierLabel = (card: { stage: number; reward: { coins: number; chest: boolea
 .bp-token__glyph
   width: 44%
   height: 44%
+  // a skin tier: the skin, bigger, glowing gold (rare: a violet glow)
+  &.is-skin
+    width: 66%
+    height: 66%
+    object-fit: contain
+    filter: drop-shadow(0 0 0.25rem rgba(255, 211, 107, 0.9))
+    .is-rare &
+      filter: drop-shadow(0 0 0.3rem rgba(214, 160, 255, 0.95))
+  &.is-swatch
+    width: 52%
+    height: 52%
+    border-radius: 50%
+    border: 0.18em solid
+    box-shadow: inset 0 -0.2em 0 rgba(0, 0, 0, 0.25)
   color: #ffd36b
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5))
   &.is-chest

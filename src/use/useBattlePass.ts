@@ -6,7 +6,7 @@ import { getState, setState } from '@/use/useEpicState'
 /**
  * "War Campaign" — the free-track battle pass, re-pointed at Merge Legions.
  *
- * 30 reward tiers, 100 XP per tier. XP comes off the legion event bus
+ * 50 reward tiers, 100 XP per tier. XP comes off the legion event bus
  * (`useLegionMeta` subscribes and calls `awardXp` with the values in
  * `LEGION_XP_SOURCES`): round wins, merges, crowns, discoveries, boss wins and
  * finished runs. Every tier pays war-chest gold (the persistent `epic_coins`
@@ -19,7 +19,8 @@ import { getState, setState } from '@/use/useEpicState'
  * historical `spinner_battle_pass` field (renaming it would strand progress).
  */
 
-export const BP_TOTAL_STAGES = 30
+/** 50 tiers since 22 Dec 2026 (owner): tier 50 pays a rare egg skin in Egg Snap. */
+export const BP_TOTAL_STAGES = 50
 export const BP_XP_PER_STAGE = 100
 export const BP_SEASON_DAYS = 30
 
@@ -180,12 +181,13 @@ export interface ClaimResult extends CampaignReward {
   stage: number
 }
 
-const claimStage = (stage: number): ClaimResult | null => {
+/** `payCoins: false`: the tier pays something else (Egg Snap's skin tiers), only mark it claimed. */
+const claimStage = (stage: number, opts: { payCoins?: boolean } = {}): ClaimResult | null => {
   if (stage < 1 || stage > BP_TOTAL_STAGES) return null
   if (stage > state.value.unlockedStages) return null
   if (state.value.claimedStages.includes(stage)) return null
   const reward = bpReward(stage)
-  addCoins(reward.coins)
+  if (opts.payCoins !== false) addCoins(reward.coins)
   state.value.claimedStages = [...state.value.claimedStages, stage]
   saveState()
   // Discrete reward claim — flush immediately so the claim (and its coins)

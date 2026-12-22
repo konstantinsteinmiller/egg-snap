@@ -15,13 +15,14 @@
 import { computed } from 'vue'
 import type { PullBackView } from '@/game/snap/engine'
 import { shippedSrc } from '@/use/useArtOverrides'
+import { cssUrl } from '@/utils/function'
 
 const ART = {
   pull: shippedSrc('images/snap/el/aim/hand-pull.webp'),
   open: shippedSrc('images/snap/el/aim/hand-open.webp'),
   band: shippedSrc('images/snap/el/aim/pull-band.webp')
 }
-const art = (src: string | null): string => (src ? `url("${src}")` : 'none')
+const art = (src: string | null): string => (src ? cssUrl(src) : 'none')
 
 const props = defineProps<{ view: PullBackView; offset: { x: number; y: number } }>()
 

@@ -34,7 +34,7 @@ export type SimEvent =
   /** A bomb went off (#base-21). */
   | { kind: 'explode'; x: number; y: number; r: number; owner: PuckOwner }
   /** A unit destroyed by a blast (it pops; 'fallen' follows when it is gone). */
-  | { kind: 'blasted'; puck: Puck }
+  | { kind: 'blasted'; puck: Puck; /** The bomb that went off itself (spent, not lost). */ spent?: boolean }
   /** A puck hit a wall (#base-22). */
   | { kind: 'wall'; puck: Puck; x: number; y: number; impact: number }
   /** A puck hit a bumper (#base-23); `index` is the post. */
@@ -145,6 +145,24 @@ export const makePuck = (world: World, owner: PuckOwner, x: number, y: number, s
   }
 }
 
+/** A mechanic's params with its segments turned about their middles (StageMechanic.turn). */
+export const turnParams = (params: Record<string, unknown>, tn: { key: string; minDeg: number; maxDeg: number }, rng: Rng): Record<string, unknown> => {
+  const list = params[tn.key]
+  if (!Array.isArray(list)) return params
+  const out = list.map((e) => {
+    const [x1, y1, x2, y2] = (e as number[]).map(Number) as [number, number, number, number]
+    const a = ((tn.minDeg + rng() * (tn.maxDeg - tn.minDeg)) * Math.PI) / 180
+    const mx = (x1 + x2) / 2
+    const my = (y1 + y2) / 2
+    const c = Math.cos(a)
+    const s = Math.sin(a)
+    const hx = (x2 - x1) / 2
+    const hy = (y2 - y1) / 2
+    return [mx - (hx * c - hy * s), my - (hx * s + hy * c), mx + (hx * c - hy * s), my + (hx * s + hy * c), ...(e as number[]).slice(4)]
+  })
+  return { ...params, [tn.key]: out }
+}
+
 /** A mechanic's params with its scattered entries moved (StageMechanic.scatter). */
 export const scatterParams = (stage: StageDef, params: Record<string, unknown>, sc: { key: string; amount: number }, rng: Rng): Record<string, unknown> => {
   const list = params[sc.key]
@@ -204,7 +222,8 @@ export const createWorld = (stage: StageDef, opts: WorldOptions = {}): World => 
   for (const m of stage.mechanics ?? []) {
     const def = getMechanic(m.id)
     if (!def) throw new Error(`stage ${stage.id}: unknown mechanic "${m.id}"`)
-    const params = m.scatter ? scatterParams(stage, m.params ?? {}, m.scatter, world.rng) : m.params ?? {}
+    const scattered = m.scatter ? scatterParams(stage, m.params ?? {}, m.scatter, world.rng) : m.params ?? {}
+    const params = m.turn ? turnParams(scattered, m.turn, world.rng) : scattered
     world.mechanics.push({ def, params, state: def.setup ? def.setup(world, params) : undefined })
   }
   return world

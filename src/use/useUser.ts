@@ -208,8 +208,48 @@ const readString = <T extends string>(key: string, fallback: T): T => {
 /** Default audio levels for a fresh install. Exported so the mute toggle
  *  (`useCrazyMuteSync`) can restore to the same levels when a user unmutes
  *  but there's no pre-mute snapshot to fall back to. */
-export const DEFAULT_SOUND_VOLUME = 0.35
-export const DEFAULT_MUSIC_VOLUME = 0.06
+//
+// The sliders are PERCEPTUAL since 22 Dec 2026 (owner: "0.1 to 1 all sounds like
+// full volume, only 0.1 to 0 turns it down"). A slider used to be a straight
+// gain factor, and hearing is logarithmic: everything from ~0.1 up sounded
+// almost the same. Now a slider step is a fixed number of decibels
+// (`sliderGain`, a 40 dB range, fading to silence in the bottom 5 %). The
+// defaults keep the levels the mix was built at: SFX at their old 0.35 gain,
+// music at −47 LUFS. Old saved values are converted once (`VOLUME_CURVE_KEY`).
+export const DEFAULT_SOUND_VOLUME = 0.77
+export const DEFAULT_MUSIC_VOLUME = 0.875
+
+/** Decibels between a slider's top and its bottom step. */
+export const VOLUME_DB_RANGE = 40
+/** A slider position (0..1) → its gain factor: equal steps sound like equal steps; 0 is silence. */
+export const sliderGain = (s: number | null | undefined): number => {
+  const v = Number.isFinite(s as number) ? Math.min(1, s as number) : 0
+  if (v <= 0) return 0
+  const g = Math.pow(10, ((v - 1) * VOLUME_DB_RANGE) / 20)
+  return v < 0.05 ? g * (v / 0.05) : g
+}
+/** The slider position that gives `gain` (the conversion of an old, linear value). */
+export const sliderForGain = (gain: number): number =>
+  gain <= 0 ? 0 : Math.max(0.05, Math.min(1, 1 + (20 * Math.log10(gain)) / VOLUME_DB_RANGE))
+/** The music's old linear scale (slider × this was its gain against the −16 LUFS
+ *  reference) and its new top (−42 LUFS, level with the stingers). */
+const OLD_MUSIC_SCALE = Math.pow(10, -31 / 20) / 0.06
+export const MUSIC_TOP_GAIN = Math.pow(10, (-42 - -16) / 20)
+export const VOLUME_CURVE_KEY = 'snap_volume_curve'
+/** Converts saved linear slider values to the perceptual curve, once per save. */
+const migrateVolumes = (): void => {
+  if (getState<number | null>(VOLUME_CURVE_KEY, null) === 2) return
+  if (hasState(SOUND_KEY)) {
+    const old = readNumber(SOUND_KEY, 0.35)
+    setState(SOUND_KEY, old <= 0 ? 0 : sliderForGain(old))
+  }
+  if (hasState(MUSIC_KEY)) {
+    const old = readNumber(MUSIC_KEY, 0.06)
+    setState(MUSIC_KEY, old <= 0 ? 0 : sliderForGain(Math.min(1, (old * OLD_MUSIC_SCALE) / MUSIC_TOP_GAIN)))
+  }
+  setState(VOLUME_CURVE_KEY, 2)
+}
+migrateVolumes()
 
 const userSoundVolume: Ref<number> = ref(readNumber(SOUND_KEY, DEFAULT_SOUND_VOLUME))
 const userMusicVolume: Ref<number> = ref(readNumber(MUSIC_KEY, DEFAULT_MUSIC_VOLUME))
@@ -241,6 +281,8 @@ const userMusicTrack: Ref<MusicTrack> = ref(normalizeMusicTrack(readString<strin
 // "is there a stored choice?" probe would always see a value and
 // never apply the portal locale to a fresh player.
 watch(saveDataVersion, () => {
+  // a cloud save from before the perceptual sliders is converted first
+  migrateVolumes()
   userSoundVolume.value = readNumber(SOUND_KEY, userSoundVolume.value)
   userMusicVolume.value = readNumber(MUSIC_KEY, userMusicVolume.value)
   userLanguage.value = readString(LANGUAGE_KEY, userLanguage.value)

@@ -105,7 +105,8 @@ const pick = (id: string, unlocked: boolean): void => {
                 img.map-node__lock-art(v-else-if="lockArt" :src="lockArt" alt="" draggable="false")
                 span.map-node__lock(v-else)
                 span.map-node__num.game-text {{ n.stage.index }}
-                img.map-node__egg(v-if="eggOf(n.stage.id, n.boss)" :src="eggOf(n.stage.id, n.boss) ?? undefined" alt="" draggable="false")
+                //- a boss node's disc IS the boss egg once open: the peek only teases a locked one
+                img.map-node__egg(v-if="eggOf(n.stage.id, n.boss) && !(n.boss && (n.unlocked || n.stage.id === previewId))" :src="eggOf(n.stage.id, n.boss) ?? undefined" alt="" draggable="false")
                 span.map-node__new.game-text(v-ribbon-ink v-if="n.stage.id === newId") {{ t('snap.idea.new') }}
               span.map-node__stars(v-if="n.unlocked")
                 template(v-if="starArt")

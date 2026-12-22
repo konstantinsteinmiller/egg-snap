@@ -38,6 +38,9 @@ export interface PuckSkin {
    *  One rewarded video unlocks it on ad builds; `price` coins where rewarded
    *  buys cost coins (`buffsCostCoins`: CrazyGames basic launch, localhost). */
   egg?: true
+  /** Off sale (owner 22 Dec 2026: Neon Pulse, Ruby Fire): no shop card, never a
+   *  pass / daily / wheel prize; a player who owns it keeps and can wear it. */
+  retired?: boolean
 }
 
 export interface BoardSkin {
@@ -99,6 +102,7 @@ export const PUCK_SKINS: PuckSkin[] = [
     id: 'neon',
     name: 'Neon Pulse',
     price: 60,
+    retired: true,
     player: { light: '#d6fff6', base: '#3ef0d0', dark: '#12a892', ring: '#0b6b5d', glow: '#5cffe6' },
     npc: { light: '#ffd6f5', base: '#ff4fcb', dark: '#b00f86', ring: '#6e0a55', glow: '#ff7ada' }
   },
@@ -114,6 +118,7 @@ export const PUCK_SKINS: PuckSkin[] = [
     id: 'ruby',
     name: 'Ruby Fire',
     price: 80,
+    retired: true,
     player: { light: '#ffd9d2', base: '#ff6a5a', dark: '#c22a20', ring: '#7d160f', glow: '#ff9a87' },
     npc: { light: '#d2e7ff', base: '#4f9cff', dark: '#1e5fc2', ring: '#0f357d', glow: '#86bcff' }
   },
@@ -152,8 +157,36 @@ export const EGG_SKINS: PuckSkin[] = [
   egg('yolk', 3500, eggPal('#fff6d6', '#ffc22a', '#c88a0a', '#ffe27a')),
   egg('unicorn', 4000, eggPal('#ffffff', '#f2d6ff', '#9a7ad8', '#ffd6f4'), true),
   egg('galactic', 4500, eggPal('#cfe8ff', '#22305e', '#0c1430', '#6fe0e0'), true),
-  egg('eggtastic', 5000, eggPal('#fff3c4', '#ffcf3f', '#c22a20', '#ffe27a'), true)
+  egg('eggtastic', 5000, eggPal('#fff3c4', '#ffcf3f', '#c22a20', '#ffe27a'), true),
+  // Owner's pick of 22 Dec 2026 (art jobs snap-egg-skins-c..g): 24 more eggs.
+  egg('chef', 1500, eggPal('#fffaf0', '#f4ead8', '#c8322a', '#fff4dc')),
+  egg('panda', 1500, eggPal('#ffffff', '#ecebe6', '#2a2a2e', '#f2f2f2')),
+  egg('bee', 1500, eggPal('#fff3c4', '#f5c242', '#3a2a14', '#ffe27a')),
+  egg('penguin', 1500, eggPal('#ffffff', '#2a3040', '#10141e', '#9fc4ff')),
+  egg('kitten', 1500, eggPal('#fff4e6', '#e8a45a', '#8a5a2a', '#ffd6a8')),
+  egg('frog', 1500, eggPal('#e6f8d8', '#6fbf4a', '#2f6a22', '#b8f09a')),
+  egg('strawberry', 1500, eggPal('#ffe0dc', '#e0402e', '#2f7a2a', '#ff9a8a')),
+  egg('bunny', 1500, eggPal('#ffffff', '#f6efe6', '#e8a6b4', '#ffe0ea')),
+  egg('pirate', 2000, eggPal('#fbf3e2', '#2a2420', '#c89a2a', '#ffd76a')),
+  egg('ninja', 2000, eggPal('#cfd8ec', '#2a2f44', '#28407a', '#8aa8e8')),
+  egg('snowman', 2000, eggPal('#ffffff', '#eef4fa', '#c8322a', '#d8ecff')),
+  egg('mummy', 2000, eggPal('#fbf6e8', '#e8dcc0', '#8a7452', '#fff1cf')),
+  egg('princess', 2000, eggPal('#fff0f4', '#f4b4c8', '#c8902a', '#ffd6e4')),
+  egg('dino', 2000, eggPal('#eef8c8', '#9ac23a', '#4a6a1a', '#d8f08a')),
+  egg('wizard', 2500, eggPal('#e6e8ff', '#3a4aa8', '#1e2660', '#a8b4ff')),
+  egg('knight', 2500, eggPal('#eef2f6', '#a8b2bc', '#3a6ab8', '#c8dcff')),
+  egg('viking', 2500, eggPal('#fbe8d4', '#c86a2a', '#5a5a64', '#ffb27a')),
+  egg('robot', 2500, eggPal('#eef2f4', '#a8b0b8', '#5a6470', '#ffcf5a')),
+  egg('vampire', 2500, eggPal('#efe6ff', '#c8b8e8', '#7a1420', '#e0c8ff')),
+  egg('detective', 2500, eggPal('#fbf3e2', '#a8784a', '#5a3a1e', '#e8c89a')),
+  egg('diver', 3000, eggPal('#fff0c8', '#c8903a', '#6a4a1a', '#ffd27a')),
+  egg('king', 3000, eggPal('#fff3c4', '#ffcf3f', '#a8201a', '#ffe27a')),
+  egg('rockstar', 3000, eggPal('#ffe6f4', '#2a2228', '#e0508a', '#ff9ad0')),
+  egg('dragon', 3000, eggPal('#d8f4ec', '#2f9a8a', '#e0702a', '#8ae0d0'))
 ]
+/** The coloured pucks the shop shows: those on sale, plus retired ones the player owns. */
+export const shopPuckSkins = (owns: (id: string) => boolean): PuckSkin[] =>
+  PUCK_SKINS.filter((s) => !s.retired || owns(s.id))
 /** The egg skins on sale: those whose painting this build ships. */
 export const shopEggSkins = (ships: (path: string) => boolean): PuckSkin[] =>
   EGG_SKINS.filter((s) => ships(`images/snap/pucks/${s.id}.webp`))

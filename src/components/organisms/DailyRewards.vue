@@ -8,7 +8,11 @@ import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
  *     owns the button, gated by the `dailyRewards` progressive reveal).
  * `isDailyCollectable` is exported so the meta button can show its dot.
  */
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import useSkinSlots from '@/use/useSkinSlots'
+import { dailySlot } from '@/game/snap/skinSlots'
+import { puckArtSrc } from '@/game/snap/puckArt'
+import { getPuckSkin } from '@/game/snap/cosmetics'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import FHudSquare from '@/components/atoms/FHudSquare.vue'
@@ -30,11 +34,14 @@ const props = withDefaults(defineProps<{
    *  gems flying into it, the chest on every reward (never the round-gold
    *  coin; art-style §4). The dormant MIW screens keep the coin. */
   warChest?: boolean
-}>(), { open: undefined, buttonless: false, warChest: false })
+  /** Egg Snap (owner 22 Dec 2026): a normal egg skin on day 3, rare ones on days 5 and 7. */
+  snap?: boolean
+}>(), { open: undefined, buttonless: false, warChest: false, snap: false })
 
 const emit = defineEmits<{
   (e: 'coins-awarded', sourceEl: HTMLElement): void
   (e: 'update:open', v: boolean): void
+  (e: 'skin-claimed', skinId: string): void
 }>()
 
 const { addCoins } = useEpicConfig()
@@ -69,15 +76,34 @@ const onOpen = () => {
   isModalOpen.value = true
 }
 
+// The skin days, re-dealt whenever the window opens: a skin owned some other
+// way in the meantime (bought, won on the wheel, the pass) is replaced.
+const skinSlots = useSkinSlots()
+watch(isModalOpen, (open) => { if (open && props.snap) skinSlots.refreshDaily() }, { immediate: true })
+const dayCards = computed(() => DAILY_REWARDS.map((coins, idx) => {
+  const slot = props.snap ? skinSlots.slotReward(dailySlot(idx + 1)) : null
+  const skin = slot?.skin ?? null
+  return { coins: slot && !skin ? slot.coins : coins, skin, rare: slot?.tier === 'rare', art: skin ? puckArtSrc(skin, 'player') : null }
+}))
+const skinName = (id: string): string => {
+  const sk = getPuckSkin(id)
+  return sk.egg ? t('snap.eggSkin.' + sk.name) : t('snap.skin.' + id)
+}
+
 const claim = (sourceEl: HTMLElement) => {
   if (!isCollectableToday.value) return
   // `state` already restarts a broken streak at day 0.
-  const reward = DAILY_REWARDS[state.value.currentDay] ?? DAILY_REWARDS[0]!
-  addCoins(reward)
-  emit('coins-awarded', sourceEl)
+  const slot = props.snap ? dailySlot(state.value.currentDay + 1) : null
+  const paid = slot ? skinSlots.claimSlot(slot) : null
+  const reward = paid ? (paid.skin ? 0 : paid.coins) : DAILY_REWARDS[state.value.currentDay] ?? DAILY_REWARDS[0]!
+  if (paid?.skin) emit('skin-claimed', paid.skin)
+  if (!paid) addCoins(reward)
   playSound('reward-continue', 0.045)
   const target = walletRef.value?.rootEl
-  if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: Math.min(24, 8 + Math.round(reward / 10)), variant: props.warChest ? 'warChest' : 'coin' })
+  if (reward > 0) {
+    emit('coins-awarded', sourceEl)
+    if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: Math.min(24, 8 + Math.round(reward / 10)), variant: props.warChest ? 'warChest' : 'coin' })
+  }
   saveDailyState({
     currentDay: (state.value.currentDay + 1) % DAILY_REWARDS.length,
     lastCollected: new Date().toISOString().slice(0, 10)
@@ -138,11 +164,13 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
         CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
       div.daily-grid(:style="checkStyle")
         div(
-          v-for="(reward, idx) in DAILY_REWARDS"
+          v-for="(card, idx) in dayCards"
           :key="idx"
           class="daily-card relative px-1 py-2 flex flex-col items-center justify-center text-center"
           :class="{\
             'is-page': dayPage,\
+            'is-skin': !!card.skin,\
+            'is-rare': card.rare && !!card.skin,\
             'is-claimed': idx < state.currentDay,\
             'is-today': idx === state.currentDay && isCollectableToday,\
             'is-locked': idx > state.currentDay || (idx === state.currentDay && !isCollectableToday)\
@@ -150,11 +178,17 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
           @click="onCardClick($event, idx)"
         )
           span.daily-card__day(class="text-[10px] sm:text-xs") {{ t('dailyRewards.day', { n: idx + 1 }) }}
-          IconWarChest(v-if="warChest" class="w-6 h-6 sm:w-7 sm:h-7 my-1")
-          //- The streak's last, biggest day shows the painted coin stack.
-          img.daily-card__stack(v-else-if="idx === DAILY_REWARDS.length - 1 && coinsArt" :src="coinsArt" alt="" draggable="false")
-          IconCoin(v-else class="w-5 h-5 sm:w-6 sm:h-6 text-yellow-300 my-1")
-          span.daily-card__amount(class="text-[10px] sm:text-xs") +{{ reward }}
+          //- Egg Snap's skin days show the skin itself.
+          template(v-if="card.skin")
+            img.daily-card__skin(v-if="card.art" :src="card.art" :alt="skinName(card.skin)" draggable="false")
+            span.daily-card__swatch(v-else :style="{ background: getPuckSkin(card.skin).player.base, borderColor: getPuckSkin(card.skin).player.ring }" :aria-label="skinName(card.skin)")
+            span.daily-card__amount(class="text-[10px] sm:text-xs") {{ t(card.rare ? 'snap.pass.rareSkin' : 'snap.pass.skin') }}
+          template(v-else)
+            IconWarChest(v-if="warChest" class="w-6 h-6 sm:w-7 sm:h-7 my-1")
+            //- The streak's last, biggest day shows the painted coin stack.
+            img.daily-card__stack(v-else-if="idx === DAILY_REWARDS.length - 1 && coinsArt" :src="coinsArt" alt="" draggable="false")
+            IconCoin(v-else class="w-5 h-5 sm:w-6 sm:h-6 text-yellow-300 my-1")
+            span.daily-card__amount(class="text-[10px] sm:text-xs") +{{ card.coins }}
 </template>
 
 <style scoped lang="sass">
@@ -169,6 +203,20 @@ const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
   50%
     filter: drop-shadow(0 0 8px rgba(255, 200, 0, 0.7))
 
+.daily-card__skin
+  width: 2.6rem
+  height: 2.6rem
+  margin: 0.15rem 0
+  object-fit: contain
+  filter: drop-shadow(0 0 0.25rem rgba(255, 211, 107, 0.9))
+  .is-rare &
+    filter: drop-shadow(0 0 0.3rem rgba(214, 160, 255, 0.95))
+.daily-card__swatch
+  width: 1.8rem
+  height: 1.8rem
+  margin: 0.25rem 0
+  border-radius: 50%
+  border: 0.2rem solid
 .daily-lead
   margin: 0
   text-align: start

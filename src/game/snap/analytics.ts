@@ -21,13 +21,18 @@
  *   knock       / S03 / n0 … n5|n6+          enemy pucks knocked off
  *   lost        / S03 / n0 … n5|n6+          own pucks lost
  *   self_ko     / S03 / shot                 the player's own shot knocked an own puck off (once per match)
- *   lost_by     / S03 / egg|self|board|blast  one per own puck lost: the egg's shot, the player's own shot, the board
- *                                             itself between shots (arm sweep, trapdoor, conveyor), or a bomb blast
- *                                             (the remainder at match end: blasts skip the fall hook)
+ *   lost_by     / S03 / egg|self|board|blast|spent  one per own puck lost: the egg's shot, the player's own shot, the
+ *                                             board itself between shots (arm sweep, trapdoor, conveyor), the player's
+ *                                             own bomb going off (spent, sent when it blows: owner 22 Dec 2026, it was
+ *                                             counted as "blast" before), or a blast that took it (the remainder at match
+ *                                             end: blasts skip the fall hook)
  *   multi       / S03 / double|triple|mega   a multi-kill callout
  *   special     / S03 / bomb|glue|orbit|airstrike  a special puck launched, or an Air Strike called
  *   idle        / S03 / turn                 10 s of the player's turn without a press (once per match)
- *   abandon     / S03 / map                  a map pick left a running match
+ *   wheel       / S05 / x1|x15|x2|x3|x5|skin|rare|bonus  the lucky wheel's landing after a boss win (or the
+ *                                             first stage-1 win); `wheel_respin` the same for the video's respin
+ *   abandon     / S03 / map|replay|surrender  a map pick left a running match, the white flag replayed it,
+ *                                             or gave it up (the loss follows as `result` / lose)
  *   leave       / S03 / <place> · leave_as / idle|active / S03     tab hidden
  *   quit        / S03 / <place> · quit_as / idle|active / S03 · summary / maxstage|matches|seconds / …   pagehide, best effort
  */
@@ -52,7 +57,7 @@ export const MARKS = [
 ]
 export const IDLE_S = 10
 
-interface Attempt { order: number; t: number; shot: boolean; shots: number; selfKo: boolean; idle: boolean; upAt: number; falls: number }
+interface Attempt { order: number; t: number; shot: boolean; shots: number; selfKo: boolean; idle: boolean; upAt: number; falls: number; spent: number }
 
 export interface MatchEnd {
   result: Result
@@ -108,7 +113,7 @@ export class SnapAnalytics {
   /** A match started (the board is live). An attempt still open is closed as a fail first. */
   matchStart (order: number): void {
     if (this.att) this.end('fail')
-    this.att = { order, t: 0, shot: false, shots: 0, selfKo: false, idle: false, upAt: -1, falls: 0 }
+    this.att = { order, t: 0, shot: false, shots: 0, selfKo: false, idle: false, upAt: -1, falls: 0, spent: 0 }
     this.matches++
     this.maxOrder = Math.max(this.maxOrder, order)
     this.send('level', sl(order), 'start')
@@ -175,6 +180,14 @@ export class SnapAnalytics {
     this.send('lost_by', sl(a.order), cause)
   }
 
+  /** The player's own bomb went off: spent, not lost to anything (its own label, not "blast"). */
+  ownSpent (): void {
+    const a = this.att
+    if (!a) return
+    a.spent++
+    this.send('lost_by', sl(a.order), 'spent')
+  }
+
   multi (kind: Multi): void {
     if (this.att) this.send('multi', sl(this.att.order), kind)
   }
@@ -205,18 +218,23 @@ export class SnapAnalytics {
     this.send('shots', what, countBucket(e.shots, 9))
     this.send('knock', what, countBucket(e.knocked, 6))
     this.send('lost', what, countBucket(e.lost, 6))
-    // Own pucks that left without a fall (bomb blasts): the rest of `lost`.
-    for (let i = a.falls; i < e.lost; i++) this.send('lost_by', what, 'blast')
+    // Own pucks that left without a fall and were not a spent bomb (taken by a blast): the rest of `lost`.
+    for (let i = a.falls + a.spent; i < e.lost; i++) this.send('lost_by', what, 'blast')
     this.end(e.result === 'win' ? 'complete' : 'fail')
     this.at(a.order, 'result')
   }
 
   /** A running match was left for another stage (map pick). */
-  abandon (): void {
+  abandon (why: 'map' | 'replay' = 'map'): void {
     const a = this.att
     if (!a) return
-    this.send('abandon', sl(a.order), 'map')
+    this.send('abandon', sl(a.order), why)
     this.end('fail')
+  }
+
+  /** The white flag's Surrender: the loss itself follows as the match's result. */
+  surrender (): void {
+    if (this.att) this.send('abandon', sl(this.att.order), 'surrender')
   }
 
   private mood (): 'idle' | 'active' { return this.sinceInput >= IDLE_S ? 'idle' : 'active' }
@@ -240,10 +258,19 @@ export class SnapAnalytics {
     this.send('summary', 'seconds', timeBucket(this.seconds))
   }
 
+  /** The stage order of the match that ended last (the wheel turns after it). */
+  private lastOrder = 0
+
+  /** The lucky wheel landed (owner 22 Dec 2026): x1 / x15 / x2 / x3 / x5 / skin / rare / bonus; the respin as `wheel_respin`. */
+  wheel (label: string, respin: boolean): void {
+    if (this.lastOrder > 0) this.send(respin ? 'wheel_respin' : 'wheel', sl(this.lastOrder), label)
+  }
+
   private end (kind: 'complete' | 'fail'): void {
     const a = this.att
     if (!a) return
     this.att = null
+    this.lastOrder = a.order
     if (!a.shot) this.send('first_shot', sl(a.order), 'never')
     this.send('time', sl(a.order), timeBucket(a.t))
     this.send('level', sl(a.order), kind)

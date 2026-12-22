@@ -6,6 +6,7 @@ import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { runeIconSrc } from '@/use/useRuneKit'
 import { vRibbonInk } from '@/use/ribbonInk'
+import { cssUrl } from '@/utils/function'
 // Persist through the unified `egg-snap_state` blob — getState/setState write
 // the chest's collected-at key into the single in-memory record that the
 // SaveManager mirrors to localStorage AND the active platform SDK's cloud save.
@@ -116,7 +117,7 @@ onUnmounted(() => {
     //- same SVG so a clipPath built from the chest body + lid can mask it
     //- to the icon's silhouette — the overlay shrinks within the chest
     //- outline rather than as a separate ring around it.
-    div.chest-art.chest-svg(v-if="chestArt" :style="{ '--chest-mask': `url(${chestArt})` }")
+    div.chest-art.chest-svg(v-if="chestArt" :style="{ '--chest-mask': cssUrl(chestArt) }")
       img(:src="phase === 'big' && chestOpenArt ? chestOpenArt : chestArt" alt="" draggable="false")
       //- Cooldown: the same half-black drain as the drawn chest, masked to the
       //- painted chest's own outline.
