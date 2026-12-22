@@ -192,6 +192,34 @@ describe('engine input on the first stages (#rec-1, #rec-2)', () => {
     expect(engine.hint.value).not.toBeNull()
   })
 
+  it('a press on the empty board: the pull-back hand at the lesson puck, then the lesson (#rec-8)', async () => {
+    const { mod, engine } = await start({ relief: RELIEF })
+    mod.__stepFor(0.5) // the lesson is planned by now
+    const empty = { x: 4.5, y: 4.5 }
+    expect(mod.__pucks().some((p) => Math.hypot(p.x - empty.x, p.y - empty.y) < 1.5)).toBe(false)
+    engine.beginDrag(empty.x, empty.y)
+    engine.releaseDrag()
+    expect(engine.isDragging.value).toBe(false)
+    expect(engine.phase.value).toBe('player_turn')
+    const pb = engine.pullBack.value
+    expect(pb).not.toBeNull()
+    mod.__stepFor(1.1)
+    expect(engine.hint.value).not.toBeNull()
+    // the hand pointed at the very puck the lesson pulls
+    const hp = engine.hintPuck.value!
+    const lessonPuck = mod.__pucks().find((p) => p.x === hp.x && p.y === hp.y)!
+    expect(lessonPuck.owner).toBe('player')
+  })
+
+  it('without the relief the empty board stays silent', async () => {
+    const { mod, engine } = await start()
+    engine.beginDrag(4.5, 4.5)
+    engine.releaseDrag()
+    expect(engine.pullBack.value).toBeNull()
+    mod.__stepFor(0.05)
+    expect(engine.hint.value).toBeNull()
+  })
+
   it('a pull under the minimum power is no shot: the aim says so, the release answers like a tap', async () => {
     for (const relief of [RELIEF, undefined]) {
       const { mod, engine } = await start({ relief })

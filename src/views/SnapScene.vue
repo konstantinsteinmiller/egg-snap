@@ -31,7 +31,7 @@ import { useScreenshake } from '@/use/useScreenshake'
 import { haptic } from '@/use/useHaptics'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { isAdShowing, isAwaitingPlayer, isGamePaused, isPlatformPaused, isVisibilityHidden } from '@/use/useGamePause'
-import { lastSnapshotCostMs } from '@/utils/pokiRecording'
+import { lastSnapshotCostMs, owePokiSnapshot, pokiSnapshotOwed, takeOwedPokiSnapshot } from '@/utils/pokiRecording'
 import { decodeSrc, markSceneReady, releaseDeferredLoading } from '@/use/useAssets'
 import { loaderGone, whenLoaderGone } from '@/use/useLoaderGone'
 import { startPlayClock } from '@/use/usePlayClock'
@@ -1310,8 +1310,11 @@ onBeforeUnmount(() => { setBossMusic(false); closePuckTip() })
 // AWAIT_QUIET_MS pass. A new turn the player has not touched yet counts at once while snapshots are cheap: a quick player's
 // video still catches up with a card that has closed (a stale snapshot stays over the live board until the next one). On a
 // slow machine (a snapshot of TURN_START_MAX_COST_MS or more: ~6 s at a 4x slower CPU) that would freeze the start of every
-// turn, so there only the quiet rule holds.
+// turn, so there only the quiet rule holds. One exception (#rec-10): when a match starts or a puck tip closes, the video's
+// page layer still shows the card or the tip, so one snapshot is owed (pokiRecording.ts caps it by cost and spacing); it is
+// taken when the egg's next turn starts, once the turn banner has faded (OWED_SNAPSHOT_DELAY_MS), when nothing can be played.
 const AWAIT_QUIET_MS = 2500
+const OWED_SNAPSHOT_DELAY_MS = 250
 const TURN_START_MAX_COST_MS = 1500
 let lastPressAt = -1e9
 let turnAt = 0
@@ -1324,7 +1327,15 @@ const updateAwaiting = (): void => {
 }
 const onAnyPress = (): void => { lastPressAt = performance.now(); isAwaitingPlayer.value = false }
 if (import.meta.env.VITE_APP_POKI === 'true') {
-  watch(phase, () => { turnAt = performance.now(); updateAwaiting() })
+  watch(phase, (p, was) => {
+    turnAt = performance.now()
+    if (was === 'tap_to_start' || was === 'game_over') owePokiSnapshot()
+    if (p === 'npc_turn' && !versus.value && pokiSnapshotOwed()) {
+      window.setTimeout(() => { if (phase.value === 'npc_turn') takeOwedPokiSnapshot() }, OWED_SNAPSHOT_DELAY_MS)
+    }
+    updateAwaiting()
+  })
+  watch(puckTip, (tip, was) => { if (was && !tip) owePokiSnapshot() })
   onMounted(() => {
     window.addEventListener('pointerdown', onAnyPress, true)
     awaitTimer = window.setInterval(updateAwaiting, 500)

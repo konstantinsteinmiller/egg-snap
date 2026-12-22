@@ -755,6 +755,15 @@ const beginDrag = (ux: number, uy: number): void => {
       spawnRefusedVfx(vfx, foe.x, foe.y)
       onRefusedCb?.()
       match.idleSince = match.time - IDLE_HINT_SECONDS
+      return
+    }
+    // A press on the empty board on the first stages (0.1.2 playtest, #rec-8: a tablet player dragged the board's
+    // middle for 12 s with no answer, then left): the pull-back hand at the lesson's puck, then the lesson from it.
+    if (relief.tapLesson && side === 'player') {
+      const own = match.world.pucks.filter((p) => p.owner === side && p.alive && !p.falling && !((p.frozen ?? 0) > 0))
+      const lesson = hintPlan ? own.find((p) => p.id === hintPlan!.puckId) : undefined
+      const near = lesson ?? own.reduce<Puck | undefined>((b, p) => (!b || Math.hypot(ux - p.x, uy - p.y) < Math.hypot(ux - b.x, uy - b.y) ? p : b), undefined)
+      if (near) answerTap(near)
     }
     return
   }

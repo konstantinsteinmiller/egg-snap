@@ -338,6 +338,29 @@ let idleHtmlOff = false
 let lastCostMs = 0
 /** What the last DOM snapshot cost (ms of long task; 0 before the first). A scene that would ask for one at a busy moment checks it first. */
 export const lastSnapshotCostMs = (): number => lastCostMs
+/**
+ * One snapshot owed (#rec-10): a full-screen card or a tooltip has closed, so the video's page layer still shows it over the live game.
+ * The 0.1.2 recordings on slow phones kept a loss card, an idea card or a puck tip over play for up to 1.5 min: in-play snapshots are
+ * off there (`playHtmlOff`) and an active player is never idle long enough for the quiet rule. The scene takes the owed one
+ * (`takeOwedPokiSnapshot`) at a moment the player cannot play: the start of the egg's next turn, once the turn banner has gone.
+ * One freeze per match start, not one per turn; not on a phone whose snapshot freezes it for more than `OWED_MAX_COST_MS` (a 4x
+ * slower CPU: ~4.5 s), and at most one per `OWED_SPACING_MS`: the player's game comes before the video.
+ */
+const OWED_MAX_COST_MS = 3000
+const OWED_SPACING_MS = 30000
+let owed = false
+let lastOwedAt = -1e9
+export const owePokiSnapshot = (): void => {
+  if (htmlTimer && !idleHtmlOff && lastCostMs <= OWED_MAX_COST_MS && performance.now() - lastOwedAt >= OWED_SPACING_MS) owed = true
+}
+export const pokiSnapshotOwed = (): boolean => owed
+/** Take the owed snapshot now (the scene calls this when nothing can be played); false when none is owed. */
+export const takeOwedPokiSnapshot = (): boolean => {
+  if (!owed || !htmlTimer || idleHtmlOff) { owed = false; return false }
+  lastOwedAt = performance.now()
+  requestHtml()
+  return true
+}
 let pendingSince = 0
 /** Long-task milliseconds since the last snapshot was requested: the SDK's pass is several tasks, so the SUM is what the player feels (the probe measures the same). */
 let worstTask = 0
@@ -365,6 +388,7 @@ const requestHtml = (): void => {
   observeTasks()
   pendingSince = performance.now()
   worstTask = 0
+  owed = false
   structDirty = false
   textDirty = false
   lastHtmlAt = performance.now()
@@ -421,6 +445,7 @@ const stopHtml = (): void => {
   htmlTimer = null
   htmlObserver?.disconnect()
   htmlObserver = null
+  owed = false
   structDirty = true
   textDirty = true
 }
