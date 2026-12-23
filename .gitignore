@@ -107,3 +107,6 @@ __pycache__/
 # Its implementation plan is the authoritative plan, so that one file stays tracked.
 /old-tech-root/*
 !/old-tech-root/implementation-plan.md
+
+# playtest downloads (pnpm poki:playtests): videos, sidecars, sheets
+/tools/poki-playtests/out/

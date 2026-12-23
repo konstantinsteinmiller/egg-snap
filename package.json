@@ -1,6 +1,6 @@
 {
   "name": "egg-snap",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -52,7 +52,8 @@
     "preview:video:cg": "node tools/preview-video/snap.mjs --formats crazygames && node tools/preview-video/cover-intro.mjs",
     "preview:video:cover": "node tools/preview-video/cover-intro.mjs",
     "screenshots:promo": "node tools/preview-video/screens.mjs",
-    "cinematic-trailer": "node tools/preview-video/cinematic-trailer.mjs"
+    "cinematic-trailer": "node tools/preview-video/cinematic-trailer.mjs",
+    "poki:playtests": "node tools/poki-playtests/read.mjs"
   },
   "dependencies": {
     "@playgama/bridge": "^2.1.0",

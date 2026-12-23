@@ -1,0 +1,87 @@
+# Performance ledger — Egg Snap
+
+Every performance experiment run on this project, **including the ones that did nothing**. Null results are the
+point: they stop the same idea being re-tried. One block per experiment, newest first; never delete one, supersede it.
+
+## Budget
+
+| | |
+|---|---|
+| Target device profile | the 0.2.3 recordings' weak phones (13-14 fps in the post-win stalls) — desktop proxy: 6× CPU throttle, 412×915, DPR 2, Android UA, GPU raster on |
+| Target | 30 fps through the post-win sequence (33 ms/frame); 60 where the device has it |
+| Primary metric | per-callback work with its Vue flush (`tools/perf/instr.js`), paired inside one boot; GPU-process raster ms/s from the trace |
+| Benchmark scenario | fresh save, stage 1 to its first turn, win → first-win gift → stage 2's "New!" card → stage 2 |
+| Command | `node tools/perf/postwin.mjs <dist> <out.json> --sw 0 --cpu 6 --trace 1` |
+
+**Measurement trap (23 Dec 2026):** other sessions kept this machine at ~60 % CPU. Whole-frame fps of the same build
+swung 5-60 between boots and between windows of one boot, and thread-CPU time per frame swung 5-26 ms. Only two
+things resolved anything: timing the one callback under test (median over ~100 frames) and alternating variants
+inside one boot.
+
+## Current standing baseline (6× CPU, desktop proxy, before #rec-21)
+
+| segment | fps (3 boots) | main thread | notes |
+|---|---|---|---|
+| stage 1 first turn | 11-35 | 890-980 ms/s | the scene loop (engine + board render) ~160 ms/s of JS, the egg portrait ~75 |
+| win → gift | 1.9-3.7 | ~990 ms/s | the match's end, the overlay's first layout (forced by the confetti's measure) |
+| gift reveal | 0.9-9 | 550-790 ms/s | GPU process raster ~460 ms/s + Dawn ~450 in the first 4 s; the count's re-renders |
+| stage 2 "New!" card | 5-41 | ~980 ms/s | the card re-rendered every frame; the board and the egg drawn behind it |
+
+---
+
+## Experiments
+
+### rec21-tick — counts and fuses are not reactive state the template reads            [KEEP]
+- Date: 2026-12-23
+- Hypothesis: the gift's 100 ms count (a ref) re-renders the whole prompt — its three FButtons, their slots, i18n —
+  ten times a second; the "New!" card's fuse (read from a per-frame ref) re-renders the card every frame. Writing
+  the fuse onto its element removes those renders. Cost: a template ref per fuse.
+- Setup: 6× CPU, 412×915×2; gift: per-tick time incl. the Vue flush, 35 ticks, 3+3 boots alternating; card:
+  `__snap.showIdea` alternating old/new card by card in one boot, the card's own rAF callback, 6 pairs.
+- Result: gift tick median 5.9-25 ms → ≤0.6 ms (every boot); card callback 1.6-8.0 ms → 0.2-0.4 ms per frame (every
+  pair). The result card used the gift's pattern and got the same change.
+- Verdict: KEEP. Guarded by tests/snap/postWinPerf.test.ts (update counts; a reactive tick fails it with 122 updates).
+
+### rec21-cover — the board and the egg keep their last frame under a reward overlay      [KEEP]
+- Date: 2026-12-23
+- Hypothesis: FReward (gift, won skin, result card) blurs the whole scene; drawing the board and the egg portrait
+  behind it every frame is wasted. Freezing them (as under an ad) cuts rAF work per frame by ≥ 50 %. Cost: one
+  computed and a prop; the frozen frame is the last one before the overlay.
+- Setup: the gift held up (its count disabled), 4 variants alternating in 1.5 s windows, 8 rounds, one boot.
+- Result: rAF work per frame 8.0 → 1.0 ms (median, every round 0.02-0.67×), main thread 979 → 827 ms/s, fps 36.7 → 55.5.
+- Verdict: KEEP.
+
+### rec21-rect — the egg portrait reads its rect twice a second, not every frame         [NULL → REVERTED]
+- Date: 2026-12-23
+- Hypothesis: `getBoundingClientRect()` in the portrait's frame forces a layout whenever an overlay animates above
+  (up to 92 ms/s self time behind the card).
+- Setup: "New!" card w1_3 alternating per card in one boot, 8 pairs.
+- Result: rAF work per frame new/old median 0.93 (0.58-3.37), main CPU per frame 1.09, fps 0.91 — no effect beyond
+  noise: the layout it forced is the frame's own layout, paid either way.
+- Verdict: REVERTED; the per-frame read stays.
+
+### rec21-stage — the reward's ray stage stands still on the weak tier (html.fx-calm)    [KEEP, desktop-proxy-only]
+- Date: 2026-12-23
+- Hypothesis: the two 230vmax ray discs (~18 MP each at DPR 2) are re-rastered through the reveal by their scale and
+  brightness beats; holding them still cuts GPU-process raster in the reveal by ≥ 50 %.
+- Setup: CSS overrides injected at boot, 2-3 boots each; trace of the gift's first ~4 s.
+- Result (GPU process, raster worker / Dawn, ms/s): base 330-492 / 283-516; no ray stage 109-238 / 75-217;
+  no scale 316-321 / 317-333; no filter 410-428 / 374-405; no mask 372-445; discs at 150vmax 320-449 (size is not
+  it); confetti or the gift's own rays hidden: no change. Still stage: 92-112 / 128-149 (−75 %, every boot). In the
+  built game `?gfx=reduced` 427 → 45-50 / ~460 → ~200, gift fps 10 / 27 → 36 / 40.
+- Verdict: KEEP on the lowFx tier only (the device's watchdog puts the <25 fps phones there); the full tier keeps
+  every beat — holding them still everywhere is a look change, the owner's call. GPU claims are desktop-proxy-only
+  until a real weak phone confirms them.
+
+### rec21-blur — FReward's backdrop blur over a moving scene                               [NULL]
+- Date: 2026-12-23
+- Hypothesis: the full-screen backdrop blur is recomputed every frame because the canvases under it redraw.
+- Setup: the gift held up, CSS `backdrop-filter: none` alternating in one boot, 3 and 8 rounds.
+- Result: fps and GPU main within noise (base 29.5 / no blur 26.5, GPU 162 / 164 ms/s). Lean builds gate blurs
+  behind `html.fx-rich` anyway.
+- Verdict: NULL; nothing changed.
+
+## Open
+
+- The board itself at 6× CPU: stage 1 and 2 run 11-58 fps with the main thread saturated; the scene loop (engine
+  step + board render) and the egg portrait are the JS share. Not part of #rec-21; measure before touching.
