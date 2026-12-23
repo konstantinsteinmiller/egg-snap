@@ -23,6 +23,8 @@ const props = defineProps<{
   /** Any other reaction: shown for `ms`, replayed when `at` changes. */
   react?: { emotion: BlobEmotion; ms: number; at: number } | null
   paused?: boolean
+  /** A reward overlay blurs the scene: keep the last frame and spend nothing (#rec-21). */
+  covered?: boolean
   /** The world's boss (Big Yolk) wears a crown. */
   boss?: boolean
   /** The stage's world: world 2's egg wears a hard hat (#worlds-1). */
@@ -70,7 +72,7 @@ const resize = (): void => {
 const frame = (now: number): void => {
   raf = requestAnimationFrame(frame)
   const c = canvasRef.value
-  if (!c || props.paused) return
+  if (!c || props.paused || props.covered) return
   if (lowFx.value && now - lastDraw < 30) return
   lastDraw = now
   const ctx = c.getContext('2d')

@@ -11,7 +11,7 @@ export default {
       'new': 'Novo!',
       'tapAnywhere': 'Toque em qualquer lugar',
       'w1_1': 'Jogue-as para fora!',
-      'w1_2': 'Bombas explodem tudo por perto!',
+      'w1_2': 'Transforme uma peça em bomba!',
       'w1_3': 'Muros bloqueiam. Contorne-os!',
       'w1_4': 'Bumpers devolvem mais rápido!',
       'w1_5': 'Acerte o ovão de lado!',
@@ -152,6 +152,7 @@ export default {
       'title': 'Presente de vitória!',
       'body': 'Este visual de peça é seu. Usar agora?',
       'later': 'Depois',
+      'keepOld': 'Manter o antigo',
       'allSkins': 'Todas as skins'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Peças especiais', 'tryIt': 'Experimente!', 'have': 'Você tem {n}', 'packWhat': 'O que significa ×{n}?', 'packHelp': 'Uma compra dá {n} × {name}. Na partida, toque nele e depois numa das suas peças.' },
     'airstrike': { 'packHelp': 'Uma compra dá {n} × {name}. Na partida, toque nele no seu turno.', 'drop': 'Solte a bomba!', 'space': 'Espaço', 'click': 'Clique', 'tap': 'Toque', 'auto': 'Espere e ele acerta a peça marcada' },
     'flag': { 'open': 'Menu da fase', 'replay': 'Jogar a fase de novo', 'surrender': 'Desistir', 'surrenderAsk': 'Desistir? Conta como derrota', 'stages': 'Trocar de fase', 'back': 'Continuar jogando' },
+    'track': { 'label': 'Próximo visual' },
     'wheel': { 'title': 'Roda da sorte', 'spinning': 'Girando…', 'respin': 'Girar de novo', 'continue': 'Continuar', 'wonCoins': 'Moedas x{mult}: +{coins}', 'wonSkin': 'Novo visual: {name}! +{coins}', 'wonBonus': 'Bônus: +{coins}', 'newSkin': 'Novo visual!' },
     'multi': { 'double': 'Dupla!', 'triple': 'Tripla!', 'mega': 'Mega!', 'ouch': 'Ai ×{n}' },
     'pips': { 'you': 'Suas peças: {n}', 'them': 'Peças rivais: {n}' },

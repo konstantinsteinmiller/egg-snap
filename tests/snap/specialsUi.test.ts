@@ -110,22 +110,36 @@ describe('selector (#base-43)', () => {
 })
 
 describe('free Bomb Puck to try (#base-47, moved by roadmap #16)', () => {
-  it('is given once, at the first match after stage 2 is won (the specials bar unlock)', async () => {
+  it('two are given once, at the first match after stage 1 is won (the specials bar unlock, owner 22 Dec 2026)', async () => {
     const { default: useSnapState } = await import('@/use/useSnapState')
     const snap = useSnapState()
     expect(snap.giveBombTrial()).toBe(false)
     snap.recordResult('lose', 1)
     expect(snap.giveBombTrial()).toBe(false)
     snap.recordResult('win', 3)
-    expect(snap.giveBombTrial()).toBe(false)
-    snap.recordResult('win', 3)
     expect(snap.giveBombTrial()).toBe(true)
-    expect(snap.specialCount('bomb')).toBe(1)
+    expect(snap.specialCount('bomb')).toBe(2)
     expect(snap.giveBombTrial()).toBe(false)
-    expect(snap.specialCount('bomb')).toBe(1)
+    expect(snap.specialCount('bomb')).toBe(2)
+    expect(snap.useSpecial('bomb')).toBe(true)
     expect(snap.useSpecial('bomb')).toBe(true)
     expect(snap.useSpecial('bomb')).toBe(false)
     expect(snap.specialCount('bomb')).toBe(0)
+  })
+
+  it('the first win of stage 2 pays a Glue Puck, of stage 3 a Bomb Puck, once each (owner 22 Dec 2026)', async () => {
+    const { default: useSnapState } = await import('@/use/useSnapState')
+    const snap = useSnapState()
+    expect(snap.giveStageReward('w1-1')).toBeNull()
+    expect(snap.giveStageReward('w1-2')).toBe('glue')
+    expect(snap.giveStageReward('w1-2')).toBeNull()
+    expect(snap.specialCount('glue')).toBe(1)
+    expect(snap.giveStageReward('w1-3')).toBe('bomb')
+    expect(snap.giveStageReward('w1-3')).toBeNull()
+    expect(snap.specialCount('bomb')).toBe(1)
+    // a campaign reset does not pay them again
+    snap.resetCampaign()
+    expect(snap.giveStageReward('w1-2')).toBeNull()
   })
 
   it('junk special counts in a save are dropped on load', async () => {

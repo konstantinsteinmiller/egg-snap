@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import { shippedSrc } from '@/use/useArtOverrides'
 import { puckArtSrc } from '@/game/snap/puckArt'
 import type { SpecialShopId } from '@/game/snap/cosmetics'
+import useSnapState from '@/use/useSnapState'
 
 const props = defineProps<{ id: SpecialShopId }>()
 // The Air Strike (owner 22 Dec 2026) is no puck: its own painted icon (art job
@@ -15,7 +16,8 @@ const props = defineProps<{ id: SpecialShopId }>()
 const strikeArt = shippedSrc('images/snap/el/fx/airstrike-icon.webp')
 // Painted (owner 2026-12-20, Image 20): the painted puck with the painted
 // emblem the board draws on it; the SVG stays the fallback.
-const puck = puckArtSrc('classic', 'player')
+// The player's own piece under the emblem (the white puck is gone, owner 22 Dec 2026): a special upgrades it.
+const puck = computed(() => puckArtSrc(useSnapState().equippedPuckSkin.value, 'player'))
 const mark = computed(() => shippedSrc(`images/snap/units/${props.id}.webp`))
 </script>
 

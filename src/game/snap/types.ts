@@ -128,7 +128,7 @@ export interface SnapInitOptions {
    *  player's own pucks does not fire; the lesson shows the right way. */
   guardOwnLoss?: boolean
   /** First-timer relief on the first campaign stages (game/snap/onboarding.ts). */
-  relief?: { guardAllShots?: boolean; tapLesson?: boolean; minPower?: number; firstKnockBeat?: boolean }
+  relief?: { guardAllShots?: boolean; tapLesson?: boolean; minPower?: number; firstKnockBeat?: boolean; clickShoots?: boolean; ghostShow?: import('./stages/ghostShow').GhostShowShot | null }
   /** Local 2-player (#base-58): a person plays the top side too. No hint,
    *  no guard; both sides drag their own pucks on their own turn. */
   hotSeat?: boolean

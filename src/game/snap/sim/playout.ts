@@ -30,6 +30,9 @@ export interface Playout {
   frames: GhostFrame[]
   /** Seconds between two frames. */
   frameDt: number
+  /** Bombs that went off (`trace`): sim seconds from the launch, centre and radius (units). The ghost player's replay
+   *  draws their blasts (stages/ghostShow.ts). */
+  blasts?: { t: number; x: number; y: number; r: number }[]
 }
 
 export interface PlayoutOptions {
@@ -73,6 +76,7 @@ export const playout = (
   w.events.length = 0
   let hitEnemy = false
   let hitCrate = false
+  const blasts: { t: number; x: number; y: number; r: number }[] = []
   const steps = Math.round((opts.maxSeconds ?? MAX_SIM_S) / DT)
   let i = 0
   if (opts.trace) snap()
@@ -81,6 +85,7 @@ export const playout = (
     for (const e of w.events) {
       if (e.kind === 'impact' && (e.a.owner === foe || e.b.owner === foe)) hitEnemy = true
       else if (e.kind === 'crate') hitCrate = true
+      else if (e.kind === 'explode' && opts.trace) blasts.push({ t: (i + 1) * DT, x: e.x, y: e.y, r: e.r })
     }
     w.events.length = 0
     if (opts.trace && (i + 1) % every === 0) snap()
@@ -97,6 +102,7 @@ export const playout = (
     hitCrate,
     seconds: (i + 1) * DT,
     frames,
-    frameDt: every * DT
+    frameDt: every * DT,
+    ...(opts.trace ? { blasts } : {})
   }
 }

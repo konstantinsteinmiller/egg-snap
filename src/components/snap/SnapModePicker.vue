@@ -14,6 +14,7 @@ import { VERSUS_ARENAS } from '@/game/snap/stages/versus'
 import useSounds from '@/use/useSound'
 import { snapIconSrc, snapUiUrl } from '@/game/snap/uiArt'
 import { puckArtSrc } from '@/game/snap/puckArt'
+import useSnapState from '@/use/useSnapState'
 
 const props = defineProps<{
   modelValue: boolean
@@ -65,7 +66,8 @@ const plateVars = {
 const iconCampaign = snapIconSrc('campaign')
 const iconVersus = snapIconSrc('versus')
 const iconOnline = snapIconSrc('online')
-const puckLight = puckArtSrc('classic', 'player')
+// The player's own pieces (the bunny egg by default since the white puck is gone, owner 22 Dec 2026).
+const puckLight = computed(() => puckArtSrc(useSnapState().equippedPuckSkin.value, 'player'))
 const puckDark = puckArtSrc('classic', 'npc')
 const toArenas = (): void => { playSound('snap/tap', 0.03); page.value = 'arenas' }
 const friend = (): void => { if (props.friendReady) emit('friend'); else deny('friend') }

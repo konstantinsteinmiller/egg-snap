@@ -11,7 +11,7 @@ export default {
       'new': 'Yangi!',
       'tapAnywhere': 'Istalgan joyga bosing',
       'w1_1': 'Ularni taxtadan tushir!',
-      'w1_2': 'Bombalar atrofni portlatadi!',
+      'w1_2': 'Toshni bombaga aylantir!',
       'w1_3': 'Devorlar to\'sadi. Aylanib nishonga ol!',
       'w1_4': 'Bamperlar tezroq qaytaradi!',
       'w1_5': 'Ulkan tuxumni yon tomondan ur!',
@@ -152,6 +152,7 @@ export default {
       'title': 'Birinchi g‘alaba sovg‘asi!',
       'body': 'Bu tosh ko‘rinishi seniki. Hozir taqasanmi?',
       'later': 'Keyinroq',
+      'keepOld': 'Eskisini qoldirish',
       'allSkins': 'Barcha skinlar'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Maxsus toshlar', 'tryIt': 'Sinab ko‘r!', 'have': 'Senda: {n}', 'packWhat': '×{n} nimani anglatadi?', 'packHelp': 'Bir xarid {n} × {name} beradi. O‘yinda unga, keyin o‘z toshingga bosing.' },
     'airstrike': { 'packHelp': 'Bir xarid {n} × {name} beradi. O‘yinda o‘z navbatingda unga bosing.', 'drop': 'Bombani tashla!', 'space': 'Probel', 'click': 'Bosish', 'tap': 'Bos', 'auto': 'Kutib tur — belgilangan toshga tegadi' },
     'flag': { 'open': 'Bosqich menyusi', 'replay': 'Bosqichni qayta o‘ynash', 'surrender': 'Taslim bo‘lish', 'surrenderAsk': 'Taslim bo‘lasizmi? Mag‘lubiyat hisoblanadi', 'stages': 'Bosqichni almashtirish', 'back': 'O‘ynashda davom etish' },
+    'track': { 'label': 'Keyingi skin' },
     'wheel': { 'title': 'Omad g‘ildiragi', 'spinning': 'Aylanmoqda…', 'respin': 'Yana aylantirish', 'continue': 'Davom etish', 'wonCoins': 'Tangalar x{mult}: +{coins}', 'wonSkin': 'Yangi skin: {name}! +{coins}', 'wonBonus': 'Bonus: +{coins}', 'newSkin': 'Yangi skin!' },
     'multi': { 'double': 'Ikkitalik!', 'triple': 'Uchtalik!', 'mega': 'Mega!', 'ouch': 'Voy ×{n}' },
     'pips': { 'you': 'Sening toshlaring: {n}', 'them': 'Raqib toshlari: {n}' },

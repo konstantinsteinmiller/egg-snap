@@ -15,7 +15,7 @@ export default {
       'new': 'New!',
       'tapAnywhere': 'Tap anywhere',
       'w1_1': 'Knock them off the board!',
-      'w1_2': 'Bombs blast everything nearby!',
+      'w1_2': 'Make any puck a bomb!',
       'w1_3': 'Walls block. Aim around them!',
       'w1_4': 'Bumpers bounce back faster!',
       'w1_5': 'Hit the big egg sideways!',
@@ -156,6 +156,7 @@ export default {
       'title': 'First win gift!',
       'body': 'This puck skin is yours. Wear it now?',
       'later': 'Later',
+      'keepOld': 'Keep old',
       'allSkins': 'All skins'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -181,6 +182,7 @@ export default {
     'specials': { 'title': 'Special pucks', 'tryIt': 'Try it!', 'have': 'You have {n}', 'packWhat': 'What does ×{n} mean?', 'packHelp': 'One buy gives you {n} × {name}. In a match, tap it, then one of your pucks.' },
     'airstrike': { 'packHelp': 'One buy gives you {n} × {name}. In a match, tap it on your turn.', 'drop': 'Drop the bomb!', 'space': 'Space', 'click': 'Click', 'tap': 'Tap', 'auto': 'Wait, and it hits the marked puck' },
     'flag': { 'open': 'Stage menu', 'replay': 'Replay stage', 'surrender': 'Surrender', 'surrenderAsk': 'Surrender? It counts as a loss', 'stages': 'Change stage', 'back': 'Keep playing' },
+    'track': { 'label': 'Next skin' },
     'wheel': { 'title': 'Lucky Wheel', 'spinning': 'Spinning…', 'respin': 'Spin again', 'continue': 'Continue', 'wonCoins': '{mult}x coins: +{coins}', 'wonSkin': 'New skin: {name}! +{coins}', 'wonBonus': 'Bonus: +{coins}', 'newSkin': 'New skin!' },
     'multi': { 'double': 'Double!', 'triple': 'Triple!', 'mega': 'Mega!', 'ouch': 'Ouch ×{n}' },
     'pips': { 'you': 'Your pucks: {n}', 'them': 'Their pucks: {n}' },

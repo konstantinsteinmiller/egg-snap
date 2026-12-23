@@ -11,7 +11,7 @@ export default {
       'new': 'Mới!',
       'tapAnywhere': 'Chạm vào bất kỳ đâu',
       'w1_1': 'Hất chúng khỏi bàn!',
-      'w1_2': 'Bom thổi bay mọi thứ quanh nó!',
+      'w1_2': 'Biến quân thành bom!',
       'w1_3': 'Tường chặn lối. Ngắm vòng qua!',
       'w1_4': 'Nấm bật nảy lại nhanh hơn!',
       'w1_5': 'Đánh trứng khổng lồ từ bên hông!',
@@ -152,6 +152,7 @@ export default {
       'title': 'Quà chiến thắng!',
       'body': 'Giao diện quân này là của bạn. Dùng ngay chứ?',
       'later': 'Để sau',
+      'keepOld': 'Giữ cái cũ',
       'allSkins': 'Tất cả giao diện'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Quân đặc biệt', 'tryIt': 'Thử ngay!', 'have': 'Bạn có {n}', 'packWhat': '×{n} nghĩa là gì?', 'packHelp': 'Mua một lần được {n} × {name}. Trong trận, chạm vào nó rồi chạm một quân của bạn.' },
     'airstrike': { 'packHelp': 'Mua một lần được {n} × {name}. Trong trận, chạm vào nó trong lượt của bạn.', 'drop': 'Thả bom!', 'space': 'Phím cách', 'click': 'Nhấp', 'tap': 'Chạm', 'auto': 'Chờ, nó sẽ trúng quân được đánh dấu' },
     'flag': { 'open': 'Menu màn', 'replay': 'Chơi lại màn', 'surrender': 'Đầu hàng', 'surrenderAsk': 'Đầu hàng? Sẽ tính là thua', 'stages': 'Đổi màn', 'back': 'Chơi tiếp' },
+    'track': { 'label': 'Trang phục tiếp theo' },
     'wheel': { 'title': 'Vòng quay may mắn', 'spinning': 'Đang quay…', 'respin': 'Quay lại', 'continue': 'Tiếp tục', 'wonCoins': 'Xu x{mult}: +{coins}', 'wonSkin': 'Trang phục mới: {name}! +{coins}', 'wonBonus': 'Thưởng: +{coins}', 'newSkin': 'Trang phục mới!' },
     'multi': { 'double': 'Đôi!', 'triple': 'Ba!', 'mega': 'Siêu!', 'ouch': 'Ui da ×{n}' },
     'pips': { 'you': 'Quân của bạn: {n}', 'them': 'Quân đối thủ: {n}' },

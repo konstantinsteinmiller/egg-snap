@@ -205,8 +205,18 @@ describe('the looser egg of stages 2-4 (#rec-9, #Event-Analysis, measured 22 Dec
     expect(tuned.reduce((a, b) => a + b) / 3).toBeLessThanOrEqual(0.4)
   }, 600_000)
 
-  it('the floor: a fumbler still loses stages 2-4 at least half the time against the looser egg', () => {
-    for (const id of ['w1-2', 'w1-3', 'w1-4']) expect(firstTry(id, fumbler, true, 12), id).toBeLessThanOrEqual(0.5)
+  it('the floor: a fumbler still loses stages 3-4 at least half the time against the looser egg', () => {
+    for (const id of ['w1-3', 'w1-4']) expect(firstTry(id, fumbler, true, 12), id).toBeLessThanOrEqual(0.5)
+    // Stage 2 is the Bomb Pucks' stage since 22 Dec 2026 (#rec-20): no board bomb, spread pucks, a looser egg. Its
+    // floor is looser (30 seeds: fumbler 57 %; bots fire no specials), still short of a sure thing.
+    expect(firstTry('w1-2', fumbler, true, 12)).toBeLessThanOrEqual(0.75)
+  }, 600_000)
+
+  // #rec-16 (40 seeds, scripts/balance/boss-first-try.mjs): lesson follower 0 % as tuned → 48 %, fumbler 15 %.
+  it('the boss (Big Yolk): a lesson follower wins a real share of first tries; a fumbler still mostly loses', () => {
+    expect(firstTry('w1-5', follower, true, 16)).toBeGreaterThanOrEqual(0.3)
+    expect(firstTry('w1-5', follower, false, 16)).toBeLessThanOrEqual(0.15)
+    expect(firstTry('w1-5', fumbler, true, 16)).toBeLessThanOrEqual(0.35)
   }, 600_000)
 })
 
@@ -278,6 +288,15 @@ describe('engine input on the first stages (#rec-1, #rec-2)', () => {
     const hp = engine.hintPuck.value!
     const lessonPuck = mod.__pucks().find((p) => p.x === hp.x && p.y === hp.y)!
     expect(lessonPuck.owner).toBe('player')
+  })
+
+  it('the first shot of the match: the lesson at once on the first stages, after the idle count otherwise (#rec-15)', async () => {
+    const first = await start({ relief: RELIEF })
+    first.mod.__stepFor(0.5)
+    expect(first.engine.hint.value).not.toBeNull()
+    const plain = await start()
+    plain.mod.__stepFor(0.5)
+    expect(plain.engine.hint.value).toBeNull()
   })
 
   it('without the relief the empty board stays silent', async () => {
@@ -366,9 +385,10 @@ describe('the result card on the first stages (#rec-4)', () => {
     held.unmount()
   })
 
-  it('a loss on the first stages offers only the rematch; no count on a loss', async () => {
+  it('a loss on the first stages offers only "Continue" (the stage again); no count on a loss', async () => {
     const w = card({ result: 'lose', stars: { ...stars, win: false, stars: 0 }, showMap: false, autoNextMs: AUTO_NEXT_MS })
     expect(w.findAll('.result__buttons button')).toHaveLength(1)
+    expect(w.find('.result__primary').text()).toBe('Continue')
     expect(w.find('.result__fuse').exists()).toBe(false)
     run(AUTO_NEXT_MS * 2)
     expect(w.emitted('next')).toBeUndefined()

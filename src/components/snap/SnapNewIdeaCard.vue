@@ -11,10 +11,11 @@
  *
  * Owner 21 Dec 2026: the card stays up long enough to connect the words with
  * the motion. Shortened 22 Dec 2026 (#rec-5): three 0.1.1 playtest sessions
- * ended on this card, so it now stays two passes of the demo (5.8 s) on its
- * own, and a tap anywhere (or a key) closes it after 1.2 s, when a slowly
- * blinking "Tap anywhere" appears under it (the arm delay only keeps a tap
- * carried over from the screen before from skipping it). The demo plays at
+ * ended on this card, so it closed after two passes of the demo (5.8 s), and a
+ * tap anywhere (or a key) closes it after 1.2 s, when a slowly blinking "Tap
+ * anywhere" appears under it (the arm delay only keeps a tap carried over from
+ * the screen before from skipping it). Since #rec-19 (0.2.3 recordings) it
+ * closes after ONE pass and a 1.5 s fuse burning down on that plate. The demo plays at
  * once and replays meanwhile. Holds while the game is paused (an ad, a hidden tab).
  * Emits `done` exactly once.
  */
@@ -23,6 +24,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { shippedSrc } from '@/use/useArtOverrides'
 import { puckArtSrc } from '@/game/snap/puckArt'
+import { DEFAULT_PLAYER_SKIN } from '@/game/snap/cosmetics'
 import { vRibbonInk } from '@/use/ribbonInk'
 import { cssUrl } from '@/utils/function'
 
@@ -32,21 +34,33 @@ const props = defineProps<{
   paused?: boolean
   /** The board skin in play: its painted tiles under the demo (UIP-06). */
   boardSkin?: string
+  /** The player's skin: their pieces in the demo wear it (the bunny egg by default, owner 22 Dec 2026). */
+  ownSkin?: string
 }>()
 const emit = defineEmits<{ (e: 'done'): void }>()
 const { t } = useI18n()
 
-/** One pass of the demo: its 2.4 s animation and a short rest before it replays (ms). */
-const LOOP_MS = 2900
-/** How long the card stays up on its own (ms): two passes of the demo. */
-const SHOW_MS = LOOP_MS * 2
+/** One pass of the demo: its 2.4 s animation and a short rest before it replays (ms); stage 2's upgrade show-case
+ *  (owner 22 Dec 2026) runs 4.4 s. */
+const LOOP_MS = props.idea === 'w1_2' ? 4900 : 2900
+/** After one pass the card closes on its own once its fuse has burnt down (#rec-19, 0.2.3 recordings: a phone
+ *  player left after 29 s on stage 2's card; stage 2 started a median 12 s after the stage-1 win). */
+const FUSE_MS = 1500
+/** How long the card stays up on its own (ms): one pass of the demo and the fuse. */
+const SHOW_MS = LOOP_MS + FUSE_MS
 /** Presses and keys before this are ignored, and "Tap anywhere" shows from here on (ms). */
 const ARM_MS = 1200
 
-const elapsed = ref(0)
-const armed = computed(() => elapsed.value >= ARM_MS)
+// The card's clock is a plain number, not a ref (#rec-21): the template reading a value that changes every frame
+// re-rendered the whole card, demo and all, sixty times a second. armed and pass are refs written only when they
+// change; the fuse is written straight onto its element.
+let elapsed = 0
+const armed = ref(false)
 /** Re-keys the demo so its one-shot CSS animation replays every pass. */
-const pass = computed(() => Math.floor(elapsed.value / LOOP_MS))
+const pass = ref(0)
+const fuseFill = ref<HTMLElement | null>(null)
+/** The fuse under "Tap anywhere": 1 → 0 over the card's own time, from the moment it can be tapped. */
+const fuseAt = (ms: number): number => Math.max(0, Math.min(1, 1 - (ms - ARM_MS) / (SHOW_MS - ARM_MS)))
 let last = 0
 let raf: number | null = null
 let finished = false
@@ -59,17 +73,21 @@ const finish = (): void => {
 
 const tick = (now: number): void => {
   // Real time, so a slow device does not stretch it; a long gap (a hidden tab) counts as one frame.
-  if (!props.paused) elapsed.value += Math.min(500, now - last)
+  if (!props.paused) elapsed += Math.min(500, now - last)
   last = now
-  if (elapsed.value >= SHOW_MS) { finish(); return }
+  if ((elapsed >= ARM_MS) !== armed.value) armed.value = elapsed >= ARM_MS
+  const p = Math.floor(elapsed / LOOP_MS)
+  if (p !== pass.value) pass.value = p
+  if (fuseFill.value) fuseFill.value.style.transform = `scaleX(${fuseAt(elapsed)})`
+  if (elapsed >= SHOW_MS) { finish(); return }
   raf = requestAnimationFrame(tick)
 }
 
-const onPress = (): void => { if (elapsed.value >= ARM_MS) finish() }
+const onPress = (): void => { if (elapsed >= ARM_MS) finish() }
 const onKey = (e: KeyboardEvent): void => {
   // A dialog on top owns the keys; Tab alone is no answer to the card (#base-81).
   if (isAnyModalOpen.value || e.key === 'Tab') return
-  if (e.repeat || elapsed.value < ARM_MS) return
+  if (e.repeat || elapsed < ARM_MS) return
   finish()
 }
 
@@ -92,7 +110,6 @@ const W6 = { master: shippedSrc('images/snap/pucks/eggboss-w6.webp'), burst: shi
 // that has a painting shows it; the CSS drawing stays for the rest. Each
 // painting sets a variable and a class, so a missing one never blanks a piece.
 const PIECES: Record<string, string | null> = {
-  own: puckArtSrc('classic', 'player'),
   foe: puckArtSrc('classic', 'npc'),
   bomb: shippedSrc('images/snap/units/bomb.webp'),
   light: shippedSrc('images/snap/units/light.webp'),
@@ -164,6 +181,11 @@ const FRAME = shippedSrc('images/snap/ui/board-frame-w1.webp')
 const demoArt = computed(() => {
   const style: Record<string, string> = { ...pieceArt.style }
   const cls = [...pieceArt.cls]
+  const own = puckArtSrc(props.ownSkin ?? DEFAULT_PLAYER_SKIN, 'player')
+  if (own) {
+    style['--art-own'] = cssUrl(own)
+    cls.push('art-own')
+  }
   const skin = props.boardSkin ?? 'wood'
   const light = shippedSrc(`images/snap/boards/${skin}-light.webp`)
   const dark = shippedSrc(`images/snap/boards/${skin}-dark.webp`)
@@ -208,13 +230,21 @@ const demoArt = computed(() => {
           div.pk.is-own.a1-own
           div.hand.is-pull.a1-hand
           div.hand.is-open.a1-open
-        //- Stage 2: the bomb meets a group and takes it with it.
+        //- Stage 2 (owner 22 Dec 2026): the upgrade. A tap on the bomb button turns an ordinary puck into a bomb
+        //- puck, which then takes the egg's group with it. The two free bombs wait on the button (x2).
         template(v-else-if="idea === 'w1_2'")
-          div.pk.is-foe.a2-f1
-          div.pk.is-foe.a2-f2
-          div.pk.is-foe.a2-f3
-          div.pk.is-own.is-bomb.a2-bomb
-          div.boom.a2-boom
+          div.pk.is-foe.b2-f1
+          div.pk.is-foe.b2-f2
+          div.pk.is-foe.b2-f3
+          div.b2-btn
+            div.b2-btn__mark
+            span.b2-btn__count.game-text x2
+          div.b2-fly
+          div.pk.is-own.b2-own
+            div.b2-on
+            div.b2-ring
+          div.hand.is-open.b2-tap
+          div.boom.b2-boom
         //- Stage 3: straight into the wall bounces back; through the gap wins.
         template(v-else-if="idea === 'w1_3'")
           div.wall.is-left
@@ -394,6 +424,9 @@ const demoArt = computed(() => {
         span.idea-caption__text.game-text {{ caption }}
     div.idea-tap(:class="{ 'is-on': armed }" :aria-hidden="!armed")
       span.idea-tap__text.game-text {{ t('snap.idea.tapAnywhere') }}
+      //- the fuse: the match starts by itself when it has burnt down (#rec-19)
+      span.idea-tap__fuse(aria-hidden="true")
+        span.idea-tap__fuse-fill(ref="fuseFill")
 </template>
 
 <style scoped lang="sass">
@@ -422,7 +455,7 @@ $dur: 2.4s
 // Its box is reserved from the start, so the card never jumps.
 .idea-tap
   margin-top: 1.1rem
-  padding: 0.42em 1.2em 0.5em
+  padding: 0.5em 1.5em 0.8em
   border: 1px solid transparent
   border-image: var(--rk-tip-plate) 18% 8% fill / 0.6em 0.8em stretch
   background: none
@@ -444,10 +477,26 @@ $dur: 2.4s
   &.is-on
     opacity: 1
     transform: none
+.idea-tap__fuse
+  // the result card's gold fuse, on the plate's lower edge
+  position: absolute
+  left: 1.1em
+  right: 1.1em
+  bottom: 0.32em
+  height: 0.28em
+  border-radius: 0.2em
+  background: rgba(43, 26, 16, 0.3)
+  overflow: hidden
+.idea-tap__fuse-fill
+  position: absolute
+  inset: 0
+  border-radius: inherit
+  background: linear-gradient(90deg, #b86a12, #ffd23f)
+  transform-origin: left center
 .idea-tap__text
   display: block
   color: #2b1a10
-  font-size: 1.15rem
+  font-size: 1.45rem
   font-weight: 900
   letter-spacing: 0.02em
   white-space: nowrap
@@ -1514,6 +1563,214 @@ $dur: 2.4s
   +a2-pop(64%, 22%)
 @keyframes a2-f3
   +a2-pop(50%, 31%)
+
+// ── Stage 2: the upgrade show-case (owner 22 Dec 2026) ──
+// 0-14 % the board waits · 14-26 % the hand taps the bomb button · 26-42 % the bomb flies onto the player's puck,
+// which flashes and wears it · 48-60 % pulled back · 60-70 % flies into the egg's group · 70 % boom, three gone.
+$b2: 4.4s
+.idea-demo.is-w1_2
+  .pk, .boom, .hand, .b2-btn, .b2-fly, .b2-on, .b2-ring
+    animation-duration: $b2
+    animation-timing-function: linear
+    animation-fill-mode: both
+.b2-own
+  animation-name: b2-own
+.b2-on
+  // the bomb emblem the puck wears from the upgrade on
+  position: absolute
+  inset: 14%
+  background: radial-gradient(circle at 35% 30%, #5a5f7a, #14162a)
+  border-radius: 50%
+  animation-name: b2-on
+.idea-demo.art-bomb .b2-on
+  border-radius: 0
+  background: var(--art-bomb) center / contain no-repeat
+.b2-ring
+  position: absolute
+  inset: -30%
+  border-radius: 50%
+  border: 0.22rem solid $sun
+  box-shadow: 0 0 0.8rem $orange
+  animation-name: b2-ring
+.b2-btn
+  // the specials bar's bomb button, on the board's lower right
+  position: absolute
+  left: 84%
+  top: 84%
+  width: 17%
+  aspect-ratio: 1
+  margin: -8.5% 0 0 -8.5%
+  z-index: 3
+  border-radius: 50%
+  border: 0.16rem solid #2b1a10
+  background: radial-gradient(circle at 35% 30%, #fff4dc, #f2c879 60%, #b8782a)
+  box-shadow: 0 0.15rem 0 #2b1a10
+  animation-name: b2-btn
+.b2-btn__mark
+  position: absolute
+  inset: 16%
+  border-radius: 50%
+  background: radial-gradient(circle at 35% 30%, #5a5f7a, #14162a)
+.idea-demo.art-bomb .b2-btn__mark
+  border-radius: 0
+  background: var(--art-bomb) center / contain no-repeat
+.b2-btn__count
+  // ×2: cream with a thick ink outline on the gold button
+  position: absolute
+  right: -22%
+  top: -26%
+  font-size: 0.85rem
+  font-weight: 900
+  color: #fff4dc
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0.06em 0.06em 0 #1a0d05
+.b2-fly
+  position: absolute
+  width: 9%
+  aspect-ratio: 1
+  margin: -4.5% 0 0 -4.5%
+  z-index: 5
+  border-radius: 50%
+  background: radial-gradient(circle at 35% 30%, #5a5f7a, #14162a)
+  animation-name: b2-fly
+.idea-demo.art-bomb .b2-fly
+  border-radius: 0
+  background: var(--art-bomb) center / contain no-repeat
+.b2-tap
+  animation-name: b2-tap
+.b2-boom
+  top: 26%
+  animation-name: b2-boom
+.b2-f1
+  animation-name: b2-f1
+.b2-f2
+  animation-name: b2-f2
+.b2-f3
+  animation-name: b2-f3
+@keyframes b2-own
+  0%, 48%
+    left: 50%
+    top: 80%
+    transform: scale(1)
+  36%
+    transform: scale(1)
+  40%
+    transform: scale(1.25)
+  44%
+    transform: scale(1)
+  58%
+    left: 50%
+    top: 90%
+  60%
+    left: 50%
+    top: 90%
+  70%
+    left: 50%
+    top: 32%
+    opacity: 1
+  72%, 100%
+    left: 50%
+    top: 32%
+    opacity: 0
+@keyframes b2-on
+  0%, 40%
+    opacity: 0
+    transform: scale(0.3)
+  44%, 100%
+    opacity: 1
+    transform: scale(1)
+@keyframes b2-ring
+  0%, 39%
+    opacity: 0
+    transform: scale(0.5)
+  42%
+    opacity: 1
+    transform: scale(0.9)
+  52%, 100%
+    opacity: 0
+    transform: scale(1.4)
+@keyframes b2-btn
+  0%, 20%
+    transform: scale(1)
+    filter: brightness(1)
+  23%
+    transform: scale(0.86)
+    filter: brightness(1.35)
+  28%, 100%
+    transform: scale(1)
+    filter: brightness(1)
+@keyframes b2-fly
+  0%, 25%
+    left: 84%
+    top: 84%
+    opacity: 0
+    transform: scale(0.6)
+  27%
+    opacity: 1
+    transform: scale(1.1)
+  33%
+    left: 70%
+    top: 66%
+    transform: scale(1.3)
+  40%
+    left: 50%
+    top: 80%
+    opacity: 1
+    transform: scale(1)
+  41%, 100%
+    left: 50%
+    top: 80%
+    opacity: 0
+@keyframes b2-tap
+  0%
+    left: 96%
+    top: 104%
+    opacity: 0
+  12%
+    left: 88%
+    top: 92%
+    opacity: 1
+  20%
+    left: 85%
+    top: 86%
+    transform: scale(1)
+  23%
+    left: 85%
+    top: 86%
+    transform: scale(0.88)
+  27%
+    transform: scale(1)
+    opacity: 1
+  34%, 100%
+    left: 92%
+    top: 98%
+    opacity: 0
+@keyframes b2-boom
+  0%, 69%
+    opacity: 0
+    transform: scale(0.2)
+  75%
+    opacity: 1
+    transform: scale(1)
+  90%, 100%
+    opacity: 0
+    transform: scale(1.15)
+@mixin b2-pop($x, $y)
+  0%, 70%
+    left: $x
+    top: $y
+    opacity: 1
+    transform: scale(1)
+  80%, 100%
+    left: $x
+    top: $y
+    opacity: 0
+    transform: scale(1.5)
+@keyframes b2-f1
+  +b2-pop(38%, 20%)
+@keyframes b2-f2
+  +b2-pop(62%, 20%)
+@keyframes b2-f3
+  +b2-pop(50%, 29%)
 
 // ── Stage 3 ──
 .a3-miss

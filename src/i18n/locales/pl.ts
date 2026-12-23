@@ -11,7 +11,7 @@ export default {
       'new': 'Nowość!',
       'tapAnywhere': 'Dotknij gdziekolwiek',
       'w1_1': 'Zrzuć je z planszy!',
-      'w1_2': 'Bomby wysadzają wszystko wokół!',
+      'w1_2': 'Zmień pionek w bombę!',
       'w1_3': 'Ściany blokują. Celuj obok!',
       'w1_4': 'Odbijacze odbijają szybciej!',
       'w1_5': 'Uderz wielkie jajo z boku!',
@@ -152,6 +152,7 @@ export default {
       'title': 'Prezent za wygraną!',
       'body': 'Ten wygląd pionka jest twój. Założyć teraz?',
       'later': 'Później',
+      'keepOld': 'Zostaw stary',
       'allSkins': 'Wszystkie skórki'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Pionki specjalne', 'tryIt': 'Wypróbuj!', 'have': 'Masz: {n}', 'packWhat': 'Co znaczy ×{n}?', 'packHelp': 'Jeden zakup daje {n} × {name}. W meczu dotknij go, a potem jednego ze swoich krążków.' },
     'airstrike': { 'packHelp': 'Jeden zakup daje {n} × {name}. W meczu dotknij go w swojej turze.', 'drop': 'Zrzuć bombę!', 'space': 'Spacja', 'click': 'Klik', 'tap': 'Dotknij', 'auto': 'Poczekaj, a trafi oznaczony krążek' },
     'flag': { 'open': 'Menu etapu', 'replay': 'Zagraj etap od nowa', 'surrender': 'Poddaj się', 'surrenderAsk': 'Poddać się? Liczy się jako przegrana', 'stages': 'Zmień etap', 'back': 'Graj dalej' },
+    'track': { 'label': 'Następna skórka' },
     'wheel': { 'title': 'Koło fortuny', 'spinning': 'Kręci się…', 'respin': 'Zakręć jeszcze raz', 'continue': 'Dalej', 'wonCoins': 'Monety x{mult}: +{coins}', 'wonSkin': 'Nowa skórka: {name}! +{coins}', 'wonBonus': 'Bonus: +{coins}', 'newSkin': 'Nowa skórka!' },
     'multi': { 'double': 'Podwójne!', 'triple': 'Potrójne!', 'mega': 'Mega!', 'ouch': 'Auć ×{n}' },
     'pips': { 'you': 'Twoje pionki: {n}', 'them': 'Pionki rywala: {n}' },

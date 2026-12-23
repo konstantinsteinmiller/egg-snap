@@ -11,7 +11,7 @@ export default {
       'new': 'Nieuw!',
       'tapAnywhere': 'Tik ergens',
       'w1_1': 'Duw ze van het bord!',
-      'w1_2': 'Bommen blazen alles weg!',
+      'w1_2': 'Maak van een schijf een bom!',
       'w1_3': 'Muren blokkeren. Mik eromheen!',
       'w1_4': 'Bumpers kaatsen sneller terug!',
       'w1_5': 'Raak het reuzenei zijwaarts!',
@@ -152,6 +152,7 @@ export default {
       'title': 'Winstcadeau!',
       'body': 'Dit schijfuiterlijk is van jou. Nu dragen?',
       'later': 'Later',
+      'keepOld': 'Oude houden',
       'allSkins': 'Alle skins'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Speciale schijven', 'tryIt': 'Probeer het!', 'have': 'Je hebt er {n}', 'packWhat': 'Wat betekent ×{n}?', 'packHelp': 'Eén aankoop geeft je {n} × {name}. Tik hem in een potje aan en daarna een van je stenen.' },
     'airstrike': { 'packHelp': 'Eén aankoop geeft je {n} × {name}. Tik hem in een potje aan tijdens je beurt.', 'drop': 'Laat de bom vallen!', 'space': 'Spatie', 'click': 'Klik', 'tap': 'Tik', 'auto': 'Wacht, dan raakt het de gemarkeerde steen' },
     'flag': { 'open': 'Levelmenu', 'replay': 'Level opnieuw', 'surrender': 'Opgeven', 'surrenderAsk': 'Opgeven? Het telt als verlies', 'stages': 'Ander level', 'back': 'Verder spelen' },
+    'track': { 'label': 'Volgende skin' },
     'wheel': { 'title': 'Geluksrad', 'spinning': 'Draait…', 'respin': 'Nog een keer', 'continue': 'Verder', 'wonCoins': '{mult}x munten: +{coins}', 'wonSkin': 'Nieuwe skin: {name}! +{coins}', 'wonBonus': 'Bonus: +{coins}', 'newSkin': 'Nieuwe skin!' },
     'multi': { 'double': 'Dubbel!', 'triple': 'Driedubbel!', 'mega': 'Mega!', 'ouch': 'Au ×{n}' },
     'pips': { 'you': 'Jouw schijven: {n}', 'them': 'Hun schijven: {n}' },

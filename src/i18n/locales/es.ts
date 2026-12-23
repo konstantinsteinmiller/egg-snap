@@ -11,7 +11,7 @@ export default {
       'new': '¡Nuevo!',
       'tapAnywhere': 'Toca en cualquier lugar',
       'w1_1': '¡Échalas del tablero!',
-      'w1_2': '¡Las bombas lo vuelan todo!',
+      'w1_2': '¡Convierte una ficha en bomba!',
       'w1_3': 'Los muros bloquean. ¡Rodéalos!',
       'w1_4': '¡Los rebotadores devuelven más rápido!',
       'w1_5': '¡Golpea al huevote de lado!',
@@ -152,6 +152,7 @@ export default {
       'title': '¡Regalo de victoria!',
       'body': 'Esta apariencia de ficha es tuya. ¿Usarla ya?',
       'later': 'Más tarde',
+      'keepOld': 'Mantener el viejo',
       'allSkins': 'Todos los aspectos'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Fichas especiales', 'tryIt': '¡Pruébala!', 'have': 'Tienes {n}', 'packWhat': '¿Qué significa ×{n}?', 'packHelp': 'Una compra te da {n} × {name}. En la partida, tócalo y luego una de tus fichas.' },
     'airstrike': { 'packHelp': 'Una compra te da {n} × {name}. En la partida, tócalo en tu turno.', 'drop': '¡Suelta la bomba!', 'space': 'Espacio', 'click': 'Clic', 'tap': 'Toca', 'auto': 'Si esperas, golpea la ficha marcada' },
     'flag': { 'open': 'Menú del nivel', 'replay': 'Repetir nivel', 'surrender': 'Rendirse', 'surrenderAsk': '¿Rendirte? Cuenta como derrota', 'stages': 'Cambiar de nivel', 'back': 'Seguir jugando' },
+    'track': { 'label': 'Próximo aspecto' },
     'wheel': { 'title': 'Rueda de la suerte', 'spinning': 'Girando…', 'respin': 'Girar otra vez', 'continue': 'Continuar', 'wonCoins': 'Monedas x{mult}: +{coins}', 'wonSkin': '¡Nuevo aspecto: {name}! +{coins}', 'wonBonus': 'Bonus: +{coins}', 'newSkin': '¡Nuevo aspecto!' },
     'multi': { 'double': '¡Doble!', 'triple': '¡Triple!', 'mega': '¡Mega!', 'ouch': '¡Ay! ×{n}' },
     'pips': { 'you': 'Tus fichas: {n}', 'them': 'Fichas rivales: {n}' },

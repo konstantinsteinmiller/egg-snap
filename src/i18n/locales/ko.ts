@@ -11,7 +11,7 @@ export default {
       'new': '새로운 것!',
       'tapAnywhere': '아무 곳이나 탭하세요',
       'w1_1': '판 밖으로 날려 버려!',
-      'w1_2': '폭탄은 주변을 모두 날려요!',
+      'w1_2': '말을 폭탄으로 바꿔요!',
       'w1_3': '벽이 막아요. 돌아서 노려요!',
       'w1_4': '범퍼는 더 빠르게 튕겨요!',
       'w1_5': '거대 알은 옆에서 쳐요!',
@@ -152,6 +152,7 @@ export default {
       'title': '첫 승리 선물!',
       'body': '이 말 스킨은 이제 당신 것입니다. 지금 착용할까요?',
       'later': '나중에',
+      'keepOld': '기존 유지',
       'allSkins': '모든 스킨'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': '스페셜 말', 'tryIt': '써 보세요!', 'have': '보유 {n}개', 'packWhat': '×{n}은 무슨 뜻인가요?', 'packHelp': '한 번 사면 {name} {n}개. 경기 중에 누른 뒤 내 퍽 하나를 누르세요.' },
     'airstrike': { 'packHelp': '한 번 사면 {name} {n}개. 경기 중 내 턴에 누르세요.', 'drop': '폭탄 투하!', 'space': '스페이스', 'click': '클릭', 'tap': '탭', 'auto': '기다리면 표시된 말에 떨어져요' },
     'flag': { 'open': '스테이지 메뉴', 'replay': '스테이지 다시 하기', 'surrender': '항복', 'surrenderAsk': '항복할까요? 패배로 기록돼요', 'stages': '스테이지 변경', 'back': '계속하기' },
+    'track': { 'label': '다음 스킨' },
     'wheel': { 'title': '행운의 룰렛', 'spinning': '돌아가는 중…', 'respin': '다시 돌리기', 'continue': '계속', 'wonCoins': '코인 {mult}배: +{coins}', 'wonSkin': '새 스킨: {name}! +{coins}', 'wonBonus': '보너스: +{coins}', 'newSkin': '새 스킨!' },
     'multi': { 'double': '더블!', 'triple': '트리플!', 'mega': '메가!', 'ouch': '아야 ×{n}' },
     'pips': { 'you': '내 말: {n}', 'them': '상대 말: {n}' },

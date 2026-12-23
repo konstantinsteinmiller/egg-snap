@@ -8,7 +8,8 @@
  * `autoMs` (first-timers): the gift is worn by itself after that long, counted
  * down on a fuse under Equip (0.1.4 events: a quarter of the players who left the
  * stage-1 win card never started stage 2; this prompt waited for an answer).
- * Any press keeps the prompt; the count holds while `hold` (the gallery is open).
+ * The count holds only while `hold` (the gallery is open); a press anywhere else no longer stops it (#rec-18,
+ * 0.2.3 recordings: a tap beside the buttons froze the prompt and a tablet player sat on it 27 s, two others left).
  *
  * A REVEAL since 22 Dec 2026 (owner: "Santa's Elf gifted after the stage-1 win
  * in an FReward reveal"): the reward overlay with Glyphyx's stage behind it (two
@@ -54,29 +55,30 @@ const thrown = ref(false)
 const beatTimers: number[] = []
 
 const TICK_MS = 100
-const autoLeft = ref(props.autoMs)
+// The count is NOT reactive (#rec-21): a ref here re-rendered the whole prompt, its buttons and their labels ten
+// times a second, which dropped a 6x-throttled phone profile to a few frames a second. The fuse is written
+// straight onto its element.
+let autoLeft = props.autoMs
+const fuseFill = ref<HTMLElement | null>(null)
 const autoOn = ref(props.autoMs > 0)
 let timer: ReturnType<typeof setInterval> | null = null
 const stopAuto = (): void => {
   autoOn.value = false
   if (timer !== null) { clearInterval(timer); timer = null }
 }
-const onAnyPress = (): void => { if (autoOn.value) stopAuto() }
-const autoShare = computed(() => (props.autoMs > 0 ? Math.max(0, autoLeft.value) / props.autoMs : 0))
 onMounted(() => {
   beatTimers.push(window.setTimeout(() => { lit.value = true }, BEATS.stage))
   beatTimers.push(window.setTimeout(() => { thrown.value = true }, BEATS.confetti))
   if (!autoOn.value) return
-  window.addEventListener('pointerdown', onAnyPress, true)
   timer = setInterval(() => {
     if (props.hold) return
-    autoLeft.value -= TICK_MS
-    if (autoLeft.value <= 0) { stopAuto(); emit('answer', true) }
+    autoLeft -= TICK_MS
+    if (fuseFill.value) fuseFill.value.style.transform = `scaleX(${Math.max(0, autoLeft) / props.autoMs})`
+    if (autoLeft <= 0) { stopAuto(); emit('answer', true) }
   }, TICK_MS)
 })
 onBeforeUnmount(() => {
   for (const id of beatTimers) clearTimeout(id)
-  window.removeEventListener('pointerdown', onAnyPress, true)
   stopAuto()
 })
 </script>
@@ -98,12 +100,13 @@ onBeforeUnmount(() => {
       p.gift__body.game-text {{ t('snap.gift.body') }}
       div.gift__actions.flex.flex-col.items-center.gap-2
         div.flex.justify-center.gap-3
-          FButton(type="secondary" @click="emit('answer', false)") {{ t('snap.gift.later') }}
+          //- With the count on (the first win, #rec-12) the gift is worn by itself, so the other button keeps the old pucks.
+          FButton(type="secondary" @click="emit('answer', false)") {{ props.autoMs > 0 ? t('snap.gift.keepOld') : t('snap.gift.later') }}
           div.gift__equip
             FButton(:attention="true" @click="emit('answer', true)") {{ t('snap.shop.equip') }}
             //- the count: the result card's gold fuse, burning down under Equip
             div.gift__fuse(v-if="autoOn" aria-hidden="true")
-              div.gift__fuse-fill(:style="{ transform: `scaleX(${autoShare})` }")
+              div.gift__fuse-fill(ref="fuseFill")
         FButton.gift__all(size="sm" tone="gem" @click="emit('explore')") {{ t('snap.gift.allSkins') }}
 </template>
 

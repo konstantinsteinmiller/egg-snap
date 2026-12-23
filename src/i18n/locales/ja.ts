@@ -11,7 +11,7 @@ export default {
       'new': '新登場！',
       'tapAnywhere': 'どこでもタップ',
       'w1_1': '盤の外へはじき出せ！',
-      'w1_2': '爆弾は周りをまとめて吹き飛ばす！',
+      'w1_2': 'ゴマを爆弾に変えよう！',
       'w1_3': '壁がふさぐ。回り込んで狙え！',
       'w1_4': 'バンパーはもっと速く跳ね返す！',
       'w1_5': '巨大タマゴは横から打て！',
@@ -152,6 +152,7 @@ export default {
       'title': '初勝利のプレゼント!',
       'body': 'このコマのスキンはあなたのもの。今すぐ着ける?',
       'later': 'あとで',
+      'keepOld': '今のまま',
       'allSkins': 'すべてのスキン'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'スペシャルゴマ', 'tryIt': '試してみて！', 'have': '所持数 {n}', 'packWhat': '×{n}って何?', 'packHelp': '1回の購入で{name}が{n}個。試合中にタップしてから自分のパックをタップ。' },
     'airstrike': { 'packHelp': '1回の購入で{name}が{n}個。試合中、自分のターンにタップ。', 'drop': '爆弾を落とせ！', 'space': 'スペース', 'click': 'クリック', 'tap': 'タップ', 'auto': '待つと印のコマに落ちるよ' },
     'flag': { 'open': 'ステージメニュー', 'replay': 'ステージをやり直す', 'surrender': '降参', 'surrenderAsk': '降参する？負けになります', 'stages': 'ステージを変える', 'back': '続ける' },
+    'track': { 'label': '次のスキン' },
     'wheel': { 'title': 'ラッキールーレット', 'spinning': '回転中…', 'respin': 'もう一回', 'continue': '続ける', 'wonCoins': 'コイン{mult}倍：+{coins}', 'wonSkin': '新スキン：{name}！+{coins}', 'wonBonus': 'ボーナス：+{coins}', 'newSkin': '新しいスキン！' },
     'multi': { 'double': 'ダブル！', 'triple': 'トリプル！', 'mega': 'メガ！', 'ouch': 'いたっ ×{n}' },
     'pips': { 'you': 'あなたのコマ：{n}', 'them': '相手のコマ：{n}' },

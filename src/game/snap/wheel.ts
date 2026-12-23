@@ -1,7 +1,7 @@
 /**
  * The lucky wheel (owner 22 Dec 2026), Chaos Arena's boss roulette in Egg Snap
- * dress. It turns after a campaign boss win, and once after the first stage-1
- * win. Ten slices:
+ * dress. It turns after a campaign boss win (no longer after the first stage-1
+ * win: owner 22 Dec 2026, #rec-12, the 0.2.x playtesters left during it). Ten slices:
  *
  *   1x ×2 · 1.5x ×2 · 2x ×2   65.5 % together
  *   3x                        12 %
@@ -67,12 +67,9 @@ export const landingValue = (prize: WheelPrize, base: number): { coins: number; 
 export const firstLandingExtra = (prize: WheelPrize, base: number): number =>
   Math.max(0, landingValue(prize, base).coins - base)
 
-/** Does this result turn the wheel? A campaign boss win, or the first stage-1 win. */
-export const wheelDue = (o: { result: 'win' | 'lose' | 'draw' | null; versus: boolean; boss: boolean; stageId: string; introDone: boolean }): boolean =>
-  o.result === 'win' && !o.versus && (o.boss || (o.stageId === WHEEL_INTRO_STAGE && !o.introDone))
-
-/** The stage whose first win turns the wheel once, to show it early. */
-export const WHEEL_INTRO_STAGE = 'w1-1'
+/** Does this result turn the wheel? A campaign boss win. */
+export const wheelDue = (o: { result: 'win' | 'lose' | 'draw' | null; versus: boolean; boss: boolean }): boolean =>
+  o.result === 'win' && !o.versus && o.boss
 
 /** May the wheel offer its one respin? Only on builds with rewarded videos (never
  *  localhost, never where rewards cost coins), with a video ready, after the

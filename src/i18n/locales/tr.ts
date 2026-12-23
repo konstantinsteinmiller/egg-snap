@@ -11,7 +11,7 @@ export default {
       'new': 'Yeni!',
       'tapAnywhere': 'Herhangi bir yere dokun',
       'w1_1': 'Onları tahtadan düşür!',
-      'w1_2': 'Bombalar etrafı havaya uçurur!',
+      'w1_2': 'Bir taşı bombaya çevir!',
       'w1_3': 'Duvarlar engeller. Etrafından nişan al!',
       'w1_4': 'Tamponlar daha hızlı sektirir!',
       'w1_5': 'Dev yumurtaya yandan vur!',
@@ -152,6 +152,7 @@ export default {
       'title': 'İlk galibiyet hediyesi!',
       'body': 'Bu taş görünümü artık senin. Şimdi kullan?',
       'later': 'Sonra',
+      'keepOld': 'Eskisi kalsın',
       'allSkins': 'Tüm görünümler'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Özel taşlar', 'tryIt': 'Dene!', 'have': '{n} tane var', 'packWhat': '×{n} ne demek?', 'packHelp': 'Bir satın alma {n} × {name} verir. Maçta ona, sonra pullarından birine dokun.' },
     'airstrike': { 'packHelp': 'Bir satın alma {n} × {name} verir. Maçta sıran geldiğinde ona dokun.', 'drop': 'Bombayı bırak!', 'space': 'Boşluk', 'click': 'Tıkla', 'tap': 'Dokun', 'auto': 'Bekle, işaretli pulu vurur' },
     'flag': { 'open': 'Bölüm menüsü', 'replay': 'Bölümü tekrar oyna', 'surrender': 'Teslim ol', 'surrenderAsk': 'Teslim mi? Yenilgi sayılır', 'stages': 'Bölüm değiştir', 'back': 'Oynamaya devam' },
+    'track': { 'label': 'Sıradaki görünüm' },
     'wheel': { 'title': 'Şans Çarkı', 'spinning': 'Dönüyor…', 'respin': 'Tekrar çevir', 'continue': 'Devam', 'wonCoins': '{mult}x altın: +{coins}', 'wonSkin': 'Yeni görünüm: {name}! +{coins}', 'wonBonus': 'Bonus: +{coins}', 'newSkin': 'Yeni görünüm!' },
     'multi': { 'double': 'Çifte!', 'triple': 'Üçleme!', 'mega': 'Mega!', 'ouch': 'Ay ×{n}' },
     'pips': { 'you': 'Senin taşların: {n}', 'them': 'Rakip taşları: {n}' },

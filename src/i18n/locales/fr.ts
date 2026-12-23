@@ -11,7 +11,7 @@ export default {
       'new': 'Nouveau !',
       'tapAnywhere': 'Touche n\'importe où',
       'w1_1': 'Éjecte-les du plateau !',
-      'w1_2': 'Les bombes soufflent tout !',
+      'w1_2': 'Change un palet en bombe !',
       'w1_3': 'Les murs bloquent. Contourne-les !',
       'w1_4': 'Les bumpers renvoient plus vite !',
       'w1_5': 'Frappe l\'œuf géant de côté !',
@@ -152,6 +152,7 @@ export default {
       'title': 'Cadeau de victoire !',
       'body': 'Ce style de palet est à toi. Le porter maintenant ?',
       'later': 'Plus tard',
+      'keepOld': 'Garder l\'ancien',
       'allSkins': 'Tous les skins'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Palets spéciaux', 'tryIt': 'Essaie !', 'have': 'Tu en as {n}', 'packWhat': 'Que veut dire ×{n} ?', 'packHelp': 'Un achat te donne {n} × {name}. En match, touche-le, puis un de tes palets.' },
     'airstrike': { 'packHelp': 'Un achat te donne {n} × {name}. En match, touche-le pendant ton tour.', 'drop': 'Lâche la bombe !', 'space': 'Espace', 'click': 'Clic', 'tap': 'Touche', 'auto': 'Attends : il frappe le palet marqué' },
     'flag': { 'open': 'Menu du niveau', 'replay': 'Rejouer le niveau', 'surrender': 'Abandonner', 'surrenderAsk': 'Abandonner ? Ça compte comme une défaite', 'stages': 'Changer de niveau', 'back': 'Continuer' },
+    'track': { 'label': 'Prochain skin' },
     'wheel': { 'title': 'Roue de la chance', 'spinning': 'Ça tourne…', 'respin': 'Relancer', 'continue': 'Continuer', 'wonCoins': 'Pièces x{mult} : +{coins}', 'wonSkin': 'Nouveau skin : {name} ! +{coins}', 'wonBonus': 'Bonus : +{coins}', 'newSkin': 'Nouveau skin !' },
     'multi': { 'double': 'Double !', 'triple': 'Triple !', 'mega': 'Méga !', 'ouch': 'Aïe ×{n}' },
     'pips': { 'you': 'Tes palets : {n}', 'them': 'Palets adverses : {n}' },

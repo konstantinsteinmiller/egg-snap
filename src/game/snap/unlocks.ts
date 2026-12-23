@@ -6,8 +6,9 @@
  * stage that unlocks it is WON, so the player can look at each new button on
  * its own instead of facing every menu at once:
  *
- *   stage 1 won  → the stage map (level selector) and the game-mode picker
- *   stage 2 won  → the special pucks bar (bought pucks) and the rank badge
+ *   stage 1 won  → the stage map (level selector), the game-mode picker and the special pucks bar (owner
+ *                  22 Dec 2026: stage 2 brings two free Bomb Pucks and shows how one upgrades a puck)
+ *   stage 2 won  → the rank badge
  *   stage 3 won  → the duel pass (owner 21 Dec 2026)
  *   stage 4 won  → the shop (skins, boards, specials)
  *   stage 6 won  → daily rewards
@@ -25,7 +26,7 @@ export type SnapUnlockId = 'map' | 'modes' | 'specials' | 'rank' | 'pass' | 'sho
 export const UNLOCK_AFTER: Readonly<Record<SnapUnlockId, number>> = Object.freeze({
   map: 1,
   modes: 1,
-  specials: 2,
+  specials: 1,
   rank: 2,
   pass: 3,
   shop: 4,

@@ -9,7 +9,7 @@ const ROOT = join(__dirname, '..', '..')
 
 describe('menu unlock schedule (#16)', () => {
   it('follows the owner\'s order', () => {
-    expect(UNLOCK_AFTER).toEqual({ map: 1, modes: 1, specials: 2, rank: 2, pass: 3, shop: 4, daily: 6, achievements: 7 })
+    expect(UNLOCK_AFTER).toEqual({ map: 1, modes: 1, specials: 1, rank: 2, pass: 3, shop: 4, daily: 6, achievements: 7 })
   })
 
   it('a first-time player sees none of them', () => {
@@ -19,8 +19,8 @@ describe('menu unlock schedule (#16)', () => {
   })
 
   it('each win brings only its own menus', () => {
-    expect(newlyUnlocked(0, 1)).toEqual(['map', 'modes'])
-    expect(newlyUnlocked(1, 2)).toEqual(['specials', 'rank'])
+    expect(newlyUnlocked(0, 1)).toEqual(['map', 'modes', 'specials'])
+    expect(newlyUnlocked(1, 2)).toEqual(['rank'])
     expect(newlyUnlocked(2, 3)).toEqual(['pass'])
     expect(newlyUnlocked(3, 4)).toEqual(['shop'])
     expect(newlyUnlocked(5, 6)).toEqual(['daily'])

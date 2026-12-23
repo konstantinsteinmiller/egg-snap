@@ -10,6 +10,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { puckArtSrc } from '@/game/snap/puckArt'
+import { DEFAULT_PLAYER_SKIN } from '@/game/snap/cosmetics'
 import { snapUiUrl } from '@/game/snap/uiArt'
 import { shippedSrc } from '@/use/useArtOverrides'
 
@@ -40,7 +41,7 @@ const emblemOf = (unit: string | undefined): string | null =>
   unit && EMBLEM.has(unit) ? shippedSrc(`images/snap/units/${unit}.webp`) : null
 
 const rows = computed(() => [
-  { side: 'player', left: props.player, total: props.playerTotal, color: props.playerColor, art: puckArtSrc(props.playerSkin ?? 'classic', 'player'), units: props.playerUnits ?? [], label: t('snap.pips.you', { n: props.player }) },
+  { side: 'player', left: props.player, total: props.playerTotal, color: props.playerColor, art: puckArtSrc(props.playerSkin ?? DEFAULT_PLAYER_SKIN, 'player'), units: props.playerUnits ?? [], label: t('snap.pips.you', { n: props.player }) },
   { side: 'npc', left: props.npc, total: props.npcTotal, color: props.npcColor, art: puckArtSrc(props.npcSkin ?? 'classic', 'npc'), units: props.npcUnits ?? [], label: t('snap.pips.them', { n: props.npc }) }
 ])
 

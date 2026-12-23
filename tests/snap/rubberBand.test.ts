@@ -3,7 +3,8 @@
 // with ~12 % and mostly swings at full power (plain pucks only: a heavy
 // boss's full-power shove is its best shot). A win ends the run.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { HANDICAP_ONE_LOSS, HANDICAP_TWO_LOSSES, nextLossStreak, rubberBand } from '@/game/snap/stages/rubberBand'
+import { HANDICAP_ONE_LOSS, HANDICAP_TWO_LOSSES, RUBBER_BAND_STEPS, nextLossStreak, rubberBand } from '@/game/snap/stages/rubberBand'
+import { bandOver, stageEase, STAGE_EASE, MAX_AIM_ERROR } from '@/game/snap/stages/ease'
 import { choosePlan, executePlan } from '@/game/snap/sim/ai/planner'
 import type { Evaluated } from '@/game/snap/sim/ai/planner'
 import { createRng } from '@/game/snap/sim/rng'
@@ -19,14 +20,38 @@ describe('rubber band rule', () => {
     expect(rubberBand(0, 'npc')).toEqual({ opener: 'npc', handicap: null })
     expect(rubberBand(0, 'player')).toEqual({ opener: 'player', handicap: null })
   })
-  it('one loss: the player opens, ~5 % aim error, no full-power habit', () => {
+  it('one loss: the player opens, ~6 % aim error, full power now and then', () => {
     expect(rubberBand(1, 'npc')).toEqual({ opener: 'player', handicap: HANDICAP_ONE_LOSS })
-    expect(HANDICAP_ONE_LOSS).toEqual({ aimError: 0.05, fullPower: 0 })
+    expect(HANDICAP_ONE_LOSS).toEqual({ aimError: 0.06, fullPower: 0.3 })
   })
-  it('two or more: ~12 % aim error and mostly full power', () => {
-    for (const n of [2, 3, 7]) expect(rubberBand(n, 'npc')).toEqual({ opener: 'player', handicap: HANDICAP_TWO_LOSSES })
+  it('two: ~12 % aim error and mostly full power', () => {
+    expect(rubberBand(2, 'npc')).toEqual({ opener: 'player', handicap: HANDICAP_TWO_LOSSES })
     expect(HANDICAP_TWO_LOSSES.aimError).toBe(0.12)
     expect(HANDICAP_TWO_LOSSES.fullPower).toBeGreaterThanOrEqual(0.7)
+  })
+  it('stronger with every loss in a row up to the fifth (owner 22 Dec 2026), then it stays', () => {
+    const at = (n: number) => rubberBand(n, 'npc').handicap!
+    for (let n = 2; n <= 5; n++) {
+      expect(at(n).aimError, String(n)).toBeGreaterThan(at(n - 1).aimError)
+      expect(at(n).fullPower, String(n)).toBeGreaterThanOrEqual(at(n - 1).fullPower)
+    }
+    expect(at(5)).toEqual(RUBBER_BAND_STEPS[4])
+    expect(at(9)).toEqual(at(5))
+  })
+  it('stages 6-30 are eased for everyone, and the loss run adds on top of that (#rec-23)', () => {
+    const ids = Object.keys(STAGE_EASE)
+    expect(ids).toHaveLength(25)
+    for (let w = 2; w <= 6; w++) for (let i = 1; i <= 5; i++) expect(stageEase(`w${w}-${i}`), `w${w}-${i}`).not.toBeNull()
+    for (const id of ['w1-1', 'w1-2', 'w1-5', 'remix-1']) expect(stageEase(id)).toBeNull()
+    // world 2's first board is its easiest
+    for (const id of ['w2-2', 'w2-3', 'w2-4', 'w2-5']) expect(stageEase('w2-1')!.aimError).toBeGreaterThanOrEqual(stageEase(id)!.aimError)
+    const base = stageEase('w2-1')!
+    const two = bandOver(base, HANDICAP_TWO_LOSSES)!
+    expect(two.aimError).toBeCloseTo(base.aimError + HANDICAP_TWO_LOSSES.aimError)
+    expect(two.fullPower).toBe(Math.max(base.fullPower, HANDICAP_TWO_LOSSES.fullPower))
+    expect(bandOver(stageEase('w6-3'), RUBBER_BAND_STEPS[4])!.aimError).toBe(MAX_AIM_ERROR)
+    expect(bandOver(null, HANDICAP_ONE_LOSS)).toEqual(HANDICAP_ONE_LOSS)
+    expect(bandOver(base, null)).toEqual(base)
   })
   it('a win ends the run, a loss extends it, a draw keeps it', () => {
     expect(nextLossStreak(2, 'win')).toBe(0)

@@ -11,7 +11,7 @@ export default {
       'new': 'Nuovo!',
       'tapAnywhere': 'Tocca ovunque',
       'w1_1': 'Buttale fuori dal tavolo!',
-      'w1_2': 'Le bombe fanno saltare tutto!',
+      'w1_2': 'Trasforma una pedina in bomba!',
       'w1_3': 'I muri bloccano. Aggirali!',
       'w1_4': 'I respingenti rimbalzano più veloci!',
       'w1_5': 'Colpisci l\'uovo gigante di lato!',
@@ -152,6 +152,7 @@ export default {
       'title': 'Regalo di vittoria!',
       'body': 'Questo aspetto della pedina è tuo. Usarlo ora?',
       'later': 'Più tardi',
+      'keepOld': 'Tieni il vecchio',
       'allSkins': 'Tutte le skin'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Pedine speciali', 'tryIt': 'Provala!', 'have': 'Ne hai {n}', 'packWhat': 'Cosa significa ×{n}?', 'packHelp': 'Un acquisto ti dà {n} × {name}. In partita, toccalo e poi una delle tue pedine.' },
     'airstrike': { 'packHelp': 'Un acquisto ti dà {n} × {name}. In partita, toccalo nel tuo turno.', 'drop': 'Sgancia la bomba!', 'space': 'Spazio', 'click': 'Clic', 'tap': 'Tocca', 'auto': 'Aspetta e colpisce la pedina segnata' },
     'flag': { 'open': 'Menu del livello', 'replay': 'Rigioca il livello', 'surrender': 'Arrenditi', 'surrenderAsk': 'Arrenderti? Conta come sconfitta', 'stages': 'Cambia livello', 'back': 'Continua a giocare' },
+    'track': { 'label': 'Prossima skin' },
     'wheel': { 'title': 'Ruota della fortuna', 'spinning': 'Gira…', 'respin': 'Gira ancora', 'continue': 'Continua', 'wonCoins': 'Monete x{mult}: +{coins}', 'wonSkin': 'Nuova skin: {name}! +{coins}', 'wonBonus': 'Bonus: +{coins}', 'newSkin': 'Nuova skin!' },
     'multi': { 'double': 'Doppia!', 'triple': 'Tripla!', 'mega': 'Mega!', 'ouch': 'Ahi ×{n}' },
     'pips': { 'you': 'Le tue pedine: {n}', 'them': 'Pedine avversarie: {n}' },

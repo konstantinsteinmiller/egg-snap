@@ -25,10 +25,17 @@ import type { PuckOwner, SnapResult } from '@/game/snap/types'
 import { campaignOpener, otherSide } from '@/game/snap/stages/opener'
 import { nextLossStreak, rubberBand } from '@/game/snap/stages/rubberBand'
 import { UNLOCK_MARK_KEY, clearedStages, isUnlocked } from '@/game/snap/unlocks'
+import { CLASSIC_SKIN, DEFAULT_PLAYER_SKIN } from '@/game/snap/cosmetics'
 
-export const DEFAULT_PUCK_SKIN = 'classic'
+/** The bunny egg (owner 22 Dec 2026); the white 'classic' puck is no player skin any more. */
+export const DEFAULT_PUCK_SKIN = DEFAULT_PLAYER_SKIN
 export const DEFAULT_BOARD_SKIN = 'wood'
 export const SNAP_SCHEMA_VERSION = 1
+/** The free Bomb Pucks stage 2 brings (owner 22 Dec 2026). */
+export const BOMB_TRIAL = 2
+/** One special for winning a stage the first time (owner 22 Dec 2026): a Glue Puck after stage 2, a Bomb Puck
+ *  after stage 3. Shown on the result card. */
+export const STAGE_REWARDS: Readonly<Record<string, string>> = Object.freeze({ 'w1-2': 'glue', 'w1-3': 'bomb' })
 
 export interface SnapAdsState {
   /** Finished matches since the last interstitial. */
@@ -165,6 +172,8 @@ export const hydrateSnapProgress = (stored: unknown): SnapProgress => {
       ;(out[key] as unknown) = sv
     }
   }
+  // The white puck is gone (owner 22 Dec 2026): older saves own and may wear it; they get the bunny instead.
+  out.ownedPuckSkins = out.ownedPuckSkins.filter((id) => id !== CLASSIC_SKIN)
   if (!out.ownedPuckSkins.includes(DEFAULT_PUCK_SKIN)) out.ownedPuckSkins.unshift(DEFAULT_PUCK_SKIN)
   if (!out.ownedBoardSkins.includes(DEFAULT_BOARD_SKIN)) out.ownedBoardSkins.unshift(DEFAULT_BOARD_SKIN)
   if (!out.ownedPuckSkins.includes(out.equippedPuckSkin)) out.equippedPuckSkin = DEFAULT_PUCK_SKIN
@@ -366,7 +375,7 @@ const useSnapState = () => ({
     s.seenIdeas = []
     s.winStreak = 0
     s.campaignOpener = 'player'
-    // a fresh campaign turns the lucky wheel again on its first stage-1 win
+    // 0.2.x saves carry the stage-1 wheel's mark; the stage-1 wheel is gone (#rec-12), so a reset drops it
     const { wheelIntro: _w, ...misc } = s.misc
     s.misc = misc
   }),
@@ -430,16 +439,27 @@ const useSnapState = () => ({
     commit((s) => { s.specialPucks = { ...s.specialPucks, [id]: specialCount(id) - 1 } })
     return true
   },
-  /** The free Bomb Puck to try (#base-47): once, at the first match with the
-   *  specials bar on the board (stage 2 won, roadmap #16; was match 2 before). */
+  /** The free Bomb Pucks to try (#base-47): once, at the first match with the specials bar on the board: stage 2,
+   *  after stage 1 is won (owner 22 Dec 2026: two of them, BOMB_TRIAL; was one, after stage 2). */
   giveBombTrial: (): boolean => {
     const s0 = state.value
     if (s0.bombTrialGiven || !isUnlocked('specials', clearedStages(s0.level, s0.misc[UNLOCK_MARK_KEY] ?? 0))) return false
     commit((s) => {
       s.bombTrialGiven = true
-      s.specialPucks = { ...s.specialPucks, bomb: (s.specialPucks.bomb ?? 0) + 1 }
+      s.specialPucks = { ...s.specialPucks, bomb: (s.specialPucks.bomb ?? 0) + BOMB_TRIAL }
     })
     return true
+  },
+  /** A stage's first-win reward special (STAGE_REWARDS): once per stage, ever. The id paid, or null. */
+  giveStageReward: (stageId: string): string | null => {
+    const r = STAGE_REWARDS[stageId]
+    const key = `reward:${stageId}`
+    if (!r || state.value.misc[key]) return null
+    commit((s) => {
+      s.misc = { ...s.misc, [key]: 1 }
+      s.specialPucks = { ...s.specialPucks, [r]: (s.specialPucks[r] ?? 0) + 1 }
+    })
+    return r
   },
   specialPucks: computed(() => state.value.specialPucks),
   claimAchievement: (id: string) => {

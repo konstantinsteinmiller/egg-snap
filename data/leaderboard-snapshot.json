@@ -1,8 +1,8 @@
 {
   "source": "https://egg-snap-leaderboard.hyperg8.workers.dev",
-  "fetchedAt": 1797878329971,
-  "updatedAt": 1797878329981,
-  "total": 3,
+  "fetchedAt": 1798017152724,
+  "updatedAt": 1798017001463,
+  "total": 49,
   "entries": [
     {
       "rank": 1,
@@ -21,6 +21,282 @@
       "name": "Snapper20417",
       "score": 7,
       "flair": 7
+    },
+    {
+      "rank": 4,
+      "name": "Gladiator541474",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger701541",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Gladiator600588",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Warlord862679",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger251450",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Sentinel635138",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Marshal902727",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger664129",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Warden970553",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger257336",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger772003",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Captain248010",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Knight623174",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Warden624042",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Knight295733",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Knight744765",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Legionary577936",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Knight432875",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Warlord377992",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Gladiator431804",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Marshal780121",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger940430",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Captain951002",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Vanguard556123",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Vanguard588678",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Warden501104",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Marshal789394",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Warden503978",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Gladiator249109",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Marshal532470",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger879887",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Marshal576282",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger915724",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger193564",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Sentinel365202",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger294468",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Gladiator957796",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Warden731410",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Vanguard689596",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Warden438725",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Ranger626040",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Sentinel254938",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Vanguard331692",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Sentinel587856",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Warlord678721",
+      "score": 1,
+      "flair": 3
+    },
+    {
+      "rank": 4,
+      "name": "Gladiator681334",
+      "score": 1,
+      "flair": 3
     }
   ],
   "dist": [
@@ -35,6 +311,10 @@
     [
       7,
       1
+    ],
+    [
+      1,
+      46
     ]
   ]
 }

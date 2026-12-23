@@ -11,7 +11,7 @@ export default {
       'new': 'Baru!',
       'tapAnywhere': 'Ketuk di mana saja',
       'w1_1': 'Jatuhkan mereka dari papan!',
-      'w1_2': 'Bom meledakkan semua di dekatnya!',
+      'w1_2': 'Ubah keping jadi bom!',
       'w1_3': 'Dinding menghalangi. Bidik memutar!',
       'w1_4': 'Bumper memantul lebih cepat!',
       'w1_5': 'Pukul telur raksasa dari samping!',
@@ -152,6 +152,7 @@ export default {
       'title': 'Hadiah kemenangan!',
       'body': 'Skin keping ini milikmu. Pakai sekarang?',
       'later': 'Nanti',
+      'keepOld': 'Pakai yang lama',
       'allSkins': 'Semua skin'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Keping spesial', 'tryIt': 'Coba!', 'have': 'Kamu punya {n}', 'packWhat': 'Apa arti ×{n}?', 'packHelp': 'Sekali beli dapat {n} × {name}. Di pertandingan, ketuk ini, lalu salah satu kepingmu.' },
     'airstrike': { 'packHelp': 'Sekali beli dapat {n} × {name}. Di pertandingan, ketuk ini saat giliranmu.', 'drop': 'Jatuhkan bomnya!', 'space': 'Spasi', 'click': 'Klik', 'tap': 'Ketuk', 'auto': 'Tunggu, ia mengenai keping yang ditandai' },
     'flag': { 'open': 'Menu tahap', 'replay': 'Ulangi tahap', 'surrender': 'Menyerah', 'surrenderAsk': 'Menyerah? Dihitung kalah', 'stages': 'Ganti tahap', 'back': 'Lanjut main' },
+    'track': { 'label': 'Skin berikutnya' },
     'wheel': { 'title': 'Roda Keberuntungan', 'spinning': 'Berputar…', 'respin': 'Putar lagi', 'continue': 'Lanjut', 'wonCoins': 'Koin {mult}x: +{coins}', 'wonSkin': 'Skin baru: {name}! +{coins}', 'wonBonus': 'Bonus: +{coins}', 'newSkin': 'Skin baru!' },
     'multi': { 'double': 'Ganda!', 'triple': 'Tripel!', 'mega': 'Mega!', 'ouch': 'Aduh ×{n}' },
     'pips': { 'you': 'Kepingmu: {n}', 'them': 'Keping lawan: {n}' },

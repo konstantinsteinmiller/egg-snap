@@ -6,14 +6,17 @@ import type { StageDef, UnitSpawn } from './types'
 
 const row = (xs: number[], y: number, unit?: UnitSpawn['unit']): UnitSpawn[] => xs.map((x) => ({ x, y, ...(unit ? { unit } : {}) }))
 
-/** Stage 1 "First Flick": 5 against 5, the enemy close to the far edge. */
+/** Stage 1 "First Flick": 5 against 5, the enemy close to the far edge. The player's middle piece is a bomb (owner
+ *  22 Dec 2026: the first shot can blow three of the egg's off at once, the surprise of the first seconds); a step
+ *  ahead of the row (y 5.8: at 6.4 a wild beginner's own shots set it off, thrown-stage test 87 %), so a neighbour's
+ *  shot does not touch it. The egg has none. */
 export const firstFlick: StageDef = {
   id: 'w1-1',
   world: 1,
   index: 1,
   units: 8,
   formation: {
-    player: row([1.6, 2.8, 4, 5.2, 6.4], 7.1),
+    player: [...row([1.6, 2.8, 5.2, 6.4], 7.1), { x: 4, y: 5.8, unit: 'bomb' }],
     npc: row([1.6, 2.8, 4, 5.2, 6.4], 0.75)
   },
   ai: { level: 1, profile: 'planner' },
@@ -22,14 +25,17 @@ export const firstFlick: StageDef = {
   stars: { pucksLeft: 3, shots: 2 }
 }
 
-/** Stage 2 "Short Fuse": the player's bomb; the enemy stands in tight groups. */
+/** Stage 2 "Short Fuse": the enemy stands in tight groups, and the player brings the bombs: the two free Bomb Pucks
+ *  of the specials bar (owner 22 Dec 2026, its "New!" card shows a puck turned into one). The board's own bomb is
+ *  gone (#rec-20, 0.2.3 events: it blew 83 of the players' own pucks off) and the player's six stand spread in one
+ *  row, so the egg can no longer take two or three at once (it did in ~68 of 100 matches). */
 export const shortFuse: StageDef = {
   id: 'w1-2',
   world: 1,
   index: 2,
   units: 8,
   formation: {
-    player: [...row([1.2, 2.6, 5.4, 6.8], 7.3), { x: 4, y: 6.6, unit: 'bomb' }, { x: 4, y: 7.6 }],
+    player: row([0.8, 2.1, 3.4, 4.6, 5.9, 7.2], 7.3),
     npc: [
       { x: 1.9, y: 0.8 }, { x: 2.9, y: 0.8 }, { x: 2.4, y: 1.7 },
       { x: 5.1, y: 0.8 }, { x: 6.1, y: 0.8 }, { x: 5.6, y: 1.7 }

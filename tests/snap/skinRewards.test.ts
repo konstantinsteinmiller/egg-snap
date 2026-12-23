@@ -99,11 +99,9 @@ describe('the lucky wheel', () => {
     expect(landingValue({ kind: 'skin', tier: 'rare', skin: null }, 100)).toEqual({ coins: 100 + SLOT_COINS.rare, skin: null })
   })
   it('turns after a boss win, and once after the first stage-1 win', () => {
-    const base = { result: 'win' as const, versus: false, boss: false, stageId: 'w1-2', introDone: true }
+    const base = { result: 'win' as const, versus: false, boss: false }
     expect(wheelDue(base)).toBe(false)
     expect(wheelDue({ ...base, boss: true })).toBe(true)
-    expect(wheelDue({ ...base, stageId: 'w1-1', introDone: false })).toBe(true)
-    expect(wheelDue({ ...base, stageId: 'w1-1', introDone: true })).toBe(false)
     expect(wheelDue({ ...base, boss: true, result: 'lose' })).toBe(false)
     expect(wheelDue({ ...base, boss: true, versus: true })).toBe(false)
   })
@@ -167,10 +165,10 @@ describe('a campaign reset', () => {
     expect(snap.giveFirstWinGift('egg-elf')).toBe(false)
     expect(snap.getMisc('wheelIntro')).toBe(0)
   })
-  it('turns the wheel again on the next stage-1 win', () => {
-    const st = read('src/use/useSnapState.ts')
-    expect(st).toMatch(/resetCampaign[\s\S]{0,400}const \{ wheelIntro: _w, \.\.\.misc \} = s\.misc/)
-    expect(read('src/views/SnapScene.vue')).toMatch(/const WHEEL_INTRO_KEY = 'wheelIntro'/)
+  it('no wheel after the stage-1 win any more: the gift instead of the result card (#rec-12)', () => {
+    const scene = read('src/views/SnapScene.vue')
+    expect(scene).not.toMatch(/wheelIntro|WHEEL_INTRO/)
+    expect(scene).toMatch(/if \(giftFirst\) \{ leaveResult\(goOn\); return \}/)
   })
 })
 

@@ -11,7 +11,7 @@ export default {
       'new': 'Neu!',
       'tapAnywhere': 'Tippe irgendwo',
       'w1_1': 'Stoß sie vom Brett!',
-      'w1_2': 'Bomben sprengen alles ringsum!',
+      'w1_2': 'Mach einen Stein zur Bombe!',
       'w1_3': 'Wände blocken. Ziel vorbei!',
       'w1_4': 'Bumper schleudern schneller zurück!',
       'w1_5': 'Triff das Riesenei seitlich!',
@@ -152,6 +152,7 @@ export default {
       'title': 'Geschenk zum ersten Sieg!',
       'body': 'Dieser Stein-Skin gehört dir. Jetzt tragen?',
       'later': 'Später',
+      'keepOld': 'Alte behalten',
       'allSkins': 'Alle Skins'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': 'Spezialsteine', 'tryIt': 'Probier’s!', 'have': 'Du hast {n}', 'packWhat': 'Was bedeutet ×{n}?', 'packHelp': 'Ein Kauf gibt dir {n} × {name}. Im Match: antippen, dann einen deiner Steine.' },
     'airstrike': { 'packHelp': 'Ein Kauf gibt dir {n} × {name}. Im Match in deinem Zug antippen.', 'drop': 'Bombe abwerfen!', 'space': 'Leertaste', 'click': 'Klick', 'tap': 'Tippen', 'auto': 'Warte, dann trifft es den markierten Stein' },
     'flag': { 'open': 'Etappenmenü', 'replay': 'Etappe neu starten', 'surrender': 'Aufgeben', 'surrenderAsk': 'Aufgeben? Es zählt als Niederlage', 'stages': 'Etappe wechseln', 'back': 'Weiterspielen' },
+    'track': { 'label': 'Nächster Skin' },
     'wheel': { 'title': 'Glücksrad', 'spinning': 'Dreht sich…', 'respin': 'Nochmal drehen', 'continue': 'Weiter', 'wonCoins': '{mult}x Münzen: +{coins}', 'wonSkin': 'Neuer Skin: {name}! +{coins}', 'wonBonus': 'Bonus: +{coins}', 'newSkin': 'Neuer Skin!' },
     'multi': { 'double': 'Doppel!', 'triple': 'Dreifach!', 'mega': 'Mega!', 'ouch': 'Autsch ×{n}' },
     'pips': { 'you': 'Deine Steine: {n}', 'them': 'Gegnerische Steine: {n}' },

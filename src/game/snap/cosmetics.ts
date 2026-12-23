@@ -184,9 +184,13 @@ export const EGG_SKINS: PuckSkin[] = [
   egg('rockstar', 3000, eggPal('#ffe6f4', '#2a2228', '#e0508a', '#ff9ad0')),
   egg('dragon', 3000, eggPal('#d8f4ec', '#2f9a8a', '#e0702a', '#8ae0d0'))
 ]
-/** The coloured pucks the shop shows: those on sale, plus retired ones the player owns. */
+/** The player's pieces on a fresh save (owner 22 Dec 2026): the bunny egg, no longer the white puck. */
+export const DEFAULT_PLAYER_SKIN = 'egg-bunny'
+/** The white puck: gone as a player skin (owner 22 Dec 2026); 'classic' stays the dark opponent pieces' palette. */
+export const CLASSIC_SKIN = 'classic'
+/** The coloured pucks the shop shows: those on sale, plus retired ones the player owns; never the white puck. */
 export const shopPuckSkins = (owns: (id: string) => boolean): PuckSkin[] =>
-  PUCK_SKINS.filter((s) => !s.retired || owns(s.id))
+  PUCK_SKINS.filter((s) => s.id !== CLASSIC_SKIN && (!s.retired || owns(s.id)))
 /** The egg skins on sale: those whose painting this build ships. */
 export const shopEggSkins = (ships: (path: string) => boolean): PuckSkin[] =>
   EGG_SKINS.filter((s) => ships(`images/snap/pucks/${s.id}.webp`))

@@ -33,7 +33,8 @@
  *
  * ── Cost ──
  *
- * Pure CSS: two gradient elements and two transforms, composited on the GPU.
+ * Pure CSS: two gradient elements and two transforms, composited on the GPU. Not free on a weak phone: the discs are
+ * huge layers, and every scale/brightness beat re-rasters them, so the lowFx tier (html.fx-calm) holds them still.
  * No canvas (the confetti owns that), no per-frame JavaScript, and no
  * `filter: blur()` on a moving element — a blur that size re-rasterises every
  * frame on a phone, and a gradient IS the blur.
@@ -152,6 +153,13 @@ withDefaults(defineProps<Props>(), {
 
   .reward-stage__rays.is-front
     animation: stage-kick 0.7s cubic-bezier(0.16, 1, 0.3, 1), stage-sway-back 8.5s ease-in-out 0.7s infinite
+
+// Weak devices (useQuality `fxCalm`, the lowFx tier): the sunburst and the bloom stand still, the burst included
+// (#rec-21). Two discs of 230vmax are ~18 MP each on a DPR-2 phone, and their scale and brightness beats re-raster
+// them through the reveal: a 6x-throttled phone profile spent ~4x the GPU-process raster with them moving (desktop
+// proxy). The full tier keeps every beat. (Whole selector inside :global, see LineView.)
+:global(html.fx-calm .reward-stage__bloom), :global(html.fx-calm .reward-stage__rays)
+  animation: none !important
 
 // A SWAY, not a turn. Half as many rays, each more than twice as wide, means a
 // full rotation reads as a wheel going round rather than as light — so the fans

@@ -391,7 +391,7 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   → done for Egg Snap (#base-50, extended 21 Dec 2026): the catalogue in `POKI-TEST.md` covers session start, every stage start/complete/fail, highest stage reached, the live position (the quit point), active minute marks, seconds to the first shot, time, shots, knock-offs and own pucks lost per stage, idle turns, leave and quit. New: `lost_by` per own puck lost (the egg's shot, your own shot, the board between shots, a bomb blast), the Snap version of "died to enemies vs fell off the edge". All 25 stages of worlds 1-5 carry their own `S01`…`S25` label, and new worlds get theirs automatically (pinned by `tests/snap/analyticsCoverage.test.ts`). A project memory makes every later world, mechanic or loss cause add its events.
 
 - [x] #Event-Analysis I ran a Player Fit Test was an average playtime
- of 2 minutes 52 seconds with version "0.1.4". In order for this game to be successful it 
+ of 2 minutes 45 seconds with version "0.2.3". In order for this game to be successful it 
  needs to reach a minimum of 8 minutes' average playtime (which is the new goal). 
  Analyze the game events page https://app.poki.dev/hyperg8/games/53ec980b-2263-4a67-ba57-e18b306e0c11/game-events/progress-events as we had added the analytics events. 
  Find out why the players are quitting at certain moments and how we can avoid that. 
@@ -410,6 +410,19 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   Pucks; coloured pucks 60-150 coins (were 200-900); bomb units keep their plain puck under egg skins. Measured and
   dropped: blasts sparing the player's pucks (the "blast" losses are mostly the player's own spent bomb). Open: an
   early attention hook, stage-1 self knock-offs (half the matches), a separate "spent bomb" event, the next Fit Test.
+  → 0.2.3 done 22 Dec 2026, report reports/event-analysis-023/index.html (Fit Test 472 / 500 gameplays, still running:
+  2:45 against 0.1.4's 2:52; events 680 players against 549, queried from P4D's `_data` endpoint per version).
+  0.2.3 made stages 2-5 much easier per match (57 → 69 %, 49 → 65 %, 62 → 84 %, 52 → 84 %) and playtime did not
+  move: still playing at 1 min 60.5 → 54.7 %, at 5 min 12.2 → 10.6 %. Where they go (share of all players):
+  9.4 % before stage 1's first turn, 8.5 % never shoot, 13.7 % shoot and leave the thrown stage 1 (lost 0 times),
+  16 % win stage 1 and never start stage 2 (#rec-18/19), 24.1 % in stage 2 (21 % of its winners never start stage 3,
+  0.1.4: 11 %; own shots lose pucks in ~58 of 100 matches, the player's own bomb blew 83 of their pucks off, #rec-20),
+  11.9 % at stage 3. 29 % of all players quit right after a WIN, on the way to the next board. The "5-minute cohort"
+  is stage 6 (Crates, world 2's first board): 47 % of the players left at 5 min are on it; it is won in 39 % of
+  matches after the boss's 84 %, where `SOFT_EGG` ends; world 2 stays at 40-50 %. 8:00 is a tail problem: 54 % of
+  0.1.4's playtime came from the 13 % who played 5+ min; closing the early leaks models to ~3:34, a world 2 that
+  holds (half-life 10 min, not 4) ~5:04, a third of players reaching 5 min ~9:18. Median fps 59 (p95 92): no longer
+  the problem.
 
 
 - [ ] it seems our changes to the first few minutes are not enough as the engagement is still at 36% and average playtime did not rise, actually so far the 0.1.0 version with the old art performed better. Why can that be? 
@@ -439,10 +452,59 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
 
 - [x] #playtest-recordings-readout read out the 
   game recordings from https://app.poki.dev/hyperg8/games/53ec980b-2263-4a67-ba57-e18b306e0c11/playtests page  
-  for 0.1.1 and 0.1.2, and derive actionable   
+  for 0.2.3 and 0.2.3, and derive actionable   
   improvements from it as it seems quite bad ad far from our 8 minutes average playtime. The game doesnt seem to stick with the players and I don't know why.
   most players play 1-2 minutes.
-  → done 21 Dec 2026 (33 finished recordings: 31 of 0.1.1, 2 of 0.1.2; 4 more 0.1.2 were still recording). 0.1.1: mean 93 s,
+  → done 22 Dec 2026 for 0.2.1 / 0.2.2 (21 recordings: 11 of 0.2.1, 10 of 0.2.2, all of both; read from the public
+  video files and their event sidecars, `storage.googleapis.com/poki-playtest-recordings/<id>.webm|.json`, which carry
+  every `measure()` with its time). Playtime: 0.2.1 mean 60 s / median 63 s, 0.2.2 mean 53 s / median 36 s (0.1.2 was
+  191 / 149 s). 13 of 21 never left stage 1; only 2 (both 0.2.2 desktop) reached stage 4. What they show:
+  1. The stage-1 win is now THE quit point. 13 players won stage 1; 6 of them left within 9 s of the win and one more at
+     18 s, inside the post-win sequence (the wheel spins ~6 s, then the result card, the first-win gift, the stage-2
+     "New!" card) before stage 2 was ever played. 0.2.1: 5 of 8 winners (only 4 of the 8 saw the wheel land), 0.2.2:
+     1 of 5. In 0.1.2 (no wheel) 0 of 14 winners left within 10 s.
+  2. The stage-1 win is hollow. It lasts 2-3 player shots (15-30 s): the thrown egg knocks its own pucks off, on video
+     four at once in one burst (5d160030, 9fa535ef). The player learns the pull but does not earn the win.
+  3. Rematch on a WON stage-1 card replays stage 1 as tuned (the throw ends with the first win): 8b0f195d pressed
+     "Revanche", lost the real stage 1 and left on that loss card.
+  4. Desktop players who never shoot: the drag lesson first shows 8-12 s in (the 3 s goal banner, the 2 s idle wait and
+     the turn announcement stack up; the airship flies over meanwhile). 2 of the 3 desktop sessions with no shot left in
+     that window, the cursor wandering over the board.
+  5. 0.2.1 played with its lessons blank: the pull-back hand, its band, the bar liquid and the New-card boards 404'd on
+     `--base=./` (`assets/images/...`, 10-11 sessions each; fixed in 0.2.2 with `cssUrl`). 0.2.2's first shots came
+     sooner (first_shot i2/i4 in 6 of 7 shooters; 0.2.1 mostly i8/i16).
+  6. Later quits: the stage-5 boss (Big Yolk) lost on the first try (54929d43, after 4 min), a stage-4 win card after a
+     clean 4-0 run (9e22ae2b), the Options window opened mid stage 1 and left from there (54fe9f20).
+  7. Recording artefact (as #rec-7 5): on slow phones the page layer is not captured, so a win reads as the crying egg on
+     an empty board for 8 s with the wheel and cards unseen. The event sidecar is the truth there.
+  → 0.2.3 read 22 Dec 2026 (`pnpm poki:playtests 0.2.3 --sheets`; 19 of 20 recordings, the 20th, e8fa1ecb at about
+  10 min, was not on storage yet: re-run the tool for it). The build with #rec-12/13/15/16. Playtime mean 70 s / median
+  49 s (P4D's own mean with the 10-min session: 96 s); 0.2.2 53 / 44 s, 0.2.1 60 / 63 s, 0.1.2 191 / 149 s.
+  Funnel, sessions: won stage 1 / started stage 2 / stage 3 / stage 4: 0.2.3 12 / 8 / 2 / 1 of 19; 0.2.2 5 / 2 / 2 / 2 of 10;
+  0.2.1 8 / 3 / 0 / 0 of 11; 0.1.2 14 / 10 / 6 / 2 of 20.
+  1. The win → stage 2 handover works better and still loses a third. 1 of 12 winners left within 10 s (0.2.x before: 6
+     of 13), and stage 2 started a median 12.2 s after the win (0.2.2: 22 s). But 4 of 12 winners never started stage 2,
+     and the 8 who did took 5.9-16.6 s (one 83 s), not the 4 s measured in a browser: two steps wait for the player.
+     a) The first-win gift: ANY press anywhere stops its count (SnapGiftPrompt `onAnyPress`) and then it waits for a
+        button. 2658808c (tablet, 14 fps) sat 27 s on it, stage 2 never built; 0b010f72 decided to leave 5.8 s in,
+        ccc7dd29 3.5 s in (its last frame is the gift).
+     b) Stage 2's "New!" card (the bomb) plays its demo, then shows a small "Tap anywhere" and waits. On 6348e7a4 the
+        card holds ~12 s of video; ac3c3a9c (13 fps) had stage 2's board and the elf pucks up and left after 29.5 s
+        without the match starting.
+  2. Stage 2 is the new wall. Finished stage-2 matches: 2 won, 4 lost, and 3 players left mid-match (0.1.2: 7 won,
+     1 lost, 1 draw, same board and same player opener). Stage 1 is thrown now, so players arrive after 2-3 shots in
+     their life and meet a real egg: the first stage-2 shot knocks their own pucks off in 3 of 6 first tries
+     (`self_ko`, and `lost_by blast`: their own bomb sits right in front of the middle puck), and the egg takes three of
+     the clustered pucks at once (`egg_multi n3`). The bots that tuned `SOFT_EGG` (80 % first tries) are better than
+     these players.
+  3. 7 of 19 never won stage 1: two desktop players never shot (10 s, 15 s; the first seconds of both videos have no
+     DOM layer, so the lesson cannot be judged there; once the layer appears the lesson hand is up), the rest played
+     17-76 s and left mid-match.
+  4. Slow devices: 3 of 19 ran under 20 fps (8, 13, 14 fps), and two of them are the long post-win stalls above.
+  5. Reading aid: about half the testers of every version leave through Poki's own playtest form, which first shrinks
+     the game to 1 px ("PLAYTEST: resize <w> 1", ~5 s before the quit event). That moment is the decision to leave;
+     the tool now counts from it.
+  → first readout 21 Dec 2026 (33 finished recordings: 31 of 0.1.1, 2 of 0.1.2; 4 more 0.1.2 were still recording). 0.1.1: mean 93 s,
   median 73 s, 2.5 plays, 3 of 31 past 3 min, 7 gone inside 30 s. Its videos show only the DOM layer (the recording bug fixed in
   0.1.2: no board, no pucks), 11 of 31 not even that; the 0.1.2 videos show the whole game. What they show:
   1. The controls are not understood. Both 0.1.2 players spend their first 10-20 s TAPPING pucks, one his own, the other the
@@ -533,6 +595,105 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
 - [ ] #rec-11 Read the 0.1.3 playtest once one runs: first-try stage-1 losses (0.1.2: 6 of 15), quits on the stage-1 win
   card, quits before the second shot (0.1.2: 4 of 20), time to stage 3. P4D also lists a 0.1.4 that this readout did
   not touch.
+- [x] #rec-12 Back in play within ~3 s of the first stage-1 win (#playtest-recordings-readout 1): no wheel on that win (its
+  intro moves to the first boss win, or to stage 3), the result card's coins fly while stage 2's board is already
+  building, and the first-win gift waits for the first break between later stages. Re-read the quit rate on the
+  stage-1 win (0.2.x: 6 of 13 inside 9 s).
+  → done 22 Dec 2026 (owner: no wheel after stage 1, the gift instead of the result card): the wheel turns only after a
+  boss win; the first win shows no result card but the first-win gift straight away, worn by itself after a 3.5 s count
+  (`GIFT_AUTO_MS`), "Keep old" keeps the pucks the player has, then stage 2. Measured in the browser on a fresh
+  save: stage 2's board 4.2 s after the win (3.0 s with "Keep old"). Re-read the quit rate on the next playtest.
+- [x] #rec-13 No "Rematch" on a won card until stage 3 is won (Next is the only button), or a rematch of a stage still
+  under onboarding relief keeps that relief (#playtest-recordings-readout 3).
+  → done 22 Dec 2026 (owner: no rematch at all, only forward; old stages from the stage selector): no result card has
+  a rematch. A win offers Next, a loss or a draw "Continue" (the stage again), beside the stage map once stage 3 is
+  won. The ad offer "rematch with a free Bomb" on a loss and the white flag's mid-match Replay stay.
+- [x] #rec-14 An earned stage-1 win (owner decision: the throw was asked for as "the enemy shooting down his own pucks"):
+  at most one self knock-off per egg turn, so the player's own hits carry the match (3-4 of them, ~30-40 s), and the
+  egg never clears its row in one burst (#playtest-recordings-readout 2).
+  → not doing (owner 22 Dec 2026): a stage-1 win at all matters more than an earned one; the throw stays.
+- [x] #rec-15 The first match's drag lesson within 2 s of the board: the goal banner does not hold it back on the first
+  match (the hand itself is the goal), and the airship's flyby waits for the player's first shot (#playtest-recordings-readout 4).
+  → done 22 Dec 2026: on the first stages (the tap-lesson relief) the lesson shows the moment the turn starts until
+  the match's first shot (no 2 s idle count), and the stage-1 flyby and free Air Strike come on the player's second
+  turn. The goal banner was already off for a fresh player (stage 1's New card says the goal). Browser, fresh save:
+  the lesson is up on the first frame of the first turn.
+- [x] #rec-16 Stage-5 boss first-try relief: extend `SOFT_EGG` (onboarding.ts) to Big Yolk's first try, measured like
+  #rec-9 (#playtest-recordings-readout 6).
+  → done 22 Dec 2026: Big Yolk's first-timer slack 0.2/0.8 → 0.5/0.9 (aim error / full power). 40 seeds
+  (`scripts/balance/boss-first-try.mjs`): a lesson follower 10 → 48 % of first tries, a fumbler 5 → 15 %; 0.6 aim
+  slack measured worse (the egg's wild full-power shots knock the player's pucks off too).
+- [x] #rec-17 Playtest reader as a tool: `tools/poki-playtests` lists a version's recordings through the deploy
+  profile, downloads the videos and sidecars WITHOUT opening the recording pages (that marks them watched), and prints
+  per-session timelines and contact sheets.
+  → done 22 Dec 2026: `pnpm poki:playtests --list` (versions, recordings, mean / median, unwatched), `pnpm
+  poki:playtests 0.2.2 [0.2.1 …] [--sheets] [--no-video]` → tools/poki-playtests/out/<version>/ (git-ignored):
+  videos and sidecars, timelines.txt, summary.json / .md (per session: device, length, fps, stages, results, stage-1
+  first shot and shots, seconds from the stage-1 win to leaving). The Chrome it opens closes again.
+- [x] #rec-18 The first-win gift never freezes (#playtest-recordings-readout 0.2.3 1a): its count runs through presses
+  outside its own buttons (a press on Equip / Keep old / All skins still answers at once; All skins holds it as now).
+  Measure: winners who never start stage 2 (0.2.3: 4 of 12).
+  → done 23 Dec 2026: no window press listener any more; the count holds only while All skins is open. Browser: a
+  stray tap beside the buttons, stage 2's card up 3.8 s after the gift.
+- [x] #rec-19 Stage 2's "New!" card goes on by itself on the first stages (#playtest-recordings-readout 0.2.3 1b): after
+  its demo has played once it starts the match after a short count, the result card's gold fuse under "Tap anywhere",
+  and "Tap anywhere" sits on a kit plate big enough to read on a phone. Measure: win → stage 2 start (0.2.3 median
+  12.2 s, browser 4.2 s).
+  → done 23 Dec 2026 for every "New!" card: one pass of the demo, then a 1.5 s gold fuse on a bigger "Tap anywhere"
+  plate (cards close after 4.4 s; stage 2's longer upgrade show-case after ~6.4 s). Stage 1's card measured 6.6 s
+  on a cold load (first-load frame stalls count as lost time).
+- [x] #rec-20 Stage 2's first try for players the thrown stage 1 did not train (#playtest-recordings-readout 0.2.3 2):
+  the own-loss guard on every shot of stage 2's first try (as the thrown stage 1 has: no release that would knock
+  the player's own puck off), and a look at the bomb in front of the middle puck (a first shot straight up blasts the
+  player's own row). Tune with a bot that plays like a 2-shot beginner (the fumbler), not the lesson follower. Goal:
+  real first tries ≥ 60 % won (0.2.3: 2 of 6; 0.1.2: 7 of 9).
+  → done 23 Dec 2026 (owner: stage 2 teaches the Bomb Puck special): the board bomb is gone, the player's six stand
+  spread in one row, the player brings two free Bomb Pucks (the specials bar unlocks after stage 1), the own-loss
+  guard covers the opening shots of stages 1-3 until stage 3 is won, and the first-try slack is 0.45 / 0.9
+  (30 seeds, player opening: follower 57 → 73 %, fumbler 43 → 57 %; bots fire no specials).
+- [x] #rec-21 The post-win sequence on slow devices (#playtest-recordings-readout 0.2.3 4): the gift reveal and stage 2's
+  card at 6× CPU throttle on a phone profile; both long stalls ran at 13-14 fps.
+  → done 23 Dec 2026 (PERF-LEDGER.md, tools/perf/postwin.mjs): the gift's count re-rendered the whole prompt ten
+  times a second (6-25 ms a tick at 6×, now ≤0.6), the "New!" card's fuse re-rendered the card every frame (my own
+  #rec-19 fuse; 1.6-8 ms a frame, now 0.2-0.4), the result card had the gift's count; under the gift, a won skin or
+  the result card the board and the egg keep their last frame (rAF work 8.0 → 1.0 ms a frame); on the weak tier the
+  reward's ray stage stands still (GPU-process raster in the reveal −75 %, desktop proxy). Nulls: the egg's rect
+  read, the backdrop blur. Open: a real weak phone to confirm the GPU part; the board itself at 6× (not measured
+  for this).
+- [x] #rec-22 On stage 1 a click shoots (#Event-Analysis 0.2.3 B): a press and release on a puck without a pull fires
+  the lesson's own shot, so the 8.5 % who reach the first turn and never shoot (desktop wins stage 1 60.5 % against
+  71.8 % on phones) see a first knock-off; find which own-puck losses the own-loss guard still lets through on the
+  thrown stage 1 (~35 of 100 matches lose one to the player's own shot). Owner decision first: should a click shoot?
+  → done 23 Dec 2026 (owner: "do What to do, in order"): on the thrown stage 1 a click on an own puck fires the
+  lesson's shot from it, a click on an egg piece fires the lesson's shot; both go through the own-loss guard. Stage 1
+  also has the player's bomb now (owner), well ahead of the row, which the lesson picks first. Open: the guard's own
+  leak (it gives way after two refusals in a row) is not measured yet; read `self_ko` on stage 1 in the next events.
+- [x] #rec-23 The world-2 wall (#Event-Analysis 0.2.3 D): stage 6 won in 39 % of matches right after the boss's 84 %;
+  extend the first-try slack (`SOFT_EGG`) to stages 6-10 and make world 2's first board its easiest. Target: stage 6
+  ≥ 65 % per match, world 2 ≥ 60 %. Owner decision: for everyone, or first tries only?
+  → done 23 Dec 2026 (owner: "make stages 6-30 easier, with stronger rubber banding the more the player loses in a
+  row"): every stage 6-30 has its own egg slack for everyone (stages/ease.ts, scripts/balance/stage-ease.mjs; lesson
+  follower as tuned 0-30 % → 60-85 %, mean 75 %, 40 seeds; world 2's first board 78 %). The rubber band grows with
+  every loss up to the fifth (+6 / 12 / 20 / 30 / 42 % aim error) and adds on top of a stage's own slack.
+- [x] #rec-24 A reason to play past world 1 (#Event-Analysis 0.2.3 E): something to play for that spans several stages
+  (the next skin a few wins away on the HUD, the chest per N wins, a world-2 reward announced at the boss). Measure
+  the tail: still playing at 8 / 15 min (6.2 / 1.9 % now). Owner decision: which carrot.
+  → done 23 Dec 2026 (owner: the next skin on the HUD): the win track (game/snap/winTrack.ts): a "Next skin" chip
+  under the HUD pips with the skin and three pips; every third campaign win after the first-win gift pays it with
+  the skin reveal. Also (owner): the bunny egg is the default skin and the white puck is gone; stage 2's first win
+  pays a Glue Puck and stage 3's a Bomb Puck, shown on the result card. Measure on the next Fit Test: still playing
+  at 5 / 8 / 15 min and the stage-6 win rate.
+
+- [x] #rec-25 The ghost player (owner 23 Dec 2026): on the player's first turn of stage 1 and stage 2 (until each is
+  won, campaign only) a see-through player shows how to play before the player touches anything. Stage 1: the pull
+  hand and the real aim kit pull a puck back, let go, and the board replays the shot as ghosts: two eggs over the edge.
+  Stage 2: the coach hand taps the bomb button, carries the bomb onto a puck, pulls, and the ghost bomb blows three
+  eggs away. Nothing real moves and nothing is spent; any press ends it; stage 1's pull lesson then shows the same
+  shot, stage 2's "Try it!" bubble comes after it. The shots (stages/ghostShow.ts) were picked by an offline search
+  (scripts/balance/ghost-show-search.mjs) for robustness (every ±0.02 rad / ±5 % neighbour gives the same count); the
+  game plays the shot out on the live board first and skips the show if it would not give exactly that.
+  Measure on the next Fit Test: the stage-1 first-shot delay, the share who never shoot (8.5 % in 0.2.3), and stage 2's
+  first-shot bomb use.
 
 - [x] #ads-1.0 **REVERT BEFORE 1.0.0.** The first interstitial of a session waits 8 minutes of active play on Poki(
   `BREAK_AD_FIRST_GAP_S = 480`,

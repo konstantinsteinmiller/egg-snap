@@ -36,8 +36,11 @@ export interface BoardScene {
   selectedId: number
   /** The puck a mouse press would grab (#base-18), or -1. */
   hoverId?: number
-  /** The lesson's ghost shot: its playout and seconds since the hand let go. */
-  ghost?: { play: Playout; t: number } | null
+  /** The lesson's ghost shot: its playout and seconds since the hand let go. The ghost player (stages/ghostShow.ts)
+   *  adds its own see-through `alpha`, the `shooter`'s special (a ghost bomb), its blasts' `vfx`, and `dim`: the
+   *  real pucks its shot moves are drawn that see-through meanwhile (each from `movedAt`, the replay second its ghost
+   *  sets off), so the knocked-off ghosts read as gone. */
+  ghost?: { play: Playout; t: number; alpha?: number; shooter?: { id: number; special: SpecialPuckType } | null; vfx?: Vfx | null; dim?: number; movedAt?: ReadonlyMap<number, number> } | null
   /** The special armed for the next shot: shown on the grabbed puck (#base-43). */
   armed?: SpecialPuckType | null
   /** The NPC's telegraphed special (#worlds-7): shown on its puck before it fires. */
@@ -194,12 +197,14 @@ const bombFx = (): BombFx | null => {
   return out as BombFx
 }
 /** A painting centred on (x, y), `d` px across its long side. */
+/** Every effect drawn while this is below 1 is see-through by that much: the ghost player's blast (drawGhost). */
+let fxAlpha = 1
 const sprite = (ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, d: number, alpha: number, rot = 0): void => {
   if (alpha <= 0.01 || d <= 0) return
   const k = d / Math.max(img.naturalWidth, img.naturalHeight)
   const w = img.naturalWidth * k
   const h = img.naturalHeight * k
-  ctx.globalAlpha = Math.min(1, alpha)
+  ctx.globalAlpha = Math.min(1, alpha) * fxAlpha
   if (rot) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot)
     ctx.drawImage(img, -w / 2, -h / 2, w, h)
@@ -232,7 +237,6 @@ const drawPaintedBlast = (ctx: CanvasRenderingContext2D, art: BombFx, b: Blast, 
 /** The opponent's egg pieces (owner 2026-12-20, snap-egg-pucks): upright, not round. */
 const isEggSkin = (skin: string): boolean => skin.startsWith('egg')
 /** An egg skin the player unlocked (shop "Eggs"), not a campaign opponent's egg. */
-const isPlayerEggSkin = (skin: string): boolean => skin.startsWith('egg-') && !/^egg-w\d$/.test(skin)
 let unitArtResolver: ((path: string) => string | null) | null = null
 /** Set by the scene: the build's shipped-file lookup for the unit emblems. */
 export const setUnitArtResolver = (fn: ((path: string) => string | null) | null): void => { unitArtResolver = fn; markArt.clear(); tileArt.clear(); tilePatterns.clear() }
@@ -610,14 +614,8 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.drawImage(coat, -w / 2, -w * 0.5, w, h)
   }
   if (egg) drawCoat()
-  // The player's egg skins stand on a painted gold stand (ES-03), so they never
-  // read as the opponent's eggs (those stand on the board).
-  const stand = egg && isPlayerEggSkin(look) ? paintedAt(FX('egg-stand')) : null
-  if (stand) {
-    const sw = r * 2.15
-    const sh = (sw * stand.naturalHeight) / stand.naturalWidth
-    ctx.drawImage(stand, -sw / 2, r * 0.98 - sh * 0.62, sw, sh)
-  }
+  // The player's egg skins stood on a painted gold stand (ES-03) until 23 Dec 2026 (owner: removed): every egg
+  // piece now stands on the board itself.
   if (egg && picture) {
     // An egg stands upright on its puck's hitbox and rocks with the knocks;
     // its hat may rise above the circle.
@@ -1369,8 +1367,26 @@ const drawUnits: Layer = (ctx, s) => {
   if (!pucks) return
   drawBombZones(ctx, s, pucks)
   drawTrails(ctx, s, pucks)
-  for (const p of pucks) if (p.alive && !p.falling) drawPuck(ctx, s, p)
-  for (const p of pucks) if (p.alive && p.falling) drawPuck(ctx, s, p)
+  const g = s.ghost
+  const dim = g && g.dim !== undefined && g.dim < 1 && g.movedAt ? g.dim : 1
+  if (dim < 1) {
+    // the ghost player's replay: what its shot moves fades behind the ghosts, each puck once its ghost sets off
+    const at = g!.movedAt!
+    const t = g!.t
+    const isMoved = (id: number): boolean => { const m = at.get(id); return m !== undefined && m <= t }
+    for (const p of pucks) {
+      if (!p.alive) continue
+      if (!isMoved(p.id)) { if (!p.falling) drawPuck(ctx, s, p); continue }
+      ctx.save()
+      ctx.globalAlpha = dim
+      drawPuck(ctx, s, p, true) // ghost mode multiplies the dim in (no hover ring, shake or glue: none is up during the show)
+      ctx.restore()
+    }
+    for (const p of pucks) if (p.alive && p.falling && !isMoved(p.id)) drawPuck(ctx, s, p)
+  } else {
+    for (const p of pucks) if (p.alive && !p.falling) drawPuck(ctx, s, p)
+    for (const p of pucks) if (p.alive && p.falling) drawPuck(ctx, s, p)
+  }
   // markers that sit over the pieces (a tall boss painting would hide them)
   const w = s.world
   if (!w) return
@@ -1390,9 +1406,10 @@ const drawVfx: Layer = (ctx, s) => {
   // The painted blast replaces the drawn flash, ring and smoke (FX-05).
   const art = blasts.length || sparks.some((sp) => sp.ember) ? bombFx() : null
   ctx.save()
+  if (fxAlpha !== 1) ctx.globalAlpha = fxAlpha // only the ghost player's blast draws see-through
   if (art && blasts.length) {
     for (const b of blasts) { const c = toPx(s, b.x, b.y); drawPaintedBlast(ctx, art, b, c.x, c.y, cell) }
-    ctx.globalAlpha = 1
+    ctx.globalAlpha = fxAlpha
   }
   for (const f of flashes) {
     if (art && f.bomb) continue
@@ -1410,7 +1427,7 @@ const drawVfx: Layer = (ctx, s) => {
     if (art && sh.bomb) continue
     const c = toPx(s, sh.x, sh.y)
     const k = Math.max(0, sh.life / sh.total)
-    ctx.globalAlpha = k
+    ctx.globalAlpha = (k) * fxAlpha
     ctx.strokeStyle = '#ffd23f'
     ctx.lineWidth = cell * 0.16 * k + 1
     ctx.beginPath(); ctx.arc(c.x, c.y, sh.r * cell, 0, Math.PI * 2); ctx.stroke()
@@ -1424,7 +1441,7 @@ const drawVfx: Layer = (ctx, s) => {
     if (art && d.bomb) continue
     const c = toPx(s, d.x, d.y)
     if (dustArt) { sprite(ctx, dustArt, c.x, c.y, d.r * cell * 2.6, Math.max(0, d.life / d.max) * 0.6); continue }
-    ctx.globalAlpha = Math.max(0, d.life / d.max) * 0.5
+    ctx.globalAlpha = (Math.max(0, d.life / d.max) * 0.5) * fxAlpha
     ctx.beginPath()
     ctx.arc(c.x, c.y, d.r * cell, 0, Math.PI * 2)
     ctx.fill()
@@ -1442,7 +1459,7 @@ const drawVfx: Layer = (ctx, s) => {
       sprite(ctx, frameArt, c.x, c.y, (r.r * cell * 2) / hit.band, Math.max(0, r.life / 0.4) * 0.9)
       continue
     }
-    ctx.globalAlpha = Math.max(0, r.life / 0.4) * 0.6
+    ctx.globalAlpha = (Math.max(0, r.life / 0.4) * 0.6) * fxAlpha
     ctx.strokeStyle = r.color
     ctx.beginPath()
     ctx.arc(c.x, c.y, r.r * cell, 0, Math.PI * 2)
@@ -1463,7 +1480,7 @@ const drawVfx: Layer = (ctx, s) => {
       sprite(ctx, art, c.x, c.y, sp.size * cell * (frosty ? 3.6 : 3.2), Math.max(0, sp.life / sp.max), sp.life * 9)
       continue
     }
-    ctx.globalAlpha = Math.max(0, sp.life / sp.max)
+    ctx.globalAlpha = (Math.max(0, sp.life / sp.max)) * fxAlpha
     ctx.fillStyle = sp.color
     ctx.beginPath()
     ctx.arc(c.x, c.y, sp.size * cell, 0, Math.PI * 2)
@@ -1483,8 +1500,9 @@ const drawGhost: Layer = (ctx, s) => {
   const i = Math.min(frames.length - 1, Math.floor(g.t / g.play.frameDt))
   // Fade out over the last 0.3 s of the loop.
   const tail = Math.max(0, Math.min(1, (g.t - frames.length * g.play.frameDt) / 0.3))
-  const alpha = 0.42 * (1 - tail)
+  const alpha = (g.alpha ?? 0.42) * (1 - tail)
   if (alpha <= 0.01) return
+  const shooter = g.shooter ?? null
   // Only on the playing field (UIA-15, 21 Dec 2026: a ghost egg knocked off
   // drifted over the frame and read as a glitch): it vanishes at the edge.
   ctx.save()
@@ -1496,10 +1514,16 @@ const drawGhost: Layer = (ctx, s) => {
     if (!real) continue
     ctx.save()
     ctx.globalAlpha = alpha
-    drawPuck(ctx, s, { ...real, x: gp.x, y: gp.y, spin: gp.spin, falling: gp.falling, fallT: gp.fallT, blasted: gp.blasted, holed: gp.holed }, true)
+    const special = shooter && shooter.id === gp.id ? shooter.special : real.special
+    drawPuck(ctx, s, { ...real, special, x: gp.x, y: gp.y, spin: gp.spin, falling: gp.falling, fallT: gp.fallT, blasted: gp.blasted, holed: gp.holed }, true)
     ctx.restore()
   }
   ctx.restore()
+  // the ghost bomb's blast, as see-through as the ghosts (not clipped: a blast reaches over the edge as a real one does)
+  if (g.vfx && (g.vfx.blasts.length || g.vfx.sparks.length || g.vfx.flashes.length)) {
+    fxAlpha = Math.min(1, (g.alpha ?? 0.42) * 1.35)
+    try { drawVfx(ctx, { ...s, vfx: g.vfx }) } finally { fxAlpha = 1 }
+  }
 }
 
 // ─── The Air Strike's airship (owner 22 Dec 2026, #Event-Analysis) ─────────

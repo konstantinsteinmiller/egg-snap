@@ -1,4 +1,6 @@
 import type { NpcHandicap } from './sim/ai/types'
+import { ghostShowFor } from './stages/ghostShow'
+import type { GhostShowShot } from './stages/ghostShow'
 
 /**
  * First-timer relief (owner 22 Dec 2026, roadmap #rec-1..#rec-6): what the first campaign stages cost a beginner, in
@@ -19,15 +21,17 @@ import type { NpcHandicap } from './sim/ai/types'
  *     slack (`SOFT_EGG`: a wider aim, mostly full power, like the rubber band after losses). The 0.1.4 Player Fit
  *     Test (549 players) lost 40-50 % of the first tries of stages 2-5 and half its players between stage 3 and 4.
  *     Measured 22 Dec 2026, 20 seeds, first try as tuned → relieved, for a player who copies the lesson hand every
- *     other shot (±12°, ±20 % power): stage 2 25 → 80 %, stage 3 35 → 60 %, stage 4 30 → 70 %, stage 5 0 → 10 %
- *     (bots are poor at the boss; real players won 52 % of its matches); a fumbler (the floor) 0 → 20 / 20 / 45 / 0 %.
+ *     other shot (±12°, ±20 % power): stage 2 25 → 80 %, stage 3 35 → 60 %, stage 4 30 → 70 %, stage 5 0 → 48 %
+ *     (#rec-16, 40 seeds; bots are poor at the boss; real players won 52 % of its matches); a fumbler (the floor) 0 → 20 / 20 / 45 / 15 %.
  *     Stage 3 keeps the mild slack: a wider aim there let the fumbler win 60 % (the egg's own full-power misses fly
  *     off past the walls)
  *   - the first three stages, until stage 3 is won: a tap on a puck without a pull answers at once (the pull-back hand
  *     at that puck, then the lesson from it); a tap on an egg's puck answers with the ✕ and the lesson from one of the
  *     player's own; a pull weaker than `minPower` is not a shot but the same answer as a tap
- *   - the result card while stage 3 is not won yet: no stage-map button (a loss offers only the rematch), and a win
- *     goes on to the next stage by itself after a short count (any press on the card keeps it)
+ *   - the result card while stage 3 is not won yet: no stage-map button (a loss offers only "Continue", the stage
+ *     again; no card has a rematch since #rec-13), and a win goes on to the next stage by itself after a short count
+ *     (any press on the card keeps it). The first win (stage 1) shows no card at all: the first-win gift instead,
+ *     worn by itself after its count, then stage 2 (#rec-12)
  *
  * Gated on campaign stages WON (`clearedStages`, unlocks.ts), the high-water mark a campaign reset keeps, which the
  * portal's save mirror carries to a returning player's new device: a player who has won stage 3 once never sees any
@@ -40,10 +44,14 @@ export const ONBOARDING_STAGES = 3
 export const SOFT_EGG_STAGES = 5
 /** The egg's slack per stage for a player who has not won stage 5 yet (the measured numbers are in the header). */
 export const SOFT_EGG: Readonly<Record<string, NpcHandicap>> = Object.freeze({
-  'w1-2': { aimError: 0.3, fullPower: 0.9 },
+  // Stage 2 lost its own bomb and spread its pucks (#rec-20, owner 22 Dec 2026: the player brings two Bomb Pucks):
+  // 30 seeds, the player opening, 0.3 → 0.45: follower 57 → 73 %, fumbler 43 → 57 % (bots use no specials)
+  'w1-2': { aimError: 0.45, fullPower: 0.9 },
   'w1-3': { aimError: 0.12, fullPower: 0.8 },
   'w1-4': { aimError: 0.2, fullPower: 0.8 },
-  'w1-5': { aimError: 0.2, fullPower: 0.8 }
+  // Big Yolk (#rec-16): a 0.2.2 playtester lost its first try after a clean 4-min run and left. 0.2 → 0.5 aim
+  // slack, 40 seeds: lesson follower 10 → 48 %, fumbler 5 → 15 % (scripts/balance/boss-first-try.mjs)
+  'w1-5': { aimError: 0.5, fullPower: 0.9 }
 })
 /** The stage whose egg throws the match until the player first wins it. */
 export const THROWN_STAGE = 'w1-1'
@@ -52,8 +60,9 @@ export const THROWN_STAGE = 'w1-1'
 export const ONBOARDING_MIN_POWER = 0.2
 /** How long a won result card counts before it goes on to the next stage by itself (ms, after the card arms). */
 export const AUTO_NEXT_MS = 4000
-/** How long the first-win gift prompt counts before the gift is worn and play goes on (#Event-Analysis). */
-export const GIFT_AUTO_MS = 5000
+/** How long the first-win gift prompt counts before the gift is worn and play goes on (#Event-Analysis). Since
+ *  #rec-12 the prompt stands in for the stage-1 win card itself, so the count is short: back in play within ~4 s. */
+export const GIFT_AUTO_MS = 3500
 
 export interface OnboardingRelief {
   /** The egg throws the match (sim/ai/types.ts `NpcHandicap.throwing`). */
@@ -70,9 +79,16 @@ export interface OnboardingRelief {
   firstKnockBeat: boolean
   /** Stage 1 brings a free Air Strike, announced by the airship crossing the table (the early hook). */
   freeAirstrike: boolean
+  /** A click on a puck (a press and release without a pull) fires the lesson's shot from it, and a click on one of the
+   *  egg's fires the lesson's shot (#rec-22, 0.2.3 events: 8.5 % reached stage 1's first turn and never shot; desktop
+   *  won stage 1 60 % against phones' 72 %, its players clicking). The thrown stage 1 only. */
+  clickShoots: boolean
+  /** The ghost player (owner 23 Dec 2026, stages/ghostShow.ts): on stage 1 and stage 2 until each is won, a
+   *  see-through player shows a shot on the player's first turn (stage 2's with a bomb), or null. */
+  ghostShow: GhostShowShot | null
 }
 
-const NONE: OnboardingRelief = Object.freeze({ throwing: false, guardAllShots: false, tapLesson: false, minPower: 0, eggHandicap: null, firstKnockBeat: false, freeAirstrike: false })
+const NONE: OnboardingRelief = Object.freeze({ throwing: false, guardAllShots: false, tapLesson: false, minPower: 0, eggHandicap: null, firstKnockBeat: false, freeAirstrike: false, clickShoots: false, ghostShow: null })
 
 /** The relief for a match of `stageId` by a player who has won `cleared` campaign stages. */
 export const onboardingRelief = (stageId: string, cleared: number, campaign: boolean): OnboardingRelief => {
@@ -82,7 +98,7 @@ export const onboardingRelief = (stageId: string, cleared: number, campaign: boo
   // #Event-Analysis, the early hook (owner 22 Dec 2026): 13 % were gone by 15 s.
   const hook = { firstKnockBeat: true, freeAirstrike: stageId === THROWN_STAGE }
   if (!(cleared < ONBOARDING_STAGES)) return { ...NONE, eggHandicap, ...hook }
-  return { throwing: thrown, guardAllShots: thrown, tapLesson: true, minPower: ONBOARDING_MIN_POWER, eggHandicap, ...hook }
+  return { throwing: thrown, guardAllShots: thrown, tapLesson: true, minPower: ONBOARDING_MIN_POWER, eggHandicap, ...hook, clickShoots: thrown, ghostShow: ghostShowFor(stageId, cleared, campaign) }
 }
 
 /** Two handicaps at once (the rubber band and the first-timer slack): the larger of each. */

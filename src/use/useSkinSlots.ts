@@ -16,12 +16,15 @@ import {
   type SkinSlot,
   type SkinTier
 } from '@/game/snap/skinSlots'
+import { TRACK_SLOT } from '@/game/snap/winTrack'
 
 const pools = skinPools(publicAssetExists)
 
 /** Every skin slot, pass first (the rare at tier 50 is dealt before the daily ones). */
 const PASS_SLOTS: SkinSlot[] = Object.entries(PASS_SKIN_TIERS).map(([n, tier]) => ({ key: `pass:${n}`, tier }))
 const DAILY_SLOTS: SkinSlot[] = Object.entries(DAILY_SKIN_DAYS).map(([n, tier]) => ({ key: `daily:${n}`, tier }))
+/** The win track's skin (game/snap/winTrack.ts): never dealt to the pass or the daily streak as well. */
+const TRACK_SLOTS: SkinSlot[] = [TRACK_SLOT]
 
 export interface SlotReward {
   /** The skin it pays, or null when it pays coins instead. */
@@ -50,9 +53,11 @@ export default function useSkinSlots() {
 
   /** The pass opened: its unclaimed skin tiers take an unowned skin each. */
   const refreshPass = (isClaimed: (tier: number) => boolean): void =>
-    deal(PASS_SLOTS, DAILY_SLOTS, (key) => isClaimed(Number(key.slice(5))))
+    deal(PASS_SLOTS, [...DAILY_SLOTS, ...TRACK_SLOTS], (key) => isClaimed(Number(key.slice(5))))
   /** The daily window opened: its skin days take an unowned skin each. */
-  const refreshDaily = (): void => deal(DAILY_SLOTS, PASS_SLOTS, () => false)
+  const refreshDaily = (): void => deal(DAILY_SLOTS, [...PASS_SLOTS, ...TRACK_SLOTS], () => false)
+  /** The win track's next skin: kept while unowned, else a fresh unowned one (#rec-24). */
+  const refreshTrack = (): void => deal(TRACK_SLOTS, [...PASS_SLOTS, ...DAILY_SLOTS], () => false)
 
   /** What a slot pays now (its skin, or coins when none was left for it). */
   const slotReward = (slot: SkinSlot | null): SlotReward | null => {
@@ -75,5 +80,5 @@ export default function useSkinSlots() {
     return r
   }
 
-  return { pools, refreshPass, refreshDaily, slotReward, claimSlot }
+  return { pools, refreshPass, refreshDaily, refreshTrack, slotReward, claimSlot }
 }

@@ -11,7 +11,7 @@ export default {
       'new': '新！',
       'tapAnywhere': '点击任意位置',
       'w1_1': '把它们撞下棋盘！',
-      'w1_2': '炸弹会炸飞周围一切！',
+      'w1_2': '把棋子变成炸弹！',
       'w1_3': '墙会挡路，绕开瞄准！',
       'w1_4': '弹板会更快地弹回！',
       'w1_5': '从侧面撞大蛋！',
@@ -152,6 +152,7 @@ export default {
       'title': '首胜礼物!',
       'body': '这款棋子外观归你了。现在装备吗?',
       'later': '稍后',
+      'keepOld': '保留原样',
       'allSkins': '全部皮肤'
     },
     // Phase E (#base-41..48): special pucks, multi-kill callouts, pucks-left pips.
@@ -176,6 +177,7 @@ export default {
     'specials': { 'title': '特殊棋子', 'tryIt': '试试看！', 'have': '拥有 {n} 个', 'packWhat': '×{n} 是什么意思?', 'packHelp': '购买一次得到 {n} 个{name}。对局中先点它,再点你的一枚棋子。' },
     'airstrike': { 'packHelp': '购买一次得到 {n} 个{name}。对局中在你的回合点它。', 'drop': '投下炸弹!', 'space': '空格', 'click': '点击', 'tap': '轻触', 'auto': '等待,它会击中标记的棋子' },
     'flag': { 'open': '关卡菜单', 'replay': '重玩本关', 'surrender': '认输', 'surrenderAsk': '认输吗？会算作失败', 'stages': '更换关卡', 'back': '继续游戏' },
+    'track': { 'label': '下一个皮肤' },
     'wheel': { 'title': '幸运转盘', 'spinning': '转动中…', 'respin': '再转一次', 'continue': '继续', 'wonCoins': '金币×{mult}：+{coins}', 'wonSkin': '新皮肤：{name}！+{coins}', 'wonBonus': '奖励：+{coins}', 'newSkin': '新皮肤！' },
     'multi': { 'double': '双杀！', 'triple': '三杀！', 'mega': '超杀！', 'ouch': '哎哟 ×{n}' },
     'pips': { 'you': '你的棋子：{n}', 'them': '对手棋子：{n}' },

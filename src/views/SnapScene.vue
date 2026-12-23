@@ -43,8 +43,10 @@ import { isBreakAdDue, noteExternalInterstitial, playCountdownInterstitial, tick
 import { adProviderName, isRewardedReady, showRewardedAd } from '@/use/useAds'
 import { flushSaveNow } from '@/use/useSaveStatus'
 import SnapWheel from '@/components/snap/SnapWheel.vue'
-import { WHEEL_INTRO_STAGE, firstLandingExtra, landingValue, respinOffered, wheelDue, type WheelPrize } from '@/game/snap/wheel'
+import { firstLandingExtra, landingValue, respinOffered, wheelDue, type WheelPrize } from '@/game/snap/wheel'
 import useSkinSlots from '@/use/useSkinSlots'
+import { bandOver, stageEase } from '@/game/snap/stages/ease'
+import { TRACK_KEY, TRACK_SLOT, TRACK_WINS, stepTrack } from '@/game/snap/winTrack'
 import { adGraceOver } from '@/use/useAdGrace'
 import { hudRewardedAllowed, rewardedOffer } from '@/game/snap/adOffers'
 import { setSceneGameplayLive } from '@/use/usePortalGameplay'
@@ -70,6 +72,7 @@ import SnapOpponent from '@/components/snap/SnapOpponent.vue'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import SnapDragLesson from '@/components/snap/SnapDragLesson.vue'
 import SnapSpecialLesson from '@/components/snap/SnapSpecialLesson.vue'
+import SnapGhostShow from '@/components/snap/SnapGhostShow.vue'
 import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
 import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
 import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
@@ -164,7 +167,7 @@ const pvp = useSnapPvp()
 const campaignStats = (): SnapAnalyticsHandle['stats'] | null => (versus.value ? null : analytics?.stats ?? null)
 const battlePass = useBattlePass()
 const engine = useSnapEngine()
-const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId, armedSpecial, shotKills, npcArmed, skipping, pullBack } = engine
+const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId, armedSpecial, shotKills, npcArmed, skipping, pullBack, ghostShow, ghostShowAhead } = engine
 
 /** The dev handle's loaded stage (any stage, its own NPC level). */
 const stageOverride = ref<string | null>(null)
@@ -296,8 +299,9 @@ const renderLoop = (now: number): void => {
     noteBattleFrame(dt)
   }
   // Nothing to see under an ad, a hidden tab or a portal pause: keep the last
-  // frame and spend nothing (#base-53). A resize still repaints once.
-  if ((isAdShowing.value || isVisibilityHidden.value || isPlatformPaused.value) && !boardDirty) return
+  // frame and spend nothing (#base-53). A resize still repaints once. The same under a reward overlay, which blurs
+  // the whole scene (#rec-21).
+  if ((isAdShowing.value || isVisibilityHidden.value || isPlatformPaused.value || underReward.value) && !boardDirty) return
   const c = canvasRef.value
   const ctx = c?.getContext('2d')
   if (!c || !ctx) return
@@ -326,12 +330,46 @@ const renderLoop = (now: number): void => {
 
 // ─── Match lifecycle ─────────────────────────────────────────────────────────
 
+/** A reward overlay is up: the gift, a won skin or the result card, all on FReward, whose backdrop blur covers the
+ *  whole scene. The board and the egg keep their last frame under it and spend nothing (#rec-21: a phone's post-win
+ *  sequence ran at 13-14 fps). */
+const underReward = computed(() => showReward.value || showGift.value || !!skinReveal.value)
+
 const inMatch = computed(() => ['deciding_turn', 'player_turn', 'player_launched', 'npc_turn', 'npc_launched'].includes(phase.value))
 
 // ─── Special pucks (#base-43..47) ───────────────────────────────────────────
 
-/** The one-time "try it" bubble on the free bomb of match 2 (#base-47). */
+/** The one-time "try it" bubble on the free bombs (#base-47; stage 2 since 22 Dec 2026). */
 const tryBomb = ref(false)
+/** Stage 2's two free bombs (owner 22 Dec 2026): the "Try it!" bubble goes first, and the shot lesson (which a
+ *  first-timer's first shot shows at once, #rec-15) waits TRY_FIRST_MS for it. */
+const TRY_FIRST_MS = 4000
+const tryFirst = ref(false)
+let tryFirstTimer: number | null = null
+watch([tryBomb, () => phase.value, ghostShowAhead], ([t, p, ghost]) => {
+  if (!t) {
+    tryFirst.value = false
+    if (tryFirstTimer !== null) { clearTimeout(tryFirstTimer); tryFirstTimer = null }
+    return
+  }
+  // the ghost player's bomb show goes first (stages/ghostShow.ts): the bubble then points at the button it tapped
+  if (p === 'player_turn' && !ghost && tryFirstTimer === null) {
+    tryFirst.value = true
+    tryFirstTimer = window.setTimeout(() => { tryFirst.value = false }, TRY_FIRST_MS)
+  }
+})
+
+// ─── The ghost player (owner 23 Dec 2026, stages/ghostShow.ts) ──────────────
+/** The special's button the ghost hand taps (stage px), read when a show with a special starts. */
+const ghostButton = ref<{ x: number; y: number } | null>(null)
+watch(ghostShow, (v) => {
+  const root = stageEl.value
+  const btn = v?.special ? root?.querySelector<HTMLElement>(`.special-btn[data-special="${v.special}"]`) : null
+  if (!root || !btn) { ghostButton.value = null; return }
+  const rr = root.getBoundingClientRect()
+  const br = btn.getBoundingClientRect()
+  ghostButton.value = { x: br.left + br.width / 2 - rr.left, y: br.top + br.height / 2 - rr.top }
+})
 
 // ─── The Air Strike (owner 22 Dec 2026, #Event-Analysis: the early hook) ────
 // Stage 1 opens with the airship crossing the table; once it has passed, its
@@ -427,7 +465,7 @@ const onArm = (id: Exclude<SpecialPuckType, 'normal'> | null): void => {
   } else playSound('snap/tap', 0.03, 0.8)
 }
 const specialTryId = computed(() =>
-  tryBomb.value && phase.value === 'player_turn' && !showIdea.value && !showLesson.value ? 'bomb' as const
+  tryBomb.value && phase.value === 'player_turn' && !showIdea.value && !showLesson.value && !ghostShowAhead.value ? 'bomb' as const
     : tryStrike.value && phase.value === 'player_turn' && !showIdea.value && !airstrikeOn.value ? 'airstrike' as const : null)
 
 // ─── Multi-kills (#base-41) and the egg's reactions (#base-42) ──────────────
@@ -514,12 +552,15 @@ watch(npcEmotion, (e, before) => {
 // A shot that knocks nothing off: the egg taunts a player's miss, sulks at its own.
 let pucksBeforeShot = 0
 watch(phase, (now, before) => {
-  if (now === 'player_turn' && strikeOffer) playStageFlyby()
+  // The airship waits for the player's first shot (#rec-15): over the first turn it drew the eye from the lesson.
+  if (now === 'player_turn' && strikeOffer && engine.playerShots() > 0) playStageFlyby()
   campaignStats()?.playerTurn(now === 'player_turn')
   // The first-shot clock starts when the player's first turn is announced
   // (after the egg's opening shot when the egg opens).
   if ((now === 'deciding_turn' && announceOwner.value === 'player') || now === 'player_turn') campaignStats()?.playerUp()
   if (now === 'player_launched') campaignStats()?.launch()
+  // A shot is real play even when no drag made it (stage 1's click fires the lesson's shot, #rec-22).
+  if (now === 'player_launched') firstDragDone.value = true
   if (now === 'player_launched' && !versus.value) snap.funnelFirstShot(performance.now() / 1000)
   if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
   if (now === 'player_launched' || now === 'npc_launched') eggLostThisShot = 0
@@ -567,14 +608,19 @@ const buildMatch = (autoStart: boolean): void => {
     // Campaign: the opener switches every match (#base-20, stages/opener.ts);
     // a new player's first match is opened by the player.
     playerFirst: matchCtx.opener === 'player',
-    // First match: a release that would lose an own puck does not fire (#base-16).
-    guardOwnLoss: !snap.tutorialDone.value,
+    // First match: a release that would lose an own puck does not fire (#base-16). Since #rec-20 (0.2.3 events: on
+    // stage 2 own shots lost pucks in ~58 of 100 matches) the opening shots of the first three stages too, until
+    // stage 3 is won (relief.tapLesson).
+    guardOwnLoss: !snap.tutorialDone.value || relief.tapLesson,
     playerSkin: snap.equippedPuckSkin.value,
     // The egg plays with its baby eggs, a boss with itself (owner 2026-12-20).
     npcSkin: eggPuckSkin(currentStage.value, matchCtx.boss, (() => { try { return getStage(currentStage.value).world } catch { return undefined } })()),
     boardSkin: snap.equippedBoardSkin.value,
     npcLevel: stageOverride.value ? undefined : play.npcLevel,
-    npcHandicap: relief.throwing ? { ...(band.handicap ?? { aimError: 0, fullPower: 0 }), throwing: true } : mergeHandicap(band.handicap, relief.eggHandicap),
+    // The egg's slack: the first-timer's (stages 2-5) or the stage's own for everyone (stages 6-30, stages/ease.ts),
+    // with the loss run's added on top (#rec-23).
+    npcHandicap: relief.throwing ? { ...(band.handicap ?? { aimError: 0, fullPower: 0 }), throwing: true }
+      : bandOver(mergeHandicap(relief.eggHandicap, stageOverride.value ? null : stageEase(currentStage.value)), band.handicap),
     relief,
     // The difficulty switch in Options (roadmap #6); a match in progress keeps its own.
     npcStyle: npcStyleFor((matchDifficulty = snapDifficultyOf(userDifficulty.value))),
@@ -583,7 +629,8 @@ const buildMatch = (autoStart: boolean): void => {
     autoStart: false
   })
   // The second match ever brings a free Bomb Puck to try (#base-47).
-  tryBomb.value = snap.giveBombTrial()
+  // Only ever raised here: a second build of the same match (the gift hand-over builds stage 2 twice) must not lower it.
+  if (snap.giveBombTrial()) tryBomb.value = true
   if (autoStart) beginMatch()
 }
 
@@ -665,6 +712,8 @@ const lastCoins = ref(0)
 const lastStars = ref<StarBreakdown>({ stars: 0, win: false, keep: false, quick: false })
 const lastThresholds = ref<{ pucksLeft: number; shots: number } | null>(null)
 const lastNewBest = ref(false)
+/** The special the last win paid (STAGE_REWARDS: Glue after stage 2, Bomb after stage 3), shown on the card. */
+const lastSpecial = ref<'bomb' | 'glue' | null>(null)
 const lastRankScore = ref(0)
 /** The rank score for the leaderboard window (round 2 on). The HUD chip itself
  *  waits for its unlock (#16, `unlocked('rank')`). */
@@ -721,12 +770,12 @@ watch(gameResult, (result) => {
   snap.addCoins(coins)
   battlePass.awardXp(matchXp({ result, knockedOff: knocked, stars: stars.stars }))
   if (result === 'win') snap.giveFirstWinGift(FIRST_WIN_GIFT)
+  // A Glue Puck for stage 2's first win, a Bomb Puck for stage 3's (owner 22 Dec 2026). Not for a dev-loaded stage.
+  lastSpecial.value = result === 'win' && !stageOverride.value && !versus.value ? snap.giveStageReward(matchCtx.stageId) as 'bomb' | 'glue' | null : null
   snap.markTutorialDone()
-  // The lucky wheel (owner 22 Dec 2026): after a boss win, and once after the
-  // first stage-1 win. The win's coins are paid above; the wheel adds to them.
-  const wheel = wheelDue({ result, versus: !!versus.value, boss: matchCtx.boss, stageId: matchCtx.stageId, introDone: snap.getMisc(WHEEL_INTRO_KEY) > 0 })
+  // The lucky wheel (owner 22 Dec 2026): after a boss win. The win's coins are paid above; the wheel adds to them.
+  const wheel = wheelDue({ result, versus: !!versus.value, boss: matchCtx.boss })
   if (wheel) {
-    if (matchCtx.stageId === WHEEL_INTRO_STAGE) snap.setMisc(WHEEL_INTRO_KEY, 1)
     wheelBase.value = coins
     dealWheelSkins()
   }
@@ -744,18 +793,35 @@ watch(gameResult, (result) => {
     : toRemix ? { idea: 'remix', isNew: !snap.seenIdeas.value.includes('remix') } : null
   // The first win over the Grandmaster ends the campaign: the ending card instead of the result card.
   const ending = result === 'win' && matchCtx.stageId === FINAL_STAGE && outcome.firstClear
+  // The first win (stage 1, owner 22 Dec 2026, #rec-12): no result card, the gift straight away, worn by itself after
+  // its count, and on to stage 2. 7 of 15 0.2.x playtesters who won stage 1 left within 9 s, on the wheel and the
+  // cards after it.
+  const giftFirst = result === 'win' && !!snap.giftPending.value && resultAutoNext(clearedNow.value, !stageOverride.value)
+  // The win track (#rec-24, game/snap/winTrack.ts): every campaign win after the first-win gift counts; every third
+  // pays the skin on the HUD, revealed over the result card.
+  if (result === 'win' && !versus.value && !stageOverride.value && !giftFirst && snap.state.value.giftGiven) {
+    const step = stepTrack(snap.getMisc(TRACK_KEY))
+    snap.setMisc(TRACK_KEY, step.wins)
+    if (step.paid) {
+      skinSlotsApi.refreshTrack()
+      const paid = skinSlotsApi.claimSlot(TRACK_SLOT)
+      trackSkinWon = paid.skin
+      skinSlotsApi.refreshTrack()
+    }
+  }
   // A short beat so the last fall reads before the card covers the board.
   window.setTimeout(() => {
     if (ending) { showEnding.value = true; return }
     if (wheel) { showWheel.value = true; return }
+    if (giftFirst) { leaveResult(goOn); return }
     showReward.value = true
     void nextTick(() => fireCoinExplosion(resultCardRef.value?.coinEl ?? null))
+    if (trackSkinWon) { skinReveal.value = trackSkinWon; trackSkinWon = null }
   }, ending ? 1400 : 650)
 })
 
 // ─── The lucky wheel (owner 22 Dec 2026, game/snap/wheel.ts) ─────────────────
 
-const WHEEL_INTRO_KEY = 'wheelIntro'
 const showWheel = ref(false)
 const wheelRef = ref<{ resultEl: HTMLElement | null } | null>(null)
 /** The wheel's landings already flew the coins: the card that follows doesn't again. */
@@ -815,6 +881,14 @@ const onWheelDone = (): void => {
   if (wheelSkinWon) { skinReveal.value = wheelSkinWon; wheelSkinWon = null }
 }
 
+/** A skin the win track just paid (#rec-24): revealed once the result card is up. */
+let trackSkinWon: string | null = null
+/** The win track on the HUD: the next skin and the wins on the way to it (from stage 1's gift on, campaign only). */
+const trackSkin = computed(() => skinSlotsApi.slotReward(TRACK_SLOT)?.skin ?? null)
+const trackWins = computed(() => snap.getMisc(TRACK_KEY))
+const trackShown = computed(() => !versus.value && !stageOverride.value && snap.state.value.giftGiven && !!trackSkin.value && (inMatch.value || phase.value === 'game_over'))
+const trackArt = computed(() => (trackSkin.value ? puckArtSrc(trackSkin.value, 'player') : null))
+onMounted(() => skinSlotsApi.refreshTrack())
 /** A skin just paid by the wheel, the pass or the daily streak: "Wear it now?". */
 const skinReveal = ref<string | null>(null)
 const onSkinReveal = (equip: boolean): void => {
@@ -1022,12 +1096,16 @@ const onGiftAnswer = (equip: boolean): void => {
   afterGift = null
   go?.()
 }
-const onResultNext = (): void => leaveResult(() => {
+/** The result card's one way on (owner 22 Dec 2026, #rec-13: no rematch): a win goes to the next stage, a loss or
+ *  a draw plays this stage again. Old stages are replayed from the stage map. */
+const goOn = (): void => {
+  if (lastResult.value !== 'win') { onRematchNow(); return }
   const next = stageAfter(matchCtx.stageId)
   if (next) playStage(next.id)
   else if (matchCtx.stageId === FINAL_STAGE || isRemixId(matchCtx.stageId)) playStage(nextRemixId())
   else { pickedStage.value = null; buildMatch(false); showMap.value = true }
-})
+}
+const onResultNext = (): void => leaveResult(goOn)
 /** The ending card's two ways on (#worlds-30/31). */
 const onEndingRemix = (): void => { showEnding.value = false; leaveResult(() => playStage(nextRemixId())) }
 const onEndingMap = (): void => { showEnding.value = false; leaveResult(() => { buildMatch(false); showMap.value = true }) }
@@ -1035,7 +1113,6 @@ const onRematchNow = (): void => {
   if (stageOverride.value) buildMatch(true)
   else playStage(matchCtx.stageId)
 }
-const onResultRematch = (): void => leaveResult(onRematchNow)
 const onResultMap = (): void => leaveResult(() => { buildMatch(false); showMap.value = true })
 /** A map pick abandons the match on the board (no result, no penalty). */
 const onMapPlay = (id: string): void => {
@@ -1463,7 +1540,7 @@ const onPointerCancel = (): void => { if (isDragging.value) engine.forceRelease(
 // The lesson waits for the goal banner, so the two never overlap (#base-20).
 // It shows on every stage now (owner 2026-12-20): the suggested puck used to get
 // only a ring after stage 3, and the demo pull says far more clearly what to do.
-const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value && !showIdea.value)
+const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value && !showIdea.value && !tryFirst.value)
 
 const stageWorld = computed(() => { try { return getStage(stageId.value).world } catch { return 0 } })
 
@@ -1975,8 +2052,11 @@ onBeforeUnmount(() => {
           :boss="isBossMatch"
           :world="versus ? 0 : stageWorld"
           :paused="isGamePaused"
+          :covered="underReward"
         )
 
+    //- The ghost player's show (stages/ghostShow.ts): stage 1 and 2's first turn, over the HUD (its hand taps a bar button).
+    SnapGhostShow(v-if="ghostShow" :show="ghostShow" :clock="engine.ghostShowClock" :offset="aimOffset" :width="W" :height="H" :button="ghostButton")
     SnapSpecialLesson(
       v-if="specialLesson"
       :key="specialLesson.at"
@@ -2010,7 +2090,7 @@ onBeforeUnmount(() => {
           path(d="M3 25 V9 L12 17 L20 3 L28 17 L37 9 V25 Z" fill="#ffc83d" stroke="#7a4608" stroke-width="2.5" stroke-linejoin="round")
           circle(cx="20" cy="18" r="3" fill="#f2306b")
       span.boss-down__text.game-text {{ t('snap.bossShow.down', { name: bossName }) }}
-    SnapNewIdeaCard(v-if="showIdea" :idea="showIdea" :paused="isGamePaused" :board-skin="snap.equippedBoardSkin.value" @done="onIdeaDone")
+    SnapNewIdeaCard(v-if="showIdea" :idea="showIdea" :paused="isGamePaused" :board-skin="snap.equippedBoardSkin.value" :own-skin="snap.equippedPuckSkin.value" @done="onIdeaDone")
 
     //- Versus seats (#base-59): each person's chip at their own edge; the top
     //- one turned to face its player on a portrait screen.
@@ -2063,6 +2143,14 @@ onBeforeUnmount(() => {
           :player-units="engine.liveUnits.value.player"
           :npc-units="engine.liveUnits.value.npc"
         )
+        //- The win track (#rec-24): the next skin, and a pip per campaign win on the way to it.
+        div.track-chip(v-if="trackShown" data-win-track :aria-label="t('snap.track.label')" role="img")
+          span.track-chip__socket
+            img.track-chip__skin(v-if="trackArt" :src="trackArt" alt="" draggable="false")
+          span.track-chip__body
+            span.track-chip__label.game-text {{ t('snap.track.label') }}
+            span.track-chip__pips(aria-hidden="true")
+              span.track-chip__pip(v-for="i in TRACK_WINS" :key="i" :class="{ 'is-on': i <= trackWins }")
       //- Versus pays no coins: no coin badge or chest to tap mid-round.
       div.hud-right(v-if="!versus")
         //- The global rank from the second round on, left of the coins (owner 2026-12-20).
@@ -2162,15 +2250,15 @@ onBeforeUnmount(() => {
         :stars="lastStars"
         :thresholds="lastThresholds"
         :new-best="lastNewBest"
+        :special="lastSpecial"
         :next="lastNext"
         :offer="resultOffer"
         :rank-score="isUnlocked('rank', clearedNow) ? lastRankScore : 0"
         :show-map="resultShowsMap(clearedNow)"
         :auto-next-ms="lastResult === 'win' && resultAutoNext(clearedNow, !versus && !stageOverride) ? AUTO_NEXT_MS : 0"
-        :hold-auto-next="isGamePaused || (showGift && !!snap.giftPending.value)"
+        :hold-auto-next="isGamePaused || (showGift && !!snap.giftPending.value) || !!skinReveal"
         @ad="onResultAd"
         @next="onResultNext"
-        @rematch="onResultRematch"
         @map="onResultMap"
       )
       //- The meta row docks here (UIP-02 option A).
@@ -2686,6 +2774,69 @@ onBeforeUnmount(() => {
   display: flex
   flex-direction: column
   align-items: flex-start
+// The win track (#rec-24): the coin badge's painted walnut chip, the skin in a cream socket on its left end, a cream
+// label in a thick ink ring and gold pips.
+.track-chip
+  --b: 2.3rem
+  position: relative
+  display: flex
+  align-items: center
+  margin-top: 0.35rem
+  height: var(--b)
+  padding: 0 calc(var(--b) * 0.32) 0 calc(var(--b) * 1.02)
+  border-style: solid
+  border-color: transparent
+  border-width: 0
+  border-image: var(--rk-hud-chip) 25% 9% 25% 33% fill / calc(var(--b) * 0.25) calc(var(--b) * 0.21) calc(var(--b) * 0.25) calc(var(--b) * 0.75) stretch
+  pointer-events: none
+.track-chip__socket
+  position: absolute
+  left: calc(var(--b) * 0.06)
+  top: 50%
+  width: calc(var(--b) * 0.86)
+  height: calc(var(--b) * 0.86)
+  transform: translateY(-50%)
+  display: flex
+  align-items: center
+  justify-content: center
+.track-chip__skin
+  width: 100%
+  height: 100%
+  object-fit: contain
+  filter: drop-shadow(0 0.08rem 0.1rem rgba(0, 0, 0, 0.6))
+  animation: track-bob 2.4s ease-in-out infinite
+.track-chip__body
+  display: flex
+  flex-direction: column
+  align-items: flex-start
+  gap: 0.12rem
+.track-chip__label
+  color: #fff4dc
+  font-size: 0.72rem
+  font-weight: 900
+  line-height: 1
+  white-space: nowrap
+  text-shadow: 1px 1px 0 #1e0f06, -1px -1px 0 #1e0f06, 1px -1px 0 #1e0f06, -1px 1px 0 #1e0f06, 0 1.5px 0 #1e0f06
+.track-chip__pips
+  display: flex
+  gap: 0.2rem
+.track-chip__pip
+  width: 0.55rem
+  height: 0.55rem
+  border-radius: 50%
+  border: 1.5px solid #1e0f06
+  background: #5a3a1e
+  &.is-on
+    background: radial-gradient(circle at 35% 30%, #fff3b0, #ffd23f 55%, #c88a0a)
+    animation: track-pip 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both
+@keyframes track-bob
+  0%, 100%
+    transform: translateY(0)
+  50%
+    transform: translateY(-0.1rem)
+@keyframes track-pip
+  from
+    transform: scale(0.2)
 .meta-row
   display: flex
   align-items: flex-end

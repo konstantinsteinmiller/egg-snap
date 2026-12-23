@@ -37,7 +37,21 @@ describe('result card (#base-33)', () => {
     expect(w.text()).toContain('+93')
     expect(w.find('.result__next').text()).toContain('The Divider')
     expect(w.find('.result__new').exists()).toBe(true)
-    expect(w.text()).toContain('Rematch')
+    // No rematch on any card (owner 22 Dec 2026, #rec-13): old stages are replayed from the stage map.
+    expect(w.text()).not.toContain('Rematch')
+    w.unmount()
+  })
+
+  it('a win that paid a special shows +1 and its icon beside the coins (owner 22 Dec 2026); a loss never does', async () => {
+    let w = await mountCard({ special: 'glue' })
+    expect(w.find('[data-special-reward="glue"]').exists()).toBe(true)
+    expect(w.find('[data-special-reward="glue"]').text()).toContain('+1')
+    w.unmount()
+    w = await mountCard({})
+    expect(w.find('[data-special-reward]').exists()).toBe(false)
+    w.unmount()
+    w = await mountCard({ result: 'lose', special: 'bomb', stars: { stars: 0, win: false, keep: false, quick: false } })
+    expect(w.find('[data-special-reward]').exists()).toBe(false)
     w.unmount()
   })
 
@@ -52,6 +66,9 @@ describe('result card (#base-33)', () => {
     expect(w.find('.result__next').exists()).toBe(false)
     expect(w.findAll('.result-star.is-on')).toHaveLength(0)
     expect(w.text()).toContain('Stages')
+    // A loss goes on with "Continue" (the stage again), never "Rematch".
+    expect(w.find('.result__primary').text()).toBe('Continue')
+    expect(w.text()).not.toContain('Rematch')
     w.unmount()
   })
 
@@ -77,7 +94,7 @@ describe('result card (#base-33)', () => {
     expect(w.emitted('next')).toHaveLength(1)
     await secondary!.trigger('pointerdown')
     await secondary!.find('button').trigger('click')
-    expect(w.emitted('rematch')).toHaveLength(1)
+    expect(w.emitted('map')).toHaveLength(1)
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', repeat: true }))
     expect(w.emitted('next')).toHaveLength(1)
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' }))

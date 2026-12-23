@@ -1,5 +1,5 @@
 // #base-29: the "New!" card. Owner 21 Dec 2026, shortened 22 Dec (#rec-5): it shows the stage's idea in
-// motion for two passes of the demo (5.8 s) and closes itself; a press anywhere or a
+// motion for one pass of the demo and a 1.5 s fuse (#rec-19) and closes itself; a press anywhere or a
 // key skips it only after 1.2 s, when "Tap anywhere" shows; a pause holds it. Every stage idea has copy in all shipped locales, and
 // the English source keeps to five words.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -38,20 +38,33 @@ const mountCard = (props: { idea: string; paused?: boolean }) =>
   mount(SnapNewIdeaCard, { props, global: { plugins: [i18n] }, attachTo: document.body })
 
 describe('"New!" card', () => {
-  it('shows the badge and the idea, replays the demo, then closes itself after two passes (5.8 s)', async () => {
-    const w = mountCard({ idea: 'w1_2' })
+  it('shows the badge and the idea, replays the demo, then closes itself after one pass and its fuse (#rec-19)', async () => {
+    const w = mountCard({ idea: 'w1_3' })
     expect(w.text()).toContain('New!')
-    expect(w.text()).toContain(en.snap.idea.w1_2)
-    expect(w.find('.idea-demo.is-w1_2 .boom').exists()).toBe(true)
+    expect(w.text()).toContain(en.snap.idea.w1_3)
     const first = w.find('.idea-demo').element
     run(3000)
     await nextTick()
     expect(w.find('.idea-demo').element).not.toBe(first) // a fresh pass of the demo
-    run(2700)
+    expect(w.find('.idea-tap__fuse-fill').exists()).toBe(true)
+    run(1300)
     expect(w.emitted('done')).toBeUndefined()
     run(200)
     expect(w.emitted('done')).toHaveLength(1)
     run(1000)
+    expect(w.emitted('done')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('stage 2 shows a puck upgraded into a bomb from the bomb button (x2), then the blast; its pass is longer', async () => {
+    const w = mountCard({ idea: 'w1_2' })
+    expect(w.text()).toContain(en.snap.idea.w1_2)
+    for (const sel of ['.b2-btn', '.b2-fly', '.pk.is-own.b2-own .b2-on', '.hand.b2-tap', '.boom.b2-boom']) expect(w.find(sel).exists(), sel).toBe(true)
+    expect(w.find('.b2-btn').text()).toBe('x2')
+    expect(w.findAll('.pk.is-foe')).toHaveLength(3)
+    run(6300)
+    expect(w.emitted('done')).toBeUndefined()
+    run(200)
     expect(w.emitted('done')).toHaveLength(1)
     w.unmount()
   })

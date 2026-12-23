@@ -3,7 +3,10 @@
  * The result card's content (#base-33), shown on the frame's FReward: the
  * verdict, the stars with each star's goal under it (so a loss still teaches
  * what the stars ask for), the coins, "Next: <new thing>" after a win, and
- * one-tap Rematch / Next.
+ * one way on. No rematch (owner 22 Dec 2026, #rec-13: a playtester pressed
+ * Rematch on the stage-1 win, lost the real stage 1 and left): a win goes on
+ * to the next stage, a loss plays the stage again under "Continue"; old
+ * stages are replayed from the stage map.
  *
  * Input guard (#base-19): the buttons and keys answer only after
  * `armDelayMs`, and a button only to a press that BEGAN on it after that
@@ -50,17 +53,20 @@ const props = withDefaults(defineProps<{
   armDelayMs?: number
   /** The ranked score (lifetime wins against the egg, #base-87); 0 = not ranked. */
   rankScore?: number
-  /** A loss offers the stage map beside the rematch (not on the first stages' cards, onboarding.ts). */
+  /** The stage map beside the way on (not on the first stages' cards, onboarding.ts). */
   showMap?: boolean
   /** A win goes on by itself after this long (ms, 0 = never). */
   autoNextMs?: number
   /** The auto-next count holds (a prompt or a pause on top). */
   holdAutoNext?: boolean
-}>(), { newBest: false, next: null, offer: null, armDelayMs: 450, rankScore: 0, showMap: true, autoNextMs: 0, holdAutoNext: false })
+  /** A special the win paid (STAGE_REWARDS, owner 22 Dec 2026: a Glue Puck for stage 2, a Bomb Puck for stage 3),
+   *  shown wordless beside the coins: +1 and its icon. */
+  special?: 'bomb' | 'glue' | 'orbit' | 'airstrike' | null
+}>(), { special: null, newBest: false, next: null, offer: null, armDelayMs: 450, rankScore: 0, showMap: true, autoNextMs: 0, holdAutoNext: false })
 
 const emit = defineEmits<{
+  /** The way on: the next stage after a win, this stage again after a loss or a draw. */
   (e: 'next'): void
-  (e: 'rematch'): void
   (e: 'map'): void
   (e: 'ad', offer: Exclude<RewardedOffer, null>): void
 }>()
@@ -84,23 +90,20 @@ const openedAt = performance.now()
 const armed = (): boolean => performance.now() - openedAt >= props.armDelayMs
 const freshOn = ref<string | null>(null)
 const onPress = (which: string): void => { freshOn.value = armed() ? which : null }
-const fire = (which: 'next' | 'rematch' | 'map' | 'ad'): void => {
+const fire = (which: 'next' | 'map' | 'ad'): void => {
   if (freshOn.value !== which || !armed()) return
   freshOn.value = null
   if (which === 'ad') { if (props.offer) emit('ad', props.offer) }
   else if (which === 'next') emit('next')
-  else if (which === 'rematch') emit('rematch')
   else emit('map')
 }
-const primary = computed<'next' | 'rematch'>(() => (won.value ? 'next' : 'rematch'))
 const onKey = (e: KeyboardEvent): void => {
   // A dialog on top (options, shop) owns the keys (#base-81).
   if (isAnyModalOpen.value) return
   if (e.repeat || !armed()) return
   if (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'Space') return
   e.preventDefault()
-  if (primary.value === 'next') emit('next')
-  else emit('rematch')
+  emit('next')
 }
 // A dialog opened from the card (the pass, achievements, daily rewards) closes: the main button bounces, the way on
 // (#rec-6: a 0.1.1 playtester left from the pass without finding the rematch under it).
@@ -113,7 +116,9 @@ watch(isAnyModalOpen, (open, was) => {
 
 // ─── Auto-next ───────────────────────────────────────────────────────────────
 const AUTO_TICK_MS = 100
-const autoLeft = ref(props.autoNextMs)
+// Not reactive (#rec-21): a ref re-rendered the whole card ten times a second; the fuse is written onto its element.
+let autoLeft = props.autoNextMs
+const fuseFill = ref<HTMLElement | null>(null)
 const autoOn = ref(won.value && props.autoNextMs > 0)
 let autoTimer: ReturnType<typeof setInterval> | null = null
 const stopAuto = (): void => {
@@ -122,7 +127,6 @@ const stopAuto = (): void => {
 }
 /** Any press keeps the card: the player wants to look (or to press something else). */
 const onAnyPress = (): void => { if (autoOn.value) stopAuto() }
-const autoShare = computed(() => (props.autoNextMs > 0 ? Math.max(0, autoLeft.value) / props.autoNextMs : 0))
 
 onMounted(() => {
   window.addEventListener('keydown', onKey)
@@ -130,8 +134,9 @@ onMounted(() => {
   window.addEventListener('pointerdown', onAnyPress, true)
   autoTimer = setInterval(() => {
     if (!armed() || props.holdAutoNext || isAnyModalOpen.value) return
-    autoLeft.value -= AUTO_TICK_MS
-    if (autoLeft.value <= 0) { stopAuto(); emit('next') }
+    autoLeft -= AUTO_TICK_MS
+    if (fuseFill.value) fuseFill.value.style.transform = `scaleX(${Math.max(0, autoLeft) / props.autoNextMs})`
+    if (autoLeft <= 0) { stopAuto(); emit('next') }
   }, AUTO_TICK_MS)
 })
 onBeforeUnmount(() => {
@@ -158,6 +163,9 @@ defineExpose({ coinEl })
     div.result__coins(ref="coinEl")
       IconCoin.result__coin(class="text-yellow-300")
       span.game-text +{{ coins }}
+      span.result__special(v-if="special && won" :data-special-reward="special")
+        span.game-text +1
+        SnapSpecialIcon.result__special-icon(:id="special")
     //- The global rank (#base-87): renders nothing without a board or a placing.
     RankBadge.result__rank(v-if="rankScore > 0" :score="rankScore")
     //- After the last world (6) the next line is always Remix: never "World 7 is coming".
@@ -184,13 +192,13 @@ defineExpose({ coinEl })
           span.game-text +1
           SnapSpecialIcon.offer__icon(id="bomb")
     div.result__buttons
-      div(v-if="won || showMap" @pointerdown.capture="onPress(won ? 'rematch' : 'map')")
-        FButton(type="secondary" size="md" @click="fire(won ? 'rematch' : 'map')") {{ won ? t('snap.result.rematch') : t('snap.result.stages') }}
-      div.result__primary(:class="{ 'is-nudge': nudge }" @pointerdown.capture="onPress(primary)" @animationend.self="nudge = false")
-        FButton(size="lg" :attention="true" @click="fire(primary)") {{ won ? t('snap.result.nextButton') : t('snap.result.rematch') }}
+      div(v-if="showMap" @pointerdown.capture="onPress('map')")
+        FButton(type="secondary" size="md" @click="fire('map')") {{ t('snap.result.stages') }}
+      div.result__primary(:class="{ 'is-nudge': nudge }" @pointerdown.capture="onPress('next')" @animationend.self="nudge = false")
+        FButton(size="lg" :attention="true" @click="fire('next')") {{ won ? t('snap.result.nextButton') : t('continue') }}
         //- The auto-next count: a gold fuse under Next that burns down to the left.
         div.result__fuse(v-if="autoOn" aria-hidden="true")
-          div.result__fuse-fill(:style="{ transform: `scaleX(${autoShare})` }")
+          div.result__fuse-fill(ref="fuseFill")
 </template>
 
 <style scoped lang="sass">
@@ -354,6 +362,22 @@ defineExpose({ coinEl })
 .result__coin
   width: 0.85em
   height: 0.85em
+.result__special
+  display: inline-flex
+  align-items: center
+  gap: calc(var(--u) * 0.25)
+  margin-left: calc(var(--u) * 0.8)
+  animation: result-special-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.6s both
+.result__special-icon
+  width: 1.25em
+  height: 1.25em
+@keyframes result-special-pop
+  0%
+    opacity: 0
+    transform: scale(0.3)
+  100%
+    opacity: 1
+    transform: none
 .offer__coin
   width: 1.2em
   height: 1.2em

@@ -19,7 +19,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import type { Ref, ShallowRef } from 'vue'
 import type { BoardRect, Puck, PuckOwner, SnapInitOptions, SnapPhase, SnapResult, SpecialPuckType } from '@/game/snap/types'
-import { BOARD_UNITS, launchVelocity } from '@/game/snap/physics'
+import { BOARD_UNITS, MAX_LAUNCH_SPEED, launchVelocity } from '@/game/snap/physics'
 import { backDirection, castShot, fullPullUnits } from '@/game/snap/sim/aim'
 import type { PathEnd, StageBounds } from '@/game/snap/sim/aim'
 import { playout } from '@/game/snap/sim/playout'
@@ -41,6 +41,9 @@ import type { SnapNetMessage } from '@/game/snap/net/protocol'
 import { createRng } from '@/game/snap/sim/rng'
 import { createVfx, spawnBossBurst, resetVfx, spawnBlastVfx, spawnFallDust, spawnImpactVfx, spawnRefusedVfx, stepVfx } from '@/game/snap/render/vfx'
 import { isBossUnit } from '@/game/snap/stages/units'
+import { GHOST_SHOW_DELAY_S, ghostShowTimes } from '@/game/snap/stages/ghostShow'
+import type { GhostShowShot, GhostShowTimes } from '@/game/snap/stages/ghostShow'
+import type { Playout } from '@/game/snap/sim/playout'
 
 // ─── Tunables ────────────────────────────────────────────────────────────────
 
@@ -226,7 +229,7 @@ export const GUARD_SHOTS = 2
 export const GUARD_MAX_REFUSALS = 2
 let guardRefusals = 0
 /** First-timer relief of this match (game/snap/onboarding.ts). */
-let relief: { guardAllShots: boolean; tapLesson: boolean; minPower: number; firstKnockBeat: boolean } = { guardAllShots: false, tapLesson: false, minPower: 0, firstKnockBeat: false }
+let relief: { guardAllShots: boolean; tapLesson: boolean; minPower: number; firstKnockBeat: boolean; clickShoots: boolean; ghostShow: GhostShowShot | null } = { guardAllShots: false, tapLesson: false, minPower: 0, firstKnockBeat: false, clickShoots: false, ghostShow: null }
 /** The match's first knock-off by the player got its beat (relief.firstKnockBeat). */
 let firstKnockDone = false
 /** The guard is on for this release: the opening shots (every shot of a thrown stage 1), and not refused twice in a row. */
@@ -603,9 +606,12 @@ const initGame = (opts: SnapInitOptions = {}): void => {
   guardOwnLoss = !!opts.guardOwnLoss && !hotSeat.value
   guardRefusals = 0
   relief = hotSeat.value
-    ? { guardAllShots: false, tapLesson: false, minPower: 0, firstKnockBeat: false }
-    : { guardAllShots: !!opts.relief?.guardAllShots, tapLesson: !!opts.relief?.tapLesson, minPower: Math.max(0, opts.relief?.minPower ?? 0), firstKnockBeat: !!opts.relief?.firstKnockBeat }
+    ? { guardAllShots: false, tapLesson: false, minPower: 0, firstKnockBeat: false, clickShoots: false, ghostShow: null }
+    : { guardAllShots: !!opts.relief?.guardAllShots, tapLesson: !!opts.relief?.tapLesson, minPower: Math.max(0, opts.relief?.minPower ?? 0), firstKnockBeat: !!opts.relief?.firstKnockBeat, clickShoots: !!opts.relief?.clickShoots, ghostShow: online ? null : opts.relief?.ghostShow ?? null }
   firstKnockDone = false
+  endGhostShow()
+  ghostShowDone = false
+  ghostShowAhead.value = !!relief.ghostShow && !hotSeat.value
   flybyAt = -1
   airstrikeOn.value = false
   airstrikeDropped.value = false
@@ -698,14 +704,14 @@ const wouldLoseOwn = (p: Puck, vx: number, vy: number): boolean =>
 
 /** Where a launch of `p` along (nx, ny) at `ratio` power ends (board dir),
  *  in canvas px, with the bomb blast it would set off. */
-const shotPath = (p: Puck, nx: number, ny: number, ratio: number): HintFrame => {
+const shotPath = (p: Puck, nx: number, ny: number, ratio: number, armed: SpecialPuckType | null = armedSpecial.value): HintFrame => {
   const cell = boardRect.cell
   const path = castShot(match!.world, p, nx, ny, ratio)
   const end = path.end
   let blast: AimView['blast'] = null
   // Telegraph: a bomb (the shot itself, or the puck it meets) goes off at the contact.
   const target = path.hitId !== undefined ? puckById(path.hitId) : null
-  const shotIsBomb = isLiveBomb(p) || armedSpecial.value === 'bomb'
+  const shotIsBomb = isLiveBomb(p) || armed === 'bomb'
   const bomb = shotIsBomb && (end === 'puck' || end === 'element') ? p : target && isLiveBomb(target) ? target : null
   if (bomb) {
     const cx = target ? path.x + (target.x - path.x) * (p.radius / (p.radius + target.radius)) : path.x + nx * p.radius
@@ -786,6 +792,11 @@ const beginDrag = (ux: number, uy: number): void => {
     // the ✕ on it, and the lesson at once from one of the player's own.
     const foe = relief.tapLesson ? match.world.pucks.find((p) => p.owner !== side && p.alive && !p.falling
       && Math.hypot(ux - p.x, uy - p.y) < p.radius * GRAB_REACH) : undefined
+    if (foe && relief.clickShoots && side === 'player') {
+      // Stage 1 (#rec-22): a click on a target fires the lesson's shot (its puck is the one the lesson pulls).
+      const own = hintPlan ? puckById(hintPlan.puckId) : null
+      if (own && fireLesson(own)) return
+    }
     if (foe) {
       spawnRefusedVfx(vfx, foe.x, foe.y)
       onRefusedCb?.()
@@ -852,6 +863,33 @@ const updateDrag = (ux: number, uy: number): void => {
 /** Inside this distance from the puck a release fires nothing: the puck's rim, or on the first stages the
  *  weakest pull that counts as a shot (onboarding.ts `minPower`, of the full pull `full`). */
 const cancelRadius = (p: Puck, full: number): number => Math.max(p.radius, relief.minPower * full)
+
+/** A click that ends this close to the puck's centre (in radii) is a click, not a short pull. */
+const CLICK_REACH = 1.3
+/** fireLesson's own release is running (it must not fire the lesson again). */
+let clickShooting = false
+/** Stage 1's click (onboarding.ts clickShoots, #rec-22): the lesson's shot from `p`, played as a pull and release,
+ *  so the own-loss guard and the armed special work as for a hand's shot. False when there is no shot to fire. */
+const fireLesson = (p: Puck): boolean => {
+  if (!match || match.phase !== 'player_turn' || activeSide() !== 'player') return false
+  // a click on the ghost player's puck while it plays fires the shot it shows (stage 1's: no special to load)
+  const ghostPlan = showRun && !showRun.special && showRun.plan.puckId === p.id ? showRun.plan : null
+  const plan = ghostPlan ?? (hintPlan?.puckId === p.id ? hintPlan : finishHint(beginHint(match.world, 'player', 0x41a7 + match.shots.player, p.id)))
+  if (!plan || plan.puckId !== p.id) return false
+  const nx = Math.cos(plan.angle)
+  const ny = Math.sin(plan.angle)
+  const full = fullPullFor(p, -nx, -ny)
+  const pull = Math.max(plan.power, relief.minPower + 0.05) * full
+  selectedId = p.id
+  pendingGrab = null
+  dragCurrent.x = p.x - nx * pull
+  dragCurrent.y = p.y - ny * pull
+  isDragging.value = true
+  clickShooting = true
+  try { releaseDrag() } finally { clickShooting = false }
+  // fired when the turn has moved on (a guard refusal leaves the player's turn)
+  return match.phase !== 'player_turn'
+}
 
 /** The answer to a tap on one's own puck (onboarding.ts): the pull-back hand at that puck, then the lesson from it. */
 const answerTap = (p: Puck): void => {
@@ -926,6 +964,8 @@ const releaseDrag = (): void => {
   const mag = Math.hypot(dx, dy)
   const full = mag > 1e-6 ? fullPullFor(p, dx / mag, dy / mag) : 1
   if (mag < cancelRadius(p, full)) {
+    // Stage 1 (#rec-22): a click on one's own puck (released on the puck itself) fires the lesson's shot from it.
+    if (relief.clickShoots && p.owner === 'player' && mag < p.radius * CLICK_REACH && !clickShooting) { if (fireLesson(p)) return }
     // A tap, or a pull too short to be a shot, on the first stages: show how (onboarding.ts).
     if (relief.tapLesson && p.owner === 'player') { const was = isDragging.value; clearDrag(); if (duel && was) duel.endAim(); answerTap(p); return }
     cancelDrag(); return
@@ -980,6 +1020,102 @@ const forceRelease = (): void => { releaseDrag() }
 /** Where the stage's edges are, in canvas css px (the pull room), or null. */
 const setStageBounds = (b: StageBounds | null): void => { stageBounds = b }
 
+// ─── The ghost player (owner 23 Dec 2026, stages/ghostShow.ts) ───────────────
+// On the player's first turn of stage 1 and stage 2 a see-through player shows a shot: SnapGhostShow draws its hand
+// and the aim kit from `ghostShow` and `ghostShowClock()`, the board replays the shot as ghosts from the release on.
+
+/** What the ghost player's overlay draws (canvas css px, like HintView). */
+export interface GhostShowView extends HintView {
+  puckId: number
+  special: Exclude<SpecialPuckType, 'normal'> | null
+  times: GhostShowTimes
+}
+const ghostShow: ShallowRef<GhostShowView | null> = shallowRef(null)
+/** The running show: its shot, its replay and its own clock (s, advanced by the fixed step, so a pause holds it). */
+let showRun: { plan: HintPlan; special: Exclude<SpecialPuckType, 'normal'> | null; times: GhostShowTimes; clock: number; blastsDone: number; movedAt: Map<number, number> } | null = null
+/** Once a match: it ended, was skipped, or its board did not give the promised shot. */
+let ghostShowDone = false
+/** How see-through the real pucks the ghost's shot moves are during its replay. */
+const GHOST_SHOW_DIM = 0.22
+/** A show is still to come or playing this match: the scene holds the "Try it!" bubble back for it. */
+const ghostShowAhead = ref(false)
+/** The ghost bomb's blast: effects of their own, drawn see-through with the ghosts. */
+const ghostVfx = createVfx()
+
+const endGhostShow = (): void => {
+  if (showRun) ghostShowDone = true
+  ghostShowAhead.value = false
+  showRun = null
+  ghostShow.value = null
+  resetVfx(ghostVfx)
+}
+
+/** The show's shot, played out on the live board; null when the board does not give exactly what the show promises. */
+const planGhostShow = (shot: GhostShowShot): { plan: HintPlan; play: Playout } | null => {
+  if (!match) return null
+  const p = match.world.pucks.filter((q) => q.owner === 'player')[shot.puck]
+  if (!p || !p.alive || p.falling || !launchable(match.world, 'player').includes(p)) return null
+  const speed = shot.power * MAX_LAUNCH_SPEED
+  const play = playout(match.world, 'player', p.id, Math.cos(shot.angle) * speed, Math.sin(shot.angle) * speed, { trace: true, special: shot.special ?? undefined })
+  if (play.ownLost !== 0 || play.theirLost !== shot.knocks) return null
+  return { plan: { puckId: p.id, x: p.x, y: p.y, angle: shot.angle, power: shot.power, play }, play }
+}
+
+const publishGhostShow = (): void => {
+  const r = showRun
+  const p = r ? puckById(r.plan.puckId) : null
+  if (!r || !p) { ghostShow.value = null; return }
+  const c = boardToPixel(p.x, p.y)
+  const nx = Math.cos(r.plan.angle)
+  const ny = Math.sin(r.plan.angle)
+  const frames: HintFrame[] = []
+  for (let i = 1; i <= HINT_FRAMES; i++) frames.push(shotPath(p, nx, ny, (r.plan.power * i) / HINT_FRAMES, r.special))
+  const sd = screenDir(nx, ny)
+  ghostShow.value = {
+    x: c.x, y: c.y, angle: r.plan.angle, pullPx: r.plan.power * fullPullFor(p, -nx, -ny) * boardRect.cell, cell: boardRect.cell,
+    r: p.radius * boardRect.cell, power: r.plan.power, nx: sd.x, ny: sd.y, frames,
+    puckId: p.id, special: r.special, times: r.times
+  }
+}
+
+const stepGhostShow = (dt: number): void => {
+  if (!match) return
+  const r = showRun
+  if (r) {
+    // Presses and pulls leave it playing (owner 23 Dec 2026); a real shot or the turn moving on ends it.
+    if (match.phase !== 'player_turn' || match.strike) { endGhostShow(); return }
+    r.clock += dt
+    // the ghost bomb goes off when its replay gets there
+    const t = r.clock - r.times.release
+    const blasts = r.plan.play.blasts ?? []
+    while (r.blastsDone < blasts.length && t >= blasts[r.blastsDone]!.t) {
+      const b = blasts[r.blastsDone++]!
+      spawnBlastVfx(ghostVfx, b.x, b.y, b.r)
+      ghostVfx.scorches.length = 0
+    }
+    stepVfx(ghostVfx, dt)
+    if (r.clock >= r.times.end) {
+      // Stage 1's lesson then shows the very shot the ghost played: the player does what they just saw.
+      if (!r.special) { hintPlan = r.plan; hintJob = null }
+      endGhostShow()
+    }
+    return
+  }
+  const shot = relief.ghostShow
+  if (ghostShowAhead.value && (match.shots.player > 0 || match.phase === 'game_over')) { ghostShowDone = true; ghostShowAhead.value = false }
+  if (!shot || ghostShowDone || hotSeat.value || match.phase !== 'player_turn' || match.shots.player > 0) return
+  if (match.time - match.idleSince < GHOST_SHOW_DELAY_S) return
+  const planned = planGhostShow(shot)
+  if (!planned) { ghostShowDone = true; ghostShowAhead.value = false; return }
+  ghostVfx.lite = vfx.lite
+  // the replay second each puck's ghost sets off (the renderer fades the real one from then)
+  const movedAt = new Map<number, number>()
+  planned.play.frames.forEach((f, i) => { for (const q of f.pucks) if (!movedAt.has(q.id)) movedAt.set(q.id, i * planned.play.frameDt) })
+  showRun = { plan: planned.plan, special: shot.special, times: ghostShowTimes(!!shot.special, planned.play.seconds), clock: 0, blastsDone: 0, movedAt }
+  if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
+  publishGhostShow()
+}
+
 // ─── Idle hint (#base-16/17) ─────────────────────────────────────────────────
 
 const publishHint = (): void => {
@@ -1002,6 +1138,11 @@ const publishHint = (): void => {
 
 const stepHint = (): void => {
   if (!match || hotSeat.value) return
+  // The ghost player owns the board while it plays (and the lesson waits for its first look).
+  if (showRun || (relief.ghostShow && !ghostShowDone && match.shots.player === 0)) {
+    if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
+    return
+  }
   if (match.phase !== 'player_turn' || isDragging.value || match.strike) {
     if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
     return
@@ -1015,7 +1156,10 @@ const stepHint = (): void => {
     const p = puckById(hintPlan.puckId)
     if (p) suggested.value = { x: p.x, y: p.y, r: p.radius }
   }
-  if (match.time - match.idleSince < IDLE_HINT_SECONDS) {
+  // Before a first-timer's first shot of the match the lesson shows at once (#rec-15: 0.2.2 desktop players who never
+  // shot left 8-12 s in, the lesson still waiting behind the turn banner and the idle count).
+  const wait = relief.tapLesson && match.shots.player === 0 ? 0 : IDLE_HINT_SECONDS
+  if (match.time - match.idleSince < wait) {
     if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
     return
   }
@@ -1030,6 +1174,7 @@ const step = (dt: number): void => {
   match.step(dt)
   duel?.tick()
   drainEvents()
+  stepGhostShow(dt)
   stepHint()
   stepVfx(vfx, dt)
   mirror()
@@ -1075,9 +1220,18 @@ const stopPhysics = (): void => {
  *  set to this canvas's origin; the airship goes there instead of here. */
 const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, opts: { ghost?: boolean; air?: CanvasRenderingContext2D | null } = {}): void => {
   renderTime = time
-  if (W !== canvasW || H !== canvasH || units() !== layoutUnits) { setViewport(W, H); if (hint.value) publishHint() }
-  let ghost = null
-  if (opts.ghost && hint.value && hintPlan) {
+  if (W !== canvasW || H !== canvasH || units() !== layoutUnits) { setViewport(W, H); if (hint.value) publishHint(); if (showRun) publishGhostShow() }
+  let ghost: BoardScene['ghost'] = null
+  if (showRun && showRun.clock >= showRun.times.release) {
+    // the real pucks the shot moves fade out behind the ghosts as they set off, and back in over the show's linger
+    const t = showRun.clock - showRun.times.release
+    const back = showRun.times.end - showRun.clock
+    const dim = Math.max(GHOST_SHOW_DIM, 1 - (1 - GHOST_SHOW_DIM) * Math.min(1, t / 0.25, back / 0.4))
+    ghost = {
+      play: showRun.plan.play, t, alpha: 0.7,
+      shooter: showRun.special ? { id: showRun.plan.puckId, special: showRun.special } : null, vfx: ghostVfx, dim, movedAt: showRun.movedAt
+    }
+  } else if (opts.ghost && hint.value && hintPlan) {
     if (ghostStart < 0) ghostStart = time
     const t = ((time - ghostStart) % LESSON_CYCLE_S) - LESSON_RELEASE_S
     ghost = { play: hintPlan.play, t }
@@ -1264,6 +1418,11 @@ const useSnapEngine = () => ({
   enemyKnockedOff,
   hintPuck,
   hint,
+  /** The ghost player's show (stages/ghostShow.ts), its clock (s, not reactive: read it per frame), and a way to end it. */
+  ghostShow,
+  ghostShowAhead: computed(() => ghostShowAhead.value),
+  ghostShowClock: (): number => showRun?.clock ?? -1,
+  endGhostShow,
   suggested,
   aim,
   lastFall,
