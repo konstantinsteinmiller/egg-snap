@@ -1,0 +1,145 @@
+# Prompts
+
+Every prompt entered in this project, oldest first, for documentation and for
+looking up how something was done before. New ones go at the end, under their day.
+(Bare commands such as `/model` or `/clear` are left out; `[Image #n]` stands for a
+pasted image.)
+
+## 2026-12-21
+
+- 16:56 do #15...#17
+- 18:21 UIP-02 do Option A and Option C. do UIP-01. the bag button is the only one left of the red pill(with some
+  distance between them, the red pill sits on the top right corner of all other buttons in the bottom right corner, why
+  is the dailyrewards button sitting a bit higher than the other buttons in the row?[Image #2]), make this look
+  uniformly[Image #1]. UIP-03 is working as desired, note that and dont change anything. do UIP-04,
+  UIP-05, UIP-06, UIP-07, UIP-08, UIP-09, UIP-10
+  , UIP-11,
+- 18:52 keep painting whats left on ui-todo.md
+- 19:07 yes do UIA-04...18, then do #18 afterwards and #hot-1. then when all done do #vid-3 and #Screen-1
+- 19:38 move src/assets/promotion from /promotion
+- 19:49 /btw whats the estimated time left
+- 20:43 the treasure chest stays visible from the beginning, the duel pass appear after round 3 won.
+- 21:34 commit it in those groups
+- 21:39 the the favicon update too.
+- 21:45 remove 1 bumper on stage 4. boss on stage 5 is way too hard to beat without special abilities, make his at least
+  slide 50% stronger when getting hit hard, otherwise he can easily stay away from borders if he is at turn every other
+  turn.
+- 21:45 the Poki recordings dont show anything apply the Poki-recordings skill
+- 22:54 commit it in those two groups, then redo the border-image plates
+- 22:54 deploy to poki quick when the poki recordings where fixed.
+- 23:23 commit the plate fix
+- 23:27 commit the version bump too, then merge to main
+- 23:34 do #playtest-recordings-readout
+
+## 2026-12-22
+
+- 00:03 do #rec-1 to #rec-6, make level 1 an easy win with the enemy shooting down his own pucks on purpose from
+  recoils. it should be very hard to loose for first-time players. remove the map button from the result screen for the
+  first 3 rounds.
+- 01:24 commit it, then deploy to poki quick
+- 01:25 use the currently compressed images
+- 01:44 commit the version bump and merge to main
+- 02:33 do #rec-7
+- 12:36 do #rec-8 to #rec-10
+- 13:09 do #Event-Analysis, the main goal is to make the players enjoy the first 5 levels, currently the game seem to be
+  too hard for most players and too few get far enough to see all the variety in gameplay and all the cool egg skins.
+  Also why are egg skins on a different tab, they should reskin the player pucks(make the colored player pucks a lot
+  cheaper and gift the first santas elf skin with the first win insted of the smaragd puck skin, add a button there also
+  to explore all puck skins, so the player can see the variety depth).
+- 13:56 commit it in groups
+- 14:30 deploy to poki quick
+- 14:38 do "An early attention hook idea
+  Something happening in the first 10 seconds besides the lesson: the egg reacting to the player's first pull, a toy
+  flying across the table, a first knock-off that lands with a bigger moment. 13 % are gone by 15 s and 28 % by 45 s."
+  aside from that hook offer the player a button for an "Air Strike AirshipIcon" (painted airship and strike bomb for
+  release with art-desk), on stage 1 and buyable from the special weapons tab where the bomb etc is bought. The
+  Airstrike is off-turn and can drop a small bomb onto the enemies pucks while it flies automatically, the player can
+  choose when to release the bomb by clicking/tapping on the screen (show keyboard shortcut and mouse button and tap
+  hint during the airstrike), generally the blast radius is only big enough to kill one enemy puck that way, but if
+  luckily hit between multiple pucks this airstrike can erase 2-4 units at once(blast radius is moderate and applies
+  only a small push away from impact point), if the player does not click the airplane automatically drops its bomber
+  bomb on the last enemy target it flies over for a precise 1 puck kill( cant kill bosses that way).
+- 14:39 put an skinned player puck in the cockpit of the airstrike plane
+- 15:08 commit it in groups, then deploy to poki quick
+- 15:10 the airship is not painted, paint everything related to the airship[Image #3], the airship disappears in a
+  overflow edge, not on the viewport edge.(I mean the automatic airship at the beginning of stage 1 and the triggered
+  one too)
+- 15:13 do "Split the "blast" event analytics
+  Send a spent own bomb as its own label (lost_by / S02 / spent), so blast losses are readable next time."
+- 15:15 make the airship ~35% smaller, so the bomb drop looks better, also change the flight path slightly based on how
+  units are places on the board currently.
+- 15:19 the player has no way to surrender or restart the game add a white flag icon (painted with art-desk) left of the
+  treasure chest icon during stage play offering to replay or surrender the current stage or change stages. Show the
+  skins shop icon during play.
+- 15:27 allow claiming low cost skins on the battlepass, one of the rare skins is available on the last battleplass
+  claim (level 50, skins already bought or received elsewhere are replaced on opening the battlepass), add a roulette
+  wheel (painted in Egg Snap art style) like in Chaos Arena and implement the same mechanics like a respin for a
+  rewarded ad(only ad-Provider builds, none on localhost) and the rewards on the roulette wheel are coin multipliers 1x,
+  1.5x, 2x, 3x(~12%) and 5x(~15% chance to hit, one leave showing 5x) and 1 normal skin (5% chance) and 1 rare skin (
+  2.5% chance to hit). its important that claimed skins are replaced on other positions like battlepass and
+  dailyRewards. dailyrewards offers a normal skin on day 3 and a rare skin on day 5 and 7(already aquired skins updated
+  on opening the dailyRewards modal).
+- 15:28 the label on that buttons is not vertically centered correctly, check other buttons too[Image #4].
+- 15:29 roulette wheel only appears after beating a boss and once after first stage 1 beating
+- 15:41 the special units dont get the egg skins applied correctly[Image #5] (the special ability icon should be placed
+  like for enemy eggs). why is the music always so much louder than the voices even at 0.05 value. Why is the web audio
+  not scaling correctly, it feels like 0.1 till 1 value is 100% volume of the device and 0.1 till 0 is the actual
+  100%-0% volume, why is that so fix the sound and music sliders scale to adjust for that if my thinking is right. there
+  is a horizontal scrollbar appearing due to the dynamic spotlight behind the roulette wheel, show the roulette wheel on
+  the FReward component instead of a Fmodal [Image #6], the horizontal scrollbar jumps left and right.
+- 15:44 show the coinIcon below the e.g. 2x and the 1.5x etc.[Image #7], upon getting coins, use the CoinExplosion
+  effect flying over to the CoinBadge, always when the player gets coins, also on respin of the roulette wheel.
+- 15:49 I have reset the campaign but the roulette wheel on stage 1 win does not play again, even though the campaign is
+  reset
+- 15:50 skins should stay through a campaign reset
+- 15:52 paint 25 more egg skins with art desk for the player, I will decide in a brave browser report which to include,
+  remove the neon pulse and ruby fire skins.
+- 15:55 the santas elf skin should be gifted to the player after winning stage 1 in a FReward reveal component. if that
+  component does not have the reveal functionality take it from Glyphyx game project in __p/glyphyx
+- 16:06 add an alternative buy option of special pucks[Image #9], a rewarded ad (ad-provider builts only) button with
+  the MovieIcon prepended allows buying those pucks for a rewarded ad played. display the button right of the normal
+  coinprice icon. vertically center the label better in the tab design [Image #10]. the rare skins have a buy button
+  that is a bit lower than the other rows[Image #11], display the "rare" with an badge in the top right corner of the
+  skin image instead to save space, so e.g. here [Image #12] and here [Image #13]. activating a board skin or puck skin
+  should directly apply it to the board even during active play[Image #14]. rotate the walls on stage 3 by -10 to
+  23degree at random, so the walls are not so boring. open the painted egg skin report when done
+- 16:23 add and paint a trump caricatur egg skin and a obby(roblox character) egg skin and a minecrafts creeper egg
+  skin.
+- 16:30 make the board ~10% smaller on the field(including all units and obstacles and all sorts) so the player has more
+  space to drag to full charge. on stage 4 result screen the big yolk boss is introduced, but uses the old image, not
+  the egg npc image, same for the stage level selection, check all those result screen preview and render the correct
+  images there and all stage select icons, so we have a consistent look in the game. Keep these egg skins: pirate,
+  ninja, wizard, knight, viking, diver, chef, panda, bee, penguin, kitten, princess, king, robot, snowman, vampire,
+  rockstar, frog, dragon, dino, strawberry, mummy, detective, bunny
+- 17:42 the bomb lesson didnt show anything animated, was it not loaded correctly, I tested in the Poki inspector.
+- 17:46 on such a small window[Image #15], the FReward result screen cant fit all element, scale the element accordingly
+  to fit everything into the virtual height of the viewport(use percent values for elements to achieve that[Image #16]).
+  actually none of the lessons play in the Poki inspector
+- 17:54 never reset the pull idle indicator on a click or anything, only if the player truely pulled a puck backwards.
+- 18:00 merge everything into main and delete this branch when done, then commit and push and deploy-quick to poki
+- 18:49 do #playtest-recordings-readout
+- 19:16 remove the wheel after winning stage 1, show the gift directly instead of the result screen after stage 1 is won
+  and continue after auto-selecting the new skin, though player can click to keep old puck skin. No rematch at all, the
+  player only continues forward and can use the Level selector to replay old rounds. #rec-14 its better if the player
+  wins stage-1 at all, do #rec-12, #rec-13, #rec-15, #rec-16, #rec-17
+- 20:53 do #playtest-recordings-readout for 0.2.3
+- 22:33 do #Event-Analysis
+- 23:11 lets change the default puck skin to the bunny skin. remove the white puck skin. introduce the bomb unit from
+  the stage 1 (only player has one). Do "What to do, in order" from file:///C:/Users/konst/Documents/__
+  p/egg-snap/reports/event-analysis-023/index.html. do #rec-23...24. Make stages 6-30 easier, with stronger rubber
+  banding the more the player looses in a row. add an animated show-case of upgrading an ordinary puck into a bomb puck
+  from stage 2(grant 2 free bombs after stage 1). reward 1 glue puck or a feather puck after stage 2 and stage 3.
+
+## 2026-12-23
+
+- 08:51 do #rec-21
+- 10:42 add a ghost player on stage 1 and stage 2 that shows how to play the game(he shoots the players puck by showing
+  the pulled up pull indicator in and animated fashion and shoots down 2 enemy pucks, on stage 2 he uses a bomb to
+  destroy 3 ghost pucks of the enemy).
+- 11:36 the ghost player should also show its animation even if the player is aiming or clicking on the board, clicking
+  or tapping the viewport should not reset the animation
+- 12:01 remove the small puck image below the player egg skins[Image #17]. then commit and push and deploy quick to poki
+
+## 2026-12-25
+
+- 19:03 install blender mcp here
