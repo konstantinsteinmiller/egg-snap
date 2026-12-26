@@ -51,7 +51,37 @@ const PORT = 'the main action fills the upper two thirds; the bottom third stays
 const LAND3 = 'the puck and the baby egg together fill about 85 % of the picture HEIGHT, side by side across the frame (puck on the left, egg on the right, the impact star between them in the middle). Keep the bottom-right corner (about a fifth of the width, a quarter of the height) simple — soft glow and table wood — because the game title goes there later. Nothing cut off that matters: the egg\'s face and the puck\'s rim are fully inside the picture.'
 const PORT3 = 'MUCH CLOSER than a usual portrait: the camera is so close that the baby egg alone is about 60 % of the picture width and the puck about 50 %, overlapping at the impact star; together they reach from the left edge almost to the right edge. They fill about 85 % of the picture WIDTH in the upper three quarters (puck at the bottom-left of that area, egg flying up and to the right, the impact star between them). The bottom quarter stays simple — table wood and soft glow — because the game title goes there later. Nothing cut off that matters: the egg\'s face and the puck\'s rim are fully inside the picture.'
 
+// Owner 2026-12-26: the shipped flick3 covers again, the same scene, with the
+// knight skin in the puck's place and the stage 1 egg in the grey egg's.
+const hero = (aspect) => ({
+  id: `cover-knight-${aspect}`,
+  styleRefs: [`art-sheets/painted/snap-covers/cover-flick3-${aspect}.jpg`],
+  ref: 'art-sheets/painted/snap-covers/refs/heroes.png',
+  prompt: [
+    `Paint a new COVER ILLUSTRATION for a cozy tabletop game, ${aspect === 'land' ? 'wide landscape 16:9' : 'tall portrait 2:3'}. Two pictures are attached.`,
+    '',
+    'PICTURE 1 is the scene: keep its place, camera, composition, checkerboard, table edge, blurred warm lamp-lit room, light, impact star, speed streaks, brushwork and ink outlines.',
+    'PICTURE 2 shows the two characters: on the left the KNIGHT EGG, on the right the CAP EGG.',
+    '',
+    'WHAT CHANGES, and only this:',
+    '1. The cream-white disc is GONE. In its place, at the same spot and at least as large, flies the KNIGHT EGG: a cream egg with a steel knight helmet with an open visor, a peach face, a big blue feather plume streaming back in the wind, a small blue shield badge under the chin and little steel gauntlets. It leans into a flying KICK: one short leg with a round steel boot is stretched out and hits the other egg exactly in the impact star. Its face is brave and gleeful: bright eyes on its target, a big happy grin.',
+    '2. The plain grey egg becomes the CAP EGG: the same charcoal-grey egg with big round cream ink eyes and rosy cheeks, now wearing the red-and-cream striped beanie cap with a little propeller on top and the red bow tie. It keeps its pose from picture 1: knocked off the edge of the board, tiny arms and legs flailing, mouth open in a comic, surprised yelp. The cap is just lifting off its head.',
+    '',
+    `COMPOSITION: ${aspect === 'land' ? 'the knight on the left, the cap egg on the right, the impact star between them; together they fill about 85 % of the picture height. The bottom-right corner (a fifth of the width, a quarter of the height) stays simple.' : 'the knight at the lower left, the cap egg flying up and to the right, the impact star between them; together they fill about 85 % of the picture width in the upper three quarters. The bottom quarter stays simple: table wood and soft glow.'} Both faces, the plume and the propeller are fully inside the picture. Exactly one knight and one cap egg.`,
+    `THE KICK MUST READ AT A GLANCE: the kicking leg is stretched straight towards the cap egg, and the sole of the steel boot lies in the middle of the impact star, touching the egg; the fists stay back.`,
+    'THE BOARD: its squares are honey-yellow and dark walnut BROWN wood, exactly as in picture 1. No teal, green or blue squares.',
+    '',
+    STYLE.replace(/ THE PIECES:.*$/, ''),
+    '',
+    RULES,
+    '',
+    `OUTPUT: one image, ${aspect === 'land' ? 'landscape 16:9' : 'portrait 2:3'}, one single scene, never the reference sheet itself.`
+  ].join('\n')
+})
+
 export const jobs = [
+  hero('land'),
+  hero('port'),
   job('cover-flick3-land', 'flick3', 'land', LAND3),
   job('cover-flick3-port', 'flick3', 'port', PORT3),
   job('cover-flick2-land', 'flick2', 'land', LAND),

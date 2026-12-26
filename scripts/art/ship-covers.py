@@ -2,7 +2,8 @@
 covers (cover-flick3-*) with the logo A + eggshell lockup, at every size the
 portal submissions use, into src/assets/promotion/ (+ gamemonetize/).
 
-    python scripts/art/ship-covers.py [--out src/assets/promotion]
+    python scripts/art/ship-covers.py [--out src/assets/promotion] [--scene flick3]
+    python scripts/art/ship-covers.py --scene knight --out src/assets/promotion/hero
 
 Sources: the 4x Real-ESRGAN upscales in art-sheets/painted/snap-covers/up/.
 Landscape sizes come from the landscape painting, portrait and square ones
@@ -50,17 +51,22 @@ GAMEMONETIZE = {
 }
 
 
+# Where the crops look, by painting: squares and thin banners (share of the height).
+FOCUS = {'knight': (0.355, 0.41)}
+
+
 def frame(src, w, h):
     a = w / h
+    square_y, banner_y = src.get('focus', (0.42, 0.5))
     # Squares and portraits: the portrait painting,
     # whose heroes span its full width; the landscape close-up would lose them.
     if a >= 1.3:
         # 4:3 cards keep the egg's face whole and lose a little of the puck.
         fx = 0.5 if a >= 1.6 else 0.56
-        return cc.cover_crop(src['land'], w, h, focus_x=fx, focus_y=0.5), 'land'
+        return cc.cover_crop(src['land'], w, h, focus_x=fx, focus_y=banner_y if a > 3 else 0.5), 'land'
     if a <= 0.8:
         return cc.cover_crop(src['port'], w, h, focus_x=0.5, focus_y=0.45), 'port'
-    return cc.cover_crop(src['port'], w, h, focus_x=0.5, focus_y=0.42), 'square'
+    return cc.cover_crop(src['port'], w, h, focus_x=0.5, focus_y=square_y), 'square'
 
 
 def with_logo(img, kind, lockup):
@@ -84,8 +90,10 @@ def save(img, path, fmt):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'src', 'assets', 'promotion'))
+    ap.add_argument('--scene', default='flick3', help='the painting: cover-<scene>-land / -port')
     args = ap.parse_args()
-    src = {k: Image.open(os.path.join(UP, f'cover-flick3-{k}.png')).convert('RGB') for k in ('land', 'port')}
+    src = {k: Image.open(os.path.join(UP, f'cover-{args.scene}-{k}.png')).convert('RGB') for k in ('land', 'port')}
+    src['focus'] = FOCUS.get(args.scene, (0.42, 0.5))
     lockup = cc.build_lockup()
     gm = os.path.join(args.out, 'gamemonetize')
     os.makedirs(gm, exist_ok=True)
