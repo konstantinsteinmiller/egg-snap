@@ -46,7 +46,10 @@ a lost context, the 2D board is used. `?view=2d` and `?view=3d` force one of the
   half the pull on the thumb pad holds its nail) and moves the hand back. Let go, a 0.5 s clip plays: the thumb slips, the
   finger whips out, meets the shell after 18 ms, carries through, goes loose, fades. The piece is shown leaving when the nail
   meets it and has caught up with the rules 50 ms later (only for the eye). The arm comes from the side where fewer pieces
-  stand. A pull that fires nothing only fades. In lessons the band and knob stay beside it: they show where to drag.
+  stand. A pull that fires nothing only fades. Its proportions are an adult's average (hand length = 1; `FINGERS` holds
+  the bone
+  lengths and joint widths): the fingers part right after the web, so a bent middle finger never drags the index along.
+  In lessons the band and knob stay beside it: they show where to drag.
 - **Turning:** the projection changes with the view, so aiming, tips and lessons stay right from every side. A short
   right click (or a two-finger tap) and every new match go back to the player's seat.
 - **"NEW!" cards:** small boards played by the real rules from a script of shots. `tests/snap/demos.test.ts` checks that

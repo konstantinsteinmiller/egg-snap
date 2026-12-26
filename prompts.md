@@ -160,3 +160,16 @@ pasted image.)
 - 01:24 when done, commit, push, deploy quick to poki
 - 01:24 afterwards create new covers using the knight skin kicking the stage 1 eggs out of the board(same scene like the current cover images, just the pucks and egg images replaced), save them in src/assets/promotion/hero
 - 01:27 install blender mcp here
+- 01:50 before the commiting, sculpt a hand using blender mcp replicating this 2d hand[Image #4] and animate the hand
+  perfectly for a very realistic snip animation(like a player would snip a puck from behind to shoot at something, the
+  middle finger moves during pull back based on pull strength)
+- 01:58 /btw whats the estimated time
+- 02:32 deploy quick to poki. after that do a performance analysis to compare the previous 2d version with the current
+  3d version in terms of fps on 3 tiers of devices(devices with software rasterizer beeing the lowest tier)
+- 02:39 the connection between the middle finger and pointing finger of the 3d hand is weird, its has too few space and
+  therefore bends unnaturally on a fully drawn back shot,see [Image #5], fix it, make it a realistic hand with correct
+  proportion of e.g. a caucausian human hand.
+- 02:43 why does it show [Image #6] "no video" in Poki inspector if one of the checkpoints in the list asks to check
+  rewarded ads?
+- 02:43 /btw how do I trigger a rewarded ad with an click/tap chord
+- 02:44 enable rewarded ads for skins from the beginning of the game

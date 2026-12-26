@@ -16,8 +16,11 @@ Where an ad can appear, when, and what keeps it out of everywhere else.
 
 ## Guards
 
-- **No ad of any kind in the first 120 s** after the player's first trusted
-  touch (`useAdGrace`). The break's first gap (240 s; 480 s on Poki until 1.0.0) is longer still.
+- **No ad in the first 120 s** after the player's first trusted touch
+  (`useAdGrace`), with one exception (owner 26 Dec 2026): an egg skin's video in
+  the shop and the skin gallery is offered from the first second on, because
+  the player asks for it and "No video" read as broken. Special packs wait. The break's first gap (240 s; 480 s on Poki
+  until 1.0.0) is longer still.
 - **Never an ad in an online match.** The round card's break is skipped
   online. The result card's offers are off in every versus round, and the HUD
   chest hides while online. An ad there would leave the friend waiting.

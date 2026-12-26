@@ -86,7 +86,10 @@ const buySpecial = (s: SpecialPuck): void => {
 const specialAdOffered = !buffsCostCoins
 let specialBusy = false
 const buySpecialAd = async (s: SpecialPuck): Promise<void> => {
-  if (specialBusy || !eggAdReady.value) { denyShake('special-' + s.id); return }
+  if (specialBusy || !specialAdReady.value) {
+    denyShake('special-' + s.id);
+    return
+  }
   specialBusy = true
   try {
     const granted = await showRewardedAd()
@@ -150,8 +153,11 @@ const buyPuck = (s: PuckSkin): void => {
  *  buys cost coins (CrazyGames basic launch, localhost). A skipped or unfilled
  *  video grants nothing. */
 let eggBusy = false
-/** A video can be offered now: it fills, the throttle allows it, the first-touch grace is over. */
-const eggAdReady = computed(() => isRewardedReady.value && adGraceOver.value)
+/** A skin's video can be offered: it fills and the throttle allows it. From the first second on, with no first-touch
+ *  grace (owner 26 Dec 2026): the player asks for it, and a "No video" label in a fresh game read as broken. */
+const eggAdReady = computed(() => isRewardedReady.value)
+/** A special pack's video also waits for the first-touch grace. */
+const specialAdReady = computed(() => isRewardedReady.value && adGraceOver.value)
 const buyEgg = async (s: PuckSkin): Promise<void> => {
   if (snap.equippedPuckSkin.value === s.id) return
   if (snap.ownsPuckSkin(s.id)) { snap.equipPuckSkin(s.id); playSound('snap/tap', 0.04, 1.2); return }
@@ -285,14 +291,14 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
                 FButton(
                   v-if="specialAdOffered"
                   size="sm" tone="gem" :rewarded="true"
-                  :is-disabled="!eggAdReady"
+                  :is-disabled="!specialAdReady"
                   :aria-label="t('snap.shop.watch')"
                   data-special-ad
                   @click="buySpecialAd(r.s)"
                 )
                   span.price-row
                     IconMovie.price-movie(aria-hidden="true")
-                    span.price {{ eggAdReady ? t('snap.shop.watch') : t('snap.shop.noVideo') }}
+                    span.price {{ specialAdReady ? t('snap.shop.watch') : t('snap.shop.noVideo') }}
             span.shop-card__new(v-if="r.isNew" aria-hidden="true")
         div.grid.grid-cols-3.gap-2(v-else class="sm:grid-cols-4 max-h-[46vh] overflow-y-auto px-1 pb-3")
           div.shop-card(

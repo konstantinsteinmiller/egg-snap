@@ -1,6 +1,7 @@
 // ─── First-touch ad grace ───────────────────────────────────────────────────
 //
-// No ad of any kind — rewarded included — in the first AD_GRACE_MS after the
+// (Exception, owner 26 Dec 2026: an egg skin's video in the shop is open from the start, SnapShop.vue.)
+// No other ad — rewarded included — in the first AD_GRACE_MS after the
 // player's first trusted touch (smash-success ads plan, playbook Phase 6:
 // Poki, CrazyGames and Playgama read an early ad as a broken first
 // impression). The interstitials already wait 150 s of active play
