@@ -3,7 +3,7 @@
 // and frame come from the 2D board's own picture (baked into one texture) laid
 // over a modelled, raised frame; real pits where it has holes, real edges where
 // a ring has fallen away; the stage's fixed elements (walls, rails, rims) too.
-import { BufferGeometry, CanvasTexture, Color, IcosahedronGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, Path, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3, Vector4, type ShaderMaterial } from 'three'
+import { BufferGeometry, CanvasTexture, Color, IcosahedronGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, Path, Shape, ShapeGeometry, Vector2, Vector3, Vector4, type ShaderMaterial } from 'three'
 import { getBoardSkin } from '../cosmetics'
 import { FRAME_UNITS } from '../physics'
 import { BOARD_LAYERS, boardFrameArt, renderBoard, type BoardLayerId, type BoardScene } from '../render/boardRenderer'
@@ -14,6 +14,7 @@ import { voidRects, type VoidRect, type VoidState } from '../mechanics/voids'
 import type { World } from '../sim/world'
 import { Kit, mergeToy, shade } from './kit'
 import { STILL } from './light'
+import { FLOOR, ROOMS, roomKit } from './room'
 import { loadEgg } from './eggModel'
 import { toyMaterial } from './toy'
 
@@ -69,19 +70,18 @@ const rimOf = (skin: string): string => {
   rims.set(art.img, out); return out
 }
 
-// ── The table and the room, world by world ──────────────────────────────────
-interface Look { style: 0 | 1 | 2; a: string; b: string; edge: string; lo: string; hi: string; glow: string }
+// ── The table, world by world (its room: room.ts) ──────────────────────────────────
+interface Look { style: 0 | 1 | 2; a: string; b: string; edge: string }
 const LOOKS: Record<number, Look> = {
-  1: { style: 0, a: '#cf8a45', b: '#99592a', edge: '#8a4f24', lo: '#2c1a10', hi: '#8a5a30', glow: '#ffcf87' },
-  2: { style: 0, a: '#7a5e44', b: '#46362a', edge: '#4a3626', lo: '#0f0f10', hi: '#36413f', glow: '#ffb860' },
-  3: { style: 0, a: '#a4c0d2', b: '#7594ab', edge: '#6b8aa1', lo: '#1d3140', hi: '#6f97b2', glow: '#eaf7ff' },
-  4: { style: 0, a: '#bfe0cf', b: '#92bfae', edge: '#d98ba0', lo: '#5a3348', hi: '#c98a9d', glow: '#fff0d8' },
-  5: { style: 1, a: '#86b0b4', b: '#54848c', edge: '#3f6b74', lo: '#0f242c', hi: '#356d78', glow: '#c9fff0' },
-  6: { style: 2, a: '#236144', b: '#164530', edge: '#6e3820', lo: '#140b08', hi: '#5a2c1a', glow: '#ffc46a' }
+  1: { style: 0, a: '#cf8a45', b: '#99592a', edge: '#8a4f24' },
+  2: { style: 0, a: '#7a5e44', b: '#46362a', edge: '#4a3626' },
+  3: { style: 0, a: '#a4c0d2', b: '#7594ab', edge: '#6b8aa1' },
+  4: { style: 0, a: '#bfe0cf', b: '#92bfae', edge: '#d98ba0' },
+  5: { style: 1, a: '#86b0b4', b: '#54848c', edge: '#3f6b74' },
+  6: { style: 2, a: '#236144', b: '#164530', edge: '#6e3820' }
 }
-/** Half the table (units), across and along; the room round it. */
-export const TOP_X = 12.4, TOP_Z = 11.2
-const ROOM = 46
+/** Half the table (units), across and along: just room for its things, so that one looks past it into the room. */
+export const TOP_X = 10.7, TOP_Z = 9.7
 /** The frame: how high it stands over the squares, and its cut from the squares outwards: [out from the squares' edge, height]. */
 export const FRAME_UP = 0.1
 const F = FRAME_UNITS, LIP = 0.1
@@ -122,14 +122,17 @@ const moulding = (kit: Kit, hx: number, hz: number, cut: [number, number][], loo
   }
 }
 
-/** The table top with its edge, and the room round it. */
+/** The table top with its edge and legs. */
 export const tableKit = (world: number): Kit => {
   const l = LOOKS[world] ?? LOOKS[1]!, k = new Kit(), y = -SLAB
   k.kind = 2; k.face([[-TOP_X, y, TOP_Z], [TOP_X, y, TOP_Z], [TOP_X, y, -TOP_Z], [-TOP_X, y, -TOP_Z]], [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]], l.a, [1, 1, 1, 1], 0.3); k.kind = 0
   // a felt table keeps a polished rail; a bench ends in a rounded edge
   const rail: [number, number][] = l.style === 2 ? [[0, y], [0.05, y + 0.16], [0.2, y + 0.3], [0.7, y + 0.3], [0.95, y + 0.12], [1, y - 0.2], [1, y - 0.75], [0.7, y - 1]] : [[0, y], [0.14, y - 0.03], [0.24, y - 0.12], [0.28, y - 0.26], [0.28, y - 0.8], [0.18, y - 0.95]]
   moulding(k, TOP_X, TOP_Z, rail, { c: l.edge, ao: (h) => Math.max(0.35, 1 + (h - y) * 0.7), gloss: 0.55 })
-  k.kind = 3; const g = new SphereGeometry(ROOM, 24, 16); g.index!.array.forEach((_, i, a) => { if (i % 3 === 0) { const t = a[i]!; (a as Uint16Array)[i] = a[i + 1]!; (a as Uint16Array)[i + 1] = t } }); k.add(g, '#000000', { at: [0, 1, 0] }); k.kind = 0
+  k.kind = 3 // the legs stand in the room's light
+  const leg = l.style === 2 ? shade(l.edge, 0.85) : l.edge, H = y - 0.6 - FLOOR
+  for (const x of [-1, 1]) for (const z of [-1, 1]) k.turned([[0.5, 0], [0.62, 0.3], [0.5, 0.6], [0.72, H * 0.5], [0.62, H - 1.3], [0.95, H - 1.1], [0.95, H]], leg, { at: [x * (TOP_X - 1.1), FLOOR + 0.2, z * (TOP_Z - 1.1)], foot: 0.5 }, 12)
+  k.kind = 0
   return k
 }
 
@@ -178,9 +181,9 @@ export class Table {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>
   private canvas = document.createElement('canvas')
   private tex: CanvasTexture
-  private u = { uBoard: { value: null as CanvasTexture | null }, uRim: { value: new Color() }, uTop: { value: new Vector4(4, 1, 0, 0) }, uTopA: { value: new Color() }, uTopB: { value: new Color() }, uRoomLo: { value: new Color() }, uRoomHi: { value: new Color() }, uGlow: { value: new Color() }, uPop: { value: 1 } }
+  private u = { uBoard: { value: null as CanvasTexture | null }, uRim: { value: new Color() }, uTop: { value: new Vector4(4, 1, 0, 0) }, uTopA: { value: new Color() }, uTopB: { value: new Color() }, uRoomLo: { value: new Color() }, uHaze: { value: new Color() }, uBeam: { value: new Color() }, uPop: { value: 1 } }
   private key = ''; private epoch = -1; private bakeAt = 0; private built = ''
-  private rim = '#8a5a2a'; private world = 0; private top: BufferGeometry | null = null
+  private rim = '#8a5a2a'; private world = 0; private top: BufferGeometry | null = null; private room: BufferGeometry | null = null
   /** The things on the table, by world (tools/blender/props.py). */
   private things = new Map<number, BufferGeometry | null>()
   voids: VoidRect[] = []
@@ -214,14 +217,14 @@ export class Table {
     this.tex.needsUpdate = true; this.rim = rimOf(s.boardSkin)
   }
   private build(U: number, holes: Vector4[], world: number, flip: boolean, still: BufferGeometry | null): void {
-    const H = U / 2, span = U + REACH * 2, look = LOOKS[world] ?? LOOKS[1]!, u = this.u
-    if (this.world !== world || !this.top) { this.world = world; this.top?.dispose(); this.top = tableKit(world).build() }
+    const H = U / 2, span = U + REACH * 2, look = LOOKS[world] ?? LOOKS[1]!, room = ROOMS[world] ?? ROOMS[1]!, u = this.u
+    if (this.world !== world || !this.top) { this.world = world; this.top?.dispose(); this.room?.dispose(); this.top = tableKit(world).build(); this.room = roomKit(world).build() }
     u.uTop.value.set(H, flip ? -1 : 1, look.style, 0)
     const set = (c: Color, hex: string): void => { const n = parseInt(hex.slice(1), 16); c.setRGB((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255) } // display space, like every colour here
-    set(u.uRim.value, this.rim); set(u.uTopA.value, look.a); set(u.uTopB.value, look.b); set(u.uRoomLo.value, look.lo); set(u.uRoomHi.value, look.hi); set(u.uGlow.value, look.glow)
+    set(u.uRim.value, this.rim); set(u.uTopA.value, look.a); set(u.uTopB.value, look.b); set(u.uRoomLo.value, room.lo); set(u.uHaze.value, room.haze); set(u.uBeam.value, room.beam)
     const board = boardKit(U, holes, this.voids.map((r) => new Vector4(r[0] - H, r[1] - H, r[2] - H, r[3] - H)), this.rim, (x, z) => [x / span + 0.5, 0.5 - z / span]).build(), things = this.things.get(world), parts = [board]
-    if (still) parts.push(still); if (things) parts.push(things); parts.push(this.top) // near things first: what they hide of the table is never shaded
+    if (still) parts.push(still); if (things) parts.push(things); parts.push(this.top, this.room!) // near things first: what they hide of the table is never shaded
     this.mesh.geometry.dispose(); this.mesh.geometry = mergeToy(parts, false, new Set(flip ? [board, ...(still ? [still] : [])] : [])); this.mesh.visible = true; board.dispose()
   }
-  dispose(): void { this.tex.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.top?.dispose(); for (const g of this.things.values()) g?.dispose() }
+  dispose(): void { this.tex.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.top?.dispose(); this.room?.dispose(); for (const g of this.things.values()) g?.dispose() }
 }

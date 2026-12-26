@@ -17,6 +17,7 @@ import { Eggs, FACE_MAX, knockTurn, Lives, pinAt, type EggPose } from '@/game/sn
 import { mergeToy } from '@/game/snap/view3d/kit'
 import { M, type Marks } from '@/game/snap/view3d/marks'
 import { Props, type Frame } from '@/game/snap/view3d/props'
+import { CAMERA_ROOM, CEILING, FLOOR, ROOM_X, ROOM_Z, roomKit } from '@/game/snap/view3d/room'
 import { boardKit, liveMechanics, holesOf, loadThings, rideAt, SLAB, tableKit, TOP_X, TOP_Z, voidsOf } from '@/game/snap/view3d/table'
 import type { Atlas } from '@/game/snap/view3d/atlas'
 
@@ -139,6 +140,15 @@ describe('the table', () => {
     for (const n of worlds) { const w = worldOf(`w${n}-3`), s = show(w).props.still.geometry; bad.push(...fighting([{ g: tableKit(n).build() }, { g: await thingsOf(n) }, { g: boardOf(w) }, ...(s ? [{ g: s }] : [])]).slice(0, 3).map((b) => `w${n}: ${b}`)) }
     expect(bad).toEqual([])
   }, 30_000)
+  it('the toy room round it has no shared planes, stays light, and the camera always has the way free', () => {
+    for (const n of worlds) {
+      const g = roomKit(n).build(), p = g.attributes.position!; expect(fighting([{ g: tableKit(n).build() }, { g }], 200).slice(0, 3), `w${n}`).toEqual([])
+      expect(g.index!.count / 3, `w${n} triangles`).toBeLessThan(28_000)
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (Math.abs(x) > ROOM_X + 0.01 || Math.abs(z) > ROOM_Z + 0.01 || y < FLOOR - 0.01 || y > CEILING + 0.01 || !Number.isFinite(x + y + z)) throw new Error(`w${n} outside: ${x} ${y} ${z}`); if (Math.hypot(x, z) < CAMERA_ROOM + 1.5 && y > -SLAB - 1) throw new Error(`w${n} in the way: ${x} ${y} ${z}`) }
+    }
+    // the farthest the camera ever stands: the largest board, the flattest view, a tall phone
+    const c = fitCamera(10, { left: 0, top: 0, width: 360, height: 700 }, { pitch: PITCH_MIN, reach: 1.75 }); expect(c.dist * Math.cos(c.pitch)).toBeLessThan(CAMERA_ROOM)
+  }, 60_000)
   it('all of it merges into one mesh for one draw call', async () => {
     const w = worldOf('w1-3'), parts = [tableKit(1).build(), boardOf(w), await thingsOf(1), show(w).props.still.geometry!], g = mergeToy(parts)
     expect(g.index!.count).toBe(parts.reduce((s, q) => s + q.index!.count, 0)); expect(Object.keys(g.attributes).sort()).toEqual(['aCol', 'aMat', 'aUv', 'normal', 'position'])

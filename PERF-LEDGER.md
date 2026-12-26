@@ -100,6 +100,9 @@ inside one boot.
   Check the load before believing a number.
 - 26 Dec, painted effects, pins and the brush look in the mark shader: main thread at 4× 14.5 ms in 3D, 15.1 ms in 2D (same
   minutes, machine 27 % busy, 56 / 55 fps); draw calls unchanged (all paintings share one atlas).
+- 26 Dec, the toy room (27,700 triangles, 20,300 corners, in the same mesh): draw calls unchanged (9 in play). Frame time
+  only on a busy machine (other projects' tests at 73 % load), so not comparable with the numbers above: at 4× 27.6 fps /
+  35.8 ms in 3D, 15 fps / 63 ms in 2D minutes later. To be repeated on a quiet machine.
 - Verdict: KEEP. A real weak phone is not measured yet.
 
 ### 3d-table — the board in WebGL instead of canvas 2D (#3d)                              [KEEP, desktop-proxy-only]

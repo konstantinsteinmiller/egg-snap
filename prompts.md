@@ -155,3 +155,8 @@ pasted image.)
 - 00:48 the units should rotate a bit on getting hit, so that they not always face the player camera. paint that animation badge[Image #1] with art-desk and use F-Components
 - 00:50 the glue effect on the board is not fitting the art style of Egg Snap, check all other effects too[Image #2].
 - 00:52 place the special weapon icon better on the egg and puck, so it looks cleaner and more realistic[Image #3]
+- 01:14 commit this and push
+- 01:17 model a very simplified childrens toy room as the background skydome, so the player can see the surroundings when rotating around the board.
+- 01:24 when done, commit, push, deploy quick to poki
+- 01:24 afterwards create new covers using the knight skin kicking the stage 1 eggs out of the board(same scene like the current cover images, just the pucks and egg images replaced), save them in src/assets/promotion/hero
+- 01:27 install blender mcp here

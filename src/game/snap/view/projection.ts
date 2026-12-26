@@ -31,7 +31,7 @@ const RAD = Math.PI / 180
 /** How steeply the player looks down on the table from the seat (owner 25 Dec 2026). */
 export const ELEVATION = 38 * RAD
 /** How far the view may be tipped while walking round the table. */
-export const PITCH_MIN = 26 * RAD, PITCH_MAX = 66 * RAD
+export const PITCH_MIN = 18 * RAD, PITCH_MAX = 66 * RAD
 
 /** A pinhole camera over the board's middle. */
 export interface Camera {

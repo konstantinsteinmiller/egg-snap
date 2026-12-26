@@ -7,6 +7,7 @@
 // glow), metal, sway weight, part id.
 import { DoubleSide, FrontSide, Matrix4, ShaderMaterial, Texture, Vector3, type IUniform } from 'three'
 import { SUN_GLSL, sunUniforms } from './light'
+import { ROOM_X, SUN_WINDOW } from './room'
 
 /** Part ids in the egg models (tools/blender/egglib.py PID). */
 export const PART = { eyeL: 1, eyeR: 2, browL: 3, browR: 4, irisL: 6, irisR: 7, smile: 10, happy: 11, sad: 12, oh: 13, flat: 14, spin: 20 } as const
@@ -130,14 +131,20 @@ ${TOY_LIGHT}
 #ifdef WORLD
 varying float vKind; varying vec2 vUv2;
 uniform sampler2D uBoard; uniform vec3 uRim; uniform vec4 uTop; // half the squares' side, turned (±1), table style
-uniform vec3 uTopA; uniform vec3 uTopB; uniform vec3 uRoomLo; uniform vec3 uRoomHi; uniform vec3 uGlow;
+uniform vec3 uTopA; uniform vec3 uTopB; uniform vec3 uRoomLo; uniform vec3 uHaze; uniform vec3 uBeam;
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
-vec3 room(vec3 d) { // a dim room out of focus: dark floor, a warm wall, a few soft lamps
-  float h = d.y; vec3 c = mix(uRoomLo * 0.55, uRoomHi, smoothstep(-0.32, 0.3, h)); c = mix(c, uRoomLo, smoothstep(0.3, 0.9, h));
-  float a = atan(d.x, -d.z);
-  if (abs(h - 0.16) < 0.2) for (int i = 0; i < 9; i++) { float f = float(i); vec2 q = vec2(mod(a - f * 0.71 - 0.35 + 3.14159, 6.28318) - 3.14159, h - 0.16 - 0.11 * sin(f * 2.3)); float r = 0.055 + 0.03 * sin(f * 4.1); c += uGlow * (0.17 + 0.08 * sin(f * 3.0)) * smoothstep(r, r * 0.55, length(q)); }
-  return c + (hash(gl_FragCoord.xy) - 0.5) / 170.0;
+// The children's room (room.ts): soft light from the sunny window's side, that window's
+// patch of sun, and a veil of haze that keeps it behind the board.
+vec3 room(vec3 base, vec3 n, float ao) {
+  float k = 0.5 + 0.5 * dot(n, normalize(vec3(-0.62, 0.66, 0.42)));
+  vec3 c = base * mix(uRoomLo, vec3(1.0, 0.99, 0.96), k) * (0.35 + 0.65 * ao);
+#ifndef LITE
+  const vec3 L = vec3(-0.8, 0.5, 0.33); vec2 h = vW.zy + L.zy * ((-ROOM_X - vW.x) / L.x), m = vec2(WIN_Z, 0.5 * (WIN_LO + WIN_HI)), e = vec2(WIN_HALF, 0.5 * (WIN_HI - WIN_LO)) - abs(h - m);
+  float sun = smoothstep(0.0, 0.5, e.x) * smoothstep(0.0, 0.5, e.y) * smoothstep(0.1, 0.4, abs(h.x - m.x)) * smoothstep(0.1, 0.4, abs(h.y - m.y - 0.6)) * max(dot(n, L), 0.0) * ao;
+  c += base * uBeam * sun * 0.75;
+#endif
+  return mix(c, uHaze, 0.2);
 }
 #endif
 void main() {
@@ -152,7 +159,7 @@ void main() {
 #endif
   float gloss = vMat.x; float a = uOpacity; float ao = vAo;
 #ifdef WORLD
-  if (vKind > 2.5) { gl_FragColor = vec4(room(normalize(vW - vec3(0.0, 1.0, 0.0))), 1.0); return; }
+  if (vKind > 2.5) { gl_FragColor = vec4(min(mix(room(base, n, ao), base, vGlow) + (hash(gl_FragCoord.xy) - 0.5) / 170.0, 1.0), 1.0); return; }
   if (vKind > 1.5) {
     vec2 q = vW.xz; float far = fwidth(q.y) + fwidth(q.x);
     if (uTop.z < 0.5) { // planks
@@ -186,7 +193,7 @@ void main() {
 #endif
   vec3 col = toyLight(base, n, v, ao, gloss, vMat.y, sunAt(vW, n));
 #ifdef WORLD
-  col *= 1.0 - 0.72 * smoothstep(5.0, 17.0, length(vW.xz - vec2(-1.5, -0.5))); // the lamp's pool
+  col *= 1.0 - 0.45 * smoothstep(5.0, 17.0, length(vW.xz - vec2(-1.5, -0.5))); // the lamp's pool
 #endif
   col = mix(col, base * (1.05 + 0.25 * vGlow), vGlow);
 #ifdef PUCK
@@ -222,7 +229,7 @@ export const toyMaterial = (o: ToyOptions = {}): ShaderMaterial => {
   if (o.puck) defines.PUCK = ''
   if (o.double) defines.DOUBLE = ''
   if (o.rig) defines.RIG = String(o.rig.length)
-  if (o.world) defines.WORLD = ''
+  if (o.world) Object.assign(defines, { WORLD: '', ROOM_X: ROOM_X.toFixed(1), WIN_Z: SUN_WINDOW.z.toFixed(1), WIN_HALF: SUN_WINDOW.half.toFixed(1), WIN_LO: SUN_WINDOW.lo.toFixed(1), WIN_HI: SUN_WINDOW.hi.toFixed(1) })
   if (o.lite) defines.LITE = ''
   return new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, defines,

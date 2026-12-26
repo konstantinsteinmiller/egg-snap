@@ -274,7 +274,10 @@ export class Diorama {
     else if (e === 'hit') { o.mouth = 'oh'; o.brow = -0.35; o.x += calm ? 0 : Math.sin(t * 50) * 0.05 * Math.max(0, 1 - t); o.pitch = -0.2 * Math.exp(-t * 3); o.tall = 1 - 0.16 * Math.exp(-t * 7) }
     else if (e === 'lose' || (e as string) === 'sad') { o.mouth = 'sad'; o.brow = -0.38; o.pitch = 0.22; o.lookY = -0.8; o.swayZ = 0.3 } else if ((e as string) === 'taunt') { o.mouth = 'happy'; o.brow = 0.25; o.roll = calm ? 0 : Math.sin(t * 7) * 0.13 } else if ((e as string) === 'angry') { o.mouth = 'flat'; o.brow = 0.5; o.x += calm ? 0 : Math.sin(t * 40) * 0.02 }
     this.hostHop += ((o.y + SLAB) * 0.25 - this.hostHop) * 0.2; o.swayX += o.roll * -1.2; o.swayZ -= this.hostHop
-    this.eggs.add(m, o); this.floor.add(M.shadow, x + r * 0.25, -SLAB + 0.004, z + r * 0.12, r * 1.5, r * 1.15, 0, '#120803', 0.6 * (1 - Math.min(0.6, (o.y + SLAB) / r)), 0.3)
+    // walked round behind it: it would stand before the board, so one looks through it
+    const c = this.view!, cx = Math.sin(c.yaw), cz = Math.cos(c.yaw), ease = (a: number): number => { const k = Math.max(0, Math.min(1, a)); return k * k * (3 - 2 * k) }
+    o.alpha = 1 - 0.78 * ease((x * cx + z * cz - H * 0.35) / (H * 0.5)) * ease((H + r * 0.7 - Math.abs(x * cz - z * cx)) / (H * 0.4))
+    this.eggs.add(m, o); this.floor.add(M.shadow, x + r * 0.25, -SLAB + 0.004, z + r * 0.12, r * 1.5, r * 1.15, 0, '#120803', 0.6 * o.alpha * (1 - Math.min(0.6, (o.y + SLAB) / r)), 0.3)
   }
   dispose(): void { this.eggs.dispose(); this.table.dispose(); this.props.dispose(); this.air.dispose(); this.light.dispose(); for (const m of [this.floor, this.mid, this.over]) m.dispose() }
 }

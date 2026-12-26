@@ -9,7 +9,8 @@ a lost context, the 2D board is used. `?view=2d` and `?view=3d` force one of the
 | Camera (38° up, any yaw); board units ↔ screen px (engine, hands, tips, lessons all go through it) | `view/projection.ts` |
 | Renderer, where the player stands round the table, the card's picture | `view3d/index.ts` |
 | One table with a match on it, as a scene (the stage's, the card's) | `view3d/diorama.ts` |
-| Table top, room, modelled frame, squares, pits, missing parts | `view3d/table.ts` |
+| Table top and legs, modelled frame, squares, pits, missing parts | `view3d/table.ts` |
+| The children's room round it, one colour set per world | `view3d/room.ts` |
 | Walls, crates, magnets, gates … built from each mechanic's own params | `view3d/props.ts` |
 | The sun and its two shadow pictures (standing things, moving things) | `view3d/light.ts` |
 | Eggs: models, batches, and their life (weight, blinking, looking, moods) | `view3d/eggs.ts`, `eggModel.ts` |
@@ -20,6 +21,12 @@ a lost context, the 2D board is used. `?view=2d` and `?view=3d` force one of the
 
 ## How it is drawn
 
+- **The toy room** (`room.ts`) is a very simple low-poly set of boxes, balls and turned shapes, no file to load: window,
+  shelves, tent, bed, door, doll's house, blackboard, railway. Its own cheap light in `toy.ts` (kind 3: no shadows, a patch
+  of sun, a veil of haze) keeps it behind the board. What counts is low: a desktop sees up to about 4 units over the
+  board, a tall phone about 20. Nothing higher than the table stands inside `CAMERA_ROOM`, where the camera walks.
+- The view tips down to 18° (was 26°), and the table ends just past its things, so one looks past it into the room.
+  The opponent turns see-through when the player stands behind it.
 - **One mesh for everything that stands still:** table, room, the world's modelled things, board and fixed elements are
   merged (`mergeToy`); it is rebuilt only when the stage or a missing part changes. All moving stage parts are a second
   mesh with up to 40 bones. Eggs are one instanced draw per model.

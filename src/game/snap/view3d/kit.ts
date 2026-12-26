@@ -17,9 +17,12 @@ export class Kit {
   kind = 0; pop = false
   /** Where the next faces read their painting. */
   paint: ((x: number, z: number) => [number, number]) | null = null
+  /** Where the next `add`ed parts stand (room.ts). */
+  frame: Matrix4 | null = null
   get empty(): boolean { return this.idx.length === 0 }
   add(g: BufferGeometry, paint: Paint, o: PartLook = {}): this {
     const m = new Matrix4().compose(new Vector3(...(o.at ?? [0, 0, 0])), new Quaternion().setFromEuler(new Euler(...(o.turn ?? [0, 0, 0]))), new Vector3(...(o.scale ?? [1, 1, 1])))
+    if (this.frame) m.premultiply(this.frame)
     const nm = new Matrix3().getNormalMatrix(m), p = g.attributes.position!, n = g.attributes.normal!, base = this.pos.length / 3, v = new Vector3()
     let lo = Infinity, hi = -Infinity
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); this.pos.push(v.x, v.y, v.z); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y) }
