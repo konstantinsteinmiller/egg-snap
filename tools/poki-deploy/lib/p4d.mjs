@@ -252,8 +252,13 @@ const selectUpdateTypes = async (cdp, types, log) => {
     if ((await chosen())?.toLowerCase().includes(type.toLowerCase())) continue
     const at = await cdp.eval('(' + CENTER_OF + ')(' + UPDATE_CONTROL + ')')
     if (!at) throw new Error('could not find the "what this update includes" field in the Create Version modal — Poki may have changed the form')
-    await clickAt(cdp, at)
-    await sleep(500)
+    // the menu may be slow, or the first click only woke the window: wait for it, then click again (never while it is open: that closes it)
+    for (let go = 0; go < 3; go++) {
+      await cdp.send('Page.bringToFront').catch(() => {})
+      await clickAt(cdp, (await cdp.eval('(' + CENTER_OF + ')(' + UPDATE_CONTROL + ')')) ?? at)
+      let open = false; for (let i = 0; i < 12 && !open; i++) { await sleep(250); open = await cdp.eval(OPTIONS + '.length > 0') }
+      if (open) break
+    }
     const want = JSON.stringify(type.toLowerCase())
     const o = await cdp.eval('(' + CENTER_OF + ')(() => ' + OPTIONS + '.find(o => (o.innerText || "").trim().toLowerCase() === ' + want + '))')
     if (!o) {
