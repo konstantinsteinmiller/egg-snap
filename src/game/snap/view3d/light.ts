@@ -54,6 +54,8 @@ export class Light {
     u.uShStill.value = this.still.depthTexture!; u.uShMoving.value = this.moving?.depthTexture ?? blank; u.uShMat.value.copy(this.mat)
     u.uSh.value.set(1, this.moving ? 1 / this.moving.width : 0, REACH[STILL] / REACH[MOVING], 1 / this.still.width)
   }
+  /** No more pictures of the pieces (a lighter tier): they wear soft spots instead. */
+  calmDown(): void { this.moving?.depthTexture?.dispose(); this.moving?.dispose(); this.moving = null }
   dispose(): void { for (const t of [this.still, this.moving]) { t?.depthTexture?.dispose(); t?.dispose() } }
 }
 

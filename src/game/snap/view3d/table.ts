@@ -3,7 +3,7 @@
 // and frame come from the 2D board's own picture (baked into one texture) laid
 // over a modelled, raised frame; real pits where it has holes, real edges where
 // a ring has fallen away; the stage's fixed elements (walls, rails, rims) too.
-import { BufferGeometry, CanvasTexture, Color, IcosahedronGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, Path, Shape, ShapeGeometry, Vector2, Vector3, Vector4, type ShaderMaterial } from 'three'
+import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DynamicDrawUsage, Frustum, IcosahedronGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, Path, Shape, ShaderMaterial, ShapeGeometry, Vector2, Vector3, Vector4, type Camera } from 'three'
 import { getBoardSkin } from '../cosmetics'
 import { FRAME_UNITS } from '../physics'
 import { BOARD_LAYERS, boardFrameArt, renderBoard, type BoardLayerId, type BoardScene } from '../render/boardRenderer'
@@ -13,8 +13,9 @@ import { createVfx } from '../render/vfx'
 import { voidRects, type VoidRect, type VoidState } from '../mechanics/voids'
 import type { World } from '../sim/world'
 import { Kit, mergeToy, shade } from './kit'
+import { BACKDROP } from './backdrop'
 import { STILL } from './light'
-import { FLOOR, ROOMS, roomKit } from './room'
+import { FLOOR, ROOMS, roomGeometry } from './room'
 import { loadEgg } from './eggModel'
 import { toyMaterial } from './toy'
 
@@ -177,6 +178,17 @@ export const boardKit = (U: number, holes: Vector4[], v: Vector4[], rim: string,
 /** The modelled things of a world (tools/blender/props.py), set down on the table: their file stands on 0. */
 export const loadThings = async (world: number, url: string): Promise<BufferGeometry> => (await loadEgg(`table-${world}`, url, null)).geometry.translate(0, -SLAB, 0)
 
+/** One thing of the room: where it lies in the merged index, and the box it fills. */
+export interface Chunk { from: number; to: number; box: Box3 }
+const VIEW = new Frustum(), PV = new Matrix4(), AT = new Vector3()
+/** The things in `all` from `base` on, each beginning at one of `starts`. */
+export const chunksOf = (p: BufferGeometry['attributes'][string], all: ArrayLike<number>, base: number, starts: readonly number[]): Chunk[] =>
+  starts.map((s, i) => { const c = { from: base + s, to: i + 1 < starts.length ? base + starts[i + 1]! : all.length, box: new Box3() }; for (let q = c.from; q < c.to; q++) c.box.expandByPoint(AT.fromBufferAttribute(p as BufferAttribute, all[q]!)); return c })
+/** Which of them the camera sees. */
+export const inView = (chunks: readonly Chunk[], cam: Camera): boolean[] => { VIEW.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); return chunks.map((c) => VIEW.intersectsBox(c.box)) }
+/** Writes the seen ones into `out` from `n` on, one after the other; returns where they end. */
+export const compact = (all: Uint16Array | Uint32Array, out: Uint16Array | Uint32Array, n: number, chunks: readonly Chunk[], seen: readonly boolean[]): number => { chunks.forEach((c, i) => { if (seen[i]) { out.set(all.subarray(c.from, c.to), n); n += c.to - c.from } }); return n }
+
 export class Table {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>
   private canvas = document.createElement('canvas')
@@ -187,15 +199,39 @@ export class Table {
   /** The things on the table, by world (tools/blender/props.py). */
   private things = new Map<number, BufferGeometry | null>()
   voids: VoidRect[] = []
+  /** How it is drawn as it stands, and while a weak device turns it. */
+  private fine: ShaderMaterial; private quick: ShaderMaterial | null
+  /** Goes up whenever the picture of the standing things changed. */
+  version = 0
+  /** The standing things' depth alone: over the backdrop's picture (backdrop.ts) it hides what they hide of a piece. */
+  readonly occluder: Mesh<BufferGeometry, ShaderMaterial>
+  /** The whole index, the part of it that is always drawn (all but the room), the room's things, and which of them were last seen. */
+  private all: Uint16Array | Uint32Array = new Uint16Array(0); private base = 0; private chunks: Chunk[] = []; private seen = ''
   constructor(private size: number, private load: (world: number) => Promise<BufferGeometry | null>, lite = false) {
     this.tex = new CanvasTexture(this.canvas); this.tex.minFilter = LinearMipmapLinearFilter; this.tex.magFilter = LinearFilter; this.tex.premultiplyAlpha = true; this.u.uBoard.value = this.tex
-    this.mesh = new Mesh(new IcosahedronGeometry(0.01, 0) as BufferGeometry, toyMaterial({ world: this.u, lite })); this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 12; this.mesh.layers.enable(STILL)
+    this.mesh = new Mesh(new IcosahedronGeometry(0.01, 0) as BufferGeometry, this.fine = toyMaterial({ world: this.u, lite })); this.quick = lite ? toyMaterial({ world: this.u, lite, quick: true }) : null; this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 12; this.mesh.layers.enable(STILL); this.mesh.layers.enable(BACKDROP)
+    this.occluder = new Mesh(new BufferGeometry(), new ShaderMaterial({ uniforms: { uPop: this.u.uPop }, colorWrite: false, vertexShader: 'attribute vec4 aMat; uniform float uPop; void main() { vec3 p = position; if (aMat.z > 0.5) p.y *= uPop; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' }))
+    this.occluder.visible = false; this.occluder.frustumCulled = false; this.occluder.matrixAutoUpdate = false; this.occluder.renderOrder = -1
   }
   setAnisotropy(n: number): void { this.tex.anisotropy = n }
   /** The world's things are on their way (the splash waits for them). */
   want(world: number): Promise<void> {
     if (this.things.has(world)) return Promise.resolve()
     this.things.set(world, null); return this.load(world).then((g) => { this.things.set(world, g); this.built = '' }, () => undefined)
+  }
+  /** The things come from another shelf now (a lighter tier): the old ones stay until the new are there. */
+  swap(load: (world: number) => Promise<BufferGeometry | null>): void {
+    this.load = load; for (const w of this.things.keys()) void load(w).then((g) => { if (g) { this.things.get(w)?.dispose(); this.things.set(w, g); this.built = '' } }, () => undefined)
+  }
+  /** Weak devices: plainer while the view turns. */
+  hurry(on: boolean): void { this.mesh.material = on && this.quick ? this.quick : this.fine }
+  /** Leaves out what of the room is not in view: one draw, a shorter index. */
+  cull(cam: Camera): void {
+    const g = this.mesh.geometry; if (!this.chunks.length) return
+    const seen = inView(this.chunks, cam), key = seen.map(Number).join('')
+    if (key === this.seen) return
+    this.seen = key; const ix = g.index!, n = compact(this.all, ix.array as Uint16Array, this.base, this.chunks, seen)
+    ix.clearUpdateRanges(); ix.addUpdateRange(this.base, n - this.base); ix.needsUpdate = true; g.setDrawRange(0, n)
   }
   /** `still`: the stage's fixed elements (props.ts) and their version. True when the standing picture changed. */
   update(s: BoardScene, now: number, world: number, flip: boolean, still: { geometry: BufferGeometry | null; version: number; pop: number }): boolean {
@@ -206,6 +242,7 @@ export class Table {
     const holes = holesOf(l, U), built = JSON.stringify([U, holes.map((h) => h.toArray()), this.voids = voidsOf(l, U), this.rim, world, flip, still.version, !!this.things.get(world)])
     if (built !== this.built) { this.built = built; this.build(U, holes, world, flip, still.geometry); fresh = true }
     if (this.u.uPop.value !== still.pop) { this.u.uPop.value = still.pop; fresh = true }
+    if (fresh) this.version++
     return fresh
   }
   private bake(s: BoardScene, l: LiveMechanic[]): void {
@@ -214,12 +251,12 @@ export class Table {
     g.setTransform(1, 0, 0, 1, 0, 0)
     renderBoard(g, N, N, { ...s, rect: { x: REACH * c, y: REACH * c, size: U * c, cell: c }, vfx: NO_FX }, ONLY_BOARD)
     paintFlat(g, l, (u) => (REACH + u) * c, c)
-    this.tex.needsUpdate = true; this.rim = rimOf(s.boardSkin)
+    this.tex.needsUpdate = true; this.rim = rimOf(s.boardSkin); this.version++
   }
   /** The table's own shapes and the room round it. Early (index.ts `prepare`): built while the files are on their way. */
   furnish(world: number): void {
     if (this.world === world && this.top) return
-    this.world = world; this.top?.dispose(); this.room?.dispose(); this.top = tableKit(world).build(); this.room = roomKit(world).build()
+    this.world = world; this.top?.dispose(); this.room?.dispose(); this.top = tableKit(world).build(); this.room = roomGeometry(world)
   }
   /** The board's picture is up to date. */
   get baked(): boolean { return this.key !== '' && this.epoch === artEpoch() }
@@ -231,7 +268,11 @@ export class Table {
     set(u.uRim.value, this.rim); set(u.uTopA.value, look.a); set(u.uTopB.value, look.b); set(u.uRoomLo.value, room.lo); set(u.uHaze.value, room.haze); set(u.uBeam.value, room.beam)
     const board = boardKit(U, holes, this.voids.map((r) => new Vector4(r[0] - H, r[1] - H, r[2] - H, r[3] - H)), this.rim, (x, z) => [x / span + 0.5, 0.5 - z / span]).build(), things = this.things.get(world), parts = [board]
     if (still) parts.push(still); if (things) parts.push(things); parts.push(this.top!, this.room!) // near things first: what they hide of the table is never shaded
-    this.mesh.geometry.dispose(); this.mesh.geometry = mergeToy(parts, false, new Set(flip ? [board, ...(still ? [still] : [])] : [])); this.mesh.visible = true; board.dispose()
+    this.mesh.geometry.dispose(); const g = this.mesh.geometry = mergeToy(parts, false, new Set(flip ? [board, ...(still ? [still] : [])] : [])); this.mesh.visible = true
+    const solid = parts.slice(0, -2).reduce((n, q) => n + q.index!.count, 0), p = g.attributes.position!, all = this.all = (g.index!.array as Uint16Array).slice(); board.dispose()
+    this.base = all.length - this.room!.index!.count; this.seen = ''; (g.index as BufferAttribute).setUsage(DynamicDrawUsage)
+    this.chunks = chunksOf(p, all, this.base, this.room!.userData.parts as number[])
+    const o = this.occluder.geometry; o.dispose(); o.setAttribute('position', p); o.setAttribute('aMat', g.attributes.aMat!); o.setIndex(new BufferAttribute(all.slice(0, solid), 1))
   }
-  dispose(): void { this.tex.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.top?.dispose(); this.room?.dispose(); for (const g of this.things.values()) g?.dispose() }
+  dispose(): void { this.tex.dispose(); this.occluder.geometry.dispose(); this.occluder.material.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.top?.dispose(); this.room?.dispose(); for (const g of this.things.values()) g?.dispose() }
 }

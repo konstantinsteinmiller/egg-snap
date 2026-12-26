@@ -4,7 +4,8 @@ import { defineComponent, h, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTableOrbit } from '@/use/useTableOrbit'
 
-const host = { ready: () => true, busy: () => false, takeOver: vi.fn(), turn: vi.fn(), home: vi.fn() }
+let grown = true
+const host = { ready: () => true, touchReady: () => grown, busy: () => false, takeOver: vi.fn(), turn: vi.fn(), home: vi.fn() }
 /** What reaches the board's own input layer, under the stage's capture listener. */
 const board = { down: vi.fn(), move: vi.fn(), up: vi.fn() }
 const Stage = defineComponent({
@@ -25,7 +26,7 @@ const swipe = (id: number, primary: boolean): void => {
   for (let i = 1; i <= 8; i++) { now += 16; send('pointermove', id, 100, 400 + i * 12, primary) }
   send('pointerup', id, 100, 496, primary); now += 400
 }
-beforeEach(() => { vi.clearAllMocks(); now = 1000; w = mount(Stage, { attachTo: document.body }) })
+beforeEach(() => { vi.clearAllMocks(); now = 1000; grown = true; w = mount(Stage, { attachTo: document.body }) })
 afterEach(() => w.unmount())
 
 describe('one finger is always a pull', () => {
@@ -57,6 +58,13 @@ describe('two moving fingers turn the table', () => {
     expect(host.takeOver).toHaveBeenCalledTimes(1); expect(host.turn).toHaveBeenCalled()
     send('pointerup', 3, 260, 400); const n = host.turn.mock.calls.length
     send('pointermove', 2, 300, 400, true); expect(host.turn).toHaveBeenCalledTimes(n); expect(host.home).not.toHaveBeenCalled()
+  })
+  it('not for a beginner: the pull of the first finger goes on, whatever the others do', () => {
+    grown = false; two()
+    for (let i = 1; i <= 6; i++) { now += 16; send('pointermove', 2, 100 + i * 10, 400, true); send('pointermove', 3, 200 + i * 10, 400) }
+    send('pointerup', 3, 260, 400); send('pointerup', 2, 160, 400, true)
+    expect(host.takeOver).not.toHaveBeenCalled(); expect(host.turn).not.toHaveBeenCalled(); expect(host.home).not.toHaveBeenCalled()
+    expect(board.move).toHaveBeenCalledTimes(12); expect(board.up).toHaveBeenCalledTimes(2)
   })
   it('a quick two-finger tap goes back to the seat', () => {
     two(); now += 80; send('pointerup', 3, 200, 400); send('pointerup', 2, 100, 400, true)

@@ -20,6 +20,10 @@
 // player, whatever the alternation says. About 55 % lost an egg-opened first
 // try there and a third of those quit. The alternation goes on from the match
 // after it (the egg opens the next one).
+//
+// Stage 3 the same (owner 26 Dec 2026, the 0.3.3 recordings): with stage 2
+// opened by the player, the alternation gave EVERY new player's first stage 3 to
+// the egg. It took 1-5 pucks before their first shot in 9 of 11 of them.
 
 import type { PuckOwner } from '../types'
 
@@ -34,7 +38,7 @@ export const openerFor = (_mode: MatchMode, matchIndex = 0): PuckOwner =>
 export const otherSide = (side: PuckOwner): PuckOwner => (side === 'player' ? 'npc' : 'player')
 
 /** Stages whose first try the player always opens. */
-export const PLAYER_OPENS_FIRST_TRY: ReadonlySet<string> = new Set(['w1-2'])
+export const PLAYER_OPENS_FIRST_TRY: ReadonlySet<string> = new Set(['w1-2', 'w1-3'])
 
 /** The opener of a campaign match on `stageId`: the player on the first try of
  *  a stage in `PLAYER_OPENS_FIRST_TRY`, else `planned`. */

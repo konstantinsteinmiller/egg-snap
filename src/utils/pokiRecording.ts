@@ -41,8 +41,8 @@ const STYLE_MS = 500
  * properties onto a clone of every node (~75 k style reads + writes here), serialises an SVG, rasterises it and PNG-encodes it.
  * The probe measured 0.5-1 s of long task per snapshot on the dev box (GPU or not), against ~2 ms/s for the whole canvas layer;
  * at one snapshot a second the recorded game fell from ~35 to ~18 fps. Only recorded sessions pay this (the recorder never
- * starts otherwise). So: every `PAUSED_MS` while the game is PAUSED (a modal, an ad, the pause menu: the UI is the content and
- * nothing moves), and during play only when the UI really changed: elements added/removed (toasts, banners) at most every
+ * starts otherwise). So: one per settled change while the game is PAUSED (a modal, an ad, the pause menu; at most every
+ * `PAUSED_MS`, and never more than a fifth of the time), and during play only when the UI really changed: elements added/removed (toasts, banners) at most every
  * `PLAY_STRUCT_MS`, text/class changes (the score) at most every `PLAY_TEXT_MS`, otherwise every `PLAY_IDLE_MS`. Inline-style
  * writes (animations) do not count. The SDK serves a request on its own 1 s tick.
  */
@@ -422,7 +422,13 @@ const startHtml = (): void => {
     if (now - startedAt < (isAwaitingPlayer.value ? FIRST_IDLE_MS : FIRST_HTML_MS)) return // the first one is due FIRST_HTML_MS after the recorder starts
     if (pendingSince && now - pendingSince > 5000) judgeLastSnapshot() // the snapshot is done by now: read its cost before the next one is due
     const since = now - lastHtmlAt
-    if (isGamePaused.value) { if (since >= PAUSED_MS) requestHtml(); return }
+    // A card or a menu is up: one snapshot once it has settled, the next only when the screen changed again. (Every PAUSED_MS, changed or
+    // not, froze slow phones for most of the first-win gift: 46 → 16 fps in the 0.3.3 recordings.)
+    if (isGamePaused.value) {
+      const gap = Math.max(PAUSED_MS, 4 * lastCostMs)
+      if (structDirty && since >= gap && (now - lastStructAt >= SETTLE_MS || since >= 2 * gap)) requestHtml()
+      return
+    }
     // waiting for the player's tap: nothing moves, so the snapshot's freeze costs no play, even on a machine too slow for in-play snapshots
     if (isAwaitingPlayer.value) {
       // a screen changed (a story panel, the preview, a result card): the video must catch up soon, at a duty cycle of at most a third; otherwise a snapshot every few seconds

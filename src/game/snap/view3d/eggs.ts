@@ -37,7 +37,7 @@ class Batch {
   readonly pre: InstancedMesh | null = null
   private n = 0
   private a: InstancedBufferAttribute[]
-  constructor(readonly model: EggModel, ghost: boolean) {
+  constructor(readonly model: EggModel, ghost: boolean, lite: boolean) {
     const g = new BufferGeometry()
     for (const [k, v] of Object.entries(model.geometry.attributes)) g.setAttribute(k, v)
     g.setIndex(model.geometry.index)
@@ -45,10 +45,10 @@ class Batch {
     const mk = (mat: ShaderMaterial, order: number): InstancedMesh => {
       const m = new InstancedMesh(g, mat, CAP); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.count = 0; return m
     }
-    this.mesh = mk(toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: ghost }), ghost ? 31 : 10); if (!ghost) this.mesh.layers.enable(MOVING)
+    this.mesh = mk(toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: ghost, lite }), ghost ? 31 : 10); if (!ghost) this.mesh.layers.enable(MOVING)
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage)
     if (ghost) { // its own depth first, so only its outside shows through
-      const mat = toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: true }); mat.colorWrite = false
+      const mat = toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: true, lite }); mat.colorWrite = false
       this.pre = mk(mat, 30); this.pre.instanceMatrix = this.mesh.instanceMatrix
     }
   }
@@ -77,9 +77,9 @@ class Batch {
 }
 
 /** A round skin (classic, neon, gold…): a turned disc with its painting on top. */
-const discModel = (id: string, img: HTMLImageElement): EggModel => {
+const discModel = (id: string, img: HTMLImageElement, sides: number): EggModel => {
   const pts = [[0, 0.02], [0.9, 0.02], [0.985, 0.08], [1, 0.2], [0.98, 0.42], [0.9, 0.5], [0.8, 0.52], [0, 0.52]].map(([x, y]) => new Vector2(x, y))
-  const g = new LatheGeometry(pts, 40).toNonIndexed() // bottom to top: the outside faces out
+  const g = new LatheGeometry(pts, sides).toNonIndexed() // bottom to top: the outside faces out
   const n = g.attributes.position!.count, p = g.attributes.position!, col = new Uint8Array(n * 4), mat = new Uint8Array(n * 4), uv = new Float32Array(n * 2)
   const c = document.createElement('canvas'); c.width = c.height = 8
   const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(img, img.naturalWidth * 0.12, img.naturalHeight * 0.46, img.naturalWidth * 0.04, img.naturalHeight * 0.08, 0, 0, 8, 8)
@@ -97,6 +97,8 @@ const discModel = (id: string, img: HTMLImageElement): EggModel => {
 export interface EggSources {
   /** URL of `models/eggs/<file>`, or null when this build does not ship it. */
   model: (file: string) => string | null
+  /** URL of a light twin, `models/lo/<file>` (eggs and tables). */
+  light: (file: string) => string | null
   /** The 2D painting of a round skin. */
   puck: (skin: string, side: PuckOwner) => string | null
   /** URL of the things on a world's table (`models/table/w<n>.egg`). */
@@ -110,18 +112,25 @@ export class Shelf {
   private models = new Map<string, EggModel | null>()
   /** Models still on their way (the splash waits for them). */
   readonly pending = new Set<Promise<unknown>>()
+  /** Medium and weak devices: the light twins (a fifth of the triangles, the same painting). */
+  lo = false
   constructor(private src: EggSources) {}
 
-  /** The model a piece wears, or null while it loads. */
+  /** The model a piece wears, or null while it loads (its other weight stands in, if that is there). */
   model(skin: string, side: PuckOwner): EggModel | null {
-    const egg = skin.startsWith('egg'); const key = egg ? skin : `${skin}-${side}`
+    const m = this.fetch(skin, side, this.lo); if (m) return m
+    return this.models.get(this.key(skin, side, !this.lo)) ?? null
+  }
+  private key(skin: string, side: PuckOwner, lo: boolean): string { return `${skin.startsWith('egg') ? skin : `${skin}-${side}`}${lo ? '~lo' : ''}` }
+  private fetch(skin: string, side: PuckOwner, lo: boolean): EggModel | null {
+    const egg = skin.startsWith('egg'), key = this.key(skin, side, lo)
     const hit = this.models.get(key)
     if (hit !== undefined) return hit
     this.models.set(key, null)
-    const url = egg ? this.src.model(`${skin}.egg`) : null
+    const url = egg ? (lo ? this.src.light(`${skin}.egg`) : null) ?? this.src.model(`${skin}.egg`) : null
     const job: Promise<EggModel | null> = url
       ? loadEgg(key, url, this.src.model(`${skin}.webp`))
-      : new Promise((done) => { const u = this.src.puck(skin, side) ?? this.src.puck('classic', side); if (!u) return done(null); const i = new Image(); i.onload = () => done(discModel(key, i)); i.onerror = () => done(null); i.src = u })
+      : new Promise((done) => { const u = this.src.puck(skin, side) ?? this.src.puck('classic', side); if (!u) return done(null); const i = new Image(); i.onload = () => done(discModel(key, i, lo ? 20 : 40)); i.onerror = () => done(null); i.src = u })
     const p = job.then((m) => { this.models.set(key, m) }).catch(() => undefined).finally(() => this.pending.delete(p))
     this.pending.add(p)
     return null
@@ -132,12 +141,12 @@ export class Shelf {
 export class Eggs {
   private solid = new Map<string, Batch>()
   private ghost = new Map<string, Batch>()
-  constructor(private scene: Scene) {}
+  constructor(private scene: Scene, private lite = false) {}
   begin(): void { for (const b of this.solid.values()) b.begin(); for (const b of this.ghost.values()) b.begin() }
   add(m: EggModel, pose: EggPose): void {
     const see = pose.alpha < 0.995; const set = see ? this.ghost : this.solid
     let b = set.get(m.id)
-    if (!b) { b = new Batch(m, see); set.set(m.id, b); if (b.pre) this.scene.add(b.pre); this.scene.add(b.mesh) }
+    if (!b) { b = new Batch(m, see, this.lite); set.set(m.id, b); if (b.pre) this.scene.add(b.pre); this.scene.add(b.mesh) }
     b.add(pose)
   }
   end(): void { for (const b of this.solid.values()) b.end(); for (const b of this.ghost.values()) b.end() }

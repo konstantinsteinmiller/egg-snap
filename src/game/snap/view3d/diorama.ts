@@ -11,6 +11,7 @@ import type { Puck } from '../types'
 import { ELEVATION, fitCamera, scaleAt, unproject, WAIST, type Camera, type Seat } from '../view/projection'
 import { Airship } from './airship'
 import type { Atlas } from './atlas'
+import { BACKDROP, type Backdrop } from './backdrop'
 import { Eggs, Lives, onShell, PIN_R, type Attention, type EggPose, type Shelf } from './eggs'
 import type { EggModel } from './eggModel'
 import type { AimFeed, HostFeed } from './feed'
@@ -27,10 +28,12 @@ export interface Studio {
   things: (world: number) => Promise<BufferGeometry | null>
   /** The flicking hand, once it is loaded. */
   hand: HandModel | null
-  lite: boolean; calm: boolean
+  /** The device (use/tableTier.ts). high: everything; mid: light models, soft spots for shadows, what stands still kept as a picture; low: that with smaller textures and plainer shaders. */
+  tier: Tier; calm: boolean
 }
+export type Tier = 'high' | 'mid' | 'low'
 /** What a scene shows this frame besides the match. */
-export interface Show { zoom: number; flip: boolean; world: number; aims: ReadonlyMap<symbol, AimFeed>; host: HostFeed | null; /** Only the card's little table: a picture held over the board (the hand, a special on its way). */ sprites?: { path: string; x: number; y: number; z: number; w: number; h: number; rot: number; alpha: number }[] }
+export interface Show { /** The view is turning: no use for a picture of what stands still. */ turning?: boolean; zoom: number; flip: boolean; world: number; aims: ReadonlyMap<symbol, AimFeed>; host: HostFeed | null; /** Only the card's little table: a picture held over the board (the hand, a special on its way). */ sprites?: { path: string; x: number; y: number; z: number; w: number; h: number; rot: number; alpha: number }[] }
 interface Box { left: number; top: number; width: number; height: number }
 const FX = (n: string): string => `images/snap/el/fx/${n}.webp`
 const SPECIAL = { glue: COLOR.glue, bomb: COLOR.bomb, orbit: COLOR.orbit } as const
@@ -59,24 +62,33 @@ export class Diorama {
   /** This frame's step (s), and since when a piece sticks in its goo. */
   private dt = 0; private stuck = new Map<number, number>()
   private origin = { x: 0, y: 0 }; private W = 1; private H = 1
+  /** The board's own shadow on the table: it never changes. */
+  private under: Marks; private lite: boolean
+  /** What stands still, as a picture (not on the high tier), and what it shows. */
+  backdrop: { picture: Backdrop; dpr: number } | null = null; private shown = ''
   private floor: Marks; private mid: Marks; private over: Marks
   private table: Table; private props = new Props(); private air = new Airship(); private eggs: Eggs; private lives = new Lives(); private light: Light; private hands: Hands; private holds: Hold[] = []
   private last = 0; private hostHop = 0; private show: Show | null = null
   constructor(private o: Studio, small = false) {
-    const { capabilities: cap } = o.renderer, low = o.lite || small
-    this.table = new Table(Math.min(cap.maxTextureSize, low ? 1024 : 2048), o.things, o.lite); this.table.setAnisotropy(Math.min(o.lite ? 4 : 8, cap.getMaxAnisotropy()))
-    this.light = new Light(low ? 1024 : 2048, o.lite ? 0 : small ? 768 : 1536)
-    const n = small ? 0.5 : 1; this.floor = new Marks(420 * n, false); this.mid = new Marks(420 * n, false); this.mid.mesh.renderOrder = 20; this.over = new Marks(200 * n, true)
-    this.eggs = new Eggs(this.scene); this.hands = new Hands(this.scene, o.calm, small ? 0.45 : 1.2)
-    this.scene.add(this.table.mesh, this.props.mesh, this.air.group, this.floor.mesh, this.mid.mesh, this.over.mesh)
+    const { capabilities: cap } = o.renderer, lite = this.lite = o.tier === 'low', low = lite || small
+    this.table = new Table(Math.min(cap.maxTextureSize, low ? 1024 : 2048), o.things, lite); this.table.setAnisotropy(Math.min(lite ? 4 : 8, cap.getMaxAnisotropy()))
+    this.light = new Light(low ? 1024 : 2048, o.tier !== 'high' ? 0 : small ? 768 : 1536)
+    const n = small ? 0.5 : 1; this.under = new Marks(2, false, lite); this.floor = new Marks(420 * n, false, lite); this.mid = new Marks(420 * n, false, lite); this.mid.mesh.renderOrder = 20; this.over = new Marks(200 * n, true, lite)
+    this.eggs = new Eggs(this.scene, lite); this.hands = new Hands(this.scene, o.calm, small ? 0.45 : 1.2, lite)
+    this.under.mesh.renderOrder = 4; this.under.mesh.layers.enable(BACKDROP)
+    this.scene.add(this.table.mesh, this.table.occluder, this.under.mesh, this.props.mesh, this.air.group, this.floor.mesh, this.mid.mesh, this.over.mesh)
     this.cam.matrixAutoUpdate = false; this.cam.position.set(0, Math.sin(ELEVATION), Math.cos(ELEVATION)); this.cam.updateMatrix()
   }
   /** The picture's size (css px) and where the board's own px start in it. */
   frame(W: number, H: number, origin: { x: number; y: number }): void { this.W = Math.max(1, W); this.H = Math.max(1, H); this.origin = origin }
   /** Take a seat: the board fits `box` from there. */
   sit(units: number, box: Box, seat: Seat): Camera { this.home = fitCamera(units, box, { ...seat, yaw: 0, pitch: ELEVATION }); return (this.view = fitCamera(units, box, seat)) }
+  /** The device turned out weaker than thought: lighter from the next frame on, with the shaders it has. */
+  lighten(): void { this.light.calmDown(); this.table.swap(this.o.things); this.shown = '' }
   wantTable(world: number): Promise<void> { return this.table.want(world) }
   furnish(world: number): void { this.table.furnish(world) }
+  /** The point a zoom grows from, as a css `transform-origin`. */
+  get middle(): string { const v = this.view; return v ? `${v.cx + this.origin.x}px ${v.cy + this.origin.y}px` : '50% 50%' }
   get baked(): boolean { return this.table.baked }
   /** Every material this scene uses, ready to compile: a piece of each model, solid and seen through. */
   pose(skins: { skin: string; side: Puck['owner'] }[]): void {
@@ -99,12 +111,14 @@ export class Diorama {
     const dt = Math.min(0.1, Math.max(0, now - this.last)), { flip } = show; this.last = now; this.show = show
     const U = s.units, g = flip ? -1 : 1, w = s.world, H = U / 2, yaw = this.view.yaw
     const f: Frame = { floor: this.floor, over: this.over, atlas: this.o.atlas, now, sim: w.time, calm: this.o.calm, X: (u) => (u - H) * g, Z: (_u, v) => (v - H) * g, A: (a) => a + (flip ? Math.PI : 0), rx: Math.cos(yaw), rz: -Math.sin(yaw), tx: Math.sin(yaw), tz: Math.cos(yaw) }
-    toyTime.value = now; markUniforms.uTime.value = now; markUniforms.uBlob.value = this.o.lite ? 0.95 : 0.5
+    toyTime.value = now; markUniforms.uTime.value = now; markUniforms.uBlob.value = this.o.tier === 'high' ? 0.5 : 0.95
+    const picture = show.turning ? null : this.backdrop
     this.aimCamera(show.zoom)
     for (const m of [this.floor, this.mid, this.over]) m.begin()
     this.eggs.begin()
-    this.props.update(w, f, flip); if (this.table.update(s, now, show.world, flip, this.props.still)) this.light.dirty = true
-    this.floor.add(M.boxShadow, 0.12, -SLAB + 0.004, 0.1, H + 0.95, H + 0.95, 0, '#120803', 0.8, 0.55, 0.4)
+    this.props.update(w, f, flip); const still = this.lite ? { ...this.props.still, pop: 1 } : this.props.still // (weak devices: the walls stand at once, every step of their rise is a new picture)
+    if (this.table.update(s, now, show.world, flip, still)) this.light.dirty = true
+    this.under.begin(); this.under.add(M.boxShadow, 0.12, -SLAB + 0.004, 0.1, H + 0.95, H + 0.95, 0, '#120803', 0.8, 0.55, 0.4); this.under.end()
     const att = this.attention(s, f)
     this.dt = dt; this.lives.step(w.pucks, now, dt, flip, this.o.calm)
     this.holds.length = 0; for (const [key, a] of show.aims) this.hold(key, a, s, f) // the hand first: it says when a piece leaves
@@ -119,7 +133,15 @@ export class Diorama {
     for (const q of show.sprites ?? []) this.over.sprite(this.o.atlas.get(q.path), q.x, q.y, q.z, q.w, q.h, q.rot, q.alpha)
     this.o.atlas.flush(); this.eggs.end(); for (const m of [this.floor, this.mid, this.over]) m.end()
     this.light.cast(this.o.renderer, this.scene)
-    this.o.renderer.render(this.scene, this.cam)
+    if (picture) {
+      const v = this.view, now = [this.table.version, v.yaw, v.pitch, v.dist, v.focal, v.cx, v.cy, this.origin.x, this.origin.y, this.W, this.H, picture.dpr, U, flip].join()
+      if (now !== this.shown) { this.table.cull(this.cam); if (picture.picture.paint(this.scene, this.cam, this.W, this.H, picture.dpr)) this.shown = now }
+      this.table.mesh.visible = this.under.mesh.visible = false; this.table.occluder.visible = true
+      this.o.renderer.render(this.scene, this.cam)
+      this.table.mesh.visible = true; this.table.occluder.visible = false
+      return
+    }
+    this.table.cull(this.cam); this.table.hurry(!!show.turning); this.o.renderer.render(this.scene, this.cam); this.table.hurry(false)
   }
 
   /** A special's emblem on its enamel pin. */
@@ -297,5 +319,5 @@ export class Diorama {
     o.alpha = 1 - 0.78 * ease((x * cx + z * cz - H * 0.35) / (H * 0.5)) * ease((H + r * 0.7 - Math.abs(x * cz - z * cx)) / (H * 0.4))
     this.eggs.add(m, o); this.floor.add(M.shadow, x + r * 0.25, -SLAB + 0.004, z + r * 0.12, r * 1.5, r * 1.15, 0, '#120803', 0.6 * o.alpha * (1 - Math.min(0.6, (o.y + SLAB) / r)), 0.3)
   }
-  dispose(): void { this.eggs.dispose(); this.hands.dispose(); this.table.dispose(); this.props.dispose(); this.air.dispose(); this.light.dispose(); for (const m of [this.floor, this.mid, this.over]) m.dispose() }
+  dispose(): void { this.eggs.dispose(); this.hands.dispose(); this.table.dispose(); this.props.dispose(); this.air.dispose(); this.light.dispose(); for (const m of [this.under, this.floor, this.mid, this.over]) m.dispose() }
 }

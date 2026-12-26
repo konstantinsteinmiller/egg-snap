@@ -28,6 +28,8 @@ export interface SnapDevHandle {
   match?: () => unknown
   /** The 3D table (draw calls, seat), or null on the 2D board. */
   table?: () => unknown
+  /** The 3D table's step on its ladder (use/tableTier.ts). */
+  tableStep?: () => number
   /** Board units → client px (for scripted pointer and touch input). */
   toClient?: (ux: number, uy: number) => { x: number; y: number }
   /** The player's pucks on the board (units). */

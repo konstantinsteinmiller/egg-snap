@@ -81,6 +81,25 @@ inside one boot.
   behind `html.fx-rich` anyway.
 - Verdict: NULL; nothing changed.
 
+### 3d-tiers — a cached picture, light models and a ladder for weak devices               [KEEP, desktop-proxy-only]
+- Date: 2026-12-26
+- Hypothesis: on a weak GPU the cost is pixels and triangles, not draw calls (the scene was one mesh already, 7-12 calls):
+  keep what stands still as a picture, draw only the pieces, and make those light.
+- Setup: production builds, `tools/perf/table3d.mjs`, frame limit off. No GPU: SwiftShader, Chrome held to 4 logical
+  cores, variants side by side with cores swapped every round, other jobs at 50-70 % CPU. Weak GPU: Intel UHD.
+- Result, no GPU, phone 390x844 at 3x: 0.5 fps before in 3D. Now, on defaults (step 4), three rounds: turn waiting
+  30 / 43 / 35 fps, pull held 28 / 56 / 24; the 2D board in the same rounds 25 / 34 / 20 and 26 / 34 / 16. View turning 13-15.
+- Result, no GPU, laptop 1366x768: 3D 19-23 fps, 2D board 34-60. So a computer without a GPU keeps the 2D board.
+- Result, Intel UHD, pull held (one round each, old and new in separate runs): phone 52 → 90 (step 1) → 203 fps (step 2);
+  laptop 49 → 259 → 235.
+- Triangles in a turn's wait: 166-200 k → 23-31 k. Room 27.7 k → 6.1 k. Hand 8,930 → 1,964.
+- What cost most without a GPU, ms per frame at 1366x768: the marks' one long shader 49-65 → 3 (every shape was worked out at
+  every pixel: now a shader per shape); the pieces 95 → 27-33 with everything.
+- NULL: sorting the light models' triangles for the vertex cache (30.9 → 34.4 ms, 16.6 → 18.5 ms: noise). Not kept.
+- Open: no real weak phone measured. `preserveDrawingBuffer` stays on in Poki builds (the recorder reads the canvas in a
+  frame of its own); its cost on phone GPUs is not measured.
+- Verdict: KEEP. Check the touch sessions under 25 fps in the next version's recordings (0.3.3: 10 of 23).
+
 ### 3d-real-table — modelled table, shadows, turning camera (#3d)                       [KEEP, desktop-proxy-only]
 - Date: 2026-12-26
 - Hypothesis: a full-screen modelled table with real shadows fits the frame of a weak phone if everything that stands

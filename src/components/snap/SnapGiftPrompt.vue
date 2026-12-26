@@ -28,6 +28,7 @@ import { getPuckSkin } from '@/game/snap/cosmetics'
 import { puckArtSrc } from '@/game/snap/puckArt'
 import { shippedSrcHiDpi } from '@/use/useArtOverrides'
 import { runeKitSrc } from '@/use/useRuneKit'
+import { realTicks } from '@/utils/realTicks'
 
 const props = withDefaults(defineProps<{ skinId: string; autoMs?: number; hold?: boolean; title?: string }>(), { autoMs: 0, hold: false, title: '' })
 const emit = defineEmits<{ (e: 'answer', equip: boolean): void; (e: 'explore'): void }>()
@@ -70,9 +71,11 @@ onMounted(() => {
   beatTimers.push(window.setTimeout(() => { lit.value = true }, BEATS.stage))
   beatTimers.push(window.setTimeout(() => { thrown.value = true }, BEATS.confetti))
   if (!autoOn.value) return
+  const passed = realTicks()
   timer = setInterval(() => {
+    const ms = passed() // by the clock, held time left out
     if (props.hold) return
-    autoLeft -= TICK_MS
+    autoLeft -= ms
     if (fuseFill.value) fuseFill.value.style.transform = `scaleX(${Math.max(0, autoLeft) / props.autoMs})`
     if (autoLeft <= 0) { stopAuto(); emit('answer', true) }
   }, TICK_MS)

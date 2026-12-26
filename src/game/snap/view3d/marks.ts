@@ -12,16 +12,14 @@
 // swells and thins a little, the colour shows its brush strokes, light falls
 // from the top left. Whatever is a thing and not a measure (a hit, a puddle,
 // the grab ring, the power arrow, a portal) wears its own painting: `art`.
-import {
-  BufferAttribute, CustomBlending, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor,
-  OneMinusSrcAlphaFactor, ShaderMaterial, type Texture
-} from 'three'
+import { BufferGeometry, BufferAttribute, CustomBlending, DynamicDrawUsage, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Texture } from 'three'
 
 export const M = {
   shadow: 0, boxShadow: 1, danger: 2, dot: 4, wave: 6, reticle: 7, bar: 9, pip: 10,
   fan: 13, boxDanger: 14, sprite: 15, ring: 18, field: 20, point: 23
 } as const
 export type MarkShape = (typeof M)[keyof typeof M]
+const SHAPES: readonly number[] = Object.values(M)
 
 export const INK = '#2b1a10'
 export const COLOR = {
@@ -36,7 +34,10 @@ void main() {
   vec2 h = iB.xy; float m = 0.09;                       // room for ink outside the shape
   if (iB.z < 1.5 || abs(iB.z - 15.0) < 0.5) m = 0.0;
   vec2 q = position.xy * (h + m);
-  vQ = q; vH = h; vC = iC; vD = iD; vS = iB.z;
+  vQ = q; vH = h; vC = iC; vD = iD; 
+#ifndef ONLY
+  vS = iB.z;
+#endif
   float c = cos(iA.w), s = sin(iA.w);
   vec2 r = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
   vec3 w;
@@ -77,7 +78,13 @@ vec2 fold(vec2 p, float n, float turn) {
 }
 void main() {
   o = vec4(0.0);
-  vec2 q = vQ; float r = length(q); px = max(fwidth(r), 1e-4) * 1.15; int S = int(vS + 0.5);
+  vec2 q = vQ; float r = length(q); px = max(fwidth(r), 1e-4) * 1.15; 
+#ifdef ONLY
+  const int S = ONLY;
+#else
+  int S = int(vS + 0.5);
+#endif
+ 
   vec3 col = vC.rgb; float t = uTime * (1.0 - uCalm);
   float R = vH.x; float w = clamp(R * 0.075, 0.042, 0.06); float ink = 0.03;
   if (S == 15) { vec2 uv = mix(vD.xy, vD.zw, vQ / vH * 0.5 + 0.5); vec4 tx = texture2D(uAtlas, uv, -0.6); o = vec4(tx.rgb * col, tx.a); }
@@ -146,37 +153,40 @@ export type Rect = [number, number, number, number]
 const TAU = Math.PI * 2
 
 export class Marks {
-  readonly mesh: Mesh
+  readonly mesh: Mesh<BufferGeometry, ShaderMaterial | ShaderMaterial[]>
   private n = 0
   private buf: Float32Array[]
-  private attrs: InstancedBufferAttribute[]
-  private geo: InstancedBufferGeometry
-  /** `over`: drawn on top of the pieces instead of lying under them. */
-  constructor(readonly cap: number, over: boolean) {
-    const g = new InstancedBufferGeometry()
-    g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
-    g.setIndex([0, 2, 1, 0, 3, 2])
-    this.buf = [0, 1, 2, 3].map(() => new Float32Array(cap * 4))
-    this.attrs = this.buf.map((b) => { const a = new InstancedBufferAttribute(b, 4); a.setUsage(DynamicDrawUsage); return a })
+  private attrs: BufferAttribute[]
+  private geo = new BufferGeometry()
+  private shapes: Float32Array
+  /** `over`: drawn on top of the pieces instead of lying under them. `split`: each shape has a shader of its own, more draws
+   *  but each of them short. A CPU that plays GPU works through every shape of the one long shader at every pixel. */
+  constructor(readonly cap: number, over: boolean, private split = false) {
+    const g = this.geo, corners = new Float32Array(cap * 12), ix = new Uint16Array(cap * 6)
+    for (let i = 0; i < cap; i++) { corners.set([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], i * 12); const v = i * 4; ix.set([v, v + 2, v + 1, v, v + 3, v + 2], i * 6) }
+    g.setAttribute('position', new BufferAttribute(corners, 3)); g.setIndex(new BufferAttribute(ix, 1)); this.shapes = new Float32Array(cap)
+    this.buf = [0, 1, 2, 3].map(() => new Float32Array(cap * 16))
+    this.attrs = this.buf.map((b) => { const a = new BufferAttribute(b, 4); a.setUsage(DynamicDrawUsage); return a })
     ;['iA', 'iB', 'iC', 'iD'].forEach((n, i) => g.setAttribute(n, this.attrs[i]!))
-    this.geo = g
-    const mat = new ShaderMaterial({
+    const mat = (only?: number): ShaderMaterial => new ShaderMaterial({
+      defines: only === undefined ? {} : { ONLY: only },
       vertexShader: VERT, fragmentShader: FRAG, uniforms: markUniforms, side: 2, transparent: true, depthWrite: false, depthTest: !over,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
       polygonOffset: !over, polygonOffsetFactor: -2, polygonOffsetUnits: -4
     })
-    this.mesh = new Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = over ? 50 : 5
+    this.mesh = new Mesh<BufferGeometry, ShaderMaterial | ShaderMaterial[]>(g, split ? SHAPES.map((k) => mat(k)) : mat()); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = over ? 50 : 5
   }
   begin(): void { this.n = 0 }
   /** x, z in world units on the table, y the height; rot from +x towards +z. */
   add(shape: MarkShape, x: number, y: number, z: number, hw: number, hh: number, rot: number, color: string, alpha = 1, a = 0, b = 0, c = 0, d = 0, stand: Stand = false): void {
     if (this.n >= this.cap || alpha <= 0.004) return
-    const i = this.n++ * 4, [A, B, Co, D] = this.buf as [Float32Array, Float32Array, Float32Array, Float32Array]; const k = rgb(color)
+    const at = this.n++, i = at * 16, [A, B, Co, D] = this.buf as [Float32Array, Float32Array, Float32Array, Float32Array]; const k = rgb(color)
     A[i] = x; A[i + 1] = y; A[i + 2] = z; A[i + 3] = rot
     B[i] = hw; B[i + 1] = hh || hw; // round marks give one size
     B[i + 2] = shape; B[i + 3] = typeof stand === 'number' ? 2 + (((stand % TAU) + TAU) % TAU) : stand ? 1 : 0
     Co[i] = k[0]; Co[i + 1] = k[1]; Co[i + 2] = k[2]; Co[i + 3] = Math.min(1, alpha)
-    D[i] = a; D[i + 1] = b; D[i + 2] = c; D[i + 3] = d
+    D[i] = a; D[i + 1] = b; D[i + 2] = c; D[i + 3] = d; this.shapes[at] = shape
+    for (const f of this.buf) for (let v = 4; v < 16; v += 4) f.copyWithin(i + v, i, i + 4)
   }
   sprite(uv: Rect | null, x: number, y: number, z: number, hw: number, hh: number, rot: number, alpha = 1, stand: Stand = true, tint = '#ffffff'): void {
     if (uv) this.add(M.sprite, x, y, z, hw, hh, rot, tint, alpha, uv[0], uv[1], uv[2], uv[3], stand)
@@ -187,9 +197,11 @@ export class Marks {
     return !!uv
   }
   end(): void {
-    this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0
-    for (const a of this.attrs) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true }
+    const g = this.geo, s = this.shapes; this.mesh.visible = this.n > 0; if (!this.n) return
+    if (this.split) { g.clearGroups(); for (let i = 0, k = 0; i < this.n; i = k) { for (k = i + 1; k < this.n && s[k] === s[i];) k++; g.addGroup(i * 6, (k - i) * 6, SHAPES.indexOf(s[i]!)) } }
+    else g.setDrawRange(0, this.n * 6)
+    for (const a of this.attrs) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 16); a.needsUpdate = true }
   }
   get count(): number { return this.n }
-  dispose(): void { this.geo.dispose(); (this.mesh.material as ShaderMaterial).dispose() }
+  dispose(): void { this.geo.dispose(); for (const m of [this.mesh.material].flat()) m.dispose() }
 }

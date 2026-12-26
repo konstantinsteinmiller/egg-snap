@@ -7,8 +7,9 @@ import type { BoardScene } from '../render/boardRenderer'
 import type { BoardRect, PuckOwner } from '../types'
 import { ELEVATION, PITCH_MAX, PITCH_MIN, tiltedProjection, type BoardProjection } from '../view/projection'
 import { Atlas } from './atlas'
+import { Backdrop } from './backdrop'
 import { Demo } from './demos'
-import { AIM_ART, Diorama, PLAY_ART, SPECIAL_ART, type Studio } from './diorama'
+import { AIM_ART, Diorama, PLAY_ART, SPECIAL_ART, type Studio, type Tier } from './diorama'
 import { Shelf, type EggSources } from './eggs'
 import { aimFeed, demoFeed, hand3dOn, hostFeed } from './feed'
 import { loadHand } from './hand'
@@ -18,11 +19,17 @@ import { loadThings } from './table'
 export interface View3dOptions extends EggSources {
   /** URL of a shipped picture by its public path, or null. */
   picture: (path: string) => string | null
-  /** Reduced graphics: smaller textures, no moving shadows, fewer puffs. */
-  lite: boolean
+  /** What the device can draw (diorama.ts `Studio`). */
+  tier: Tier
+  /** Smooth edges on the pieces. Without, only what stands still gets them. */
+  smooth: boolean
+  /** At most this many pixels to a css px for the pieces; what stands still always gets the display's own. */
+  cap: number
+  /** The canvas under this one: what stands still, as a picture. */
+  back: HTMLCanvasElement | null
   /** Keep the drawn frame readable (Poki's recorder copies canvases). */
   keepFrame: boolean
-  /** Take a slow (software) GPU too: tests and screenshots. */
+  /** Take a slow (software) GPU too. */
   force?: boolean
   /** Reduced motion. */
   calm: boolean
@@ -30,35 +37,58 @@ export interface View3dOptions extends EggSources {
 type Wear = { skin: string; side: PuckOwner }
 const FX = ['fireball', 'fireball-2', 'smoke', 'blast-flash', 'dust', 'ember'].map((n) => `images/snap/el/fx/${n}.webp`)
 
+/** A weak device draws a turning view at one pixel to a css px at most: it moves, and it is sharp again as it stands. */
+const TURN_CAP = 1
+
 export class View3d {
   readonly renderer: WebGLRenderer
   private studio: Studio; private main: Diorama; private little: Diorama | null = null; private demo: Demo | null = null
   private box = { left: 0, top: 0, width: 1, height: 1 }; private W = 1; private H = 1; private dpr = 1; private units = 8
   /** Where the player stands round the table: now, and where the drag wants them. */
   private yaw = 0; private pitch = ELEVATION; private toYaw = 0; private toPitch = ELEVATION; private drawnAt = 0
+  private cap: number; private backdrop: Backdrop | null = null; private zoomed = 1; private turnedAt = -9
   /** Called when the view turned: the overlays follow. */
   onTurn: (() => void) | null = null
   lost = false
   /** Without it the painted hands stay. */
   private handJob: Promise<unknown>
   constructor(readonly canvas: HTMLCanvasElement, private o: View3dOptions) {
-    const r = this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: o.keepFrame, failIfMajorPerformanceCaveat: !o.force })
+    const r = this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: o.smooth, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: o.keepFrame, failIfMajorPerformanceCaveat: !o.force })
     r.outputColorSpace = LinearSRGBColorSpace; r.setClearColor(0, 0); r.sortObjects = true; r.info.autoReset = false
-    const atlas = new Atlas(o.picture, Math.min(r.capabilities.maxTextureSize, o.lite ? 1024 : 2048), o.lite ? 112 : 224)
+    const atlas = new Atlas(o.picture, Math.min(r.capabilities.maxTextureSize, o.tier === 'low' ? 1024 : 2048), o.tier === 'low' ? 112 : 224)
     markUniforms.uAtlas.value = atlas.texture; markUniforms.uCalm.value = o.calm ? 1 : 0
-    const things = new Map<number, ReturnType<typeof loadThings> | Promise<null>>() // the match's table and the "New!" card's share them
-    this.studio = { renderer: r, shelf: new Shelf(o), atlas, lite: o.lite, calm: o.calm, things: (w) => { let g = things.get(w); if (!g) { const url = o.table(w); g = url ? loadThings(w, url) : Promise.resolve(null); things.set(w, g) } return g }, hand: null }
-    const hand = o.hand(); this.handJob = hand ? loadHand(hand).then((h) => { this.studio.hand = h; hand3dOn.value = true }).catch(() => undefined) : Promise.resolve()
-    this.main = new Diorama(this.studio)
+    this.cap = o.cap
+    const things = new Map<string, ReturnType<typeof loadThings> | Promise<null>>() // the match's table and the "New!" card's share them
+    this.studio = { renderer: r, shelf: new Shelf(o), atlas, tier: o.tier, calm: o.calm, things: (w) => { const lo = this.studio.tier !== 'high', key = `${w}${lo}`; let g = things.get(key); if (!g) { const url = (lo ? o.light(`w${w}.egg`) : null) ?? o.table(w); g = url ? loadThings(w, url) : Promise.resolve(null); things.set(key, g) } return g }, hand: null }
+    this.studio.shelf.lo = o.tier !== 'high'
+    const hand = (o.tier !== 'high' ? o.light('hand.bin') : null) ?? o.hand(); this.handJob = hand ? loadHand(hand).then((h) => { this.studio.hand = h; hand3dOn.value = true }).catch(() => undefined) : Promise.resolve()
+    this.main = new Diorama(this.studio); this.lay()
     canvas.addEventListener('webglcontextlost', this.onLost)
     for (const n of [...AIM_ART, ...FX]) atlas.get(n)
   }
   private onLost = (e: Event): void => { e.preventDefault(); this.lost = true }
+  /** Puts the backdrop's picture under the pieces on every tier but the high one. */
+  private lay(): void {
+    const none = this.studio.tier === 'high'; if (this.o.back) this.o.back.style.visibility = none ? 'hidden' : ''
+    if (none || !this.o.back) { this.main.backdrop = null; return }
+    this.backdrop ??= new Backdrop(this.o.back, this.renderer); this.main.backdrop = { picture: this.backdrop, dpr: this.dpr }
+  }
+  get tier(): Tier { return this.studio.tier }
+  /** The device turned out weaker than thought (or the last step brought nothing): from the next frame on. */
+  detail(tier: Tier, cap: number): void {
+    const was = this.studio.tier; this.studio.tier = tier; this.cap = cap; this.studio.shelf.lo = tier !== 'high'
+    if (was === 'high' && tier !== 'high') { this.main.lighten(); this.little?.lighten() }
+    this.lay(); this.sharpen()
+  }
+  /** While what stands still is a picture, only the pieces give way to a slow device; a turning view is all drawn at once. */
+  private sharpen(turning = false): void {
+    const k = Math.min(this.dpr, turning && this.studio.tier === 'low' ? Math.min(this.cap, TURN_CAP) : this.cap)
+    if (this.renderer.getPixelRatio() !== k) this.renderer.setPixelRatio(k)
+  }
   /** Stage size (css px), and where the engine's board box sits in it. */
   resize(W: number, H: number, dpr: number, board: { left: number; top: number; side: number }): void {
     this.W = Math.max(1, W); this.H = Math.max(1, H); this.dpr = dpr
-    if (this.renderer.getPixelRatio() !== dpr) this.renderer.setPixelRatio(dpr)
-    this.renderer.setSize(this.W, this.H, false)
+    this.sharpen(); this.renderer.setSize(this.W, this.H, false); this.lay()
     this.main.frame(this.W, this.H, { x: board.left, y: board.top })
     // the box the board fills, in the engine's px: seen low over the table it is wide and short
     const wide = W > H * 1.05, s = board.side, w = wide ? Math.min(s * 1.62, W * 0.7) : W - 6
@@ -92,8 +122,13 @@ export class View3d {
   render(s: BoardScene, now: number, zoom: number, flip: boolean, world: number): void {
     if (this.lost) return
     const r = this.renderer; r.info.reset(); this.turn(now)
+    if (this.yaw !== this.toYaw || this.pitch !== this.toPitch) this.turnedAt = now
+    const turning = now - this.turnedAt < 0.12, picture = !!this.main.backdrop && !turning; this.sharpen(turning)
     this.card(now)
-    r.setViewport(0, 0, this.W, this.H); this.main.render(s, now, { zoom, flip, world, aims: aimFeed, host: hostFeed.current })
+    // the punch of a hit: both canvases swell as one, nothing is drawn anew for it
+    const swell = picture && this.studio.tier !== 'low' ? zoom : 1
+    if (swell !== this.zoomed) { this.zoomed = swell; for (const c of [this.canvas, this.o.back]) if (c) { c.style.transformOrigin = this.main.middle; c.style.transform = swell === 1 ? '' : `scale(${swell})` } }
+    r.setViewport(0, 0, this.W, this.H); this.main.render(s, now, { zoom: this.main.backdrop ? (picture ? 1 : zoom) : zoom, turning, flip, world, aims: aimFeed, host: hostFeed.current })
   }
   /** The "New!" card's demo: drawn in the canvas's corner, copied onto the card, then painted over by the match. */
   private card(now: number): void {
@@ -105,8 +140,8 @@ export class View3d {
     L.frame(w, h, { x: 0, y: 0 }); const view = L.sit(d.world.units, { left: w * 0.01, top: -h * 0.02, width: w * 0.98, height: h * 0.96 }, { ...d.seat(this.o.calm), reach: 1.35 })
     this.renderer.setViewport(0, 0, w, h); this.renderer.setScissor(0, 0, w, h); this.renderer.setScissorTest(true)
     L.render(d.scene(), now, { zoom: 1, flip: false, world: d.look, aims: d.aims(tiltedProjection(view)), host: null, sprites: d.sprites() })
-    this.renderer.setScissorTest(false)
-    g.drawImage(this.canvas, 0, this.canvas.height - ph, pw, ph, 0, 0, pw, ph)
+    this.renderer.setScissorTest(false); const k = this.renderer.getPixelRatio(), sw = Math.round(w * k), sh = Math.round(h * k)
+    g.drawImage(this.canvas, 0, this.canvas.height - sh, sw, sh, 0, 0, pw, ph)
   }
   /** Draw calls of the last frame, shadows and the card included (tests, the perf ledger). */
   get calls(): number { return this.renderer.info.render.calls }
@@ -114,8 +149,10 @@ export class View3d {
   get seat(): { yaw: number; pitch: number; units: number } { return { yaw: this.yaw, pitch: this.pitch, units: this.units } }
   /** The board wears every picture that has arrived so far. */
   get baked(): boolean { return this.main.baked }
+  /** How often what stands still was drawn anew (tests, the perf ledger). */
+  get repaints(): number { return this.backdrop?.painted ?? 0 }
   /** Warm the models a match will show. */
   want(skins: Wear[]): void { for (const s of skins) this.studio.shelf.model(s.skin, s.side) }
-  dispose(): void { hand3dOn.value = false; this.canvas.removeEventListener('webglcontextlost', this.onLost); this.main.dispose(); this.little?.dispose(); this.studio.shelf.dispose(); this.studio.hand?.geometry.dispose(); this.studio.atlas.texture.dispose(); this.renderer.dispose() }
+  dispose(): void { hand3dOn.value = false; this.canvas.removeEventListener('webglcontextlost', this.onLost); this.main.dispose(); this.little?.dispose(); this.backdrop?.dispose(); this.studio.shelf.dispose(); this.studio.hand?.geometry.dispose(); this.studio.atlas.texture.dispose(); this.renderer.dispose() }
 }
 export const createView3d = (canvas: HTMLCanvasElement, o: View3dOptions): View3d => new View3d(canvas, o)

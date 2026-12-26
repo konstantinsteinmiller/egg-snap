@@ -12,7 +12,8 @@ import type { View3d } from '@/game/snap/view3d'
 import { puckArtSrc } from '@/game/snap/puckArt'
 import type { PuckOwner } from '@/game/snap/types'
 import { shippedSrc } from '@/use/useArtOverrides'
-import { lowFx } from '@/use/useQuality'
+import { softwareGpu } from '@/use/useQuality'
+import { firstStep, Ladder, rememberStep, STEPS, stepsFree } from '@/use/tableTier'
 import { forcedView, wants3d } from '@/use/wants3d'
 import { IS_POKI_BUILD } from '@/utils/pokiRecording'
 
@@ -26,23 +27,26 @@ export const useTable3d = () => {
   if (wants3d()) void load().catch(() => undefined)
   let view: View3d | null = null
   let gone = false
+  const ladder = new Ladder(firstStep(), (step) => { const s = STEPS[step]!; rememberStep(step); view?.detail(s.tier, s.cap) })
   const stop = (): void => {
     if (view) { view.dispose(); view = null }
     if (view3dOn.value) { view3dOn.value = false; setBoardProjection(null) }
     aimFeed.clear(); hostFeed.current = null
   }
   /** Builds the table and waits for the pieces it opens with. False: stay flat. */
-  const start = async (canvas: HTMLCanvasElement | null, box: () => TableBox, wear: () => Wear[], world: () => number): Promise<boolean> => {
+  const start = async (canvas: HTMLCanvasElement | null, back: HTMLCanvasElement | null, box: () => TableBox, wear: () => Wear[], world: () => number): Promise<boolean> => {
     if (!canvas || !wants3d()) return false
+    const { tier, cap } = STEPS[ladder.step]!, lo = tier !== 'high', soft = softwareGpu(), light = (file: string): string | null => shippedSrc(`models/lo/${file}`)
     try {
       // the opening pieces' files travel beside the chunk, not after it
-      for (const w of wear()) if (w.skin.startsWith('egg')) { early(shippedSrc(`models/eggs/${w.skin}.egg`)); earlyPicture(shippedSrc(`models/eggs/${w.skin}.webp`)) }
-      early(shippedSrc(`models/table/w${world()}.egg`)); early(shippedSrc('models/hand.bin'))
+      for (const w of wear()) if (w.skin.startsWith('egg')) { early((lo ? light(`${w.skin}.egg`) : null) ?? shippedSrc(`models/eggs/${w.skin}.egg`)); earlyPicture(shippedSrc(`models/eggs/${w.skin}.webp`)) }
+      early((lo ? light(`w${world()}.egg`) : null) ?? shippedSrc(`models/table/w${world()}.egg`)); early((lo ? light('hand.bin') : null) ?? shippedSrc('models/hand.bin'))
       const { createView3d } = await load()
       if (gone) return false
       view = createView3d(canvas, {
-        model: (file) => shippedSrc(`models/eggs/${file}`), puck: puckArtSrc, picture: shippedSrc, table: (w) => shippedSrc(`models/table/w${w}.egg`), hand: () => shippedSrc('models/hand.bin'),
-        lite: lowFx.value, keepFrame: IS_POKI_BUILD, force: forcedView === '3d',
+        model: (file) => shippedSrc(`models/eggs/${file}`), light, puck: puckArtSrc, picture: shippedSrc, table: (w) => shippedSrc(`models/table/w${w}.egg`), hand: () => shippedSrc('models/hand.bin'),
+        // smooth edges on the pieces: not where a CPU draws, and not where a weak GPU meets pixels too small to see
+        tier, cap, back, smooth: !soft && !(tier === 'low' && (window.devicePixelRatio || 1) >= 2), keepFrame: IS_POKI_BUILD, force: soft || forcedView === '3d',
         calm: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
       })
       view.onTurn = () => { if (view && view3dOn.value) setBoardProjection(view.projection) }
@@ -68,6 +72,8 @@ export const useTable3d = () => {
     if (view.lost) { stop(); return }
     view.render(f.scene, time, f.zoom, f.flip, world)
   }
+  /** One frame of a running match took this long (s): too slow, and the table draws less from the next one on. */
+  const note = (dt: number): void => { if (view3dOn.value && stepsFree()) ladder.note(dt) }
   const dispose = (): void => { gone = true; stop() }
-  return { start, resize, render, want: (w: Wear[]): void => view?.want(w), view: () => view, dispose }
+  return { start, resize, render, note, step: (): number => ladder.step, want: (w: Wear[]): void => view?.want(w), view: () => view, dispose }
 }

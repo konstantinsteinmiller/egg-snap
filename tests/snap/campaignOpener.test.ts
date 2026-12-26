@@ -172,12 +172,14 @@ describe('analytics first_shot when the egg opens', () => {
 })
 
 // Owner 21 Dec 2026 (re-evaluation 2): stage 2's first try is opened by the player.
-describe('stage 2 first try', () => {
-  it('the player opens stage 2 on its first try, the plan stands on every other try and stage', async () => {
+describe('stage 2 and 3 first try', () => {
+  it('the player opens stages 2 and 3 on their first try, the plan stands on every other try and stage', async () => {
     const { stageOpener, otherSide } = await import('@/game/snap/stages/opener')
     expect(stageOpener('w1-2', true, 'npc')).toBe('player')
     expect(stageOpener('w1-2', false, 'npc')).toBe('npc')
-    expect(stageOpener('w1-3', true, 'npc')).toBe('npc')
+    expect(stageOpener('w1-3', true, 'npc')).toBe('player') // owner 26 Dec 2026
+    expect(stageOpener('w1-3', false, 'npc')).toBe('npc')
+    expect(stageOpener('w1-4', true, 'npc')).toBe('npc')
     // the alternation goes on from it: the egg opens the next match
     expect(otherSide(stageOpener('w1-2', true, 'npc'))).toBe('npc')
   })

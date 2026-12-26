@@ -111,8 +111,16 @@ export const isWeakDevice = (p: DeviceProbe): boolean => {
   return false
 }
 
+/** GPUs of the last mid-range phones and of office laptops: fine for a board, not for a whole room with shadows every frame. */
+const MEDIUM_GPU = [/mali-g(5\d|6[0-8]|7[1267])\b/i, /adreno \(tm\) (6\d{2}|70\d|71\d)\b/i, /powervr/i, /intel.*\b(hd|uhd) graphics\b/i, /videocore/i, /tegra/i]
+/** Pure: neither weak nor strong (the 3D table's middle tier). */
+export const isMediumDevice = (p: DeviceProbe): boolean => {
+  if (isWeakDevice(p)) return false
+  return (!!p.renderer && MEDIUM_GPU.some((re) => re.test(p.renderer!))) || (p.memory !== null && p.memory <= 4) || (p.cores !== null && p.cores <= 4)
+}
+
 let probe: DeviceProbe | null = null
-const deviceProbe = (): DeviceProbe => (probe ??= probeDevice())
+export const deviceProbe = (): DeviceProbe => (probe ??= probeDevice())
 const bootWeak = (): boolean => isWeakDevice(deviceProbe())
 /** True: WebGL is drawn by the CPU. The browser's own caveat flag misses some of these (WARP), so ask by name. */
 export const softwareGpu = (): boolean => isSoftwareRenderer(deviceProbe().renderer)

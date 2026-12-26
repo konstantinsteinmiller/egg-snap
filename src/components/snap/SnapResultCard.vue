@@ -37,6 +37,7 @@ import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import type { SnapResult } from '@/game/snap/types'
 import type { RewardedOffer } from '@/game/snap/adOffers'
 import type { StarBreakdown } from '@/game/snap/stages/stars'
+import { realTicks } from '@/utils/realTicks'
 
 const props = withDefaults(defineProps<{
   result: SnapResult
@@ -132,9 +133,11 @@ onMounted(() => {
   window.addEventListener('keydown', onKey)
   if (!autoOn.value) return
   window.addEventListener('pointerdown', onAnyPress, true)
+  const passed = realTicks()
   autoTimer = setInterval(() => {
+    const ms = passed() // by the clock, held time left out
     if (!armed() || props.holdAutoNext || isAnyModalOpen.value) return
-    autoLeft -= AUTO_TICK_MS
+    autoLeft -= ms
     if (fuseFill.value) fuseFill.value.style.transform = `scaleX(${Math.max(0, autoLeft) / props.autoNextMs})`
     if (autoLeft <= 0) { stopAuto(); emit('next') }
   }, AUTO_TICK_MS)

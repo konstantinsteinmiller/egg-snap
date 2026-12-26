@@ -200,6 +200,8 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 /** The 3D table (#3d): the whole stage, seen through the camera; the 2D canvases stay empty under it. */
 const tableRef = ref<HTMLCanvasElement | null>(null)
 const table3d = useTable3d()
+/** Under it: what stands still, drawn once (view3d/backdrop.ts; medium and weak devices). */
+const backRef = ref<HTMLCanvasElement | null>(null)
 /** The airship's own canvas: the whole stage, so it flies in and out at the screen edges. */
 const airRef = ref<HTMLCanvasElement | null>(null)
 const W = ref(0)
@@ -301,13 +303,14 @@ let boardDirty = true
 let airDrawn = false
 const renderLoop = (now: number): void => {
   renderRaf = requestAnimationFrame(renderLoop)
-  const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0
+  const raw = lastFrame ? (now - lastFrame) / 1000 : 0, dt = Math.min(0.1, raw)
   lastFrame = now
   if (!isGamePaused.value && inMatch.value) {
     tickTurnClock(dt)
     tickBreakInterstitial(dt)
     // The weak-device watchdog and the rich-effects verdict (#base-38).
     noteBattleFrame(dt)
+    table3d.note(raw)
   }
   // Nothing to see under an ad, a hidden tab or a portal pause: keep the last
   // frame and spend nothing (#base-53). A resize still repaints once. The same under a reward overlay, which blurs
@@ -653,11 +656,15 @@ const buildMatch = (autoStart: boolean): void => {
 
 // "New!" card (#base-29): a stage's first visit shows its new idea before
 // the match starts; the match (and the goal banner) wait for it.
+// Only with VITE_APP_MECHANICS_CARD_SHOWN=true (owner 26 Dec 2026).
+const MECHANICS_CARD_SHOWN = import.meta.env.VITE_APP_MECHANICS_CARD_SHOWN === 'true'
 const showIdea = ref<string | null>(null)
 const beginMatch = (): void => {
   let idea: string | undefined
   try { idea = getStage(currentStage.value).newIdea } catch { idea = undefined }
-  if (idea && !snap.seenIdeas.value.includes(idea)) {
+  // without the card the stage still counts as visited (its first try is the player's to open)
+  if (idea && !MECHANICS_CARD_SHOWN) snap.markIdeaSeen(idea)
+  else if (idea && !snap.seenIdeas.value.includes(idea)) {
     showIdea.value = idea
     // Stage 1's card says the goal itself.
     if (idea === 'w1_1') snap.markGoalSeen()
@@ -1558,17 +1565,19 @@ const onPointerUp = (e: PointerEvent): void => {
 const onPointerCancel = (e: PointerEvent): void => { if (isDragging.value && e.pointerId === dragPointer) engine.forceRelease() }
 
 // ─── Walking round the 3D table (owner 25 Dec 2026) ──────────────────────────
-const { walked, orbiting } = useTableOrbit(stageEl, {
+const { walked, orbiting, turnedByTouch } = useTableOrbit(stageEl, {
   ready: () => view3dOn.value && !isGamePaused.value && !showIdea.value && !underReward.value && !showMap.value && !showLobby.value && !showModes.value && !showEnding.value && !showVersusResult.value,
   busy: () => isDragging.value,
+  touchReady: () => clearedNow.value >= ONBOARDING_STAGES,
   takeOver: () => { tapStart = null; engine.cancelDrag() },
   turn: (yaw, pitch) => { closePuckTip(); table3d.view()?.orbit(yaw, pitch) },
   home: () => table3d.view()?.goHome()
 })
-// A new board starts from the player's own seat again.
-watch(phase, (p) => { if (p === 'tap_to_start') table3d.view()?.goHome(true) })
+// A new board starts from the player's own seat again; a table turned by fingers also at every turn of the player's
+// (0.3.3 recordings: 3 of 23 phone players turned it by accident and played on from behind the egg).
+watch(phase, (p) => { if (p === 'tap_to_start') table3d.view()?.goHome(true); else if (p === 'player_turn' && turnedByTouch.value) { turnedByTouch.value = false; table3d.view()?.goHome() } })
 /** The wordless helper over the skin button: until the player has walked a sixth of the way round. Not before stage 3
- *  is won: until then the pull is what there is to learn (0.3.1's fit test). The turning itself always works. */
+ *  is won: until then the pull is what there is to learn (0.3.1's fit test), and fingers do not turn the table at all. */
 const orbitLearnt = ref(false)
 const orbitTouch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false)
 const showOrbitTip = computed(() => view3dOn.value && inMatch.value && clearedNow.value >= ONBOARDING_STAGES && !snap.orbitSeen.value && !showIdea.value && !ghostShow.value && !airstrikeOn.value && !isDragging.value)
@@ -1761,7 +1770,7 @@ const FIRST_ART_CAP_MS = 4000
 const TABLE_CAP_MS = 9000
 view3dComing.value = wants3d()
 const raiseTable = async (): Promise<void> => {
-  const up = table3d.start(tableRef.value, () => ({ width: W.value, height: H.value, ...layout.value }), tableSkins, () => tableWorld.value).then((ok) => { if (ok) { sizeCanvas(); boardDirty = true } })
+  const up = table3d.start(tableRef.value, backRef.value, () => ({ width: W.value, height: H.value, ...layout.value }), tableSkins, () => tableWorld.value).then((ok) => { if (ok) { sizeCanvas(); boardDirty = true } })
   await Promise.race([up, new Promise<void>((r) => window.setTimeout(r, TABLE_CAP_MS))])
   view3dComing.value = false
   boardDirty = true
@@ -1989,6 +1998,7 @@ onMounted(() => {
     match: () => __match(),
     /** The 3D table (draw calls, camera), or null on the 2D board. */
     table: () => table3d.view(),
+    tableStep: () => table3d.step(),
     toClient: (ux: number, uy: number) => {
       // Online the guest's board is turned: map through the engine's view.
       const c = engine.boardToPixel(ux, uy)
@@ -2085,6 +2095,7 @@ onBeforeUnmount(() => {
     //- The Air Strike's airship flies over everything on the table, edge to edge of the screen.
     canvas.snap-air(ref="airRef" :class="{ 'is-parked': view3dOn }" aria-hidden="true" data-rec-layer)
     div.snap-shake(:style="shakeStyle" :class="{ 'is-slowmo': slowMotion }")
+      canvas.snap-board3d(v-show="view3dOn" ref="backRef" width="1" height="1" aria-hidden="true" data-rec-layer)
       canvas.snap-board3d(v-show="view3dOn" ref="tableRef" aria-hidden="true" data-rec-layer)
       canvas.snap-board(ref="canvasRef" :class="{ 'is-parked': view3dOn }" :style="canvasStyle" aria-hidden="true" data-rec-layer)
       SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")

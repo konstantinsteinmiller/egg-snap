@@ -70,7 +70,7 @@ for id in ids:
     try: eggs.EGGS[id](e)
     except Exception as x:
         import traceback; traceback.print_exc(); print('EGG FAIL', id, x); continue
-    e.bake_ao(); n, f, size = export(e, os.path.join(out, id + '.egg')); tex = e.texture()
+    e.bake_ao(); n, f, size = export(e, os.path.join(out, id + '.egg')); tex = e.texture() if L.LOD >= 1 else None   # (the light model wears the full one's painting)
     if tex is not None: save_png(tex, os.path.join(out, id + '.png'))
     if '--blend' in args: to_blend(e, os.path.join(out, id + '.blend'), None)
     print('EGG %-16s %5d verts %5d tris %6.1f kB %5.1f s' % (id, n, f, size / 1024, time.time() - t), flush=True)

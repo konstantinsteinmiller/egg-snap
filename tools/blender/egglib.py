@@ -4,6 +4,7 @@ Every part is a signed-distance field, meshed with OpenVDB, thinned with Blender
 surface and given the field's own normals. Costumes are mostly `wrap`: a patch of cloth or shell round the egg, cut by
 a 2D field. Units: the egg's widest radius is 1, it stands on z = 0 and looks along -Y.
 """
+import os
 import numpy as np
 import bpy
 import openvdb as vdb
@@ -182,7 +183,9 @@ def pull(f, V, e, n=2, cap=0.05):
     return V
 def mesh_of(V, F):
     me = bpy.data.meshes.new('t'); me.from_pydata(V.tolist(), [], F.tolist() if isinstance(F, np.ndarray) else F); me.update(); return me
+LOD = float(os.environ.get('LOD', 1))   # < 1: the light models of weak devices (public/models/lo), this share of every part's triangles
 def sculpt(f, tris, h):
+    tris = tris if LOD >= 1 else max(20, round(tris * LOD))
     c = 0.1; g = grid_eval(f, LO_B, HI_B, c); w = np.argwhere(g < c * 0.9)
     if not len(w): raise ValueError('empty part')
     lo = LO_B + (w.min(0) - 1.5) * c; hi = LO_B + (w.max(0) + 1.5) * c
@@ -205,10 +208,13 @@ def sculpt(f, tris, h):
 
 # ── flat pieces laid on the shell (eyes, mouths, badges) ─────────────────────
 def disc2(rx, rz, seg=20, rings=4):
+    if LOD < 1: seg, rings = max(5, seg // 2), 2 if rings > 2 else 1
     a = np.linspace(0, 2 * np.pi, seg, endpoint=False); return rings2(np.column_stack([rx * np.sin(a), rz * np.cos(a)]), rings)
 def rings2(pts, rings=3):
     """A star-shaped outline filled with rings. Returns points, triangles, k (0 centre .. 1 rim, >1 skirt)."""
-    p = np.array(pts, float); c = p.mean(0); n = len(p); V = [c]; K = [0.0]
+    p = np.array(pts, float); c = p.mean(0)
+    if LOD < 1: rings = min(rings, 2); p = p[::2] if len(p) > 11 else p
+    n = len(p); V = [c]; K = [0.0]
     for r in range(1, rings + 1): V += list(c + (p - c) * r / rings); K += [r / rings] * n
     V += list(c + (p - c) * 1.02); K += [2.0] * n
     F = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
@@ -218,7 +224,7 @@ def rings2(pts, rings=3):
     return np.array(V), np.array(F), np.array(K)
 def strip2(pts, w, seg=3):
     """A stroke through pts (x, z), w its half width (number or list), with round ends."""
-    q = spline([(x, z, 0, 0) for x, z in pts], 12)[:, :2]; m = len(q); w = np.interp(np.linspace(0, 1, m), np.linspace(0, 1, np.size(w)), np.atleast_1d(w)) if np.size(w) > 1 else np.full(m, float(np.max(w)))
+    q = spline([(x, z, 0, 0) for x, z in pts], 12 if LOD >= 1 else 2)[:, :2]; m = len(q); w = np.interp(np.linspace(0, 1, m), np.linspace(0, 1, np.size(w)), np.atleast_1d(w)) if np.size(w) > 1 else np.full(m, float(np.max(w)))
     t = np.gradient(q, axis=0); t /= ln(t)[:, None]; q = np.vstack([q[0] - t[0] * w[0] * 0.9, q, q[-1] + t[-1] * w[-1] * 0.9]); t = np.vstack([t[0], t, t[-1]]); w = np.r_[w[0] * 0.25, w, w[-1] * 0.25]
     nrm = np.column_stack([-t[:, 1], t[:, 0]]); V, K = [], []; u = np.linspace(-1, 1, seg)
     for i in range(len(q)):

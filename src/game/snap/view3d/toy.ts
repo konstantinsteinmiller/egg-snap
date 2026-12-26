@@ -23,14 +23,20 @@ vec3 toyLight(vec3 base, vec3 n, vec3 v, float ao, float gloss, float metal, flo
   vec3 col = mix(shade, base * vec3(1.12, 1.08, 1.0), lit * (0.45 + 0.55 * ao));
   col *= mix(vec3(0.50, 0.42, 0.44), vec3(1.0), 0.25 + 0.75 * ao);
   vec3 r = reflect(-v, n);
-  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  float fres = 1.0 - max(dot(n, v), 0.0); fres *= fres * fres;
+#ifndef LITE
   // metal: a studio of bands, bright above, a dark horizon, a warm floor
   float band = smoothstep(-0.1, 0.12, r.y) * (0.55 + 0.45 * smoothstep(0.25, 0.6, r.y + 0.25 * r.x)) + 0.28 * smoothstep(0.0, -0.6, r.y);
   col = mix(col, base * (0.42 + 1.0 * band) * (0.6 + 0.4 * ao) + base * fres * 0.4, metal * 0.75);
+#endif
   // a window on glossy things: a soft box, crisp at its edge
   float s = max(dot(r, uSun), 0.0);
   float win = smoothstep(mix(0.80, 0.955, gloss), mix(1.0, 0.975, gloss), s);
+#ifdef LITE
+  float sheen = s * s * s * s * 0.1;
+#else
   float sheen = pow(s, mix(4.0, 26.0, gloss)) * 0.22;
+#endif
   col += vec3(1.0, 0.98, 0.93) * (win * 0.62 * gloss * gloss + sheen * gloss) * (0.35 + 0.65 * ao) * mix(0.1, 1.0, sun);
   col += mix(vec3(1.0, 0.9, 0.78), base, 0.45) * fres * (0.12 + 0.3 * sky) * (0.4 + 0.6 * ao);
   return col;
@@ -183,6 +189,9 @@ void main() {
 #ifdef WORLD
   if (vKind > 2.5) { gl_FragColor = vec4(min(mix(room(base, n, ao), base, vGlow) + (hash(gl_FragCoord.xy) - 0.5) / 170.0, 1.0), 1.0); return; }
   if (vKind > 1.5) {
+#ifdef QUICK
+    float row = floor(vW.z / 2.4 + 0.5); base = mix(uTopA, uTopB, uTop.z < 0.5 ? 0.3 : 0.15) * (uTop.z < 0.5 ? (0.92 + 0.16 * hash(vec2(row, 3.7))) * smoothstep(0.0, 0.08, 1.2 - abs(vW.z - row * 2.4)) : 1.0); gloss = 0.3;
+#else
     vec2 q = vW.xz; float far = fwidth(q.y) + fwidth(q.x);
     if (uTop.z < 0.5) { // planks
       float row = floor(q.y / 2.4 + 0.5), dy = abs(q.y - row * 2.4); dy = 1.2 - dy; float k = hash(vec2(row, 3.7));
@@ -200,6 +209,7 @@ void main() {
       vec2 c = abs(fract(q / 1.5 + 0.5) - 0.5) * 1.5; float d = 0.75 - max(c.x, c.y); float k = hash(floor(q / 1.5 + 0.5));
       base = mix(uTopB, uTopA * (0.95 + 0.09 * k), smoothstep(0.015, 0.05 + far, d)); ao *= mix(0.75, 1.0, smoothstep(0.0, 0.12, d)); gloss = 0.75;
     } else { base = mix(uTopA, uTopB, 0.6 * noise(q * 1.1) + 0.5 * (noise(q * 34.0) - 0.5) * (1.0 - smoothstep(0.02, 0.08, far))); gloss = 0.04; }
+#endif
   } else if (vKind > 0.5) {
     vec2 q = vW.xz * uTop.y;
     vec4 t = texture2D(uBoard, vUv2, -0.8); base = mix(uRim, t.rgb / max(t.a, 0.02), smoothstep(0.35, 0.8, t.a));
@@ -213,7 +223,11 @@ void main() {
   base = mix(base, vTint.rgb * (0.45 + 0.75 * dot(base, vec3(0.3, 0.6, 0.1))), vTint.a); gloss = mix(gloss, 1.0, vTint.a);
   a *= vFx.x;
 #endif
+#if defined(QUICK) || (defined(LITE) && !defined(WORLD))
+  vec3 col = toyLight(base, n, v, ao, gloss, vMat.y, 1.0); // weak devices: only what stands still is shaded by other things
+#else
   vec3 col = toyLight(base, n, v, ao, gloss, vMat.y, sunAt(vW, n));
+#endif
 #ifdef WORLD
   col *= 1.0 - 0.45 * smoothstep(5.0, 17.0, length(vW.xz - vec2(-1.5, -0.5))); // the lamp's pool
 #endif
@@ -242,6 +256,8 @@ export interface ToyOptions {
   world?: Record<string, IUniform>
   /** Weak phones: one look at the shadows, plainer wood. */
   lite?: boolean
+  /** The world while a weak device turns it: no grain, no shadows. It is sharp again as it stands (backdrop.ts). */
+  quick?: boolean
 }
 
 /** One clock for every material with a spinning part. */
@@ -256,6 +272,7 @@ export const toyMaterial = (o: ToyOptions = {}): ShaderMaterial => {
   if (o.skin) defines.SKIN = String(o.skin.length)
   if (o.world) Object.assign(defines, { WORLD: '', ROOM_X: ROOM_X.toFixed(1), WIN_Z: SUN_WINDOW.z.toFixed(1), WIN_HALF: SUN_WINDOW.half.toFixed(1), WIN_LO: SUN_WINDOW.lo.toFixed(1), WIN_HI: SUN_WINDOW.hi.toFixed(1) })
   if (o.lite) defines.LITE = ''
+  if (o.quick) defines.QUICK = ''
   return new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, defines,
     uniforms: {

@@ -18,7 +18,7 @@ import { boneMatrices, flickRow, HAND_SIZE, Hands, parseHand, pullRow, restBack,
 import { mergeToy } from '@/game/snap/view3d/kit'
 import { M, type Marks } from '@/game/snap/view3d/marks'
 import { Props, type Frame } from '@/game/snap/view3d/props'
-import { CAMERA_ROOM, CEILING, FLOOR, ROOM_X, ROOM_Z, roomKit } from '@/game/snap/view3d/room'
+import { CAMERA_ROOM, CEILING, FLOOR, ROOM_X, ROOM_Z, roomGeometry } from '@/game/snap/view3d/room'
 import { boardKit, liveMechanics, holesOf, loadThings, rideAt, SLAB, tableKit, TOP_X, TOP_Z, voidsOf } from '@/game/snap/view3d/table'
 import type { Atlas } from '@/game/snap/view3d/atlas'
 
@@ -109,15 +109,16 @@ const fighting = (parts: Part[], within = 30): string[] => {
     l.sort((a, b) => a.d - b.d)
     for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length && l[j]!.d - l[i]!.d <= 0.003; j++) {
       const a = l[i]!, b = l[j]!; if (a.n.dot(b.n) < 0.9998) continue
+      if (Math.min(...b.t.map((q) => Math.abs(a.n.dot(q) - a.d))) > 0.004) continue // (two planes a hair out of true meet the middle at the same height, and are far apart here)
       const u = (Math.abs(a.n.y) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)).cross(a.n).normalize(), v = a.n.clone().cross(u), flat = (t: Vector3[]): P2[] => t.map((q) => [q.dot(u), q.dot(v)])
-      if (clipArea(flat(a.t), flat(b.t)) > 1e-4) bad.push(`n ${a.n.toArray().map((x) => x.toFixed(2)).join(' ')} at ${a.t[0]!.toArray().map((x) => x.toFixed(2)).join(' ')}`)
+      if (clipArea(flat(a.t), flat(b.t)) > 1e-4) bad.push(`n ${a.n.toArray().map((x) => x.toFixed(2)).join(' ')} at ${[a, b].map((q) => q.t.map((c) => c.toArray().map((x) => x.toFixed(2)).join(' ')).join(', ')).join(' / ')}`)
     }
   }
   return bad
 }
 const partsOf = (root: Group): Part[] => { root.updateMatrixWorld(true); const out: Part[] = []; root.traverse((o) => { if (o instanceof Mesh && o.visible) out.push({ g: o.geometry as BufferGeometry, m: o.matrixWorld }) }); return out }
 const boardOf = (w: World): BufferGeometry => { const l = liveMechanics(w), U = w.units, H = U / 2; return boardKit(U, holesOf(l, U), voidsOf(l, U).map((r) => new Vector4(r[0] - H, r[1] - H, r[2] - H, r[3] - H)), '#8a5a2a', () => [0, 0]).build() }
-const thingsOf = async (n: number): Promise<BufferGeometry> => { serve(`public/models/table/w${n}.egg`); return loadThings(n, 'x') }
+const thingsOf = async (n: number, dir = 'table'): Promise<BufferGeometry> => { serve(`public/models/${dir}/w${n}.egg`); return loadThings(n, 'x') }
 
 // jsdom's Blob cannot stream: unpack the models with the fallback
 beforeEach(() => { vi.stubGlobal('DecompressionStream', undefined) })
@@ -129,22 +130,23 @@ describe('the table', () => {
   it('every world has its modelled things, small enough to load with the first match', async () => {
     for (const n of worlds) { const f = `public/models/table/w${n}.egg`; expect(existsSync(f), f).toBe(true); expect(statSync(f).size, f).toBeLessThan(180_000); const b = readFileSync(f), m = await parseEgg(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); expect(m.index.length / 3, f).toBeLessThan(21_000) }
   })
-  it('they stand on the table, clear of the board', async () => {
-    for (const n of worlds) {
-      const p = (await thingsOf(n)).attributes.position!
+  it('they stand on the table, clear of the board, the light ones too', async () => {
+    for (const n of worlds) for (const dir of ['table', 'lo']) {
+      const p = (await thingsOf(n, dir)).attributes.position!
       for (let i = 0; i < p.count; i++) { const x = Math.abs(p.getX(i)), z = Math.abs(p.getZ(i)); if (Math.max(x, z) < 4.5 || x > TOP_X + 0.4 || z > TOP_Z + 0.4 || p.getY(i) < -SLAB - 0.2) throw new Error(`w${n}: ${p.getX(i).toFixed(2)} ${p.getY(i).toFixed(2)} ${p.getZ(i).toFixed(2)}`) }
       const low = Math.min(...Array.from({ length: p.count }, (_, i) => p.getY(i))); expect(low, `w${n} touches the table`).toBeLessThan(-SLAB + 0.06)
     }
   })
   it('table, things, board and standing elements never share a plane (z-fighting)', async () => {
     const bad: string[] = []
-    for (const n of worlds) { const w = worldOf(`w${n}-3`), s = show(w).props.still.geometry; bad.push(...fighting([{ g: tableKit(n).build() }, { g: await thingsOf(n) }, { g: boardOf(w) }, ...(s ? [{ g: s }] : [])]).slice(0, 3).map((b) => `w${n}: ${b}`)) }
+    for (const n of worlds) for (const dir of ['table', 'lo']) { const w = worldOf(`w${n}-3`), s = show(w).props.still.geometry; bad.push(...fighting([{ g: tableKit(n).build() }, { g: await thingsOf(n, dir) }, { g: boardOf(w) }, ...(s ? [{ g: s }] : [])]).slice(0, 3).map((b) => `w${n}: ${b}`)) }
     expect(bad).toEqual([])
   }, 30_000)
   it('the toy room round it has no shared planes, stays light, and the camera always has the way free', () => {
     for (const n of worlds) {
-      const g = roomKit(n).build(), p = g.attributes.position!; expect(fighting([{ g: tableKit(n).build() }, { g }], 200).slice(0, 3), `w${n}`).toEqual([])
-      expect(g.index!.count / 3, `w${n} triangles`).toBeLessThan(28_000)
+      const g = roomGeometry(n), p = g.attributes.position!; expect(fighting([{ g: tableKit(n).build() }, { g }], 200).slice(0, 3), `w${n}`).toEqual([])
+      const starts = [...(g.userData.parts as number[]), g.index!.count], sizes = starts.slice(1).map((e, i) => (e - starts[i]!) / 3)
+      expect(g.index!.count / 3, `w${n} triangles`).toBeLessThan(7_000); expect(Math.max(...sizes), `w${n}: its heaviest thing`).toBeLessThan(1_000); expect(sizes.length).toBeGreaterThan(20)
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (Math.abs(x) > ROOM_X + 0.01 || Math.abs(z) > ROOM_Z + 0.01 || y < FLOOR - 0.01 || y > CEILING + 0.01 || !Number.isFinite(x + y + z)) throw new Error(`w${n} outside: ${x} ${y} ${z}`); if (Math.hypot(x, z) < CAMERA_ROOM + 1.5 && y > -SLAB - 1) throw new Error(`w${n} in the way: ${x} ${y} ${z}`) }
     }
     // the farthest the camera ever stands: the largest board, the flattest view, a tall phone
@@ -211,8 +213,8 @@ describe('knocks and pins', () => {
   })
 })
 
-describe('the flicking hand', () => {
-  const file = readFileSync('public/models/hand.bin'), read = () => parseHand(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer)
+describe.each(['hand.bin', 'lo/hand.bin'])('the flicking hand (%s)', (name) => {
+  const file = readFileSync(`public/models/${name}`), read = () => parseHand(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer)
   const mats = () => Array.from({ length: 17 }, () => new Matrix4())
   const nailOf = (h: Awaited<ReturnType<typeof read>>['head'], row: number[]) => new Vector3(0, h.nail[0], h.nail[1]).applyMatrix4(boneMatrices(h, row, mats())[9]!)
   it('ships whole, light, and every point hangs on its bones', async () => {

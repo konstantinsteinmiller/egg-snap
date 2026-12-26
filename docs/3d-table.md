@@ -1,8 +1,9 @@
 # The 3D table (#3d)
 
 The board is drawn in 3D (`src/game/snap/view3d/`, three.js, a chunk of its own). The rules, the simulation and the 2D
-painter are unchanged: the 3D view reads the same scene the 2D canvas reads. Without WebGL, on a software GPU, or after
-a lost context, the 2D board is used (a software GPU by its name too: Windows' WARP passes the browser's own caveat check). `?view=2d` and `?view=3d` force one of them.
+painter are unchanged: the 3D view reads the same scene the 2D canvas reads. Without WebGL, on a computer without a GPU, or after
+a lost context, the 2D board is used (a software GPU by its name too: Windows' WARP passes the browser's own caveat check). A phone without a GPU gets
+the lightest 3D step: measured, it is quicker there than the 2D board (`wants3d.ts`). `?view=2d` and `?view=3d` force one of them.
 
 | Part | Where |
 |---|---|
@@ -88,3 +89,20 @@ A mark's rim is the real reach: it takes the same number the rule uses (`tests/s
 - Contact sheets, with `npx vite --port 5391` running: `node tools/blender/sheet.mjs <out.png> "ids=egg-w1,egg-w2&cols=8" --port 5391` for eggs,
   `node tools/view3d/marks.mjs <out.png>` for every mark on pale, dark and board ground.
 - Never put two opaque faces into one plane: the test checks every table, board and stage element for it.
+
+## Weak devices
+
+`src/use/tableTier.ts` holds a ladder of steps. A device starts where its GPU says and steps down within seconds when its usual frame is too slow; a step that
+brings nothing is taken back. The step is remembered on the device. `?tier=0` to `?tier=4` pins one, "Full" in the options pins 0.
+
+| Step | What it draws |
+|---|---|
+| 0 high | sculpted pieces, moving shadows, the whole scene every frame |
+| 1 mid | light models (`public/models/lo`), soft spots for shadows; room, table and board are one picture (`backdrop.ts`), drawn again only when the view, board or size changes |
+| 2 low | the same with smaller textures, a plainer light and one shader per mark shape; pieces at 2 pixels to a css px at most |
+| 3, 4 | pieces at 1.5, then 1 pixel to a css px; the picture and all text stay at the display's own |
+
+- The room, the table and the board are one mesh and one draw. Things of the room out of view are left out of its index (`Table.cull`).
+- No thing in the room has more than 1,000 triangles (a test holds that); the whole room is about 6,000.
+- Light models: `node tools/blender/eggs.mjs --lo`, `props.mjs --lo`, `hand.mjs --lo`. Run them after every change to a full model.
+- Frame rates without the hardware: `tools/perf/table3d.mjs`.

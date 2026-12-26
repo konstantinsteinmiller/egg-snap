@@ -94,11 +94,11 @@ const POSED = bones(17)
 export class Hands {
   private slots: Slot[] = []; private free: Slot[] = []; private model: HandModel | null = null
   /** `far`: how much further it draws back at full pull (squares). */
-  constructor(private scene: Scene, private calm: boolean, private far = 1.2) {}
+  constructor(private scene: Scene, private calm: boolean, private far = 1.2, private lite = false) {}
   get ready(): boolean { return this.model !== null }
   set(m: HandModel): void { if (this.model) return; this.model = m; this.free.push(this.make()); this.free[0]!.mesh.visible = this.free[0]!.pre.visible = true /* the shader is built with the rest */ }
   private make(): Slot {
-    const mats = bones(this.model!.head.bones), body = toyMaterial({ skin: mats, transparent: true }), depth = toyMaterial({ skin: mats }); depth.colorWrite = false; depth.transparent = true; body.depthWrite = false // its own depth first: the sleeve fades out, and only the outside shows through
+    const mats = bones(this.model!.head.bones), body = toyMaterial({ skin: mats, transparent: true, lite: this.lite }), depth = toyMaterial({ skin: mats, lite: this.lite }); depth.colorWrite = false; depth.transparent = true; body.depthWrite = false // its own depth first: the sleeve fades out, and only the outside shows through
     const mesh = new Mesh(this.model!.geometry, body), pre = new Mesh(this.model!.geometry, depth)
     for (const m of [mesh, pre]) { m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; this.scene.add(m) }
     pre.renderOrder = 28; mesh.renderOrder = 29; mesh.layers.enable(MOVING)

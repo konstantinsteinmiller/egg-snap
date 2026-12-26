@@ -453,15 +453,43 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   or young audiences would, jumping a lot, bored shots here and there, not acting like a stupid bot. At the end create and open a structured browser report in brave.
 
 - [ ] #playtest-readout read out the 
-  game events page for 0.1.1 and 0.1.2 which was a   
+  game events page for 0.3.3 and 0.3.3 which was a   
   500 player Player Fit Test with desktop players only, and derive actionable   
   improvements from it.
 
 - [x] #playtest-recordings-readout read out the 
   game recordings from https://app.poki.dev/hyperg8/games/53ec980b-2263-4a67-ba57-e18b306e0c11/playtests page  
-  for 0.2.3 and 0.2.3, and derive actionable   
-  improvements from it as it seems quite bad ad far from our 8 minutes average playtime. The game doesnt seem to stick with the players and I don't know why.
+  for 0.3.3 and 0.3.3, and derive actionable   
+  improvements from it as it seems quite bad as far from our 8 minutes average playtime. The game doesnt seem to stick with the players and I don't know why.
   most players play 1-2 minutes.
+  → 0.3.3 read 26 Dec 2026 (all 40 recordings: 17 desktop, 23 touch; `pnpm poki:playtests 0.3.3 --sheets`). Playtime mean
+  105 s / median 56 s (0.3.2 43 / 30, 0.3.1 62 / 65, 0.2.4 96 / 108, 0.1.2 191 / 149). Desktop 136 / 96 s, touch 83 / 41 s.
+  9 of 40 played past 3 min. Funnel, sessions: won stage 1 / started stage 2 / won it / started stage 3 / 4 / 5 / 6:
+  33 / 24 / 15 / 11 / 8 / 5 / 3 of 40. 0.3.1's touch bug is gone (18 of 23 touch players won stage 1; 0.3.1: 1 of 5).
+  What to fix, most important first:
+  1. Slow phones. 10 of 23 touch sessions ran under 25 fps (Mali-G52 / G72 / G68, PowerVR GE8320, Adreno 613): mean 41 s,
+     none won stage 2; the 13 faster ones 114 s, 5 won it. Under 20 fps the match also runs in slow motion (`MAX_FRAME_DT`
+     0.05 in engine.ts): 12 s per stage-1 shot against 6.6 s. Only a software GPU gets the 2D board (wants3d.ts); the
+     watchdog lowers effects and never leaves 3D. → Fall back to the 2D board after a few seconds under ~22 fps, remember
+     it, and start known weak GPUs there. Not proven that 2D holds them: 0.2.4 (2D) had 10-21 fps on such phones too.
+  2. The stage-1 win → stage 2: 9 of 33 winners never started stage 2. Median fps falls 46 → 16 between the win and stage 2,
+     desktops included. The gift's 3.5 s fuse counts timer ticks, not time (SnapGiftPrompt `autoLeft -= TICK_MS`): 428b4dc5
+     (desktop) sat on it 14 s with ~40 % burnt, then left. → Count by the clock. The likely cause of the drop is our own page
+     snapshots for the recorder (`playtestCaptureHtmlOnce`, every 1.5 s while a card is up); if so, unrecorded players are
+     hit less and the videos overstate this leak. → Fewer snapshots there (one per card), and check the rate against the
+     Fit Test's events (#playtest-readout).
+  3. The egg opens every new player's first stage 3: stage 2's first try is the player's (stages/opener.ts), so the
+     alternation gives the next one to the egg, whatever `opener` says in world1.ts. It took 1-5 pucks before the player's
+     first shot in 9 of 11 first tries; 5 of 11 lost, 1 left. → Add `w1-3` to `PLAYER_OPENS_FIRST_TRY` and see who then opens stage 4.
+  4. Phones still turn the table in the middle of a pull: extra fingers on the glass, 3 of 23 touch sessions (2d6ddeb1 ended
+     up behind the egg, 97501a33, b8d95e2c left there). It only comes home with a new match. → No turning on touch before
+     stage 3 is won (as the helper), and home again at the start of every player turn.
+  5. Stage 2 is where most of the rest go: 9 of 24 left in it, 4 of the 15 winners left right after; nobody lost it.
+  → Done 26 Dec 2026: 1 (light 3D steps instead of 2D: docs/3d-table.md "Weak devices"; the slow motion under 20 fps is
+     unchanged), 2 (clock-timed gift and result cards, fewer snapshots), 3 (stage 3's first try is the player's), 4.
+  Reading aid: not bugs, only in the videos: the "New!" card without its demo (its canvas `idea-table` has no
+  `data-rec-layer`; checked in a browser, it is drawn) and a red ✕ or a hand that stays on the board (the last page
+  snapshot). → Add `data-rec-layer` to that canvas. c7b48e03's 20 s still board is the browser not drawing, not the match.
   → done 22 Dec 2026 for 0.2.1 / 0.2.2 (21 recordings: 11 of 0.2.1, 10 of 0.2.2, all of both; read from the public
   video files and their event sidecars, `storage.googleapis.com/poki-playtest-recordings/<id>.webm|.json`, which carry
   every `measure()` with its time). Playtime: 0.2.1 mean 60 s / median 63 s, 0.2.2 mean 53 s / median 36 s (0.1.2 was

@@ -19,6 +19,10 @@ export class Kit {
   paint: ((x: number, z: number) => [number, number]) | null = null
   /** Where the next `add`ed parts stand (room.ts). */
   frame: Matrix4 | null = null
+  /** Where in the index each part begins (`part`). */
+  private parts = [0]
+  /** What follows is a thing of its own: it can be left out of a frame (table.ts). */
+  part(): this { if (this.idx.length > this.parts[this.parts.length - 1]!) this.parts.push(this.idx.length); return this }
   get empty(): boolean { return this.idx.length === 0 }
   add(g: BufferGeometry, paint: Paint, o: PartLook = {}): this {
     const m = new Matrix4().compose(new Vector3(...(o.at ?? [0, 0, 0])), new Quaternion().setFromEuler(new Euler(...(o.turn ?? [0, 0, 0]))), new Vector3(...(o.scale ?? [1, 1, 1])))
@@ -54,14 +58,14 @@ export class Kit {
   build(): BufferGeometry {
     const g = new BufferGeometry(), u8 = (a: number[]): Uint8Array => { const o = new Uint8Array(a.length); for (let i = 0; i < o.length; i++) o[i] = Math.round(Math.max(0, Math.min(1, a[i]!)) * 255); return o }
     g.setAttribute('position', new BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(this.nor), 3))
-    g.setAttribute('aCol', new BufferAttribute(u8(this.col), 4, true)); g.setAttribute('aMat', new BufferAttribute(u8(this.mat), 4, true)); g.setAttribute('aUv', new BufferAttribute(new Float32Array(this.uv), 2)); g.setIndex(this.idx); return g
+    g.setAttribute('aCol', new BufferAttribute(u8(this.col), 4, true)); g.setAttribute('aMat', new BufferAttribute(u8(this.mat), 4, true)); g.setAttribute('aUv', new BufferAttribute(new Float32Array(this.uv), 2)); g.setIndex(this.idx); g.userData.parts = this.parts.filter((at) => at < this.idx.length); return g
   }
 }
 
 /** Several geometries as one. `bone`: every part keeps its own number for a rig. `turn`: the parts at these places lie turned by half (the online guest's seat). */
 export const mergeToy = (list: BufferGeometry[], bone = false, turned: ReadonlySet<BufferGeometry> = new Set()): BufferGeometry => {
   const V = list.reduce((s, g) => s + g.attributes.position!.count, 0), I = list.reduce((s, g) => s + g.index!.count, 0)
-  const pos = new Float32Array(V * 3), nor = new Int8Array(V * 3), col = new Uint8Array(V * 4), mat = new Uint8Array(V * 4), uv = new Float32Array(V * 2).fill(-1), idx = new Uint32Array(I); let v = 0, i = 0
+  const pos = new Float32Array(V * 3), nor = new Int8Array(V * 3), col = new Uint8Array(V * 4), mat = new Uint8Array(V * 4), uv = new Float32Array(V * 2).fill(-1), idx = V < 65536 ? new Uint16Array(I) : new Uint32Array(I); let v = 0, i = 0
   list.forEach((g, k) => {
     const a = g.attributes, n = a.position!.count, s = turned.has(g) ? -1 : 1, N = a.normal!
     pos.set(a.position!.array, v * 3); col.set(a.aCol!.array, v * 4); mat.set(a.aMat!.array, v * 4); if (a.aUv) uv.set(a.aUv.array, v * 2)

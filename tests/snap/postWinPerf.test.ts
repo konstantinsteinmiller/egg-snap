@@ -75,6 +75,22 @@ describe('the gift\'s count does not re-render the prompt (#rec-21)', () => {
     w.unmount()
   })
 
+  it('counts real time: a timer that comes late does not stretch the fuse (0.3.3: 3.5 s took over 14)', async () => {
+    const w = mount(SnapGiftPrompt, {
+      props: { skinId: 'egg-knight', autoMs: 3500, hold: false },
+      global: { plugins: [i18n], stubs: { RewardStage: true, RewardConfetti: true, FReward: { template: '<div><slot name="stage"/><slot/></div>' } } },
+      attachTo: document.body
+    })
+    // a phone that gets one timer callback in 400 ms: the clock moves on, the timer fires once
+    const late = (ms: number): void => { const t = performance.now(); vi.spyOn(performance, 'now').mockReturnValue(t + (jam += ms - 100)); vi.advanceTimersByTime(100); vi.mocked(performance.now).mockRestore() }
+    let jam = 0
+    for (let i = 0; i < 7; i++) late(400)
+    expect(w.emitted('answer')).toBeUndefined()
+    for (let i = 0; i < 3; i++) late(400)
+    expect(w.emitted('answer')?.[0]).toEqual([true])
+    w.unmount()
+  })
+
   it('the result card\'s count is a plain number written onto its fuse too', () => {
     const card = src('src/components/snap/SnapResultCard.vue')
     expect(card).toMatch(/let autoLeft = props\.autoNextMs/)
