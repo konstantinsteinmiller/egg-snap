@@ -59,9 +59,11 @@ export const setGraphicsMode = (m: GraphicsMode): void => {
 }
 
 // ─── Boot-time device check ─────────────────────────────────────────────────
-/** GPU strings that mean a software rasteriser or a GPU too weak for the arena. */
+/** GPU strings of a renderer that is no GPU at all (Windows' WARP names itself "Microsoft Basic Render Driver"). */
+const SOFTWARE_GPU = [/swiftshader/i, /llvmpipe/i, /softpipe/i, /software/i, /microsoft basic render/i, /\bwarp\b/i]
+/** Those, or a GPU too weak for the arena. */
 const WEAK_GPU = [
-  /swiftshader/i, /llvmpipe/i, /softpipe/i, /software/i, /microsoft basic render/i,
+  ...SOFTWARE_GPU,
   // Midgard T6xx–T8xx (a Mali-T860 tablet ran 4–7 fps, #perf-2) and the first Bifrosts
   /mali-[47]\d{2}\b/i, /mali-t[678]\d{2}/i, /mali-g(31|51|52|71|72)\b/i,
   /adreno \(tm\) [345]\d{2}\b/i, /powervr sgx/i, /powervr rogue g[e6]/i,
@@ -95,6 +97,9 @@ const probeDevice = (): DeviceProbe => {
   return out
 }
 
+/** Pure: does this WebGL renderer string name a software rasteriser? */
+export const isSoftwareRenderer = (renderer: string | null): boolean => !!renderer && SOFTWARE_GPU.some((re) => re.test(renderer))
+
 /** Pure: does this probe describe a weak device? (exported for tests) */
 export const isWeakDevice = (p: DeviceProbe): boolean => {
   if (p.webgl === 0) return true
@@ -106,11 +111,11 @@ export const isWeakDevice = (p: DeviceProbe): boolean => {
   return false
 }
 
-let probed: boolean | null = null
-const bootWeak = (): boolean => {
-  if (probed === null) probed = isWeakDevice(probeDevice())
-  return probed
-}
+let probe: DeviceProbe | null = null
+const deviceProbe = (): DeviceProbe => (probe ??= probeDevice())
+const bootWeak = (): boolean => isWeakDevice(deviceProbe())
+/** True: WebGL is drawn by the CPU. The browser's own caveat flag misses some of these (WARP), so ask by name. */
+export const softwareGpu = (): boolean => isSoftwareRenderer(deviceProbe().renderer)
 
 // ─── The watchdog: median battle frame ──────────────────────────────────────
 const watchdogWeak = ref(read(VERDICT_KEY) === '1')

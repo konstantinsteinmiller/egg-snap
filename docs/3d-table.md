@@ -2,7 +2,7 @@
 
 The board is drawn in 3D (`src/game/snap/view3d/`, three.js, a chunk of its own). The rules, the simulation and the 2D
 painter are unchanged: the 3D view reads the same scene the 2D canvas reads. Without WebGL, on a software GPU, or after
-a lost context, the 2D board is used. `?view=2d` and `?view=3d` force one of them.
+a lost context, the 2D board is used (a software GPU by its name too: Windows' WARP passes the browser's own caveat check). `?view=2d` and `?view=3d` force one of them.
 
 | Part | Where |
 |---|---|

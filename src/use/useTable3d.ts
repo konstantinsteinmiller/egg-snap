@@ -11,14 +11,14 @@ import type { View3d } from '@/game/snap/view3d'
 import { puckArtSrc } from '@/game/snap/puckArt'
 import type { PuckOwner } from '@/game/snap/types'
 import { shippedSrc } from '@/use/useArtOverrides'
-import { lowFx } from '@/use/useQuality'
+import { lowFx, softwareGpu } from '@/use/useQuality'
 import { IS_POKI_BUILD } from '@/utils/pokiRecording'
 
 export interface TableBox { width: number; height: number; left: number; top: number; side: number }
 type Wear = { skin: string; side: PuckOwner }
 
 const forced = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('view')
-export const wants3d = (): boolean => forced !== '2d' && typeof WebGL2RenderingContext !== 'undefined'
+export const wants3d = (): boolean => forced !== '2d' && typeof WebGL2RenderingContext !== 'undefined' && (forced === '3d' || !softwareGpu())
 
 const load = (): Promise<typeof import('@/game/snap/view3d')> => import('@/game/snap/view3d')
 

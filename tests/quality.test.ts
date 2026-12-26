@@ -1,6 +1,6 @@
 // #perf-1 — the weak-device tier: what counts as weak, and the watchdog.
 import { beforeEach, describe, expect, it } from 'vitest'
-import { isWeakDevice, lowFx, lowRes, noteBattleFrame, resetQualityWatchdog, setGraphicsMode, type DeviceProbe } from '@/use/useQuality'
+import { isSoftwareRenderer, isWeakDevice, lowFx, lowRes, noteBattleFrame, resetQualityWatchdog, setGraphicsMode, type DeviceProbe } from '@/use/useQuality'
 
 const strong: DeviceProbe = { renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0)', webgl: 2, memory: 8, cores: 8, ua: 'Mozilla/5.0 (Windows NT 10.0)' }
 
@@ -15,6 +15,13 @@ describe('isWeakDevice', () => {
       // #perf-2: the Poki playtest tablet (Mali-T860, 8 cores, DPR 1.3125) ran 4–7 fps on the full tier
       'Mali-T860', 'Mali-T880 MP4', 'Mali-T720', 'Mali-G71 MP2', 'Mali-G72 MP3'
     ]) expect(isWeakDevice({ ...strong, renderer }), renderer).toBe(true)
+  })
+  it('the 3D table stays off on every renderer that is no GPU, WARP included, and on for real ones, weak or not', () => {
+    for (const r of [
+      'ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', 'llvmpipe (LLVM 15.0.7, 256 bits)'
+    ]) expect(isSoftwareRenderer(r), r).toBe(true)
+    for (const r of [strong.renderer, 'Mali-T860', 'Adreno (TM) 306', 'ANGLE (Intel, Intel(R) UHD Graphics (0x0000A788) Direct3D11)', null]) expect(isSoftwareRenderer(r), String(r)).toBe(false)
   })
   it('a mid-range phone GPU is not flagged by name', () => {
     expect(isWeakDevice({ ...strong, renderer: 'Adreno (TM) 650', memory: 6 })).toBe(false)
