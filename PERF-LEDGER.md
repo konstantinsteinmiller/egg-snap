@@ -81,6 +81,39 @@ inside one boot.
   behind `html.fx-rich` anyway.
 - Verdict: NULL; nothing changed.
 
+### 3d-real-table — modelled table, shadows, turning camera (#3d)                       [KEEP, desktop-proxy-only]
+- Date: 2026-12-26
+- Hypothesis: a full-screen modelled table with real shadows fits the frame of a weak phone if everything that stands
+  still is one mesh and hidden parts of it are never shaded.
+- Setup: dev build, headless Chrome on the laptop's Intel UHD chip (`--force_low_power_gpu`), 1170×2532, GPU timer
+  queries, stage w2-1; lower quartile of 25 draws.
+- Result (GPU ms per frame): first version 9.0 + 3.2 shadows; now 7.3 + 2.3. Reduced graphics 8.3 → 6.0, no moving shadows.
+  What helped: pits cut out of the mesh instead of `discard`, near parts first in the merged mesh, a 1536² picture for the
+  moving shadows (was 2048²), one shadow sample and plainer wood under reduced graphics. The wood's grain lines came after
+  these numbers (one `fwidth` more).
+- Draw calls: 6-10 in play, shadow pass included (table, things, board and fixed elements 1, moving elements 1, one per egg
+  model); up to 20 while a "NEW!" card shows its own little table.
+- CPU at 4× throttle (production build, phone 390×844 at 3×, stage 1, quiet machine): main thread 8.8 ms per frame in 2D,
+  6.8 ms in 3D; script 2.7 / 2.2 ms; both 60 fps. A run beside other work gave 8.2 / 14.4 ms (60 / 53 fps).
+- Memory: script heap 6 MB in 2D, 13 MB in 3D; the graphics process 0.3 GB in 2D, 0.5 GB in 3D.
+- Trap: with the machine at 100 % from other sessions both boards fell to 3-30 fps and a page crashed twice, once in 2D.
+  Check the load before believing a number.
+- 26 Dec, painted effects, pins and the brush look in the mark shader: main thread at 4× 14.5 ms in 3D, 15.1 ms in 2D (same
+  minutes, machine 27 % busy, 56 / 55 fps); draw calls unchanged (all paintings share one atlas).
+- Verdict: KEEP. A real weak phone is not measured yet.
+
+### 3d-table — the board in WebGL instead of canvas 2D (#3d)                              [KEEP, desktop-proxy-only]
+- Date: 2026-12-25
+- Hypothesis: instanced eggs, one marks shader and a baked board cost the CPU no more per frame than the 2D painter.
+- Setup: production build, headless Chrome with GPU, phone 390×844 at 3×, 4× CPU, 2D and 3D boots in turn (2 each).
+- Result (stage 1, idle): main thread 7.14 / 6.98 ms per frame in 2D, 5.68 / 5.89 ms in 3D; script 2.2 → 2.0 ms; both at
+  59-60 fps. Draw calls 5-11 on every campaign stage, 65-155 k triangles.
+- Cost: boot to first screen ~1.5 s in 2D, ~2.1 s in 3D (local server). First load + 157 kB gzip (three.js and the view),
+  + ~110 kB for the two eggs a match opens with.
+- What made boot slow first (5 s) and is gone: reading a pixel back from the 2048² board canvas, blocking on the shader
+  compiler, painting the 2D board and portrait under the splash.
+- Verdict: KEEP. GPU time on a real weak phone is not measured yet.
+
 ## Open
 
 - The board itself at 6× CPU: stage 1 and 2 run 11-58 fps with the main thread saturated; the scene loop (engine

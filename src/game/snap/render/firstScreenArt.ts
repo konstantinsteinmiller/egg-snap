@@ -12,8 +12,15 @@ let open = true
 
 /** A painter started loading this picture for the frame it is drawing now. */
 export const noteFirstScreenArt = (img: HTMLImageElement): void => {
+  img.addEventListener?.('load', noteArtChange, { once: true })
   if (open && !(img.complete && img.naturalWidth > 0)) pending.add(img)
 }
+
+let epoch = 0
+/** Something the board is painted with has arrived or changed. */
+export const noteArtChange = (): void => { epoch++ }
+/** Counts those changes: the 3D table bakes its board anew when it moves on. */
+export const artEpoch = (): number => epoch
 
 /** Settles when every picture reported so far has decoded (or failed). */
 export const firstScreenArtSettled = (): Promise<void> =>

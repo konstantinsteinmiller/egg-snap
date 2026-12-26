@@ -27,6 +27,7 @@ import { puckArtSrc } from '@/game/snap/puckArt'
 import { DEFAULT_PLAYER_SKIN } from '@/game/snap/cosmetics'
 import { vRibbonInk } from '@/use/ribbonInk'
 import { cssUrl } from '@/utils/function'
+import { demoFeed, view3dOn } from '@/game/snap/view3d/feed'
 
 const props = defineProps<{
   /** The stage's idea id (`StageDef.newIdea`), e.g. `w1_2`. */
@@ -61,6 +62,15 @@ const pass = ref(0)
 const fuseFill = ref<HTMLElement | null>(null)
 /** The fuse under "Tap anywhere": 1 → 0 over the card's own time, from the moment it can be tapped. */
 const fuseAt = (ms: number): number => Math.max(0, Math.min(1, 1 - (ms - ARM_MS) / (SHOW_MS - ARM_MS)))
+/** On the 3D table the demo is a little 3D table too, played by the real rules (view3d/demos.ts): the view draws it
+ *  onto this canvas. The CSS demo below stays for the flat board. */
+const table = ref<HTMLCanvasElement | null>(null)
+const in3d = view3dOn.value
+const feedDemo = (): void => {
+  if (!in3d || !table.value) return
+  const world = /^w(\d)/.exec(props.idea)?.[1] ?? '6'
+  demoFeed.current = { canvas: table.value, idea: props.idea, ms: elapsed % LOOP_MS, boardSkin: props.boardSkin ?? 'wood', skins: { player: props.ownSkin ?? DEFAULT_PLAYER_SKIN, npc: `egg-w${world}` } }
+}
 let last = 0
 let raf: number | null = null
 let finished = false
@@ -78,6 +88,7 @@ const tick = (now: number): void => {
   if ((elapsed >= ARM_MS) !== armed.value) armed.value = elapsed >= ARM_MS
   const p = Math.floor(elapsed / LOOP_MS)
   if (p !== pass.value) pass.value = p
+  feedDemo()
   if (fuseFill.value) fuseFill.value.style.transform = `scaleX(${fuseAt(elapsed)})`
   if (elapsed >= SHOW_MS) { finish(); return }
   raf = requestAnimationFrame(tick)
@@ -97,6 +108,7 @@ onMounted(() => {
   window.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => {
+  demoFeed.current = null
   if (raf !== null) cancelAnimationFrame(raf)
   window.removeEventListener('keydown', onKey)
 })
@@ -220,7 +232,8 @@ const demoArt = computed(() => {
   )
     div.idea-card
       div.idea-badge.game-text(v-ribbon-ink) {{ t('snap.idea.new') }}
-      div.idea-demo(:key="pass" :class="[`is-${idea}`, ...demoArt.cls]" :style="demoArt.style" aria-hidden="true")
+      canvas.idea-table(v-if="in3d" ref="table" aria-hidden="true")
+      div.idea-demo(v-else :key="pass" :class="[`is-${idea}`, ...demoArt.cls]" :style="demoArt.style" aria-hidden="true")
         div.idea-board
         //- Over the pieces, like the real board's frame (UIP-06).
         div.idea-frame
@@ -1338,6 +1351,15 @@ $dur: 2.4s
   70%, 100%
     opacity: 0
     transform: scale(1.2)
+
+// ── The little 3D table ──
+.idea-table
+  display: block
+  width: 100%
+  aspect-ratio: 4 / 3
+  border-radius: 0.5rem
+  background: #2c1a10
+  box-shadow: 0 0 0 0.16rem #2b1a10, 0 0 0 0.34rem #d79a3a, 0 0 0 0.48rem #2b1a10
 
 // ── The mini board ──
 .idea-demo

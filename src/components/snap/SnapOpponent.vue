@@ -11,6 +11,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { drawBlob, type BlobEmotion } from '@/game/snap/blob'
 import type { PuckPalette } from '@/game/snap/cosmetics'
 import { lowFx } from '@/use/useQuality'
+import { hostFeed, view3dComing, view3dOn } from '@/game/snap/view3d/feed'
 import { createEggRigState, drawEggRig, eggKey } from '@/game/snap/eggRig'
 
 const props = defineProps<{
@@ -69,12 +70,31 @@ const resize = (): void => {
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
 }
 
+/** On the 3D table the egg sits at the head of it (view3d): this only says where, who and how it feels. */
+let cleared = false
+const feedHost = (c: HTMLCanvasElement, now: number): void => {
+  if (!cleared) { c.getContext('2d')?.clearRect(0, 0, c.width, c.height); cleared = true }
+  const stage = c.closest('.snap-scene'), el = c.parentElement
+  if (!stage || !el) return
+  const emotion = now < reactUntil && reactEmotion ? reactEmotion : props.emotion
+  if (emotion !== shownEmotion) { shownEmotion = emotion; emotionSince = now }
+  const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), world = props.world ?? 0
+  hostFeed.current = world < 1 ? null : {
+    box: { left: r.left - s.left, top: r.top - s.top, w: r.width, h: r.height },
+    skin: `${props.boss ? 'eggboss' : 'egg'}-w${world}`, boss: !!props.boss, emotion, since: emotionSince / 1000,
+    look: props.lookAt ? { x: props.lookAt.x - s.left, y: props.lookAt.y - s.top } : null
+  }
+}
+
 const frame = (now: number): void => {
   raf = requestAnimationFrame(frame)
   const c = canvasRef.value
   if (!c || props.paused || props.covered) return
+  if (view3dComing.value) return // the 3D table is on its way: nothing to draw under the splash
   if (lowFx.value && now - lastDraw < 30) return
   lastDraw = now
+  if (view3dOn.value) { feedHost(c, now); return }
+  hostFeed.current = null
   const ctx = c.getContext('2d')
   if (!ctx || cssW <= 0) return
   ctx.setTransform(c.width / cssW, 0, 0, c.height / cssH, 0, 0)
@@ -134,6 +154,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   ro?.disconnect()
+  hostFeed.current = null
   if (raf !== null) cancelAnimationFrame(raf)
 })
 </script>

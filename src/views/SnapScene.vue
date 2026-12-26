@@ -23,6 +23,9 @@ import useSnapEngine, {
   setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnLab, setOnMasters, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnEggMulti, setOnBossDown, setOnAirstrike, setOnFirstKnock, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { snapLayout } from '@/game/snap/layout'
+import { view3dComing, view3dOn } from '@/game/snap/view3d/feed'
+import { useTable3d, wants3d } from '@/use/useTable3d'
+import { useTableOrbit } from '@/use/useTableOrbit'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
 import type { SnapResult } from '@/game/snap/types'
 import useSnapState from '@/use/useSnapState'
@@ -75,6 +78,7 @@ import SnapSpecialLesson from '@/components/snap/SnapSpecialLesson.vue'
 import SnapGhostShow from '@/components/snap/SnapGhostShow.vue'
 import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
 import SnapNewIdeaCard from '@/components/snap/SnapNewIdeaCard.vue'
+import SnapOrbitTip from '@/components/snap/SnapOrbitTip.vue'
 import SnapSpecialBar from '@/components/snap/SnapSpecialBar.vue'
 import SnapMultiKill from '@/components/snap/SnapMultiKill.vue'
 import SnapEggOuch from '@/components/snap/SnapEggOuch.vue'
@@ -192,6 +196,9 @@ let matchCtx: MatchCtx = { stageId: '', frontier: false, lap: 0, index: 0, boss:
 
 const stageEl = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+/** The 3D table (#3d): the whole stage, seen through the camera; the 2D canvases stay empty under it. */
+const tableRef = ref<HTMLCanvasElement | null>(null)
+const table3d = useTable3d()
 /** The airship's own canvas: the whole stage, so it flies in and out at the screen edges. */
 const airRef = ref<HTMLCanvasElement | null>(null)
 const W = ref(0)
@@ -201,11 +208,11 @@ const landscape = computed(() => W.value > H.value * 1.05)
 /** Board canvas box (stage px) and the opponent egg box beside or above it. */
 const layout = computed(() => snapLayout(W.value, H.value, CLEAN_FEED))
 const cellPx = computed(() => layout.value.side / (BOARD_UNITS + BOARD_MARGIN * 2))
-/** Board units → stage px (the same fit the engine uses inside the canvas). */
-const unitToStage = (ux: number, uy: number): { x: number; y: number } => ({
-  x: layout.value.left + (BOARD_MARGIN + ux) * cellPx.value,
-  y: layout.value.top + (BOARD_MARGIN + uy) * cellPx.value
-})
+/** Board units → stage px, through the engine's own view (flat or tilted). */
+const unitToStage = (ux: number, uy: number): { x: number; y: number } => {
+  const p = engine.boardToPixel(ux, uy)
+  return { x: layout.value.left + p.x, y: layout.value.top + p.y }
+}
 
 // The pull may use the whole stage (#base-11): the engine scales full power
 // to the room the finger has, measured to the stage edges (canvas px).
@@ -243,10 +250,11 @@ const bottomInset = computed(() => androidNavBarPx.value > 0
  *  placeholder stage (world 1): a returning player's table and frame waited
  *  for it, or world 1's (~95 kB) downloaded first on a slow link (#hot-1). */
 const stageBuilt = ref(false)
+/** Whose table the match stands on (its own world's, world 1's in versus). */
+const tableWorld = computed(() => Math.max(1, Math.min(BUILT_WORLDS, stageWorld.value || 1)))
 const tableSrc = computed(() => {
   if (!stageBuilt.value) return null
-  const world = Math.max(1, Math.min(BUILT_WORLDS, stageWorld.value || 1))
-  return shippedSrcHiDpi(`images/snap/table/w${world}-${landscape.value ? 'land' : 'port'}.webp`)
+  return shippedSrcHiDpi(`images/snap/table/w${tableWorld.value}-${landscape.value ? 'land' : 'port'}.webp`)
 })
 /** The table's vignette, inner and outer colour. The Poki recording source draws it from `data-rec-shade` too. */
 const TABLE_SHADE = ['rgba(24, 14, 6, 0.18)', 'rgba(14, 8, 3, 0.58)'] as const
@@ -263,11 +271,13 @@ const sizeCanvas = (): void => {
   const c = canvasRef.value
   if (!c) return
   const dpr = Math.min(window.devicePixelRatio || 1, 3)
-  const px = Math.max(1, Math.round((layout.value.side + bleed.value * 2) * dpr))
+  table3d.resize({ width: W.value, height: H.value, ...layout.value })
+  const flat = !view3dOn.value
+  const px = flat ? Math.max(1, Math.round((layout.value.side + bleed.value * 2) * dpr)) : 1
   if (c.width !== px || c.height !== px) { c.width = px; c.height = px; boardDirty = true }
   const a = airRef.value
   if (a) {
-    const aw = Math.max(1, Math.round(W.value * dpr)), ah = Math.max(1, Math.round(H.value * dpr))
+    const aw = flat ? Math.max(1, Math.round(W.value * dpr)) : 1, ah = flat ? Math.max(1, Math.round(H.value * dpr)) : 1
     if (a.width !== aw || a.height !== ah) { a.width = aw; a.height = ah }
   }
 }
@@ -302,6 +312,12 @@ const renderLoop = (now: number): void => {
   // frame and spend nothing (#base-53). A resize still repaints once. The same under a reward overlay, which blurs
   // the whole scene (#rec-21).
   if ((isAdShowing.value || isVisibilityHidden.value || isPlatformPaused.value || underReward.value) && !boardDirty) return
+  if (view3dOn.value) {
+    boardDirty = false
+    table3d.render(engine.frameScene(layout.value.side, layout.value.side, now / 1000, showLesson.value), now / 1000, tableWorld.value)
+    return
+  }
+  if (view3dComing.value) return // under the splash: no 2D board for a table that is on its way
   const c = canvasRef.value
   const ctx = c?.getContext('2d')
   if (!c || !ctx) return
@@ -445,7 +461,7 @@ const playSpecialLesson = (id: SpecialId): void => {
   specialLesson.value = {
     id,
     from: { x: br.left + br.width / 2 - rr.left, y: br.top + br.height / 2 - rr.top },
-    to: { x: c.x, y: c.y, r: at.r * cellPx.value },
+    to: { x: c.x, y: c.y, r: at.r * engine.cellAt(at.x, at.y) },
     at: performance.now()
   }
 }
@@ -1502,6 +1518,7 @@ watch(phase, (p) => { if (p === 'game_over' || p === 'tap_to_start') closePuckTi
 let musicStarted = false
 const onPointerDown = (e: PointerEvent): void => {
   if (!musicStarted) { musicStarted = true; startBattleMusic() }
+  if (e.button > 0) return // the right button walks round the table (useTableOrbit)
   if (isGamePaused.value) return
   if (showIdea.value) return
   if (showLobby.value || showModes.value) return
@@ -1534,6 +1551,23 @@ const onPointerUp = (e: PointerEvent): void => {
   if (s && Math.hypot(e.clientX - s.cx, e.clientY - s.cy) < TAP_SLOP_PX && performance.now() - s.t < TAP_MAX_MS) openPuckTipAt(e, s.closed)
 }
 const onPointerCancel = (): void => { if (isDragging.value) engine.forceRelease() }
+
+// ─── Walking round the 3D table (owner 25 Dec 2026) ──────────────────────────
+const { walked, orbiting } = useTableOrbit(stageEl, {
+  ready: () => view3dOn.value && !isGamePaused.value && !showIdea.value && !underReward.value && !showMap.value && !showLobby.value && !showModes.value && !showEnding.value && !showVersusResult.value,
+  busy: () => isDragging.value,
+  takeOver: () => { tapStart = null; engine.cancelDrag() },
+  turn: (yaw, pitch) => { closePuckTip(); table3d.view()?.orbit(yaw, pitch) },
+  home: () => table3d.view()?.goHome()
+})
+// A new board starts from the player's own seat again.
+watch(phase, (p) => { if (p === 'tap_to_start') table3d.view()?.goHome(true) })
+/** The wordless helper over the skin button: until the player has walked a sixth of the way round. */
+const orbitLearnt = ref(false)
+const orbitTouch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false)
+const showOrbitTip = computed(() => view3dOn.value && inMatch.value && !snap.orbitSeen.value && !showIdea.value && !ghostShow.value && !airstrikeOn.value && !isDragging.value)
+watch(walked, (w) => { if (w > Math.PI / 3 && !orbitLearnt.value) orbitLearnt.value = true })
+watch([orbitLearnt, orbiting], ([l, o]) => { if (l && !o && !snap.orbitSeen.value) window.setTimeout(() => snap.markOrbitSeen(), 520) })
 
 // ─── Drag lesson + opponent egg ──────────────────────────────────────────────
 
@@ -1717,6 +1751,22 @@ const domArtUrls = (root: HTMLElement | null): string[] => {
  *  (#hot-1, 21 Dec 2026: on a 1.6 Mbit phone link the counter plate, the seat
  *  pucks and the egg's face parts landed 2-9 s after the loader had gone.) */
 const FIRST_ART_CAP_MS = 4000
+/** The 3D table comes up under the splash, with a longer rope: it is the board itself. */
+const TABLE_CAP_MS = 9000
+view3dComing.value = wants3d()
+const raiseTable = async (): Promise<void> => {
+  const up = table3d.start(tableRef.value, () => ({ width: W.value, height: H.value, ...layout.value }), tableSkins, () => tableWorld.value).then((ok) => { if (ok) { sizeCanvas(); boardDirty = true } })
+  await Promise.race([up, new Promise<void>((r) => window.setTimeout(r, TABLE_CAP_MS))])
+  view3dComing.value = false
+  boardDirty = true
+}
+/** What stands on the table in this match: its pieces, the airship's pilot, the egg. */
+const tableSkins = (): { skin: string; side: PuckOwner }[] => {
+  const w = __match()?.world
+  const host = `${isBossMatch.value ? 'eggboss' : 'egg'}-w${Math.max(1, stageWorld.value || 1)}`
+  return [...(w?.pucks ?? []).map((p) => ({ skin: p.skin, side: p.owner })), { skin: seatSkins.value[0], side: 'player' as const }, { skin: host, side: 'npc' as const }]
+}
+watch([stageId, () => seatSkins.value[0]], () => { if (view3dOn.value) void nextTick(() => table3d.want(tableSkins())) })
 const decodeFirstScreenArt = (): Promise<void> => {
   const srcs = [
     ...SNAP_FIRST_SCREEN.parts.map((p) => runeKitSrc(p)),
@@ -1742,7 +1792,15 @@ const decodeFirstScreenArt = (): Promise<void> => {
 }
 
 const releaseWhenPainted = async (): Promise<void> => {
-  await decodeFirstScreenArt()
+  const dom = decodeFirstScreenArt()
+  await raiseTable()
+  await dom
+  if (view3dOn.value) { // the table has asked for its own pictures by now
+    await afterFrame()
+    await Promise.race([firstScreenArtSettled(), new Promise<void>((r) => window.setTimeout(r, FIRST_ART_CAP_MS))])
+    await afterFrame()
+    await new Promise<void>((r) => window.setTimeout(r, 260)) // its last bake
+  }
   await nextTick()
   await afterFrame()
   await afterFrame()
@@ -1922,6 +1980,8 @@ onMounted(() => {
     shotPuck: () => __match()?.world.shot?.puckId ?? null,
     /** The live match, to stage world 3 states in a check (frozen pucks, the egg's armed special). */
     match: () => __match(),
+    /** The 3D table (draw calls, camera), or null on the 2D board. */
+    table: () => table3d.view(),
     toClient: (ux: number, uy: number) => {
       // Online the guest's board is turned: map through the engine's view.
       const c = engine.boardToPixel(ux, uy)
@@ -1976,6 +2036,7 @@ onBeforeUnmount(() => {
   uninstallDevHandle()
   ro?.disconnect()
   if (renderRaf !== null) cancelAnimationFrame(renderRaf)
+  table3d.dispose()
   if (goalTimer !== null) clearTimeout(goalTimer)
   engine.stopPhysics()
   setPausedProbe(null)
@@ -2015,15 +2076,16 @@ onBeforeUnmount(() => {
     SnapPuckTip(v-if="puckTip" :key="puckTip.id" :kind="puckTip.kind" :x="puckTip.x" :y="puckTip.y" :r="puckTip.r" :stage-w="puckTip.w")
 
     //- The Air Strike's airship flies over everything on the table, edge to edge of the screen.
-    canvas.snap-air(ref="airRef" aria-hidden="true" data-rec-layer)
+    canvas.snap-air(ref="airRef" :class="{ 'is-parked': view3dOn }" aria-hidden="true" data-rec-layer)
     div.snap-shake(:style="shakeStyle" :class="{ 'is-slowmo': slowMotion }")
-      canvas.snap-board(ref="canvasRef" :style="canvasStyle" aria-hidden="true" data-rec-layer)
+      canvas.snap-board3d(v-show="view3dOn" ref="tableRef" aria-hidden="true" data-rec-layer)
+      canvas.snap-board(ref="canvasRef" :class="{ 'is-parked': view3dOn }" :style="canvasStyle" aria-hidden="true" data-rec-layer)
       SnapAimOverlay(v-if="aim" :aim="aim" :offset="aimOffset" :width="W" :height="H")
       //- The idle demo pull, drawn with the same aim kit (Tree Smashers' idle hint).
       SnapDragLesson(v-if="showLesson && hint" :hint="hint" :offset="aimOffset" :width="W" :height="H")
       SnapPullBack(v-if="pullBack" :view="pullBack" :offset="aimOffset")
       //- The opponent's live aim, online (#base-66).
-      SnapAimOverlay.is-remote(v-if="remoteAim && !aim" :aim="remoteAim" :offset="aimOffset" :width="W" :height="H")
+      SnapAimOverlay.is-remote(v-if="remoteAim && !aim" :aim="remoteAim" :alpha="0.75" :offset="aimOffset" :width="W" :height="H")
       div.snap-egg(v-if="layout.egg.w > 30 && !versus" :style="eggStyle" :class="{ 'is-aiming': isOpponentTurn }")
         span.boss-warn(v-if="bossWarn" role="img" :aria-label="t('snap.bossShow.warn')" :class="{ 'is-painted': bossMarkerSrc, 'is-side': bossWarnSide }")
           img(v-if="bossMarkerSrc" :src="bossMarkerSrc" alt="" draggable="false")
@@ -2188,6 +2250,8 @@ onBeforeUnmount(() => {
     div.snap-corner.is-right(
       :style="{ bottom: `calc(8px + ${bottomInset})`, right: 'calc(8px + env(safe-area-inset-right, 0px))' }"
     )
+      //- How to walk round the 3D table, without a word (owner 25 Dec 2026).
+      SnapOrbitTip(v-if="showOrbitTip" :touch="orbitTouch" :done="orbitLearnt && !orbiting")
       //- The shop stays up through the whole match (owner 22 Dec 2026); its modal pauses the match.
       span.unlock-slot(v-if="!versus && unlocked('shop')" :class="revealClass('shop')" @click.capture="markUnlockUsed('shop')")
         SnapShop
@@ -2372,6 +2436,16 @@ onBeforeUnmount(() => {
 
 .snap-board
   position: absolute
+  display: block
+  pointer-events: none
+// The 2D canvases while the 3D table is up: empty, kept for their place on the stage.
+.is-parked
+  visibility: hidden
+.snap-board3d
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
   display: block
   pointer-events: none
 .snap-air

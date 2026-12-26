@@ -10,7 +10,7 @@
 // Reads the sim, never changes it.
 
 import type { BoardRect, Puck, SpecialPuckType } from '../types'
-import { noteFirstScreenArt } from './firstScreenArt'
+import { noteArtChange, noteFirstScreenArt } from './firstScreenArt'
 import { FRAME_UNITS, isAnchored } from '../physics'
 import { blastRadius } from '../sim/explosion'
 import { getBoardSkin, getPuckSkin } from '../cosmetics'
@@ -101,7 +101,9 @@ export interface BoardFrameArt {
   overhang?: number
 }
 let frameArt: BoardFrameArt | null = null
-export const setBoardFrameArt = (art: BoardFrameArt | null): void => { frameArt = art }
+export const setBoardFrameArt = (art: BoardFrameArt | null): void => { frameArt = art; noteArtChange() }
+/** The painted frame on show, or null while the drawn one is. */
+export const boardFrameArt = (): BoardFrameArt | null => frameArt
 /** The skin the painted frame dresses. */
 export const PAINTED_FRAME_SKIN = 'wood'
 /** A themed board's own painted frame (BD-01..06), once decoded. */

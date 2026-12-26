@@ -61,6 +61,7 @@
     "@wvdsh/sdk-js": "^0.0.38",
     "lodash.clonedeep": "^4.5.0",
     "peerjs": "^1.5.5",
+    "three": "0.186.0",
     "vue": "^3.5.29",
     "vue-i18n": "^11.2.8",
     "vue-router": "^5.0.3"
@@ -72,6 +73,7 @@
     "@tsconfig/node24": "^24.0.4",
     "@types/lodash.clonedeep": "^4.5.9",
     "@types/node": "^24.11.0",
+    "@types/three": "0.186.0",
     "@vitejs/plugin-vue": "^6.0.4",
     "@vue/language-plugin-pug": "^3.2.5",
     "@vue/test-utils": "^2.4.6",

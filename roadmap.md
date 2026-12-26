@@ -702,5 +702,6 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
   fails from 1.0.0 on until it is.
   → **set up for Egg Snap 21 Dec 2026** (stays open until the revert): Poki's first break waits `BREAK_AD_FIRST_GAP_FIT_TEST_S` = 480 s of active play, every other ad build `BREAK_AD_FIRST_GAP_RELEASE_S` = 240 s (the frame had 720 s everywhere; `docs/ads.md` updated). The test fails from version 1.0.0 on while the fit-test constant still exists; deleting it gives Poki the 240 s release gap.
 
-- [] #3d-version switch to 3d-version branch and implement a 3d version of the Egg Snap game. Make all indicators world
-  class level and estetically pleasing, sculpt all egg models with Blender 
+- [x] #3d-version switch to 3d-version branch and implement a 3d version of the Egg Snap game. Make all indicators world
+  class level and estetically pleasing, sculpt all egg models with Blender
+  → **done 25 Dec 2026** (branch `3d-version`, `docs/3d-table.md`): 48 sculpted eggs, all 30 stages in 3D, one mark language; 2D stays as the fallback. 26 Dec: a modelled table per world with real shadows, 38° camera, right-drag or two fingers walk round it, "NEW!" cards as little 3D tables. Open: a real weak phone, the online guest's view in a live match.

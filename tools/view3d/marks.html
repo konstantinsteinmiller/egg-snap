@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>Indicators of the 3D table</title>
+<style>body{margin:0;background:#241810;font:600 13px system-ui;color:#fff4dc}canvas{position:absolute;left:150px;top:34px}.r{position:absolute;left:10px;width:136px;line-height:1.15}.r small{display:block;font-weight:400;opacity:.75;font-size:11px}.h{position:absolute;top:9px;text-align:center}</style>
+<body><script type="module">
+import { LinearSRGBColorSpace, OrthographicCamera, Scene, WebGLRenderer, CanvasTexture, Mesh, PlaneGeometry, MeshBasicMaterial } from 'three'
+import { COLOR as C, M, Marks, markUniforms, rgb } from '/src/game/snap/view3d/marks.ts'
+import { ELEVATION } from '/src/game/snap/view/projection.ts'
+const c3 = (h) => rgb(h), P = '#7a2a8f'
+const ROWS = [ // name, meaning, draw(add, x, z, moment 0..1)
+  ['Danger', 'get out: teeth in', (a, x, z, k) => a(M.danger, x, 0, z, .62, 0, 0, C.ember, 1, k)],
+  ['Bomb reach', 'the same, bomb orange', (a, x, z, k) => a(M.danger, x, 0, z, .62, 0, 0, C.bomb, 1, k)],
+  ['Next ring falls', 'the area itself', (a, x, z, k) => a(M.boxDanger, x, 0, z, .7, .55, 0, k > .9 ? C.ember : C.amber, 1, k, 0, .06, .5)],
+  ['Selected / yours', 'come here: turning arcs', (a, x, z, k) => a(M.safe, x, 0, z, .6, 0, 0, C.amber, 1, 0, k * 2)],
+  ['Target', 'this one gets hit', (a, x, z, k) => { a(M.reticle, x, 0, z, .58, 0, k, C.amber); a(M.point, x, 0, z - .1 * k, .14, 0, 0, C.amber, 1, 0, 0, 0, 0, true) }],
+  ['Power arrow', 'five cells, red at full', (a, x, z, k) => a(M.arrow, x, 0, z, .78, .3, 0, '#ffffff', 1, k, k > .99 ? 3 : k > .7 ? 2 : k > .4 ? 1 : 0)],
+  ['Refused shot', 'grey arrow, cross', (a, x, z, k) => { a(M.arrow, x, 0, z, .78, .3, 0, '#ffffff', 1, k, 4); a(M.cross, x + .52, 0, z, .14, .14, 0, C.ember) }],
+  ['Path + stop', 'dots, bar at a wall', (a, x, z, k) => { for (let i = 0; i < 5; i++) a(M.dot, x - .6 + i * .27, 0, z, .08 - i * .006, 0, 0, C.cream); a(M.bar, x + .72, 0, z, .055, .3, 0, C.cream) }],
+  ['Pull band', 'thinner as it stretches', (a, x, z, k) => a(M.band, x, 0, z, .3 + .42 * k, .11, -.5, C.gold, 1, k)],
+  ['Belt / fizz lane', 'it carries you this way', (a, x, z, k) => a(M.lane, x, 0, z, .74, .42, 0, C.amber, 1, k * .6, .6, .12)],
+  ['Arm turns next', 'fan with a sweeping line', (a, x, z, k) => a(M.fan, x - .45, 0, z + .45, 1.05, 1.05, -.1, C.ember, 1, -.75, k, .2)],
+  ['Magnet pulls', 'arrows in, red', (a, x, z) => a(M.field, x, 0, z, .7, .7, 0, C.pull, 1, 1, .15)],
+  ['Magnet pushes', 'arrows out, blue', (a, x, z) => a(M.field, x, 0, z, .7, .7, 0, C.push, 1, -1, .15)],
+  ['Portal', 'pairs share a colour', (a, x, z, k) => a(M.swirl, x, 0, z, .5, 0, k * 2, '#ff7ac0', 1, ...c3(P), 1)],
+  ['Turns to go', 'beads fill, then blink', (a, x, z, k) => { for (let i = 0; i < 4; i++) a(M.pip, x + (i - 1.5) * .25, 0, z, .085, 0, 0, k > .9 ? C.ember : C.amber, 1, i < Math.round(k * 4) ? 1 : 0, 0, 0, 0, true) }],
+  ['Hit / shock', 'teeth out, thins as it runs', (a, x, z, k) => a(M.wave, x, 0, z, .25 + .45 * k, 0, 0, C.amber, 1, 1 - k * .8)]
+]
+const G = ['#f3f7fa', '#15201b', 'busy'], cell = 86, W = 12 * cell + 24, H = ROWS.length * cell * .74 | 0, dpr = devicePixelRatio, U = 1.75
+const r = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = LinearSRGBColorSpace; r.setPixelRatio(dpr); r.setSize(W, H); document.body.append(r.domElement); document.body.style.height = H + 40 + 'px'
+const s = new Scene(), per = cell / U, cam = new OrthographicCamera(0, W / per, 0, -H / per, -50, 50), sin = Math.sin(ELEVATION); cam.position.set(0, Math.sin(ELEVATION) * 10, Math.cos(ELEVATION) * 10); cam.lookAt(0, 0, 0); cam.updateMatrixWorld()
+const bg = document.createElement('canvas'); bg.width = W * dpr; bg.height = H * dpr; const g = bg.getContext('2d'); g.scale(dpr, dpr)
+for (let i = 0; i < 3; i++) { const x = i * (4 * cell + 12), w = 4 * cell; if (G[i] === 'busy') { for (let a = 0; a * 22 < w; a++) for (let b = 0; b * 16 < H; b++) { g.fillStyle = (a + b) % 2 ? '#8a5a34' : '#e3bd84'; g.fillRect(x + a * 22, b * 16, Math.min(22, w - a * 22), 16) } } else { g.fillStyle = G[i]; g.fillRect(x, 0, w, H) } }
+const t = new CanvasTexture(bg); const back = new Mesh(new PlaneGeometry(2, 2), new MeshBasicMaterial({ map: t, depthTest: false, depthWrite: false })); back.material.onBeforeCompile = (h) => { h.vertexShader = h.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = vec4(position, 1.0); gl_Position = vec4(position.xy, 0.999, 1.0);') }; back.frustumCulled = false; back.renderOrder = -1; s.add(back)
+const m = new Marks(900, true); s.add(m.mesh); markUniforms.uTime.value = 1.3; m.begin()
+ROWS.forEach(([n, d, f], i) => { const y = (i + .5) * H / ROWS.length / per; const e = document.createElement('div'); e.className = 'r'; e.style.top = 34 + (i + .5) * H / ROWS.length - 15 + 'px'; e.innerHTML = `${n}<small>${d}</small>`; document.body.append(e); for (let q = 0; q < 3; q++) for (let k = 0; k < 4; k++) f((...a) => m.add(...a), (q * (4 * cell + 12) + (k + .5) * cell) / per, y / sin, [.1, .45, .75, 1][k]) })
+m.end(); r.render(s, cam)
+;['pale', 'dark', 'the board'].forEach((n, i) => { const e = document.createElement('div'); e.className = 'h'; e.style.left = 150 + i * (4 * cell + 12) + 'px'; e.style.width = 4 * cell + 'px'; e.textContent = n; document.body.append(e) }); document.title = 'ready'
+</script>

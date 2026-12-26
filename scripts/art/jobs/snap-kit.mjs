@@ -61,6 +61,8 @@ const cellRects = (cols, rows, w, bands) => {
 }
 const board = (t) => `images/snap/boards/${t}`
 const RETURNS = {
+  // 26 Dec 2026: the touch mark is a ring in three loose arcs: one element.
+  'snap-orbit-tip': { joinRects: [[780, 470, 1090, 780]] },
   'snap-kit-frames': { ground: [215, 76, 195], clearRects: [[60, 400, 340, 450], [520, 246, 780, 290], [920, 286, 1190, 334], [0, 624, 1200, 674], [0, 830, 1200, 888]] },
   'snap-kit-small': { ground: [215, 76, 195] },
   // UIP-05 (21 Dec 2026): the medals came back on a raspberry ground (#D83873).
@@ -807,6 +809,26 @@ export const jobs = [
     'AIR STRIKE ICON — a game button icon: the same chubby cream toy airship with red stripes in a slight three-quarter view flying to the right, its little round bomb falling below it with two short motion lines. Chunky and readable at 48 px.',
     'SMALL CLOUD — one small puffy cartoon cloud, soft cream-white with a light grey-blue underside and an ink outline.'
   ], PIECE_STYLE, ['fx/airship', 'fx/propeller', 'fx/air-bomb', 'fx/strike-target', 'fx/airstrike-icon', 'fx/cloud'].map(el), 512),
+  // Owner 26 Dec 2026: the wordless camera helper over the skin button, painted. The board is painted flat from
+  // above and turned in CSS 3D, the egg on it is the player's own; so the table in the badge really turns.
+  job('snap-orbit-tip', 3, 2, 'Paint a sprite sheet of six parts for a small wordless help badge in a cozy tabletop game: how to turn the camera round the table.', [
+    'COMPUTER MOUSE — one chubby toy-like computer mouse seen exactly from straight above, standing upright (cable end up, no cable): a cream body (#fff4dc) with soft ochre shading, a small dark scroll wheel in the middle, the LEFT button cream like the body, the whole RIGHT button painted bright brick-red (#ee4a2c) with a cream highlight. Nothing else is red.',
+    'TWO-FINGER HAND — one friendly cartoon hand seen from above, coming in from the lower right with a short teal (#3f7f7a) sleeve cuff, warm skin (#f7c9a0), the index and the middle finger stretched out side by side and slightly apart pointing up-left, the other fingers folded in.',
+    'GAME BOARD FROM ABOVE — one perfectly square little wooden game board seen EXACTLY from straight above, not tilted, its sides exactly horizontal and vertical: a honey-wood frame with slightly rounded corners round a checkerboard of exactly 4 by 4 squares in cream and walnut brown. The board is EMPTY.',
+    'ORBIT ARROW — one wide curved arrow like a flat smile: a thick ochre-gold (#ffb31a) painted band that follows the front half of a flat ellipse, about three times as wide as it is high, both ends curving up and each ending in a big chunky arrowhead that points up and outward. One connected shape, the space above the band is EMPTY.',
+    'SLIDE ARROW — one small straight horizontal arrow with an arrowhead at BOTH ends, thick and chunky, ochre-gold (#ffb31a), about three times as wide as high.',
+    'TOUCH MARK — one round touch mark: two thick concentric painted rings, the inner one brick-red (#ee4a2c), the outer one cream (#fff4dc) broken into three arcs that nearly touch the inner ring; the middle is EMPTY background.'
+  ], ICON_STYLE.replace('chunky and readable at 24 px, every icon the same size and line weight, ', 'chunky, simple and readable at 40 px, thick ink outlines of the same weight everywhere, '), ['mouse', 'hand', 'board', 'orbit', 'slide', 'touch'].map((n) => ui(`orbit/${n}`)), 400),
+  // Owner 26 Dec 2026: the goo under a stuck glue egg on the 3D table (the old splat was painted for the flat view, small and wide).
+  job('snap-fx-glue', 2, 1, 'Paint a sprite sheet of two puddles of toy slime for a cozy tabletop puck-flicking game.', [
+    'SLIME PUDDLE A — one thick, glossy puddle of sticky green slime spilled on a table, seen exactly from straight above, about as wide as it is high: a round middle with seven or eight plump rounded lobes of different lengths all around, like a soft flower. Leaf green (#6fae4f) with a lighter lime (#a5d66a) rim of light along the upper left edges, a deeper bottle green (#3f7a3a) shade along the lower right edges, visible brush strokes that follow the round form, two or three cream highlights and a few small round bubbles.',
+    'SLIME PUDDLE B — a second puddle of the same slime in the same colours and size, seen exactly from straight above, with a clearly different outline: six lobes, two of them longer and thinner with round drops at their ends that are still connected to the puddle.'
+  ], PIECE_STYLE, ['fx/glue-puddle-a', 'fx/glue-puddle-b'].map(el), 560),
+  // Owner 26 Dec 2026: the special's emblem on a piece was a loose picture in front of its mouth: now an enamel pin
+  // that sits on the shell (the emblem itself is drawn on it, `units/<kind>`).
+  job('snap-pin', 1, 1, 'Paint ONE blank round pin badge for a cozy tabletop puck-flicking game, large, filling about half of the picture height.', [
+    'BLANK PIN BADGE — one perfectly round enamel pin seen exactly from the front: a smooth, very slightly domed cream enamel face (#fff1d2), plain and EMPTY, inside a rounded honey-gold brass rim (#e8b13a, shade #a8620c) that is about one tenth of the badge wide, with a loose dark-brown ink outline outside and a thin one inside the rim, a soft light on the upper left of the rim and a gentle warm shade on the lower right of the face.'
+  ], KIT_STYLE, [el('fx/pin')], 256),
 ].map((j) => (j.cut && RETURNS[j.id] ? { ...j, cut: { ...j.cut, ...RETURNS[j.id] } } : j))
 
 export const tables = [

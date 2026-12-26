@@ -143,3 +143,15 @@ pasted image.)
 ## 2026-12-25
 
 - 19:03 install blender mcp here
+- 19:07 do #3d
+- 23:23 yes, redo the NEW! cards in 3D. I perceive the 3d version as not real 3d, what is the issue, show me another image and open with an image tool.
+- 23:23 I perceive the 3d version as not real 3d, what is the issue, show me another image and open with an image tool.
+- 23:29 yes, build it a real 3d table with modelled props. also the eggs and pucks are rotated to look at the camera and not like a chess piece with sit on the game board, fix that, that should fix the 3d perspective issue and use the 38deg view from the beggining, add camera rotation by right-clicking and show a simply wordless tuturial helper for the camera rotation around the table in the bottom right corner above the skin button. also do the "NEW!" cards animations in 3d.
+- 23:30 merge all static props and table and board into one mesh to reduce draw calls
+
+## 2026-12-26
+
+- 00:01 /btw whats the estimated time left?
+- 00:48 the units should rotate a bit on getting hit, so that they not always face the player camera. paint that animation badge[Image #1] with art-desk and use F-Components
+- 00:50 the glue effect on the board is not fitting the art style of Egg Snap, check all other effects too[Image #2].
+- 00:52 place the special weapon icon better on the egg and puck, so it looks cleaner and more realistic[Image #3]

@@ -34,9 +34,10 @@
  * pull shows a see-through hand pulling the knob back on the right side, over
  * and over. The drawn pieces stay as the fallback while the art loads.
  */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, watchEffect } from 'vue'
 import type { AimView } from '@/game/snap/engine'
 import { shippedSrc } from '@/use/useArtOverrides'
+import { aimFeed, view3dOn } from '@/game/snap/view3d/feed'
 
 const props = withDefaults(defineProps<{
   aim: AimView
@@ -48,7 +49,18 @@ const props = withDefaults(defineProps<{
   /** The painted hand: holding the knob at the grip (default), letting go at
    *  (x, y) in stage px, or hidden (null). */
   hand?: { pose: 'pull' | 'open'; x?: number; y?: number; alpha?: number } | null
-}>(), { slide: 0, hidePath: false, hand: () => ({ pose: 'pull' }) })
+  /** How see-through the 3D table draws it (the DOM parts take CSS opacity). */
+  alpha?: number
+}>(), { slide: 0, hidePath: false, alpha: 1, hand: () => ({ pose: 'pull' }) })
+
+// On the 3D table (#3d) the band, the arrow, the path and every mark on the board
+// are drawn there; only the painted hands and the cancel badges stay in here.
+const feedKey = Symbol('aim')
+watchEffect(() => {
+  if (view3dOn.value) aimFeed.set(feedKey, { aim: props.aim, slide: props.slide, hidePath: props.hidePath, alpha: props.alpha })
+  else aimFeed.delete(feedKey)
+}, { flush: 'sync' })
+onBeforeUnmount(() => aimFeed.delete(feedKey))
 
 // Storybook Gouache palette (owner 2026-12-20: the Tree Smashers pink, green
 // and navy did not belong): walnut ink, cream, the kit's amber for the band and
@@ -246,7 +258,7 @@ const g = computed(() => {
   )
     //- Cancel zone: dashed ring fading in as the finger nears the puck.
     circle(
-      v-if="!aim.cancel && aim.near > 0"
+      v-if="!view3dOn && !aim.cancel && aim.near > 0"
       :cx="g.ox" :cy="g.oy" :r="aim.r"
       fill="none" :stroke="INK" :stroke-width="2.2 * g.k"
       :stroke-dasharray="`${5 * g.k} ${4 * g.k}`"
@@ -254,22 +266,22 @@ const g = computed(() => {
     )
 
     //- A bomb goes off at the first contact: show what its blast takes.
-    g.aim-blast(v-if="g.blast")
+    g.aim-blast(v-if="g.blast && !view3dOn")
       circle(:cx="g.blast.x" :cy="g.blast.y" :r="g.blast.r" fill="rgba(224,120,42,0.22)" :stroke="INK" :stroke-width="5 * g.k")
       circle(:cx="g.blast.x" :cy="g.blast.y" :r="g.blast.r" fill="none" stroke="#e0782a" :stroke-width="2.6 * g.k" :stroke-dasharray="`${7 * g.k} ${5 * g.k}`")
       circle(:cx="g.blast.x" :cy="g.blast.y" :r="5 * g.k" fill="#ffd769" :stroke="INK" :stroke-width="2 * g.k")
 
     //- Pull band + grip: painted (the knob is in the hand), else drawn.
-    g(v-if="g.band && KIT.band" :transform="`translate(${g.band.sx} ${g.band.sy}) rotate(${g.band.deg})`")
+    g(v-if="g.band && KIT.band && !view3dOn" :transform="`translate(${g.band.sx} ${g.band.sy}) rotate(${g.band.deg})`")
       image(:href="KIT.band" x="0" :y="-g.band.h / 2" :width="g.band.len" :height="g.band.h" preserveAspectRatio="none")
-    g(v-else-if="g.band")
+    g(v-else-if="g.band && !view3dOn")
       polygon(:points="g.band.poly" :fill="TEAM_HI" :stroke="INK" :stroke-width="5.2 * g.k" stroke-linejoin="round" paint-order="stroke")
       line(:x1="g.band.sx" :y1="g.band.sy" :x2="g.fx" :y2="g.fy" :stroke="TEAM_LO" :stroke-width="1.6 * g.k")
       circle(:cx="g.fx" :cy="g.fy" :r="6.5 * g.k" :fill="ICE" :stroke="INK" :stroke-width="2.6 * g.k")
       circle(:cx="g.fx" :cy="g.fy" :r="3 * g.k" :fill="TEAM")
 
     //- Launch side, in the arrow's own frame (origin = puck centre, +x = launch).
-    g(v-if="!aim.cancel && aim.ratio > 0 && !g.rightWay" :transform="`translate(${g.ox} ${g.oy}) rotate(${g.deg})`")
+    g(v-if="!view3dOn && !aim.cancel && aim.ratio > 0 && !g.rightWay" :transform="`translate(${g.ox} ${g.oy}) rotate(${g.deg})`")
       //- Guide dots and the stop marker.
       g.aim-dots(v-if="!hidePath")
         template(v-if="ART.dot")
@@ -382,7 +394,7 @@ const g = computed(() => {
       )
 
     //- On the puck: release cancels. Berry ring + ✕ badge above it.
-    g(v-if="aim.cancel")
+    g(v-if="aim.cancel && !view3dOn")
       circle(:cx="g.ox" :cy="g.oy" :r="aim.r + 2.5 * g.k" fill="none" :stroke="INK" :stroke-width="6.4 * g.k")
       circle(:cx="g.ox" :cy="g.oy" :r="aim.r + 2.5 * g.k" fill="none" :stroke="BERRY" :stroke-width="3.2 * g.k")
     image(

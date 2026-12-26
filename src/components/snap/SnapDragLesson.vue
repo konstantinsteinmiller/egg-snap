@@ -121,6 +121,7 @@ const hand = computed(() => {
       :slide="slidePx"
       :hide-path="!showPath"
       :hand="hand"
+      :alpha="pose ? pose.alpha : 0"
       :style="{ opacity: pose ? pose.alpha : 0 }"
     )
     span.sr-only(aria-live="polite") {{ t('snap.dragLesson') }}

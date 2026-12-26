@@ -19,8 +19,9 @@
 import { computed, ref, shallowRef } from 'vue'
 import type { Ref, ShallowRef } from 'vue'
 import type { BoardRect, Puck, PuckOwner, SnapInitOptions, SnapPhase, SnapResult, SpecialPuckType } from '@/game/snap/types'
-import { BOARD_UNITS, MAX_LAUNCH_SPEED, launchVelocity } from '@/game/snap/physics'
-import { backDirection, castShot, fullPullUnits } from '@/game/snap/sim/aim'
+import { BOARD_UNITS, MAX_LAUNCH_SPEED, MAX_PULL, launchVelocity } from '@/game/snap/physics'
+import { backDirection, castShot, fullPullUnits, MIN_FULL_PULL, PULL_EDGE_MARGIN_PX, roomAlong } from '@/game/snap/sim/aim'
+import { flatProjection, type BoardProjection } from '@/game/snap/view/projection'
 import type { PathEnd, StageBounds } from '@/game/snap/sim/aim'
 import { playout } from '@/game/snap/sim/playout'
 import { beginHint, finishHint, hintPending, workHint } from '@/game/snap/sim/ai/hint'
@@ -354,22 +355,41 @@ const setViewport = (W: number, H: number): void => {
   const cell = Math.max(8, Math.min(W, H) / (layoutUnits + BOARD_MARGIN * 2))
   const size = cell * layoutUnits
   boardRect = { x: (W - size) / 2, y: (H - size) / 2, size, cell }
+  proj = makeProjection?.(layoutUnits, boardRect) ?? flatProjection(boardRect)
+}
+/** The 3D table's view (view3d): asked for a projection per layout; null = the
+ *  flat board. Everything the DOM draws over the board follows it. */
+let makeProjection: ((units: number, rect: BoardRect) => BoardProjection) | null = null
+let proj: BoardProjection = flatProjection(boardRect)
+export const setBoardProjection = (make: typeof makeProjection): void => {
+  makeProjection = make
+  proj = make?.(layoutUnits, boardRect) ?? flatProjection(boardRect)
+  if (hint.value) publishHint()
+  if (showRun) publishGhostShow()
 }
 
 /** Canvas CSS px → board units. Works outside the canvas too (a pull may
  *  leave it), which is why the scene listens on the whole stage. */
 const pixelToBoard = (px: number, py: number): { x: number; y: number } => {
-  const x = (px - boardRect.x) / boardRect.cell
-  const y = (py - boardRect.y) / boardRect.cell
-  return viewFlip ? { x: layoutUnits - x, y: layoutUnits - y } : { x, y }
+  const p = proj.toBoard(px, py)
+  return viewFlip ? { x: layoutUnits - p.x, y: layoutUnits - p.y } : p
 }
 const boardToPixel = (ux: number, uy: number): { x: number; y: number } => {
-  const x = viewFlip ? layoutUnits - ux : ux
-  const y = viewFlip ? layoutUnits - uy : uy
-  return { x: boardRect.x + x * boardRect.cell, y: boardRect.y + y * boardRect.cell }
+  return proj.toPx(viewFlip ? layoutUnits - ux : ux, viewFlip ? layoutUnits - uy : uy)
 }
-/** A board-unit direction as the screen shows it. */
-const screenDir = (dx: number, dy: number): { x: number; y: number } => (viewFlip ? { x: -dx, y: -dy } : { x: dx, y: dy })
+/** Css px per board unit at a spot (one cell there). */
+const cellAt = (ux: number, uy: number): number => proj.scaleAt(viewFlip ? layoutUnits - ux : ux, viewFlip ? layoutUnits - uy : uy)
+/** How far `d` units along (dx, dy) from a board spot reach on screen (px), and
+ *  the direction they run (unit). Straight lines stay straight in both views. */
+const reachPx = (ux: number, uy: number, dx: number, dy: number, d: number): number => {
+  const a = boardToPixel(ux, uy), b = boardToPixel(ux + dx * d, uy + dy * d)
+  return Math.hypot(b.x - a.x, b.y - a.y)
+}
+const screenDirAt = (ux: number, uy: number, dx: number, dy: number): { x: number; y: number } => {
+  const a = boardToPixel(ux, uy), b = boardToPixel(ux + dx * 0.5, uy + dy * 0.5)
+  const m = Math.hypot(b.x - a.x, b.y - a.y) || 1
+  return { x: (b.x - a.x) / m, y: (b.y - a.y) / m }
+}
 
 // ─── Sim → reactive state ────────────────────────────────────────────────────
 
@@ -694,8 +714,14 @@ const hoverAt = (ux: number, uy: number): void => {
 /** Full-power pull (units) for puck `p` pulled toward (dx, dy). */
 const fullPullFor = (p: Puck, dx: number, dy: number): number => {
   const c = boardToPixel(p.x, p.y)
-  const d = screenDir(dx, dy)
-  return fullPullUnits(c.x, c.y, d.x, d.y, boardRect.cell, stageBounds)
+  const d = screenDirAt(p.x, p.y, dx, dy)
+  if (!makeProjection) return fullPullUnits(c.x, c.y, d.x, d.y, boardRect.cell, stageBounds)
+  if (!stageBounds) return MAX_PULL
+  // tilted: the room to the stage's edge, read back as board units
+  const room = roomAlong(c.x, c.y, d.x, d.y, stageBounds) - PULL_EDGE_MARGIN_PX
+  if (room >= reachPx(p.x, p.y, dx, dy, MAX_PULL)) return MAX_PULL
+  const end = pixelToBoard(c.x + d.x * room, c.y + d.y * room)
+  return Math.max(MIN_FULL_PULL, Math.min(MAX_PULL, Math.hypot(end.x - p.x, end.y - p.y)))
 }
 
 /** Would this launch lose one of the player's pucks? (first-time guard) */
@@ -705,7 +731,6 @@ const wouldLoseOwn = (p: Puck, vx: number, vy: number): boolean =>
 /** Where a launch of `p` along (nx, ny) at `ratio` power ends (board dir),
  *  in canvas px, with the bomb blast it would set off. */
 const shotPath = (p: Puck, nx: number, ny: number, ratio: number, armed: SpecialPuckType | null = armedSpecial.value): HintFrame => {
-  const cell = boardRect.cell
   const path = castShot(match!.world, p, nx, ny, ratio)
   const end = path.end
   let blast: AimView['blast'] = null
@@ -717,9 +742,9 @@ const shotPath = (p: Puck, nx: number, ny: number, ratio: number, armed: Special
     const cx = target ? path.x + (target.x - path.x) * (p.radius / (p.radius + target.radius)) : path.x + nx * p.radius
     const cy = target ? path.y + (target.y - path.y) * (p.radius / (p.radius + target.radius)) : path.y + ny * p.radius
     const at = boardToPixel(cx, cy)
-    blast = { x: at.x, y: at.y, r: blastRadius(bomb) * cell }
+    blast = { x: at.x, y: at.y, r: blastRadius(bomb) * cellAt(cx, cy) }
   }
-  return { ratio, pathPx: path.d * cell, end, endOwner: path.owner ?? null, blast }
+  return { ratio, pathPx: reachPx(p.x, p.y, nx, ny, path.d), end, endOwner: path.owner ?? null, blast }
 }
 
 const refreshAim = (): void => {
@@ -728,7 +753,7 @@ const refreshAim = (): void => {
   const dx = dragCurrent.x - p.x
   const dy = dragCurrent.y - p.y
   const mag = Math.hypot(dx, dy)
-  const cell = boardRect.cell
+  const cell = cellAt(p.x, p.y)
   const c = boardToPixel(p.x, p.y)
   const f = boardToPixel(dragCurrent.x, dragCurrent.y)
   const full = mag > 1e-6 ? fullPullFor(p, dx / mag, dy / mag) : 1
@@ -763,7 +788,7 @@ const refreshAim = (): void => {
       guardBlocked = !!v && wouldLoseOwn(p, v.vx, v.vy)
     }
   } else guardBlocked = false
-  const sd = screenDir(nx, ny)
+  const sd = screenDirAt(p.x, p.y, nx, ny)
   if (duel) sendAim(p.id, nx, ny, cancel ? 0 : ratio)
   aim.value = {
     px: c.x, py: c.y, r: p.radius * cell,
@@ -896,8 +921,8 @@ const answerTap = (p: Puck): void => {
   if (!match) return
   const c = boardToPixel(p.x, p.y)
   const back = backDirection(match.world, p.owner)
-  const sd = screenDir(back.x, back.y)
-  pullBack.value = { x: c.x, y: c.y, r: p.radius * boardRect.cell, bx: sd.x, by: sd.y, key: performance.now() }
+  const sd = screenDirAt(p.x, p.y, back.x, back.y)
+  pullBack.value = { x: c.x, y: c.y, r: p.radius * cellAt(p.x, p.y), bx: sd.x, by: sd.y, key: performance.now() }
   match.idleSince = match.time - IDLE_HINT_SECONDS + PULL_BACK_S
   if (hintPlan?.puckId === p.id) return
   hintPlan = null
@@ -936,19 +961,19 @@ const publishRemoteAim = (): void => {
   const mag = Math.hypot(a.nx, a.ny) || 1
   const nx = a.nx / mag
   const ny = a.ny / mag
-  const cell = boardRect.cell
+  const cell = cellAt(p.x, p.y)
   const full = fullPullFor(p, -nx, -ny)
   const pull = full * a.power
   const c = boardToPixel(p.x, p.y)
   const f = boardToPixel(p.x - nx * pull, p.y - ny * pull)
   const path = castShot(match.world, p, nx, ny, a.power)
-  const sd = screenDir(nx, ny)
+  const sd = screenDirAt(p.x, p.y, nx, ny)
   remoteAim.value = {
     px: c.x, py: c.y, r: p.radius * cell,
     fx: f.x, fy: f.y,
     ratio: a.power, nx: sd.x, ny: sd.y,
     cancel: false, near: 0,
-    pathPx: path.d * cell, end: path.end, endOwner: path.owner ?? null,
+    pathPx: reachPx(p.x, p.y, nx, ny, path.d), end: path.end, endOwner: path.owner ?? null,
     blocked: false, backward: false, cell, blast: null
   }
 }
@@ -985,8 +1010,8 @@ const releaseDrag = (): void => {
     if (wrongWay) {
       // Answer it at the puck itself; the lesson (the right way) follows it.
       const c = boardToPixel(p.x, p.y)
-      const sd = screenDir(back.x, back.y)
-      pullBack.value = { x: c.x, y: c.y, r: p.radius * boardRect.cell, bx: sd.x, by: sd.y, key: performance.now() }
+      const sd = screenDirAt(p.x, p.y, back.x, back.y)
+      pullBack.value = { x: c.x, y: c.y, r: p.radius * cellAt(p.x, p.y), bx: sd.x, by: sd.y, key: performance.now() }
       match.idleSince = match.time - IDLE_HINT_SECONDS + PULL_BACK_S
     } else {
       // Show the lesson (the right way) at once.
@@ -1070,10 +1095,10 @@ const publishGhostShow = (): void => {
   const ny = Math.sin(r.plan.angle)
   const frames: HintFrame[] = []
   for (let i = 1; i <= HINT_FRAMES; i++) frames.push(shotPath(p, nx, ny, (r.plan.power * i) / HINT_FRAMES, r.special))
-  const sd = screenDir(nx, ny)
+  const sd = screenDirAt(p.x, p.y, nx, ny)
   ghostShow.value = {
-    x: c.x, y: c.y, angle: r.plan.angle, pullPx: r.plan.power * fullPullFor(p, -nx, -ny) * boardRect.cell, cell: boardRect.cell,
-    r: p.radius * boardRect.cell, power: r.plan.power, nx: sd.x, ny: sd.y, frames,
+    x: c.x, y: c.y, angle: r.plan.angle, pullPx: reachPx(p.x, p.y, -nx, -ny, r.plan.power * fullPullFor(p, -nx, -ny)), cell: cellAt(p.x, p.y),
+    r: p.radius * cellAt(p.x, p.y), power: r.plan.power, nx: sd.x, ny: sd.y, frames,
     puckId: p.id, special: r.special, times: r.times
   }
 }
@@ -1128,10 +1153,10 @@ const publishHint = (): void => {
   const pull = h.power * fullPullFor(p, -nx, -ny)
   const frames: HintFrame[] = []
   for (let i = 1; i <= HINT_FRAMES; i++) frames.push(shotPath(p, nx, ny, (h.power * i) / HINT_FRAMES))
-  const sd = screenDir(nx, ny)
+  const sd = screenDirAt(p.x, p.y, nx, ny)
   hint.value = {
-    x: c.x, y: c.y, angle: h.angle, pullPx: pull * boardRect.cell, cell: boardRect.cell,
-    r: p.radius * boardRect.cell, power: h.power, nx: sd.x, ny: sd.y, frames
+    x: c.x, y: c.y, angle: h.angle, pullPx: reachPx(p.x, p.y, -nx, -ny, pull), cell: cellAt(p.x, p.y),
+    r: p.radius * cellAt(p.x, p.y), power: h.power, nx: sd.x, ny: sd.y, frames
   }
   if (!hintPuck.value || hintPuck.value.x !== p.x || hintPuck.value.y !== p.y) hintPuck.value = { x: p.x, y: p.y }
 }
@@ -1219,6 +1244,19 @@ const stopPhysics = (): void => {
 /** Draw one frame. `air`: the airship's own full-screen canvas, its transform
  *  set to this canvas's origin; the airship goes there instead of here. */
 const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, opts: { ghost?: boolean; air?: CanvasRenderingContext2D | null } = {}): void => {
+  const { scene, zoom, flip } = frameScene(W, H, time, opts.ghost)
+  ctx.save()
+  if (zoom !== 1) { ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2) }
+  if (flip) { ctx.save(); ctx.translate(W, H); ctx.scale(-1, -1) }
+  renderBoard(ctx, W, H, scene, opts.air ? AIR_SKIP : undefined)
+  if (flip) ctx.restore()
+  ctx.restore()
+  if (opts.air) renderAirLayer(opts.air, scene)
+}
+
+/** What one frame shows, for either renderer: the scene (read-only), the
+ *  punch zoom, and whether the online guest sees it turned by 180°. */
+const frameScene = (W: number, H: number, time: number, lesson = false): { scene: BoardScene; zoom: number; flip: boolean } => {
   renderTime = time
   if (W !== canvasW || H !== canvasH || units() !== layoutUnits) { setViewport(W, H); if (hint.value) publishHint(); if (showRun) publishGhostShow() }
   let ghost: BoardScene['ghost'] = null
@@ -1231,15 +1269,12 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
       play: showRun.plan.play, t, alpha: 0.7,
       shooter: showRun.special ? { id: showRun.plan.puckId, special: showRun.special } : null, vfx: ghostVfx, dim, movedAt: showRun.movedAt
     }
-  } else if (opts.ghost && hint.value && hintPlan) {
+  } else if (lesson && hint.value && hintPlan) {
     if (ghostStart < 0) ghostStart = time
     const t = ((time - ghostStart) % LESSON_CYCLE_S) - LESSON_RELEASE_S
     ghost = { play: hintPlan.play, t }
   } else ghostStart = -1
   const zoom = punchScale(time)
-  ctx.save()
-  if (zoom !== 1) { ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2) }
-  if (viewFlip) { ctx.save(); ctx.translate(W, H); ctx.scale(-1, -1) }
   if (flybyAt === -2) flybyAt = time
   const flyT = flybyAt >= 0 ? time - flybyAt : null
   if (flyT !== null && flyT > FLYBY_S) flybyAt = -1
@@ -1264,10 +1299,7 @@ const render = (ctx: CanvasRenderingContext2D, W: number, H: number, time = 0, o
     npcArmed: match?.npcArmed ?? null,
     refused: refusedPuck && renderTime - refusedPuck.at < 0.4 ? { id: refusedPuck.id, t: renderTime - refusedPuck.at } : null
   }
-  renderBoard(ctx, W, H, scene, opts.air ? AIR_SKIP : undefined)
-  if (viewFlip) ctx.restore()
-  ctx.restore()
-  if (opts.air) renderAirLayer(opts.air, scene)
+  return { scene, zoom, flip: viewFlip }
 }
 const AIR_SKIP: ReadonlySet<BoardLayerId> = new Set<BoardLayerId>(['air'])
 
@@ -1284,13 +1316,18 @@ export const setOnFirstKnock = (cb: (() => void) | null): void => { onFirstKnock
  *  rest, or no egg piece but a boss). Its kills count like a shot's. */
 /** How far the screen reaches past the board's sides (units, plus half the
  *  airship): the airship comes in and leaves at the screen edges. */
+/** The airship comes in from at most this far (units): seen along its lane, the stage has no side to leave by. */
+const STRIKE_REACH = 9
 const strikeMargins = (): StrikeMargins | null => {
   if (!stageBounds || !boardRect.cell) return null
-  const c = boardRect.cell
-  return {
-    left: (boardRect.x - stageBounds.left) / c + AIRSHIP_HALF,
-    right: (stageBounds.right - (boardRect.x + layoutUnits * c)) / c + AIRSHIP_HALF
+  // Out from the board's side, at its middle, until it is off the stage: whichever way the camera looks along the lane.
+  const b = stageBounds, reach = (dir: -1 | 1): number => {
+    let d = 0
+    for (; d < STRIKE_REACH; d += 0.25) { const p = proj.toPx(dir < 0 ? -d : layoutUnits + d, layoutUnits / 2); if (p.x < b.left || p.x > b.right || p.y < b.top || p.y > b.bottom) break }
+    return d + AIRSHIP_HALF
   }
+  const l = reach(-1), r = reach(1)
+  return viewFlip ? { left: r, right: l } : { left: l, right: r }
 }
 
 const startAirstrike = (): boolean => {
@@ -1360,7 +1397,7 @@ const puckInfoAt = (ux: number, uy: number): PuckInfo | null => {
   const kind = p.special && p.special !== 'normal' ? p.special : p.unit && p.unit !== 'normal' ? p.unit : null
   if (!kind) return null
   const c = boardToPixel(p.x, p.y)
-  return { id: p.id, kind, owner: p.owner, px: c.x, py: c.y, r: p.radius * boardRect.cell }
+  return { id: p.id, kind, owner: p.owner, px: c.x, py: c.y, r: p.radius * cellAt(p.x, p.y) }
 }
 
 /** Board rect inside the canvas, in CSS px (for DOM overlays). */
@@ -1441,8 +1478,10 @@ const useSnapEngine = () => ({
   hoverAt,
   setStageBounds,
   setViewport,
+  frameScene,
   pixelToBoard,
   boardToPixel,
+  cellAt,
   getBoardRect,
   playerPuckUnits,
   sidePuckUnits,

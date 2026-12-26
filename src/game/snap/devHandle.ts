@@ -26,6 +26,8 @@ export interface SnapDevHandle {
   /** Id of the puck whose shot is in flight, or null. */
   shotPuck?: () => number | null
   match?: () => unknown
+  /** The 3D table (draw calls, seat), or null on the 2D board. */
+  table?: () => unknown
   /** Board units → client px (for scripted pointer and touch input). */
   toClient?: (ux: number, uy: number) => { x: number; y: number }
   /** The player's pucks on the board (units). */

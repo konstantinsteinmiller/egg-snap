@@ -17,6 +17,7 @@
  * motion: no hand motion, a still pull.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { view3dOn } from '@/game/snap/view3d/feed'
 import SnapAimOverlay from '@/components/snap/SnapAimOverlay.vue'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import type { AimView, GhostShowView } from '@/game/snap/engine'
@@ -151,8 +152,8 @@ const px = (v: number): string => `${v}px`
   div.ghost-show(aria-hidden="true" data-ghost-show :data-special="show.special || 'normal'")
     svg.ghost-show__svg
       circle(v-if="buttonRing && button" :cx="button.x" :cy="button.y" :r="30 * buttonRing.scale" fill="none" stroke="#ffe066" stroke-width="4" :opacity="buttonRing.opacity")
-      circle.ghost-show__ring(v-if="loaded" :cx="puck.x" :cy="puck.y" :r="puck.r * 1.35" fill="none" stroke="#fff4dc" stroke-width="3.5" stroke-dasharray="7 6" :style="{ transformOrigin: `${puck.x}px ${puck.y}px` }")
-      circle(v-if="pop" :cx="puck.x" :cy="puck.y" :r="puck.r * (1.2 + pop * 1.3)" fill="none" stroke="#ffd36a" stroke-width="5" :opacity="1 - pop")
+      circle.ghost-show__ring(v-if="loaded && !view3dOn" :cx="puck.x" :cy="puck.y" :r="puck.r * 1.35" fill="none" stroke="#fff4dc" stroke-width="3.5" stroke-dasharray="7 6" :style="{ transformOrigin: `${puck.x}px ${puck.y}px` }")
+      circle(v-if="pop && !view3dOn" :cx="puck.x" :cy="puck.y" :r="puck.r * (1.2 + pop * 1.3)" fill="none" stroke="#ffd36a" stroke-width="5" :opacity="1 - pop")
     SnapAimOverlay(
       v-if="view"
       :aim="view"
@@ -162,6 +163,7 @@ const px = (v: number): string => `${v}px`
       :slide="slidePx"
       :hide-path="!showPath"
       :hand="aimHand"
+      :alpha="pose ? pose.alpha : 0"
       :style="{ opacity: pose ? pose.alpha : 0 }"
     )
     SnapSpecialIcon.ghost-show__icon(

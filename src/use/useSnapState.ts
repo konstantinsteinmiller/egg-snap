@@ -78,6 +78,8 @@ export interface SnapProgress {
   tutorialDone: boolean
   /** The "push them off" goal banner has been shown once. */
   goalSeen: boolean
+  /** The player has walked round the 3D table once: its helper stays away. */
+  orbitSeen: boolean
   /** Stage ideas whose "New!" card has been shown (#base-29). */
   seenIdeas: string[]
   /** Best stars per stage id, 1..3 (#base-32). A stage with stars is cleared. */
@@ -127,6 +129,7 @@ export const defaultSnapProgress = (): SnapProgress => ({
   pucksKnockedOff: 0,
   tutorialDone: false,
   goalSeen: false,
+  orbitSeen: false,
   seenIdeas: [],
   stars: {},
   bossWins: 0,
@@ -331,6 +334,7 @@ const useSnapState = () => ({
    *  opens and the egg aims worse (owner 2026-12-20). */
   nextCampaignBand: computed(() => rubberBand(state.value.lossStreak, campaignOpener(state.value.campaignOpener, state.value.wins + state.value.losses + state.value.draws))),
   goalSeen: computed(() => state.value.goalSeen),
+  orbitSeen: computed(() => state.value.orbitSeen),
   seenIdeas: computed(() => state.value.seenIdeas),
   stars: computed(() => state.value.stars),
   totalStars: computed(() => Object.values(state.value.stars).reduce((a, b) => a + b, 0)),
@@ -342,6 +346,7 @@ const useSnapState = () => ({
   spendCoins: wallet.spendCoins,
   recordResult,
   markTutorialDone: () => { if (!state.value.tutorialDone) commit((s) => { s.tutorialDone = true }) },
+  markOrbitSeen: () => { if (!state.value.orbitSeen) commit((s) => { s.orbitSeen = true }) },
   markGoalSeen: () => { if (!state.value.goalSeen) commit((s) => { s.goalSeen = true }) },
   markIdeaSeen: (id: string) => { if (!state.value.seenIdeas.includes(id)) commit((s) => { s.seenIdeas = [...s.seenIdeas, id] }) },
   ownsPuckSkin: (id: string) => state.value.ownedPuckSkins.includes(id),

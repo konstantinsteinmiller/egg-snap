@@ -1,0 +1,236 @@
+// The one material of the 3D table: painted toys in warm light. Every solid
+// thing (eggs, frame, walls, crates, bumpers…) is drawn with it, so they look
+// like one set. Colours are worked in display space on purpose: the models were
+// matched to the 2D paintings, and no tone mapping shifts them.
+//
+// Per vertex: `aCol` colour + baked ambient occlusion, `aMat` gloss (from 128 on:
+// glow), metal, sway weight, part id.
+import { DoubleSide, FrontSide, Matrix4, ShaderMaterial, Texture, Vector3, type IUniform } from 'three'
+import { SUN_GLSL, sunUniforms } from './light'
+
+/** Part ids in the egg models (tools/blender/egglib.py PID). */
+export const PART = { eyeL: 1, eyeR: 2, browL: 3, browR: 4, irisL: 6, irisR: 7, smile: 10, happy: 11, sad: 12, oh: 13, flat: 14, spin: 20 } as const
+
+export const TOY_LIGHT = /* glsl */ `
+${SUN_GLSL}
+vec3 toyLight(vec3 base, vec3 n, vec3 v, float ao, float gloss, float metal, float sun) {
+  float d = dot(n, uSun);
+  float lit = smoothstep(-0.3, 0.8, d) * mix(0.12, 1.0, sun);
+  float sky = 0.5 + 0.5 * n.y;
+  // shade is a deeper, warmer tone of the thing itself, never grey
+  vec3 shade = base * mix(vec3(0.50, 0.38, 0.38), vec3(0.62, 0.55, 0.62), sky);
+  vec3 col = mix(shade, base * vec3(1.12, 1.08, 1.0), lit * (0.45 + 0.55 * ao));
+  col *= mix(vec3(0.50, 0.42, 0.44), vec3(1.0), 0.25 + 0.75 * ao);
+  vec3 r = reflect(-v, n);
+  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  // metal: a studio of bands, bright above, a dark horizon, a warm floor
+  float band = smoothstep(-0.1, 0.12, r.y) * (0.55 + 0.45 * smoothstep(0.25, 0.6, r.y + 0.25 * r.x)) + 0.28 * smoothstep(0.0, -0.6, r.y);
+  col = mix(col, base * (0.42 + 1.0 * band) * (0.6 + 0.4 * ao) + base * fres * 0.4, metal * 0.75);
+  // a window on glossy things: a soft box, crisp at its edge
+  float s = max(dot(r, uSun), 0.0);
+  float win = smoothstep(mix(0.80, 0.955, gloss), mix(1.0, 0.975, gloss), s);
+  float sheen = pow(s, mix(4.0, 26.0, gloss)) * 0.22;
+  col += vec3(1.0, 0.98, 0.93) * (win * 0.62 * gloss * gloss + sheen * gloss) * (0.35 + 0.65 * ao) * mix(0.1, 1.0, sun);
+  col += mix(vec3(1.0, 0.9, 0.78), base, 0.45) * fres * (0.12 + 0.3 * sky) * (0.4 + 0.6 * ao);
+  return col;
+}
+`
+
+const VERT = /* glsl */ `
+attribute vec4 aCol;
+attribute vec4 aMat;
+#ifdef TEXTURED
+attribute vec2 aUv;
+varying vec2 vUv2;
+#endif
+#ifdef PUCK
+// x lean across, y lean along, z ear sway across, w sway along
+attribute vec4 iSway;
+// x blink, y mouth id, z brow angle, w look (-1..1)
+attribute vec4 iFace;
+// rgb tint, a tint amount
+attribute vec4 iTint;
+// x opacity, y glint, z look up, w brows shown
+attribute vec4 iFx;
+uniform vec3 uPiv[8];
+uniform float uTime;
+varying vec4 vTint;
+varying vec2 vFx;
+#endif
+varying vec3 vCol; varying float vAo; varying vec3 vN; varying vec3 vW; varying vec2 vMat; varying float vGlow;
+#ifdef RIG
+uniform mat4 uBones[RIG];
+#endif
+#ifdef WORLD
+// 0 a plain thing, 1 the board's painted top, 2 the table top, 3 the room
+varying float vKind; varying vec2 vUv2; attribute vec2 aUv; uniform float uPop; uniform float uShPass;
+#endif
+mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+void main() {
+  vec3 p = position; vec3 n = normal;
+  vCol = aCol.rgb; vAo = aCol.a;
+  float g = aMat.x * 255.0; vGlow = max(0.0, (g - 128.0) / 127.0); vMat = vec2(g < 127.5 ? g / 127.0 : 0.6, aMat.y);
+#ifdef TEXTURED
+  vUv2 = aUv;
+#endif
+#ifdef PUCK
+  float part = floor(aMat.w * 255.0 + 0.5);
+  if (part > 0.5) {
+    if (part < 2.5 || (part > 5.5 && part < 7.5)) {
+      vec3 c = part < 2.5 ? uPiv[int(part)] : uPiv[int(part) - 1];
+      p.y = c.y + (p.y - c.y) * (1.0 - 0.92 * iFace.x);
+      if (part > 5.5) p.xy += vec2(iFace.w * 0.055, iFx.z * 0.045);
+    } else if (part < 4.5) {
+      vec3 c = uPiv[int(part)]; float side = part < 3.5 ? -1.0 : 1.0;
+      p.xy = c.xy + rot2(side * iFace.z) * (p.xy - c.xy) + vec2(0.0, -0.06 * iFace.x - abs(iFace.z) * 0.03);
+      if (iFx.w < 0.5) p = c * 0.8;
+    } else if (part > 9.5 && part < 14.5) {
+      p = abs(part - iFace.y) < 0.5 ? p : vec3(0.0, 0.6, 0.0);
+    } else if (part > 19.5) {
+      p.xz = rot2(uTime * 5.0) * p.xz; n.xz = rot2(uTime * 5.0) * n.xz;
+    }
+  }
+  float w = aMat.z;
+  p.x += iSway.z * w * 0.42; p.z += iSway.w * w * 0.42; p.y -= (abs(iSway.z) + abs(iSway.w)) * w * 0.08;
+  p.x += iSway.x * p.y; p.z += iSway.y * p.y;
+  vTint = iTint; vFx = iFx.xy;
+#endif
+#if defined(USE_INSTANCING)
+  mat4 m = modelMatrix * instanceMatrix;
+#elif defined(RIG)
+  mat4 m = uBones[int(aMat.w * 255.0 + 0.5)];
+#else
+  mat4 m = modelMatrix;
+#endif
+#ifdef WORLD
+  vKind = floor(aMat.w * 255.0 + 0.5); vUv2 = aUv; if (aMat.z > 0.5) p.y *= uPop;
+#endif
+  vec4 w4 = m * vec4(p, 1.0);
+  vW = w4.xyz;
+  mat3 nm = mat3(m); n /= vec3(dot(nm[0], nm[0]), dot(nm[1], nm[1]), dot(nm[2], nm[2]));
+  vN = normalize(nm * n);
+  gl_Position = projectionMatrix * viewMatrix * w4;
+#ifdef WORLD
+  if (uShPass > 0.5 && vKind > 1.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // the table and the room throw no shadow
+#endif
+}
+`
+
+const FRAG = /* glsl */ `
+varying vec3 vCol; varying float vAo; varying vec3 vN; varying vec3 vW; varying vec2 vMat; varying float vGlow;
+#ifdef TEXTURED
+uniform sampler2D uMap;
+varying vec2 vUv2;
+#endif
+#ifdef PUCK
+varying vec4 vTint; varying vec2 vFx;
+#endif
+uniform float uOpacity;
+${TOY_LIGHT}
+#ifdef WORLD
+varying float vKind; varying vec2 vUv2;
+uniform sampler2D uBoard; uniform vec3 uRim; uniform vec4 uTop; // half the squares' side, turned (±1), table style
+uniform vec3 uTopA; uniform vec3 uTopB; uniform vec3 uRoomLo; uniform vec3 uRoomHi; uniform vec3 uGlow;
+float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
+vec3 room(vec3 d) { // a dim room out of focus: dark floor, a warm wall, a few soft lamps
+  float h = d.y; vec3 c = mix(uRoomLo * 0.55, uRoomHi, smoothstep(-0.32, 0.3, h)); c = mix(c, uRoomLo, smoothstep(0.3, 0.9, h));
+  float a = atan(d.x, -d.z);
+  if (abs(h - 0.16) < 0.2) for (int i = 0; i < 9; i++) { float f = float(i); vec2 q = vec2(mod(a - f * 0.71 - 0.35 + 3.14159, 6.28318) - 3.14159, h - 0.16 - 0.11 * sin(f * 2.3)); float r = 0.055 + 0.03 * sin(f * 4.1); c += uGlow * (0.17 + 0.08 * sin(f * 3.0)) * smoothstep(r, r * 0.55, length(q)); }
+  return c + (hash(gl_FragCoord.xy) - 0.5) / 170.0;
+}
+#endif
+void main() {
+  if (uShPass > 0.5) { gl_FragColor = vec4(1.0); return; }
+  vec3 base = vCol;
+#ifdef TEXTURED
+  if (vUv2.y >= 0.0) base = texture2D(uMap, vUv2, -0.7).rgb;
+#endif
+  vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
+#ifdef DOUBLE
+  if (dot(n, v) < 0.0) n = -n;
+#endif
+  float gloss = vMat.x; float a = uOpacity; float ao = vAo;
+#ifdef WORLD
+  if (vKind > 2.5) { gl_FragColor = vec4(room(normalize(vW - vec3(0.0, 1.0, 0.0))), 1.0); return; }
+  if (vKind > 1.5) {
+    vec2 q = vW.xz; float far = fwidth(q.y) + fwidth(q.x);
+    if (uTop.z < 0.5) { // planks
+      float row = floor(q.y / 2.4 + 0.5), dy = abs(q.y - row * 2.4); dy = 1.2 - dy; float k = hash(vec2(row, 3.7));
+      float g = noise(vec2(q.x * 0.32 + k * 40.0, q.y * 4.2 + 1.3 * noise(q * vec2(0.4, 0.9)))); 
+#ifdef LITE
+      float fine = 0.5;
+#else
+      float fine = far < 0.09 ? noise(vec2(q.x * 1.3 + k * 9.0, q.y * 26.0)) : 0.5;
+#endif
+
+      base = mix(uTopA, uTopB, 0.75 * smoothstep(0.38, 0.86, g) + 0.22 * (fine - 0.5) * (1.0 - smoothstep(0.02, 0.09, far))) * (0.92 + 0.16 * k);
+      float ring = g * 7.0, rw = fwidth(ring), line = 1.0 - smoothstep(0.035 + rw * 0.5, 0.05 + rw * 1.5, abs(fract(ring) - 0.5)); base *= 1.0 - 0.22 * line * (1.0 - smoothstep(0.12, 0.4, rw)); // grain, drawn as thin lines
+      float seam = smoothstep(0.02, 0.05 + far, dy); base *= mix(0.42, 1.0, seam); ao *= mix(0.6, 1.0, smoothstep(0.0, 0.16, dy)); gloss = 0.3 + 0.2 * k;
+    } else if (uTop.z < 1.5) { // tiles
+      vec2 c = abs(fract(q / 1.5 + 0.5) - 0.5) * 1.5; float d = 0.75 - max(c.x, c.y); float k = hash(floor(q / 1.5 + 0.5));
+      base = mix(uTopB, uTopA * (0.95 + 0.09 * k), smoothstep(0.015, 0.05 + far, d)); ao *= mix(0.75, 1.0, smoothstep(0.0, 0.12, d)); gloss = 0.75;
+    } else { base = mix(uTopA, uTopB, 0.6 * noise(q * 1.1) + 0.5 * (noise(q * 34.0) - 0.5) * (1.0 - smoothstep(0.02, 0.08, far))); gloss = 0.04; }
+  } else if (vKind > 0.5) {
+    vec2 q = vW.xz * uTop.y;
+    vec4 t = texture2D(uBoard, vUv2, -0.8); base = mix(uRim, t.rgb / max(t.a, 0.02), smoothstep(0.35, 0.8, t.a));
+    if (max(abs(q.x), abs(q.y)) < uTop.x - 0.03) { // each square its own tile: a soft bevel, a fine joint
+      vec2 f = fract(q + uTop.x), e = min(f, 1.0 - f); float w = max(0.045, fwidth(q.x) + fwidth(q.y)); vec2 b = 1.0 - smoothstep(vec2(0.0), vec2(w), e);
+      n = normalize(n + 0.45 * vec3(b.x * sign(f.x - 0.5), 0.0, b.y * sign(f.y - 0.5)) * uTop.y); ao *= 1.0 - 0.34 * max(b.x * b.x, b.y * b.y); gloss = 0.62;
+    }
+  }
+#endif
+#ifdef PUCK
+  base = mix(base, vTint.rgb * (0.45 + 0.75 * dot(base, vec3(0.3, 0.6, 0.1))), vTint.a); gloss = mix(gloss, 1.0, vTint.a);
+  a *= vFx.x;
+#endif
+  vec3 col = toyLight(base, n, v, ao, gloss, vMat.y, sunAt(vW, n));
+#ifdef WORLD
+  col *= 1.0 - 0.72 * smoothstep(5.0, 17.0, length(vW.xz - vec2(-1.5, -0.5))); // the lamp's pool
+#endif
+  col = mix(col, base * (1.05 + 0.25 * vGlow), vGlow);
+#ifdef PUCK
+  col = mix(col, vec3(1.0, 0.97, 0.88), vFx.y);
+#endif
+  gl_FragColor = vec4(min(col, 1.0) , 1.0) * a;
+}
+`
+
+export interface ToyOptions {
+  map?: Texture | null
+  /** Egg instances: spring sway, face and tint per puck. */
+  puck?: boolean
+  /** Part pivots (egg models). */
+  pivots?: Vector3[]
+  transparent?: boolean
+  double?: boolean
+  opacity?: number
+  /** Parts moved by a matrix each (`aMat.w` = which), all in one draw. */
+  rig?: Matrix4[]
+  /** The table, the board and the room in one draw: the uniforms it needs besides. */
+  world?: Record<string, IUniform>
+  /** Weak phones: one look at the shadows, plainer wood. */
+  lite?: boolean
+}
+
+/** One clock for every material with a spinning part. */
+export const toyTime: IUniform<number> = { value: 0 }
+
+export const toyMaterial = (o: ToyOptions = {}): ShaderMaterial => {
+  const defines: Record<string, string> = {}
+  if (o.map) defines.TEXTURED = ''
+  if (o.puck) defines.PUCK = ''
+  if (o.double) defines.DOUBLE = ''
+  if (o.rig) defines.RIG = String(o.rig.length)
+  if (o.world) defines.WORLD = ''
+  if (o.lite) defines.LITE = ''
+  return new ShaderMaterial({
+    vertexShader: VERT, fragmentShader: FRAG, defines,
+    uniforms: {
+      ...sunUniforms, ...(o.world ?? {}), uBones: { value: o.rig ?? [] }, uTime: toyTime, uMap: { value: o.map ?? null }, uOpacity: { value: o.opacity ?? 1 },
+      uPiv: { value: o.pivots ?? Array.from({ length: 8 }, () => new Vector3()) }
+    },
+    side: o.double ? DoubleSide : FrontSide,
+    transparent: !!o.transparent, premultipliedAlpha: true, depthWrite: true
+  })
+}
