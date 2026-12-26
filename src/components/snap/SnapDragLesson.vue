@@ -118,6 +118,7 @@ const hand = computed(() => {
       :offset="offset"
       :width="width"
       :height="height"
+      teach
       :slide="slidePx"
       :hide-path="!showPath"
       :hand="hand"

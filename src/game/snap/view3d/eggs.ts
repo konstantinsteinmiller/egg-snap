@@ -101,6 +101,8 @@ export interface EggSources {
   puck: (skin: string, side: PuckOwner) => string | null
   /** URL of the things on a world's table (`models/table/w<n>.egg`). */
   table: (world: number) => string | null
+  /** URL of the flicking hand (`models/hand.bin`). */
+  hand: () => string | null
 }
 
 /** The models, once for every scene that shows them. */

@@ -17,7 +17,7 @@ export interface EggModel {
 }
 interface Head { v: number; f: number; scale: number; rows: number; brow: number; pivots: Record<string, number[]>; top: number; wide: number }
 
-const inflate = async (bytes: Uint8Array): Promise<Uint8Array> => {
+export const inflate = async (bytes: Uint8Array): Promise<Uint8Array> => {
   if (typeof DecompressionStream !== 'undefined') {
     const s = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate'))
     return new Uint8Array(await new Response(s).arrayBuffer())

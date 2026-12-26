@@ -11,6 +11,8 @@ export interface AimFeed {
   /** The released arrow's slide along the launch (px). */
   slide: number
   hidePath: boolean
+  /** A lesson: band and knob stay beside the hand and show where to drag. */
+  teach?: boolean
   alpha: number
 }
 export const aimFeed = new Map<symbol, AimFeed>()
@@ -36,3 +38,5 @@ export const demoFeed: { current: DemoFeed | null } = { current: null }
 export const view3dOn = shallowRef(false)
 /** It is being built under the splash: the 2D board and portrait need not draw meanwhile. */
 export const view3dComing = shallowRef(false)
+/** The sculpted hand is loaded and flicks at the table: the painted ones stay away. */
+export const hand3dOn = shallowRef(false)

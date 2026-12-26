@@ -62,6 +62,9 @@ varying vec3 vCol; varying float vAo; varying vec3 vN; varying vec3 vW; varying 
 #ifdef RIG
 uniform mat4 uBones[RIG];
 #endif
+#ifdef SKIN
+uniform mat4 uBones[SKIN]; attribute vec4 aBone; attribute vec4 aWeight; varying float vFade; uniform float uShPass;
+#endif
 #ifdef WORLD
 // 0 a plain thing, 1 the board's painted top, 2 the table top, 3 the room
 varying float vKind; varying vec2 vUv2; attribute vec2 aUv; uniform float uPop; uniform float uShPass;
@@ -98,6 +101,8 @@ void main() {
 #endif
 #if defined(USE_INSTANCING)
   mat4 m = modelMatrix * instanceMatrix;
+#elif defined(SKIN)
+  mat4 m = uBones[int(aBone.x)] * aWeight.x + uBones[int(aBone.y)] * aWeight.y + uBones[int(aBone.z)] * aWeight.z + uBones[int(aBone.w)] * aWeight.w;
 #elif defined(RIG)
   mat4 m = uBones[int(aMat.w * 255.0 + 0.5)];
 #else
@@ -106,11 +111,19 @@ void main() {
 #ifdef WORLD
   vKind = floor(aMat.w * 255.0 + 0.5); vUv2 = aUv; if (aMat.z > 0.5) p.y *= uPop;
 #endif
+#ifdef SKIN
+  vFade = 1.0 - aMat.z; // an arm that fades out up its sleeve
+#endif
   vec4 w4 = m * vec4(p, 1.0);
   vW = w4.xyz;
   mat3 nm = mat3(m); n /= vec3(dot(nm[0], nm[0]), dot(nm[1], nm[1]), dot(nm[2], nm[2]));
   vN = normalize(nm * n);
   gl_Position = projectionMatrix * viewMatrix * w4;
+#ifdef SKIN
+  if (uShPass < 0.5) { // the sleeve passes over the pieces it reaches across, it never runs through them
+    vec4 q = projectionMatrix * (viewMatrix * w4 + vec4(0.0, 0.0, 0.9 * dot(step(vec4(float(SKIN) - 1.5), aBone), aWeight), 0.0)); gl_Position.z = q.z / q.w * gl_Position.w;
+  }
+#endif
 #ifdef WORLD
   if (uShPass > 0.5 && vKind > 1.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // the table and the room throw no shadow
 #endif
@@ -127,6 +140,9 @@ varying vec2 vUv2;
 varying vec4 vTint; varying vec2 vFx;
 #endif
 uniform float uOpacity;
+#ifdef SKIN
+varying float vFade;
+#endif
 ${TOY_LIGHT}
 #ifdef WORLD
 varying float vKind; varying vec2 vUv2;
@@ -148,6 +164,9 @@ vec3 room(vec3 base, vec3 n, float ao) {
 }
 #endif
 void main() {
+#ifdef SKIN
+  if (vFade < 0.02 || (uShPass > 0.5 && vFade < 0.5)) discard;
+#endif
   if (uShPass > 0.5) { gl_FragColor = vec4(1.0); return; }
   vec3 base = vCol;
 #ifdef TEXTURED
@@ -158,6 +177,9 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
 #endif
   float gloss = vMat.x; float a = uOpacity; float ao = vAo;
+#ifdef SKIN
+  a *= vFade;
+#endif
 #ifdef WORLD
   if (vKind > 2.5) { gl_FragColor = vec4(min(mix(room(base, n, ao), base, vGlow) + (hash(gl_FragCoord.xy) - 0.5) / 170.0, 1.0), 1.0); return; }
   if (vKind > 1.5) {
@@ -214,6 +236,8 @@ export interface ToyOptions {
   opacity?: number
   /** Parts moved by a matrix each (`aMat.w` = which), all in one draw. */
   rig?: Matrix4[]
+  /** A skin over bones: up to four matrices per point (`aBone`, `aWeight`). */
+  skin?: Matrix4[]
   /** The table, the board and the room in one draw: the uniforms it needs besides. */
   world?: Record<string, IUniform>
   /** Weak phones: one look at the shadows, plainer wood. */
@@ -229,12 +253,13 @@ export const toyMaterial = (o: ToyOptions = {}): ShaderMaterial => {
   if (o.puck) defines.PUCK = ''
   if (o.double) defines.DOUBLE = ''
   if (o.rig) defines.RIG = String(o.rig.length)
+  if (o.skin) defines.SKIN = String(o.skin.length)
   if (o.world) Object.assign(defines, { WORLD: '', ROOM_X: ROOM_X.toFixed(1), WIN_Z: SUN_WINDOW.z.toFixed(1), WIN_HALF: SUN_WINDOW.half.toFixed(1), WIN_LO: SUN_WINDOW.lo.toFixed(1), WIN_HI: SUN_WINDOW.hi.toFixed(1) })
   if (o.lite) defines.LITE = ''
   return new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, defines,
     uniforms: {
-      ...sunUniforms, ...(o.world ?? {}), uBones: { value: o.rig ?? [] }, uTime: toyTime, uMap: { value: o.map ?? null }, uOpacity: { value: o.opacity ?? 1 },
+      ...sunUniforms, ...(o.world ?? {}), uBones: { value: o.rig ?? o.skin ?? [] }, uTime: toyTime, uMap: { value: o.map ?? null }, uOpacity: { value: o.opacity ?? 1 },
       uPiv: { value: o.pivots ?? Array.from({ length: 8 }, () => new Vector3()) }
     },
     side: o.double ? DoubleSide : FrontSide,

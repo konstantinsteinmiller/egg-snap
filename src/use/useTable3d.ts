@@ -40,10 +40,11 @@ export const useTable3d = () => {
       // the opening pieces' files travel beside the chunk, not after it
       for (const w of wear()) if (w.skin.startsWith('egg')) for (const ext of ['egg', 'webp']) { const u = shippedSrc(`models/eggs/${w.skin}.${ext}`); if (u && !asked.has(u)) { asked.add(u); void fetch(u).catch(() => undefined) } }
       const things = shippedSrc(`models/table/w${world()}.egg`); if (things && !asked.has(things)) { asked.add(things); void fetch(things).catch(() => undefined) }
+      const hand = shippedSrc('models/hand.bin'); if (hand && !asked.has(hand)) { asked.add(hand); void fetch(hand).catch(() => undefined) }
       const { createView3d } = await load()
       if (gone) return false
       view = createView3d(canvas, {
-        model: (file) => shippedSrc(`models/eggs/${file}`), puck: puckArtSrc, picture: shippedSrc, table: (w) => shippedSrc(`models/table/w${w}.egg`),
+        model: (file) => shippedSrc(`models/eggs/${file}`), puck: puckArtSrc, picture: shippedSrc, table: (w) => shippedSrc(`models/table/w${w}.egg`), hand: () => shippedSrc('models/hand.bin'),
         lite: lowFx.value, keepFrame: IS_POKI_BUILD, force: forced === '3d',
         calm: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
       })

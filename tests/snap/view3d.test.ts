@@ -14,6 +14,7 @@ import { ELEVATION, fitCamera, flatProjection, PITCH_MAX, PITCH_MIN, project, ti
 import { loadEgg, parseEgg } from '@/game/snap/view3d/eggModel'
 import { AIM_ART, PLAY_ART, SPECIAL_ART } from '@/game/snap/view3d/diorama'
 import { Eggs, FACE_MAX, knockTurn, Lives, pinAt, type EggPose } from '@/game/snap/view3d/eggs'
+import { boneMatrices, flickRow, HAND_SIZE, Hands, parseHand, pullRow, restBack, type Hold } from '@/game/snap/view3d/hand'
 import { mergeToy } from '@/game/snap/view3d/kit'
 import { M, type Marks } from '@/game/snap/view3d/marks'
 import { Props, type Frame } from '@/game/snap/view3d/props'
@@ -207,5 +208,42 @@ describe('knocks and pins', () => {
   })
   it('every painting the table asks for ships', () => {
     for (const path of [...AIM_ART, ...PLAY_ART, ...SPECIAL_ART]) expect(existsSync(`public/${path}`), path).toBe(true)
+  })
+})
+
+describe('the flicking hand', () => {
+  const file = readFileSync('public/models/hand.bin'), read = () => parseHand(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer)
+  const mats = () => Array.from({ length: 17 }, () => new Matrix4())
+  const nailOf = (h: Awaited<ReturnType<typeof read>>['head'], row: number[]) => new Vector3(0, h.nail[0], h.nail[1]).applyMatrix4(boneMatrices(h, row, mats())[9]!)
+  it('ships whole, light, and every point hangs on its bones', async () => {
+    const d = await read(); expect(file.length).toBeLessThan(120 * 1024); expect(d.head.f).toBeLessThan(9000); expect(d.index.length).toBe(d.head.f * 3)
+    for (let i = 0; i < d.head.v; i++) { expect(d.weight[i * 4]! + d.weight[i * 4 + 1]! + d.weight[i * 4 + 2]! + d.weight[i * 4 + 3]!).toBe(255); for (let j = 0; j < 4; j++) expect(d.bone[i * 4 + j]).toBeLessThan(17) }
+    boneMatrices(d.head, d.head.rest, mats()).forEach((m, i) => { const e = m.multiply(restBack(d.head)[i]!).elements; new Matrix4().elements.forEach((v, j) => expect(e[j]).toBeCloseTo(v, 5)) }) // at rest it is the sculpt
+  })
+  it('the middle finger bends further the stronger the pull, and the thumb holds its nail', async () => {
+    const { head: h } = await read(), bend = (k: number): number => { const r = pullRow(h, k, []); return r[10]! + r[11]! + r[12]! }
+    for (let k = 0.05; k <= 1; k += 0.05) expect(bend(k), `${k}`).toBeGreaterThan(bend(k - 0.05) + 1)
+    for (const k of [0.6, 0.8, 1]) { const row = pullRow(h, k, []), tip = new Vector3(0, h.fingers[0]!.l[2]! * 0.6, 0).applyMatrix4(boneMatrices(h, row, mats())[3]!); expect(tip.distanceTo(nailOf(h, row)), `${k}`).toBeLessThan(0.1) } // (its pad is 0.07 thick)
+  })
+  it('let go, the finger is straight within three frames, whatever the pull; then the hand goes loose', async () => {
+    const { head: h } = await read(), bend = (k: number, t: number): number => { const r = flickRow(h, k, t, []); return r[10]! + r[11]! + r[12]! }
+    for (const k of [0.2, 0.6, 1]) { const from = pullRow(h, k, []), at0 = flickRow(h, k, 0, []); from.forEach((v, i) => expect(Math.abs(at0[i]! - v), `${i}`).toBeLessThan(12)); expect(bend(k, 0.066)).toBeLessThan(40); expect(bend(k, h.clip)).toBeGreaterThan(40) }
+  })
+  it('a shot is flicked, a pull that fires nothing is not, and the piece leaves when the nail meets it', async () => {
+    const d = await read(), sc = new Scene(), hands = new Hands(sc, false), g = new Mesh().geometry; hands.set({ head: d.head, geometry: g, back: restBack(d.head) })
+    const hold: Hold = { key: Symbol('a'), id: 1, x: 0, z: 1, r: 0.42, high: 0.5, dx: 0, dz: -1, k: 1, alpha: 1, state: 'aim' }, seen = () => sc.children.filter((o) => o.visible).length, piece = (moving: boolean) => [{ id: 1, x: 0, z: 1, r: 0.42, moving }]
+    let t = 0; const run = (n: number, h: Hold[], moving: boolean) => { for (let i = 0; i < n; i++) hands.update((t += 1 / 60), 1 / 60, h, piece(moving)) }
+    run(30, [hold], false); expect(seen()).toBe(2); run(1, [], true); expect(hands.onItsWay(1, t)!.k).toBe(0); run(6, [], true); expect(hands.onItsWay(1, t)).toBeNull(); expect(seen()).toBe(2); run(40, [], true); expect(seen()).toBe(0)
+    run(30, [hold], false); run(1, [], false); expect(hands.onItsWay(1, t)).toBeNull(); run(14, [], false); expect(seen()).toBe(0)
+    run(30, [hold], false); run(12, [{ ...hold, state: 'hide' }], false); expect(seen()).toBe(0); expect(sc.children.length).toBe(2) // cancelled: gone, and the same hand every time
+  })
+  it('never dips into the board, at any pull or moment of the flick', async () => {
+    const d = await read(), h = d.head, back = restBack(h), v = new Vector3(), w = new Vector3(), m = mats(), rows: number[][] = []
+    for (let k = 0; k <= 1; k += 0.25) rows.push(pullRow(h, k, [])); for (let q = 0; q <= h.clip; q += 0.05) rows.push(flickRow(h, 1, q, []), flickRow(h, 0.3, q, []))
+    for (const row of rows) {
+      boneMatrices(h, row, m).forEach((x, i) => x.multiply(back[i]!)); const R = new Matrix4().makeRotationX(-row[24]! * Math.PI / 180).multiply(new Matrix4().makeRotationY(-row[23]! * Math.PI / 180)); let low = 0
+      for (let i = 0; i < h.v; i += 3) { w.set(0, 0, 0); for (let j = 0; j < 4; j++) w.addScaledVector(v.fromArray(d.pos, i * 3).applyMatrix4(m[d.bone[i * 4 + j]!]!), d.weight[i * 4 + j]! / 255); low = Math.min(low, w.applyMatrix4(R).z) }
+      expect((low - row[25]!) * HAND_SIZE).toBeGreaterThan(-0.035)
+    }
   })
 })

@@ -37,7 +37,7 @@
 import { computed, onBeforeUnmount, watchEffect } from 'vue'
 import type { AimView } from '@/game/snap/engine'
 import { shippedSrc } from '@/use/useArtOverrides'
-import { aimFeed, view3dOn } from '@/game/snap/view3d/feed'
+import { aimFeed, hand3dOn, view3dOn } from '@/game/snap/view3d/feed'
 
 const props = withDefaults(defineProps<{
   aim: AimView
@@ -51,13 +51,16 @@ const props = withDefaults(defineProps<{
   hand?: { pose: 'pull' | 'open'; x?: number; y?: number; alpha?: number } | null
   /** How see-through the 3D table draws it (the DOM parts take CSS opacity). */
   alpha?: number
+  /** A lesson: the 3D table shows the drag (band and knob) beside its hand. */
+  teach?: boolean
 }>(), { slide: 0, hidePath: false, alpha: 1, hand: () => ({ pose: 'pull' }) })
 
 // On the 3D table (#3d) the band, the arrow, the path and every mark on the board
-// are drawn there; only the painted hands and the cancel badges stay in here.
+// are drawn there, and so is the hand (view3d/hand.ts): only the cancel badges stay in here,
+// and the painted hands until the sculpted one is loaded.
 const feedKey = Symbol('aim')
 watchEffect(() => {
-  if (view3dOn.value) aimFeed.set(feedKey, { aim: props.aim, slide: props.slide, hidePath: props.hidePath, alpha: props.alpha })
+  if (view3dOn.value) aimFeed.set(feedKey, { aim: props.aim, slide: props.slide, hidePath: props.hidePath, alpha: props.alpha, teach: props.teach })
   else aimFeed.delete(feedKey)
 }, { flush: 'sync' })
 onBeforeUnmount(() => aimFeed.delete(feedKey))
@@ -193,7 +196,8 @@ const g = computed(() => {
   // (the pull runs against the launch; steady even when the band is short)
   const pullDeg = (Math.atan2(-a.ny, -a.nx) * 180) / Math.PI
   const hprop = props.hand
-  const hand = hprop && !a.cancel && (hprop.x !== undefined || bd > a.r + 2 * k) && !(a.blocked && a.backward)
+  const sculpted = view3dOn.value && hand3dOn.value
+  const hand = !sculpted && hprop && !a.cancel && (hprop.x !== undefined || bd > a.r + 2 * k) && !(a.blocked && a.backward)
     ? { ...handAt(hprop.pose, hprop.x ?? fx, hprop.y ?? fy, pullDeg, k), alpha: hprop.alpha ?? 1 }
     : null
 
@@ -215,7 +219,7 @@ const g = computed(() => {
 
   // Wrong way: the mirror of the pull, through the puck centre.
   let rightWay: { poly: string; gx: number; gy: number; frame: string; rim: number; len: number; bandH: number; hand: ReturnType<typeof handAt> } | null = null
-  if (a.blocked && a.backward && bd > a.r) {
+  if (a.blocked && a.backward && bd > a.r && !sculpted) {
     const ux = -bdx / bd
     const uy = -bdy / bd
     const len = Math.max(bd, a.cell * 1.6)

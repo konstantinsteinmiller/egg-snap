@@ -103,6 +103,9 @@ inside one boot.
 - 26 Dec, the toy room (27,700 triangles, 20,300 corners, in the same mesh): draw calls unchanged (9 in play). Frame time
   only on a busy machine (other projects' tests at 73 % load), so not comparable with the numbers above: at 4× 27.6 fps /
   35.8 ms in 3D, 15 fps / 63 ms in 2D minutes later. To be repeated on a quiet machine.
+- 26 Dec, the flicking hand: 8,630 triangles, 102 kB, 17 bones, drawn only while a pull or its flick is on screen: two
+  draws (its depth, then its colour) and one more into the moving shadows (none in reduced graphics). Draw calls in a pull:
+  7-8. Frame time not measured on its own.
 - Verdict: KEEP. A real weak phone is not measured yet.
 
 ### 3d-table — the board in WebGL instead of canvas 2D (#3d)                              [KEEP, desktop-proxy-only]

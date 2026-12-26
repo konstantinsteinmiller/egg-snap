@@ -15,7 +15,7 @@ import type { StageMechanic, UnitSpawn } from '../stages/types'
 import { isBossUnit } from '../stages/units'
 import type { Puck, PuckOwner } from '../types'
 import { ELEVATION, WAIST, type BoardProjection, type Seat } from '../view/projection'
-import type { AimFeed } from './feed'
+import { hand3dOn, type AimFeed } from './feed'
 import type { Show } from './diorama'
 
 /** The card's board side (units): small, so its few pieces are large. */
@@ -146,12 +146,12 @@ export class Demo {
     const q = this.pull(), out = new Map<symbol, AimFeed>(); if (!q || q.power < 0.03) return out
     const a = view.toPx(q.p.x, q.p.y), f = view.toPx(q.x, q.y), n = view.toPx(q.p.x + q.nx * 0.5, q.p.y + q.ny * 0.5), m = Math.hypot(n.x - a.x, n.y - a.y) || 1, cell = view.scaleAt(q.p.x, q.p.y), path = castShot(this.world, q.p, q.nx, q.ny, q.power), e = view.toPx(path.x, path.y)
     const aim: AimView = { px: a.x, py: a.y, r: q.p.radius * cell, fx: f.x, fy: f.y, ratio: q.power, nx: (n.x - a.x) / m, ny: (n.y - a.y) / m, cancel: false, near: 0, pathPx: Math.hypot(e.x - a.x, e.y - a.y), end: path.end, endOwner: path.owner ?? null, blocked: false, backward: false, cell, blast: null }
-    return out.set(this.feed, { aim, slide: 0, hidePath: false, alpha: 1 })
+    return out.set(this.feed, { aim, slide: 0, hidePath: false, alpha: 1, teach: true })
   }
   /** The hand that pulls, and the bomb on its way to the piece it is loaded onto. */
   sprites(): NonNullable<Show['sprites']> {
     const out: NonNullable<Show['sprites']> = [], q = this.pull(), H = U / 2
-    if (q) out.push({ path: 'images/snap/el/aim/hand-pull.webp', x: q.x - H + 0.34, y: WAIST - 0.12, z: q.y - H + 0.42, w: 0.72, h: 0.72, rot: 0, alpha: Math.min(1, q.k * 5) })
+    if (q && !hand3dOn.value) out.push({ path: 'images/snap/el/aim/hand-pull.webp', x: q.x - H + 0.34, y: WAIST - 0.12, z: q.y - H + 0.42, w: 0.72, h: 0.72, rot: 0, alpha: Math.min(1, q.k * 5) })
     for (const b of this.script.beats) if ('n' in b && b.bomb) {
       const p = this.piece(b), k = (this.t - (b.at - PULL - 1.25)) / 0.95; if (!p || k <= 0 || k >= 1) continue
       const e = ease(k), s = (0.75 - 0.4 * e) * Math.min(1, k * 7); out.push({ path: 'images/snap/units/bomb.webp', x: p.x - H + 1.7 * (1 - e), y: 0.5 + 2.1 * (1 - e) + 0.7 * Math.sin(e * Math.PI), z: p.y - H, w: s, h: s, rot: (1 - e) * 0.7, alpha: 1 })

@@ -14,6 +14,7 @@ import type { Atlas } from './atlas'
 import { Eggs, Lives, onShell, PIN_R, type Attention, type EggPose, type Shelf } from './eggs'
 import type { EggModel } from './eggModel'
 import type { AimFeed, HostFeed } from './feed'
+import { Hands, type HandModel, type Hold } from './hand'
 import { Light } from './light'
 import { COLOR, M, Marks, markUniforms, type Stand } from './marks'
 import { BEAD, pips, Props, type Frame } from './props'
@@ -24,6 +25,8 @@ import { toyTime } from './toy'
 export interface Studio {
   renderer: WebGLRenderer; shelf: Shelf; atlas: Atlas
   things: (world: number) => Promise<BufferGeometry | null>
+  /** The flicking hand, once it is loaded. */
+  hand: HandModel | null
   lite: boolean; calm: boolean
 }
 /** What a scene shows this frame besides the match. */
@@ -57,14 +60,14 @@ export class Diorama {
   private dt = 0; private stuck = new Map<number, number>()
   private origin = { x: 0, y: 0 }; private W = 1; private H = 1
   private floor: Marks; private mid: Marks; private over: Marks
-  private table: Table; private props = new Props(); private air = new Airship(); private eggs: Eggs; private lives = new Lives(); private light: Light
+  private table: Table; private props = new Props(); private air = new Airship(); private eggs: Eggs; private lives = new Lives(); private light: Light; private hands: Hands; private holds: Hold[] = []
   private last = 0; private hostHop = 0; private show: Show | null = null
   constructor(private o: Studio, small = false) {
     const { capabilities: cap } = o.renderer, low = o.lite || small
     this.table = new Table(Math.min(cap.maxTextureSize, low ? 1024 : 2048), o.things, o.lite); this.table.setAnisotropy(Math.min(o.lite ? 4 : 8, cap.getMaxAnisotropy()))
     this.light = new Light(low ? 1024 : 2048, o.lite ? 0 : small ? 768 : 1536)
     const n = small ? 0.5 : 1; this.floor = new Marks(420 * n, false); this.mid = new Marks(420 * n, false); this.mid.mesh.renderOrder = 20; this.over = new Marks(200 * n, true)
-    this.eggs = new Eggs(this.scene)
+    this.eggs = new Eggs(this.scene); this.hands = new Hands(this.scene, o.calm, small ? 0.45 : 1.2)
     this.scene.add(this.table.mesh, this.props.mesh, this.air.group, this.floor.mesh, this.mid.mesh, this.over.mesh)
     this.cam.matrixAutoUpdate = false; this.cam.position.set(0, Math.sin(ELEVATION), Math.cos(ELEVATION)); this.cam.updateMatrix()
   }
@@ -76,6 +79,7 @@ export class Diorama {
   /** Every material this scene uses, ready to compile: a piece of each model, solid and seen through. */
   pose(skins: { skin: string; side: Puck['owner'] }[]): void {
     this.eggs.begin(); for (const s of skins) { const m = this.o.shelf.model(s.skin, s.side); if (m) for (const alpha of [1, 0.5]) this.eggs.add(m, { ...this.still(0, 0, 0, 0.4), alpha }) } this.eggs.end()
+    if (this.o.hand) this.hands.set(this.o.hand)
     this.table.mesh.visible = this.props.mesh.visible = true
   }
 
@@ -101,6 +105,8 @@ export class Diorama {
     this.floor.add(M.boxShadow, 0.12, -SLAB + 0.004, 0.1, H + 0.95, H + 0.95, 0, '#120803', 0.8, 0.55, 0.4)
     const att = this.attention(s, f)
     this.dt = dt; this.lives.step(w.pucks, now, dt, flip, this.o.calm)
+    this.holds.length = 0; for (const [key, a] of show.aims) this.hold(key, a, s, f) // the hand first: it says when a piece leaves
+    if (this.o.hand) { this.hands.set(this.o.hand); this.hands.update(now, dt, this.holds, w.pucks.filter((p) => p.alive && !p.falling).map((p) => ({ id: p.id, x: f.X(p.x, p.y), z: f.Z(p.x, p.y), r: p.radius, moving: Math.hypot(p.vx, p.vy) > 0.3 }))) }
     for (const p of w.pucks) if (p.alive || p.falling) this.puck(p, s, f, att)
     this.ghosts(s, f, att)
     for (const a of show.aims.values()) this.aim(a, s, f)
@@ -145,7 +151,8 @@ export class Diorama {
 
   private puck(p: Puck, s: BoardScene, f: Frame, att: Attention, ghost: { alpha: number } | null = null): void {
     const m = this.o.shelf.model(p.skin, p.owner); if (!m) return
-    const x = f.X(p.x, p.y), z = f.Z(p.x, p.y), r = p.radius, tall = m.top > 1.5, { now, atlas } = f
+    let x = f.X(p.x, p.y), z = f.Z(p.x, p.y); const r = p.radius, tall = m.top > 1.5, { now, atlas } = f
+    const late = this.hands.onItsWay(p.id, now); if (late) { x = late.x + (x - late.x) * late.k; z = late.z + (z - late.z) * late.k } // it leaves when the nail meets it
     const o = this.lives.pose(p, x, z, now, att, f.calm); let ground = 1
     const dim = ghost ? undefined : s.ghost?.dim; if (ghost) o.alpha = ghost.alpha; else if (dim !== undefined && s.ghost!.movedAt?.has(p.id) && s.ghost!.t >= s.ghost!.movedAt.get(p.id)!) o.alpha = dim
     if (!tall) { o.tall = 1; o.roll *= 0.25; o.pitch *= 0.25 }
@@ -169,7 +176,7 @@ export class Diorama {
     const kind = ghost || p.holed ? null : p.unit && BADGE.has(p.unit) ? p.unit : p.special !== 'normal' && !isAnchored(p) ? p.special : null, pinned = kind && o.r > 0.02 ? this.wear(m, p, o, f, kind, this.dt) : null
     if (p.falling || ghost) return
     const speed = Math.hypot(p.vx, p.vy)
-    if (p.trail > 0 && speed > 2) { const a = f.A(Math.atan2(p.vy, p.vx)), L = Math.min(0.9, speed * 0.05); this.floor.sprite(atlas.get(FX('trail')), x - Math.cos(a) * L, 0.03, z - Math.sin(a) * L, r + L, r * 0.95, a + Math.PI, Math.min(1, speed / 9) * 0.85, false) }
+    if (p.trail > 0 && speed > 2 && !(late && late.k < 0.5)) { const a = f.A(Math.atan2(p.vy, p.vx)), L = Math.min(0.9, speed * 0.05); this.floor.sprite(atlas.get(FX('trail')), x - Math.cos(a) * L, 0.03, z - Math.sin(a) * L, r + L, r * 0.95, a + Math.PI, Math.min(1, speed / 9) * 0.85, false) }
     if (isAnchored(p)) { // its goo: it runs out as the piece sticks, then lies there
       const since = this.stuck.get(p.id) ?? now; this.stuck.set(p.id, since); const k = f.calm ? 1 : Math.min(1, (now - since) / 0.4), w = r * 2 * (0.45 + 0.55 * (1 - (1 - k) ** 3)), turn = p.id * 2.4
       this.floor.art(atlas.get(PUDDLE[p.id % 2]!), x + 0.035, 0.016, z + 0.045, w * 1.02, turn, 0.4, false, '#1c0f08'); this.floor.art(atlas.get(PUDDLE[p.id % 2]!), x, 0.018, z, w, turn)
@@ -202,14 +209,23 @@ export class Diorama {
     const e = a.pathPx > 0 ? this.spot(a.px + a.nx * a.pathPx, a.py + a.ny * a.pathPx, U) : c, r = a.r / a.cell, len = Math.hypot(e.x - c.x, e.z - c.z), b = a.blast ? this.spot(a.blast.x, a.blast.y, U) : null
     return { c, dx, dz, e, r, len, hit: { x: e.x + dx * r * 2, z: e.z + dz * r * 2 }, blast: b && a.blast ? { ...b, r: a.blast.r / scaleAt(this.view!, b.x + U / 2, b.z + U / 2) } : null }
   }
+  /** The hand behind the piece for this aim (not loaded: the band and the painted hand stand in). */
+  private hold(key: symbol, feed: AimFeed, s: BoardScene, f: Frame): void {
+    if (!this.o.hand) return
+    const a = feed.aim, w = s.world!, g = this.aimGeometry(a, s.units), { c, r } = g, F = this.spot(a.fx, a.fy, s.units); let id = -1, best = r * 1.2, flat = false
+    for (const p of w.pucks) { const d = Math.hypot(f.X(p.x, p.y) - c.x, f.Z(p.x, p.y) - c.z); if (p.alive && d < best) { best = d; id = p.id; const m = this.o.shelf.model(p.skin, p.owner); flat = !!m && m.top < 1.5 } }
+    let { dx, dz } = g, k = a.ratio, alpha = feed.alpha
+    if (a.blocked && a.backward) { const n = Math.hypot(F.x - c.x, F.z - c.z) || 1; dx = (F.x - c.x) / n; dz = (F.z - c.z) / n; const u = f.calm ? 0.7 : (f.now * 0.8) % 1; k = 0.75 * Math.min(1, u * 1.5); alpha *= 0.6 } // pulled the wrong way: the hand shows it on the other side
+    this.holds.push({ key, id, x: c.x, z: c.z, r, high: flat ? r * 0.5 : r * 1.15, dx, dz, k, alpha, state: a.cancel ? 'hide' : feed.slide > 0 ? 'go' : 'aim' })
+  }
   private aim(feed: AimFeed, s: BoardScene, f: Frame): void {
     const a = feed.aim, al = feed.alpha; if (al < 0.02) return
-    const g = this.aimGeometry(a, s.units), rot = Math.atan2(g.dz, g.dx), { c, r } = g, F = this.spot(a.fx, a.fy, s.units), pull = Math.hypot(F.x - c.x, F.z - c.z)
+    const g = this.aimGeometry(a, s.units), rot = Math.atan2(g.dz, g.dx), { c, r } = g, F = this.spot(a.fx, a.fy, s.units), pull = Math.hypot(F.x - c.x, F.z - c.z), wrong = a.blocked && a.backward, hand = !!this.o.hand
     const art = (l: Marks, path: string, x: number, y: number, z: number, w: number, turn = 0, alpha = al, stand: Stand = false, tint?: string): boolean => l.art(f.atlas.get(path), x, y, z, w, turn, alpha, stand, tint)
     if (a.cancel) { this.floor.add(M.ring, c.x, 0.026, c.z, r * 1.5, 0, 0, COLOR.ember, al, 1.2); return }
     if (s.selectedId === null) art(this.floor, FX('grab-ring'), c.x, 0.024, c.z, r * 1.8, f.calm ? 0 : f.now * 0.9)
     if (a.near > 0) this.floor.add(M.ring, c.x, 0.026, c.z, r * 1.32, 0, 0, COLOR.cream, al * a.near * 0.8, 0.5)
-    if (pull > r + 0.04) { // the rubber band, from the shell to the grip
+    if (pull > r + 0.04 && (!hand || wrong || feed.teach)) { // the rubber band, from the shell to the grip
       const ux = (F.x - c.x) / pull, uz = (F.z - c.z) / pull, L = pull - r * 0.8; this.mid.sprite(f.atlas.get(AIM('pull-band')), c.x + ux * (r * 0.8 + L / 2), WAIST, c.z + uz * (r * 0.8 + L / 2), L / 2, 0.17 - 0.04 * a.ratio, Math.atan2(uz, ux), al, false, a.blocked ? '#b9aa92' : '#ffffff')
       art(this.mid, AIM('pull-knob'), F.x, WAIST, F.z, 0.16, 0, al, true)
     }
@@ -279,5 +295,5 @@ export class Diorama {
     o.alpha = 1 - 0.78 * ease((x * cx + z * cz - H * 0.35) / (H * 0.5)) * ease((H + r * 0.7 - Math.abs(x * cz - z * cx)) / (H * 0.4))
     this.eggs.add(m, o); this.floor.add(M.shadow, x + r * 0.25, -SLAB + 0.004, z + r * 0.12, r * 1.5, r * 1.15, 0, '#120803', 0.6 * o.alpha * (1 - Math.min(0.6, (o.y + SLAB) / r)), 0.3)
   }
-  dispose(): void { this.eggs.dispose(); this.table.dispose(); this.props.dispose(); this.air.dispose(); this.light.dispose(); for (const m of [this.floor, this.mid, this.over]) m.dispose() }
+  dispose(): void { this.eggs.dispose(); this.hands.dispose(); this.table.dispose(); this.props.dispose(); this.air.dispose(); this.light.dispose(); for (const m of [this.floor, this.mid, this.over]) m.dispose() }
 }

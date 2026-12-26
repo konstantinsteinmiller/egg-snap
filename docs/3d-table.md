@@ -14,6 +14,7 @@ a lost context, the 2D board is used. `?view=2d` and `?view=3d` force one of the
 | Walls, crates, magnets, gates … built from each mechanic's own params | `view3d/props.ts` |
 | The sun and its two shadow pictures (standing things, moving things) | `view3d/light.ts` |
 | Eggs: models, batches, and their life (weight, blinking, looking, moods) | `view3d/eggs.ts`, `eggModel.ts` |
+| The child's hand that flicks a piece: skin, bones, the pull and the release | `view3d/hand.ts` |
 | Every mark on the board, one shader | `view3d/marks.ts` |
 | The "NEW!" cards' scenes | `view3d/demos.ts` |
 | Right-drag / two-finger drag, and its wordless helper | `use/useTableOrbit.ts`, `SnapOrbitTip.vue` |
@@ -40,6 +41,12 @@ a lost context, the 2D board is used. `?view=2d` and `?view=3d` force one of the
 - **Painted, not drawn:** hits, goo, frost, portals, belt and fizz arrows, grab and hover rings, the special's warning ring
   and the whole aim kit wear their gouache paintings (`Marks.art`, one atlas). Only marks whose edge is a measure (blast,
   falling parts, the arm's fan, a magnet's reach, the reticle) are drawn, with a brush look in the shader.
+- **The hand** (`tools/blender/hand.py`, `node tools/blender/hand.mjs` → `models/hand.bin`, source `art-3d/hand/hand.blend`)
+  stands behind the pulled piece. The pull's strength bends the middle finger (17 keys from laid on to full strain; from
+  half the pull on the thumb pad holds its nail) and moves the hand back. Let go, a 0.5 s clip plays: the thumb slips, the
+  finger whips out, meets the shell after 18 ms, carries through, goes loose, fades. The piece is shown leaving when the nail
+  meets it and has caught up with the rules 50 ms later (only for the eye). The arm comes from the side where fewer pieces
+  stand. A pull that fires nothing only fades. In lessons the band and knob stay beside it: they show where to drag.
 - **Turning:** the projection changes with the view, so aiming, tips and lessons stay right from every side. A short
   right click (or a two-finger tap) and every new match go back to the player's seat.
 - **"NEW!" cards:** small boards played by the real rules from a script of shots. `tests/snap/demos.test.ts` checks that
