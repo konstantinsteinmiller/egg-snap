@@ -76,6 +76,8 @@ export class Diorama {
   /** Take a seat: the board fits `box` from there. */
   sit(units: number, box: Box, seat: Seat): Camera { this.home = fitCamera(units, box, { ...seat, yaw: 0, pitch: ELEVATION }); return (this.view = fitCamera(units, box, seat)) }
   wantTable(world: number): Promise<void> { return this.table.want(world) }
+  furnish(world: number): void { this.table.furnish(world) }
+  get baked(): boolean { return this.table.baked }
   /** Every material this scene uses, ready to compile: a piece of each model, solid and seen through. */
   pose(skins: { skin: string; side: Puck['owner'] }[]): void {
     this.eggs.begin(); for (const s of skins) { const m = this.o.shelf.model(s.skin, s.side); if (m) for (const alpha of [1, 0.5]) this.eggs.add(m, { ...this.still(0, 0, 0, 0.4), alpha }) } this.eggs.end()

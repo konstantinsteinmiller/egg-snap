@@ -46,7 +46,8 @@ export class View3d {
     r.outputColorSpace = LinearSRGBColorSpace; r.setClearColor(0, 0); r.sortObjects = true; r.info.autoReset = false
     const atlas = new Atlas(o.picture, Math.min(r.capabilities.maxTextureSize, o.lite ? 1024 : 2048), o.lite ? 112 : 224)
     markUniforms.uAtlas.value = atlas.texture; markUniforms.uCalm.value = o.calm ? 1 : 0
-    this.studio = { renderer: r, shelf: new Shelf(o), atlas, lite: o.lite, calm: o.calm, things: async (w) => { const url = o.table(w); return url ? loadThings(w, url) : null }, hand: null }
+    const things = new Map<number, ReturnType<typeof loadThings> | Promise<null>>() // the match's table and the "New!" card's share them
+    this.studio = { renderer: r, shelf: new Shelf(o), atlas, lite: o.lite, calm: o.calm, things: (w) => { let g = things.get(w); if (!g) { const url = o.table(w); g = url ? loadThings(w, url) : Promise.resolve(null); things.set(w, g) } return g }, hand: null }
     const hand = o.hand(); this.handJob = hand ? loadHand(hand).then((h) => { this.studio.hand = h; hand3dOn.value = true }).catch(() => undefined) : Promise.resolve()
     this.main = new Diorama(this.studio)
     canvas.addEventListener('webglcontextlost', this.onLost)
@@ -82,9 +83,11 @@ export class View3d {
   async prepare(skins: Wear[], world: number): Promise<void> {
     const r = this.renderer, m = this.main, build = (): Promise<unknown> => r.compileAsync(m.scene, m.cam).catch(() => undefined)
     this.want(skins); r.debug.checkShaderErrors = import.meta.env.DEV
-    const rest = build(); await Promise.all([m.wantTable(world), this.handJob, ...this.studio.shelf.pending]); m.pose(skins); await rest; await build()
-    for (const n of [...PLAY_ART, ...SPECIAL_ART]) this.studio.atlas.get(n) // after the opening picture, before the first hit
+    const rest = build(), files = Promise.all([m.wantTable(world), this.handJob, ...this.studio.shelf.pending]); m.furnish(world) // the longest piece of building: while the files and shaders are on their way
+    await files; m.pose(skins); await rest; await build()
   }
+  /** The pictures of hits and specials: once the board is up, so that they never hold up its own. */
+  warm(): void { for (const n of [...PLAY_ART, ...SPECIAL_ART]) this.studio.atlas.get(n) }
 
   render(s: BoardScene, now: number, zoom: number, flip: boolean, world: number): void {
     if (this.lost) return
@@ -109,6 +112,8 @@ export class View3d {
   get calls(): number { return this.renderer.info.render.calls }
   /** Where the player stands (tests). */
   get seat(): { yaw: number; pitch: number; units: number } { return { yaw: this.yaw, pitch: this.pitch, units: this.units } }
+  /** The board wears every picture that has arrived so far. */
+  get baked(): boolean { return this.main.baked }
   /** Warm the models a match will show. */
   want(skins: Wear[]): void { for (const s of skins) this.studio.shelf.model(s.skin, s.side) }
   dispose(): void { hand3dOn.value = false; this.canvas.removeEventListener('webglcontextlost', this.onLost); this.main.dispose(); this.little?.dispose(); this.studio.shelf.dispose(); this.studio.hand?.geometry.dispose(); this.studio.atlas.texture.dispose(); this.renderer.dispose() }

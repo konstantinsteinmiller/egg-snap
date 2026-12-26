@@ -7,18 +7,17 @@
 import { setBoardProjection } from '@/game/snap/engine'
 import type { BoardScene } from '@/game/snap/render/boardRenderer'
 import { aimFeed, hostFeed, view3dOn } from '@/game/snap/view3d/feed'
+import { early, earlyPicture } from '@/game/snap/view3d/files'
 import type { View3d } from '@/game/snap/view3d'
 import { puckArtSrc } from '@/game/snap/puckArt'
 import type { PuckOwner } from '@/game/snap/types'
 import { shippedSrc } from '@/use/useArtOverrides'
-import { lowFx, softwareGpu } from '@/use/useQuality'
+import { lowFx } from '@/use/useQuality'
+import { forcedView, wants3d } from '@/use/wants3d'
 import { IS_POKI_BUILD } from '@/utils/pokiRecording'
 
 export interface TableBox { width: number; height: number; left: number; top: number; side: number }
 type Wear = { skin: string; side: PuckOwner }
-
-const forced = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('view')
-export const wants3d = (): boolean => forced !== '2d' && typeof WebGL2RenderingContext !== 'undefined' && (forced === '3d' || !softwareGpu())
 
 const load = (): Promise<typeof import('@/game/snap/view3d')> => import('@/game/snap/view3d')
 
@@ -27,7 +26,6 @@ export const useTable3d = () => {
   if (wants3d()) void load().catch(() => undefined)
   let view: View3d | null = null
   let gone = false
-  const asked = new Set<string>()
   const stop = (): void => {
     if (view) { view.dispose(); view = null }
     if (view3dOn.value) { view3dOn.value = false; setBoardProjection(null) }
@@ -38,14 +36,13 @@ export const useTable3d = () => {
     if (!canvas || !wants3d()) return false
     try {
       // the opening pieces' files travel beside the chunk, not after it
-      for (const w of wear()) if (w.skin.startsWith('egg')) for (const ext of ['egg', 'webp']) { const u = shippedSrc(`models/eggs/${w.skin}.${ext}`); if (u && !asked.has(u)) { asked.add(u); void fetch(u).catch(() => undefined) } }
-      const things = shippedSrc(`models/table/w${world()}.egg`); if (things && !asked.has(things)) { asked.add(things); void fetch(things).catch(() => undefined) }
-      const hand = shippedSrc('models/hand.bin'); if (hand && !asked.has(hand)) { asked.add(hand); void fetch(hand).catch(() => undefined) }
+      for (const w of wear()) if (w.skin.startsWith('egg')) { early(shippedSrc(`models/eggs/${w.skin}.egg`)); earlyPicture(shippedSrc(`models/eggs/${w.skin}.webp`)) }
+      early(shippedSrc(`models/table/w${world()}.egg`)); early(shippedSrc('models/hand.bin'))
       const { createView3d } = await load()
       if (gone) return false
       view = createView3d(canvas, {
         model: (file) => shippedSrc(`models/eggs/${file}`), puck: puckArtSrc, picture: shippedSrc, table: (w) => shippedSrc(`models/table/w${w}.egg`), hand: () => shippedSrc('models/hand.bin'),
-        lite: lowFx.value, keepFrame: IS_POKI_BUILD, force: forced === '3d',
+        lite: lowFx.value, keepFrame: IS_POKI_BUILD, force: forcedView === '3d',
         calm: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
       })
       view.onTurn = () => { if (view && view3dOn.value) setBoardProjection(view.projection) }

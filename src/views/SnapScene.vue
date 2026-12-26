@@ -24,7 +24,8 @@ import useSnapEngine, {
 } from '@/game/snap/engine'
 import { snapLayout } from '@/game/snap/layout'
 import { view3dComing, view3dOn } from '@/game/snap/view3d/feed'
-import { useTable3d, wants3d } from '@/use/useTable3d'
+import { useTable3d } from '@/use/useTable3d'
+import { wants3d } from '@/use/wants3d'
 import { useTableOrbit } from '@/use/useTableOrbit'
 import { getBoardSkin, getPuckSkin } from '@/game/snap/cosmetics'
 import type { SnapResult } from '@/game/snap/types'
@@ -120,7 +121,7 @@ import { getStage, listStages } from '@/game/snap/stages'
 import { stageOpener } from '@/game/snap/stages/opener'
 import { mirrorSpecials } from '@/game/snap/stages/mirror'
 import { REMIX_SEEDS, isRemixId, remixIdFor } from '@/game/snap/stages/remix'
-import { AUTO_NEXT_MS, GIFT_AUTO_MS, mergeHandicap, onboardingRelief, resultAutoNext, resultShowsMap } from '@/game/snap/onboarding'
+import { AUTO_NEXT_MS, GIFT_AUTO_MS, ONBOARDING_STAGES, mergeHandicap, onboardingRelief, resultAutoNext, resultShowsMap } from '@/game/snap/onboarding'
 import { SNAP_UNLOCK_IDS, UNLOCK_MARK_KEY, clearedStages, isUnlocked, newlyUnlocked, type SnapUnlockId } from '@/game/snap/unlocks'
 
 let uninstallDevHandle: () => void = () => {}
@@ -1516,6 +1517,8 @@ watch(isDragging, (d) => { if (d) closePuckTip() })
 watch(phase, (p) => { if (p === 'game_over' || p === 'tap_to_start') closePuckTip() })
 
 let musicStarted = false
+/** The finger that grabbed the puck: no other one aims or lets go. */
+let dragPointer = -1
 const onPointerDown = (e: PointerEvent): void => {
   if (!musicStarted) { musicStarted = true; startBattleMusic() }
   if (e.button > 0) return // the right button walks round the table (useTableOrbit)
@@ -1532,6 +1535,7 @@ const onPointerDown = (e: PointerEvent): void => {
   emoteTray.value = false
   const c = toBoard(e)
   engine.beginDrag(c.x, c.y)
+  dragPointer = e.pointerId
   if (isDragging.value) inputEl.value?.setPointerCapture?.(e.pointerId)
 }
 const onPointerMove = (e: PointerEvent): void => {
@@ -1541,16 +1545,17 @@ const onPointerMove = (e: PointerEvent): void => {
     if (e.pointerType === 'mouse') engine.hoverAt(c.x, c.y)
     return
   }
-  engine.updateDrag(c.x, c.y)
+  if (e.pointerId === dragPointer) engine.updateDrag(c.x, c.y)
 }
 const onPointerLeave = (): void => { engine.hoverAt(-99, -99) }
 const onPointerUp = (e: PointerEvent): void => {
+  if (isDragging.value && e.pointerId !== dragPointer) return
   if (isDragging.value) engine.releaseDrag()
   const s = tapStart
   tapStart = null
   if (s && Math.hypot(e.clientX - s.cx, e.clientY - s.cy) < TAP_SLOP_PX && performance.now() - s.t < TAP_MAX_MS) openPuckTipAt(e, s.closed)
 }
-const onPointerCancel = (): void => { if (isDragging.value) engine.forceRelease() }
+const onPointerCancel = (e: PointerEvent): void => { if (isDragging.value && e.pointerId === dragPointer) engine.forceRelease() }
 
 // ─── Walking round the 3D table (owner 25 Dec 2026) ──────────────────────────
 const { walked, orbiting } = useTableOrbit(stageEl, {
@@ -1562,10 +1567,11 @@ const { walked, orbiting } = useTableOrbit(stageEl, {
 })
 // A new board starts from the player's own seat again.
 watch(phase, (p) => { if (p === 'tap_to_start') table3d.view()?.goHome(true) })
-/** The wordless helper over the skin button: until the player has walked a sixth of the way round. */
+/** The wordless helper over the skin button: until the player has walked a sixth of the way round. Not before stage 3
+ *  is won: until then the pull is what there is to learn (0.3.1's fit test). The turning itself always works. */
 const orbitLearnt = ref(false)
 const orbitTouch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false)
-const showOrbitTip = computed(() => view3dOn.value && inMatch.value && !snap.orbitSeen.value && !showIdea.value && !ghostShow.value && !airstrikeOn.value && !isDragging.value)
+const showOrbitTip = computed(() => view3dOn.value && inMatch.value && clearedNow.value >= ONBOARDING_STAGES && !snap.orbitSeen.value && !showIdea.value && !ghostShow.value && !airstrikeOn.value && !isDragging.value)
 watch(walked, (w) => { if (w > Math.PI / 3 && !orbitLearnt.value) orbitLearnt.value = true })
 watch([orbitLearnt, orbiting], ([l, o]) => { if (l && !o && !snap.orbitSeen.value) window.setTimeout(() => snap.markOrbitSeen(), 520) })
 
@@ -1799,7 +1805,7 @@ const releaseWhenPainted = async (): Promise<void> => {
     await afterFrame()
     await Promise.race([firstScreenArtSettled(), new Promise<void>((r) => window.setTimeout(r, FIRST_ART_CAP_MS))])
     await afterFrame()
-    await new Promise<void>((r) => window.setTimeout(r, 260)) // its last bake
+    for (const end = performance.now() + 400; !table3d.view()?.baked && performance.now() < end;) await afterFrame() // its last bake
   }
   await nextTick()
   await afterFrame()
@@ -1811,6 +1817,7 @@ const releaseWhenPainted = async (): Promise<void> => {
   // first screen has freed.
   for (const path of SNAP_AFTER_FIRST_SCREEN) { const src = shippedSrc(path); if (src) void decodeSrc(src) }
   primeBoardFx()
+  table3d.view()?.warm()
   await afterFrame()
   const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
   const go = (): void => { window.setTimeout(() => releaseDeferredLoading({ artProbe: false, sfx: SNAP_SFX }), 1200) }

@@ -17,7 +17,7 @@ a lost context, the 2D board is used (a software GPU by its name too: Windows' W
 | The child's hand that flicks a piece: skin, bones, the pull and the release | `view3d/hand.ts` |
 | Every mark on the board, one shader | `view3d/marks.ts` |
 | The "NEW!" cards' scenes | `view3d/demos.ts` |
-| Right-drag / two-finger drag, and its wordless helper | `use/useTableOrbit.ts`, `SnapOrbitTip.vue` |
+| Right-drag / two-finger drag (only once BOTH fingers move: one finger is always a pull), and its wordless helper (from three won stages on) | `use/useTableOrbit.ts`, `SnapOrbitTip.vue` |
 | What the DOM hands over (aim, opponent, card) | `view3d/feed.ts` |
 
 ## How it is drawn
@@ -41,6 +41,9 @@ a lost context, the 2D board is used (a software GPU by its name too: Windows' W
 - **Painted, not drawn:** hits, goo, frost, portals, belt and fizz arrows, grab and hover rings, the special's warning ring
   and the whole aim kit wear their gouache paintings (`Marks.art`, one atlas). Only marks whose edge is a measure (blast,
   falling parts, the arm's fan, a magnet's reach, the reticle) are drawn, with a brush look in the shader.
+- **Coming up under the splash:** `main.ts` asks for the 3D code beside the match screen's (`use/wants3d.ts` says whether this
+  visit gets it), each model file is fetched once (`view3d/files.ts`), the table's shapes and the room are built while files
+  and shaders are on their way (`Table.furnish`), and the hits' and specials' pictures come after the board is up (`warm`).
 - **The hand** (`tools/blender/hand.py`, `node tools/blender/hand.mjs` → `models/hand.bin`, source `art-3d/hand/hand.blend`)
   stands behind the pulled piece. The pull's strength bends the middle finger (17 keys from laid on to full strain; from
   half the pull on the thumb pad holds its nail) and moves the hand back. Let go, a 0.5 s clip plays: the thumb slips, the

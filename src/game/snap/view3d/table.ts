@@ -216,14 +216,21 @@ export class Table {
     paintFlat(g, l, (u) => (REACH + u) * c, c)
     this.tex.needsUpdate = true; this.rim = rimOf(s.boardSkin)
   }
+  /** The table's own shapes and the room round it. Early (index.ts `prepare`): built while the files are on their way. */
+  furnish(world: number): void {
+    if (this.world === world && this.top) return
+    this.world = world; this.top?.dispose(); this.room?.dispose(); this.top = tableKit(world).build(); this.room = roomKit(world).build()
+  }
+  /** The board's picture is up to date. */
+  get baked(): boolean { return this.key !== '' && this.epoch === artEpoch() }
   private build(U: number, holes: Vector4[], world: number, flip: boolean, still: BufferGeometry | null): void {
     const H = U / 2, span = U + REACH * 2, look = LOOKS[world] ?? LOOKS[1]!, room = ROOMS[world] ?? ROOMS[1]!, u = this.u
-    if (this.world !== world || !this.top) { this.world = world; this.top?.dispose(); this.room?.dispose(); this.top = tableKit(world).build(); this.room = roomKit(world).build() }
+    this.furnish(world)
     u.uTop.value.set(H, flip ? -1 : 1, look.style, 0)
     const set = (c: Color, hex: string): void => { const n = parseInt(hex.slice(1), 16); c.setRGB((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255) } // display space, like every colour here
     set(u.uRim.value, this.rim); set(u.uTopA.value, look.a); set(u.uTopB.value, look.b); set(u.uRoomLo.value, room.lo); set(u.uHaze.value, room.haze); set(u.uBeam.value, room.beam)
     const board = boardKit(U, holes, this.voids.map((r) => new Vector4(r[0] - H, r[1] - H, r[2] - H, r[3] - H)), this.rim, (x, z) => [x / span + 0.5, 0.5 - z / span]).build(), things = this.things.get(world), parts = [board]
-    if (still) parts.push(still); if (things) parts.push(things); parts.push(this.top, this.room!) // near things first: what they hide of the table is never shaded
+    if (still) parts.push(still); if (things) parts.push(things); parts.push(this.top!, this.room!) // near things first: what they hide of the table is never shaded
     this.mesh.geometry.dispose(); this.mesh.geometry = mergeToy(parts, false, new Set(flip ? [board, ...(still ? [still] : [])] : [])); this.mesh.visible = true; board.dispose()
   }
   dispose(): void { this.tex.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.top?.dispose(); this.room?.dispose(); for (const g of this.things.values()) g?.dispose() }

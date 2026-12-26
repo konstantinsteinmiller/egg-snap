@@ -173,3 +173,5 @@ pasted image.)
   rewarded ads?
 - 02:43 /btw how do I trigger a rewarded ad with an click/tap chord
 - 02:44 enable rewarded ads for skins from the beginning of the game
+- 04:06 fix the WARP fallback, then commit and push. Do #Event-Analysis, why did the playtime deteriorate that heavily, might the first skin changed so much? the player now starts on penguin skin, what would be the best skin to loose the least amount of players. I expected the 3d version to perform better than the 2d version to be honest.
+- 04:42 do the "Suggested" fixes from the "What to do" from the analysis report and follow up by commiting, pushing and deploying to poki normally. dont run unit tests and fps tests for now, wait until the machines is not under load anymore, currently too many playtesters and unit tests are run by too many processes.

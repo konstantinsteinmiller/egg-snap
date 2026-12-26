@@ -26,6 +26,7 @@ import { hasState, reloadEpicState } from '@/use/useEpicState'
 import { SaveManager } from '@/utils/save/SaveManager'
 import { resolveSaveStrategy } from '@/platforms/resolveSaveStrategy'
 import { installSaveStatus } from '@/use/useSaveStatus'
+import { wants3d } from '@/use/wants3d'
 import { bootstrapVConsoleFromUrl } from '@/use/useVConsole'
 
 // Build-config self-check moved inline below — the previous top-level
@@ -593,6 +594,8 @@ const bootstrap = async () => {
   // resolves (≈ 0.8 s later on a slow link) — it is the biggest download
   // between boot and the first playable frame. The router's own import joins it.
   void import('@/views/SnapScene.vue').catch(() => undefined)
+  // The 3D table's code is bigger still, and the scene would ask for it only once it runs itself (≈ 2 s later on a phone).
+  if (wants3d()) void import('@/game/snap/view3d').catch(() => undefined)
 
   const app = createApp(App)
 

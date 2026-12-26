@@ -121,6 +121,18 @@ inside one boot.
   compiler, painting the 2D board and portrait under the splash.
 - Verdict: KEEP. GPU time on a real weak phone is not measured yet.
 
+### 3d-boot — the 3D table comes up sooner                                              [KEEP, desktop-proxy-only]
+- Date: 2026-12-26
+- Hypothesis: the splash waits for work that can overlap: the room is built only after the last download, the 3D code is
+  asked for only by the match screen, and 385 kB of hit pictures travel before the first screen's own.
+- Players (P4D recordings, 10 each): SDK start to stage 1 playable 5.9 s in 0.2.4 (2D), 6.0 s in 0.3.1 (3D); the loading
+  part 1.4 → 2.8 s.
+- Result: table and room of world 1 built in 182 → 48 ms (Node, median of 15, all shapes byte-identical).
+  Page load at 3× CPU, 9 Mbit, ONE pair on a machine at full load (other projects' jobs): board up 18.1 → 15.9 s, longest
+  freeze 4.8 → 2.6 s; single loads of one build differed by up to 5 s, so this pair proves nothing yet.
+- Open: at least three alternating pairs on a quiet machine, and the loading part in the next version's recordings.
+- Verdict: KEEP (same picture, less work); the gain for players is not measured yet.
+
 ## Open
 
 - The board itself at 6× CPU: stage 1 and 2 run 11-58 fps with the main thread saturated; the scene loop (engine

@@ -24,12 +24,14 @@ export class Kit {
     const m = new Matrix4().compose(new Vector3(...(o.at ?? [0, 0, 0])), new Quaternion().setFromEuler(new Euler(...(o.turn ?? [0, 0, 0]))), new Vector3(...(o.scale ?? [1, 1, 1])))
     if (this.frame) m.premultiply(this.frame)
     const nm = new Matrix3().getNormalMatrix(m), p = g.attributes.position!, n = g.attributes.normal!, base = this.pos.length / 3, v = new Vector3()
+    const flat = typeof paint === 'string' ? rgb(paint) : null, foot = o.foot ?? 0.5, gloss = (o.gloss ?? 0.45) * 127 / 255, metal = o.metal ?? 0, pop = this.pop ? 1 : 0, kind = this.kind / 255
     let lo = Infinity, hi = -Infinity
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); this.pos.push(v.x, v.y, v.z); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y) }
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); this.nor.push(v.x, v.y, v.z)
-      const j = (base + i) * 3, y = this.pos[j + 1]!, c = rgb(typeof paint === 'string' ? paint : paint(this.pos[j]!, y, this.pos[j + 2]!)), k = hi > lo ? (y - lo) / (hi - lo) : 1
-      this.col.push(c[0], c[1], c[2], (o.foot ?? 0.5) + (1 - (o.foot ?? 0.5)) * Math.min(1, k * 1.4)); this.mat.push((o.gloss ?? 0.45) * 127 / 255, o.metal ?? 0, this.pop ? 1 : 0, this.kind / 255); this.uv.push(...this.at(j))
+      const j = (base + i) * 3, y = this.pos[j + 1]!, c = flat ?? rgb((paint as Exclude<Paint, string>)(this.pos[j]!, y, this.pos[j + 2]!)), k = hi > lo ? (y - lo) / (hi - lo) : 1
+      this.col.push(c[0], c[1], c[2], foot + (1 - foot) * Math.min(1, k * 1.4)); this.mat.push(gloss, metal, pop, kind)
+      if (this.paint) this.uv.push(...this.at(j)); else this.uv.push(0, -1)
     }
     if (g.index) for (let i = 0; i < g.index.count; i++) this.idx.push(base + g.index.getX(i)); else for (let i = 0; i < p.count; i++) this.idx.push(base + i)
     g.dispose(); return this
@@ -50,7 +52,7 @@ export class Kit {
     return this
   }
   build(): BufferGeometry {
-    const g = new BufferGeometry(), u8 = (a: number[]): Uint8Array => Uint8Array.from(a, (x) => Math.round(Math.max(0, Math.min(1, x)) * 255))
+    const g = new BufferGeometry(), u8 = (a: number[]): Uint8Array => { const o = new Uint8Array(a.length); for (let i = 0; i < o.length; i++) o[i] = Math.round(Math.max(0, Math.min(1, a[i]!)) * 255); return o }
     g.setAttribute('position', new BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(this.nor), 3))
     g.setAttribute('aCol', new BufferAttribute(u8(this.col), 4, true)); g.setAttribute('aMat', new BufferAttribute(u8(this.mat), 4, true)); g.setAttribute('aUv', new BufferAttribute(new Float32Array(this.uv), 2)); g.setIndex(this.idx); return g
   }

@@ -3,6 +3,7 @@
 // out when it is let go, meets the shell, carries through and goes loose. Skin,
 // bones and both motions come from Blender; here they are only played.
 import { BufferAttribute, BufferGeometry, Matrix4, Mesh, Vector3, type Scene } from 'three'
+import { bytes } from './files'
 import { inflate } from './eggModel'
 import { MOVING } from './light'
 import { toyMaterial } from './toy'
@@ -47,8 +48,7 @@ export const parseHand = async (buf: ArrayBuffer): Promise<{ head: Head; pos: Fl
   return { head, pos: weave(new Int16Array(take(v * 6)), new Float32Array(v * 3), 3, head.scale / 32767), nor: weave(new Int8Array(take(v * 3)), new Int8Array(v * 3), 3), col: four(), mat: four(), bone: four(), weight: four(), index: new Uint16Array(take(head.f * 6)) }
 }
 export const loadHand = async (url: string): Promise<HandModel> => {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`)
-  const d = await parseHand(await r.arrayBuffer()), g = new BufferGeometry()
+  const d = await parseHand(await bytes(url)), g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(d.pos, 3)); g.setAttribute('normal', new BufferAttribute(d.nor, 3, true)); g.setAttribute('aCol', new BufferAttribute(d.col, 4, true)); g.setAttribute('aMat', new BufferAttribute(d.mat, 4, true))
   g.setAttribute('aBone', new BufferAttribute(d.bone, 4)); g.setAttribute('aWeight', new BufferAttribute(d.weight, 4, true)); g.setIndex(new BufferAttribute(d.index, 1))
   return { head: d.head, geometry: g, back: restBack(d.head) }

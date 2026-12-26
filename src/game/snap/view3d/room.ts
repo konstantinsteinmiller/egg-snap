@@ -27,11 +27,15 @@ export const ROOMS: Record<number, RoomLook> = {
 }
 const RED = '#d8402f', BLUE = '#3f86c9', YELLOW = '#f4c430', GREEN = '#5aa845', CREAM = '#fff1d8', VIOLET = '#8d63c9', TEAL = '#3fa39a', WOOD = '#c98f52', DARK = '#3a2c2a', TOYS = [RED, BLUE, YELLOW, GREEN, VIOLET, TEAL]
 
+/** Its triangles: the same for every size. */
+let cutBox: number[] | null = null
 /** A box with its edges cut, 24 corners: the light rolls over them as on painted wood. */
 const chamfer = (w: number, h: number, d: number, r: number): BufferGeometry => {
   const H = [w / 2, h / 2, d / 2], c = Math.min(r, H[0]! * 0.9, H[1]! * 0.9, H[2]! * 0.9), pos: number[] = [], nor: number[] = [], idx: number[] = []
   const id = (axis: number, s: number[]): number => axis * 8 + (s[0]! > 0 ? 1 : 0) + (s[1]! > 0 ? 2 : 0) + (s[2]! > 0 ? 4 : 0) // the corner `s`, on the face across `axis`
   for (let a = 0; a < 3; a++) for (let i = 0; i < 8; i++) { const s = [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1]; for (let q = 0; q < 3; q++) { pos.push(s[q]! * (H[q]! - (q === a ? 0 : c))); nor.push(q === a ? s[q]! : 0) } }
+  const done = (index: number[]): BufferGeometry => { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); g.setIndex(index); return g }
+  if (cutBox && c > 0) return done(cutBox)
   const tri = (i: number, j: number, k: number): void => { // turned so that it faces outwards
     const p = [i, j, k].map((v) => pos.slice(v * 3, v * 3 + 3)), u = p[1]!.map((x, q) => x - p[0]![q]!), v = p[2]!.map((x, q) => x - p[0]![q]!), m = p[0]!.map((_, q) => p[0]![q]! + p[1]![q]! + p[2]![q]!)
     const out = (u[1]! * v[2]! - u[2]! * v[1]!) * m[0]! + (u[2]! * v[0]! - u[0]! * v[2]!) * m[1]! + (u[0]! * v[1]! - u[1]! * v[0]!) * m[2]!; if (out > 0) idx.push(i, j, k); else idx.push(i, k, j)
@@ -42,7 +46,8 @@ const chamfer = (w: number, h: number, d: number, r: number): BufferGeometry => 
     for (const s of [-1, 1]) for (const t of [-1, 1]) { const f = (axis: number, z: number): number => at(axis, a, s, b, t, e, z); tri(f(a, -1), f(b, -1), f(b, 1)); tri(f(a, -1), f(b, 1), f(a, 1)) } // an edge
   }
   for (let i = 0; i < 8; i++) tri(i, 8 + i, 16 + i)
-  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); g.setIndex(idx); return g
+  if (c > 0) cutBox = idx
+  return done(idx)
 }
 
 type At = [number, number, number]

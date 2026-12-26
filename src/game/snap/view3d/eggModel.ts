@@ -1,6 +1,7 @@
 // Loads a sculpted egg (tools/blender → public/models/eggs/<id>.egg + .webp):
 // quantised planes, deflated; the painted unwrap beside it.
 import { BufferAttribute, BufferGeometry, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Texture, Vector3 } from 'three'
+import { bytes } from './files'
 
 export interface EggModel {
   id: string
@@ -49,7 +50,7 @@ export const parseEgg = async (buf: ArrayBuffer): Promise<{ head: Head; pos: Flo
 
 export const loadEgg = async (id: string, url: string, mapUrl: string | null): Promise<EggModel> => {
   const [data, img] = await Promise.all([
-    fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer() }).then(parseEgg),
+    bytes(url).then(parseEgg),
     mapUrl ? new Promise<HTMLImageElement | null>((done) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = mapUrl }) : null
   ])
   const g = new BufferGeometry()
