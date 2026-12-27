@@ -26,11 +26,17 @@ export interface EggPose {
   blink: number; mouth: Mouth; brow: number; lookX: number; lookY: number
   tint: [number, number, number, number] | null
   alpha: number; glint: number
+  /** Turn of the costume's colours (rad). */
+  hue?: number
+  /** Cut in two (toy.ts CUT): the part above this height (egg radii), negative: below it; from ±10 on it is a jagged break at that height less 10. */
+  cut?: number
+  /** The arms of a hatchling, up and down (-1..1). */
+  flap?: number
 }
 /** The middle of the round foot (egg radii): rocking turns round it, so the foot stays on the table. */
 export const FOOT = 0.93
 
-const E = new Euler(), Q = new Quaternion(), Q2 = new Quaternion(), P = new Vector3(), S = new Vector3(), M1 = new Matrix4(), V = new Vector3()
+const E = new Euler(), Q = new Quaternion(), Q2 = new Quaternion(), P = new Vector3(), S = new Vector3(), M1 = new Matrix4(), V = new Vector3(), V2 = new Vector3()
 
 /** Where a posed egg stands, how it leans and stretches. */
 export const placeOf = (m: EggModel, p: EggPose, out: Matrix4): Matrix4 => {
@@ -46,7 +52,7 @@ class Batch {
   readonly pre: InstancedMesh | null = null
   private n = 0
   private a: InstancedBufferAttribute[]
-  constructor(readonly model: EggModel, ghost: boolean, lite: boolean) {
+  constructor(readonly model: EggModel, ghost: boolean, lite: boolean, cut = false) {
     const g = new BufferGeometry()
     for (const [k, v] of Object.entries(model.geometry.attributes)) g.setAttribute(k, v)
     g.setIndex(model.geometry.index)
@@ -54,10 +60,10 @@ class Batch {
     const mk = (mat: ShaderMaterial, order: number): InstancedMesh => {
       const m = new InstancedMesh(g, mat, CAP); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.count = 0; return m
     }
-    this.mesh = mk(toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: ghost, lite }), ghost ? 31 : 10); if (!ghost) this.mesh.layers.enable(MOVING)
+    this.mesh = mk(toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: ghost, lite, cut }), ghost ? 31 : 10); if (!ghost) this.mesh.layers.enable(MOVING)
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage)
     if (ghost) { // its own depth first, so only its outside shows through
-      const mat = toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: true, lite }); mat.colorWrite = false
+      const mat = toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: true, lite, cut }); mat.colorWrite = false
       this.pre = mk(mat, 30); this.pre.instanceMatrix = this.mesh.instanceMatrix
     }
   }
@@ -66,13 +72,14 @@ class Batch {
     if (this.n >= CAP) return
     const i = this.n++; this.mesh.setMatrixAt(i, placeOf(this.model, p, M1))
     const [sw, fa, ti, fx] = this.a as [InstancedBufferAttribute, InstancedBufferAttribute, InstancedBufferAttribute, InstancedBufferAttribute]
-    sw.setXYZW(i, 0, 0, p.swayX, p.swayZ)
+    sw.setXYZW(i, p.hue ?? 0, p.cut ?? p.flap ?? 0, p.swayX, p.swayZ)
     fa.setXYZW(i, p.blink, MOUTH[p.mouth], p.brow, p.lookX)
     if (p.tint) ti.setXYZW(i, ...p.tint); else ti.setXYZW(i, 1, 1, 1, 0)
     fx.setXYZW(i, p.alpha, p.glint, p.lookY, this.model.brows || p.brow !== 0 ? 1 : 0)
   }
   end(): void {
     this.mesh.count = this.n; this.mesh.visible = this.n > 0
+    if (!this.n) { if (this.pre) this.pre.visible = false; return }
     this.mesh.instanceMatrix.needsUpdate = true
     for (const a of this.a) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true }
     if (this.pre) { this.pre.count = this.n; this.pre.visible = this.n > 0 }
@@ -111,6 +118,10 @@ export interface EggSources {
 }
 
 /** The models, once for every scene that shows them. */
+/** Sculpted files: eggs, what hatches, what they wear, the specials' heads, the airship. The rest are round, painted skins. */
+export const sculpted = (skin: string): boolean => /^(egg|hatch-|extra-|head-|air-)/.test(skin)
+/** Models that are one plain colour each: no painting beside them, so none is asked for. */
+export const BARE: ReadonlySet<string> = new Set(['air-prop', 'extra-plaster'])
 export class Shelf {
   private models = new Map<string, EggModel | null>()
   /** Models still on their way (the splash waits for them). */
@@ -124,15 +135,15 @@ export class Shelf {
     const m = this.fetch(skin, side, this.lo); if (m) return m
     return this.models.get(this.key(skin, side, !this.lo)) ?? null
   }
-  private key(skin: string, side: PuckOwner, lo: boolean): string { return `${skin.startsWith('egg') ? skin : `${skin}-${side}`}${lo ? '~lo' : ''}` }
+  private key(skin: string, side: PuckOwner, lo: boolean): string { return `${sculpted(skin) ? skin : `${skin}-${side}`}${lo ? '~lo' : ''}` }
   private fetch(skin: string, side: PuckOwner, lo: boolean): EggModel | null {
-    const egg = skin.startsWith('egg'), key = this.key(skin, side, lo)
+    const egg = sculpted(skin), key = this.key(skin, side, lo)
     const hit = this.models.get(key)
     if (hit !== undefined) return hit
     this.models.set(key, null)
     const url = egg ? (lo ? this.src.light(`${skin}.egg`) : null) ?? this.src.model(`${skin}.egg`) : null
     const job: Promise<EggModel | null> = url
-      ? loadEgg(key, url, this.src.model(`${skin}.webp`))
+      ? loadEgg(key, url, BARE.has(skin) ? null : this.src.model(`${skin}.webp`))
       : new Promise((done) => { const u = this.src.puck(skin, side) ?? this.src.puck('classic', side); if (!u) return done(null); const i = new Image(); i.onload = () => done(discModel(key, i, lo ? 20 : 40)); i.onerror = () => done(null); i.src = u })
     const p = job.then((m) => { this.models.set(key, m) }).catch(() => undefined).finally(() => this.pending.delete(p))
     this.pending.add(p)
@@ -147,9 +158,9 @@ export class Eggs {
   constructor(private scene: Scene, private lite = false) {}
   begin(): void { for (const b of this.solid.values()) b.begin(); for (const b of this.ghost.values()) b.begin() }
   add(m: EggModel, pose: EggPose): void {
-    const see = pose.alpha < 0.995; const set = see ? this.ghost : this.solid
-    let b = set.get(m.id)
-    if (!b) { b = new Batch(m, see, this.lite); set.set(m.id, b); if (b.pre) this.scene.add(b.pre); this.scene.add(b.mesh) }
+    const see = pose.alpha < 0.995, cut = !!pose.cut || pose.flap !== undefined, set = see ? this.ghost : this.solid, key = cut ? `${m.id}|cut` : m.id
+    let b = set.get(key)
+    if (!b) { b = new Batch(m, see, this.lite, cut); set.set(key, b); if (b.pre) this.scene.add(b.pre); this.scene.add(b.mesh) }
     b.add(pose)
   }
   end(): void { for (const b of this.solid.values()) b.end(); for (const b of this.ghost.values()) b.end() }
@@ -158,34 +169,32 @@ export class Eggs {
   }
 }
 
-// ─── The special's pin ───────────────────────────────────────────────────────
+// ─── Places on a posed egg ───────────────────────────────────────────────────
 
-/** Beside the face: this far round from the nose (rad), and never further off the camera's line. */
-const PIN_OFF = 0.78, PIN_SEEN = 0.8
-/** Its height over the table and its half width (egg radii). */
-const PIN_Y = 0.94
-export const PIN_R = 0.42
+/** Height of a spot on the shell, if none is given, and the band round it that counts (egg radii). */
+const BELLY = 0.94, BAND = 0.42
 const wrap = (a: number): number => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2
-/** The pin's place against the camera's line, for a face turned `f` away from it. */
-export const pinAt = (f: number, side: 1 | -1): number => clamp(f + side * (PIN_OFF + 0.3 * Math.min(1, Math.abs(f))), -PIN_SEEN, PIN_SEEN) // (a face turned away needs more room: it narrows)
 const SKIN = 32
 const skins = new WeakMap<EggModel, Map<number, Float32Array>>()
-/** How far the shell and what it wears reach out behind the pin, round the egg. */
-const skin = (m: EggModel, az: number, y = PIN_Y): number => {
+/** How far the shell and what it wears reach out, round the egg. */
+const skin = (m: EggModel, az: number, y = BELLY): number => {
   let all = skins.get(m); if (!all) skins.set(m, (all = new Map())); let s = all.get(y)
   if (!s) {
     s = new Float32Array(SKIN).fill(0.8); const p = m.geometry.attributes.position!
-    for (let i = 0; i < p.count; i++) { if (Math.abs(p.getY(i) - y) > PIN_R * (y === PIN_Y ? 0.8 : 0.3)) continue; const r = Math.hypot(p.getX(i), p.getZ(i)), k = Math.round((Math.atan2(p.getX(i), p.getZ(i)) / (Math.PI * 2)) * SKIN) + SKIN; for (const d of [-1, 0, 1]) { const at = (k + d) % SKIN; s[at] = Math.max(s[at]!, Math.min(1.5, r)) } }
+    for (let i = 0; i < p.count; i++) { if (Math.abs(p.getY(i) - y) > BAND * (y === BELLY ? 0.8 : 0.3)) continue; const r = Math.hypot(p.getX(i), p.getZ(i)), k = Math.round((Math.atan2(p.getX(i), p.getZ(i)) / (Math.PI * 2)) * SKIN) + SKIN; for (const d of [-1, 0, 1]) { const at = (k + d) % SKIN; s[at] = Math.max(s[at]!, Math.min(1.5, r)) } }
     all.set(y, s)
   }
   const u = ((az / (Math.PI * 2)) * SKIN % SKIN + SKIN) % SKIN, i = Math.floor(u); return s[i]! + (s[(i + 1) % SKIN]! - s[i]!) * (u - i)
 }
-/** A spot on a posed egg's shell at the pin's height, `out` egg radii off it: it rocks and squashes with the egg. */
-export const onShell = (m: EggModel, p: EggPose, az: number, out: number, y = PIN_Y): { x: number; y: number; z: number } => {
+/** A spot on a posed egg's shell at height `y`, `out` egg radii off it: it rocks and squashes with the egg. */
+export const onShell = (m: EggModel, p: EggPose, az: number, out: number, y = BELLY): { x: number; y: number; z: number } => {
   const w = 1 / Math.sqrt(Math.max(0.3, p.tall)), foot = FOOT * p.r * p.tall, R = (skin(m, az - p.yaw, y) + out) * p.r * w
   V.set(Math.sin(az) * R, y * p.r * p.tall - foot, Math.cos(az) * R).applyQuaternion(Q.setFromEuler(E.set(p.pitch, 0, -p.roll)))
   return { x: V.x + p.x, y: V.y + p.y + foot, z: V.z + p.z }
 }
+
+/** Where a point of the model is, once the egg stands as posed. */
+export const onModel = (m: EggModel, p: EggPose, at: Vector3): { x: number; y: number; z: number } => { V2.copy(at).applyMatrix4(placeOf(m, p, M1)); return { x: V2.x, y: V2.y, z: V2.z } }
 
 /** The middle of its head, `y` radii up, however it leans. */
 export const onHead = (p: EggPose, y: number): { x: number; y: number; z: number } => { const foot = FOOT * p.r * p.tall; V.set(0, y * p.r * p.tall - foot, 0).applyQuaternion(Q.setFromEuler(E.set(p.pitch, 0, -p.roll))); return { x: V.x + p.x, y: V.y + p.y + foot, z: V.z + p.z } }
@@ -200,7 +209,6 @@ interface Life {
   /** Where it looks (rad from the player's seat), its speed, and where the last knock left it. */
   yaw: number; yawV: number; face: number; tall: number; tallV: number
   /** The special's pin: its place round the shell as the camera sees it, and the side of the face it is on. */
-  pin: number; pinSide: 1 | -1
   blinkAt: number; lookX: number; lookY: number; mood: Mouth | null; moodTill: number; hopAt: number; falling: boolean
 }
 const spring = (x: number, v: number, to: number, k: number, c: number, dt: number): [number, number] => { v += ((to - x) * k - v * c) * dt; return [x + v * dt, v] }
@@ -239,7 +247,7 @@ export class Lives {
     for (const p of pucks) {
       let l = this.map.get(p.id)
       if (!l) {
-        l = { vx: 0, vy: 0, seen: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, swayX: 0, swayXV: 0, swayZ: 0, swayZV: 0, yaw: Math.sin(p.id * 2.4) * 0.16, yawV: 0, face: Math.sin(p.id * 2.4) * 0.16, pin: PIN_OFF, pinSide: 1, tall: 1, tallV: 0, blinkAt: now + 1 + ((p.id * 0.77) % 3), lookX: 0, lookY: 0, mood: null, moodTill: 0, hopAt: -9, falling: false }
+        l = { vx: 0, vy: 0, seen: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, swayX: 0, swayXV: 0, swayZ: 0, swayZV: 0, yaw: Math.sin(p.id * 2.4) * 0.16, yawV: 0, face: Math.sin(p.id * 2.4) * 0.16, tall: 1, tallV: 0, blinkAt: now + 1 + ((p.id * 0.77) % 3), lookX: 0, lookY: 0, mood: null, moodTill: 0, hopAt: -9, falling: false }
         this.map.set(p.id, l)
       }
       l.seen = this.frame
@@ -287,12 +295,6 @@ export class Lives {
     const hop = now - l.hopAt; if (hop > 0 && hop < 0.62) { const u = hop / 0.31, f = u % 1; o.y = 4 * f * (1 - f) * (u < 1 ? 0.24 : 0.1) }
     if ((p.frozen ?? 0) > 0) { o.tint = [0.62, 0.86, 1, 0.62]; o.blink = 0; o.mouth = 'flat'; o.lookX = o.lookY = 0; o.tall = 1 }
     return o
-  }
-  /** Where the special's pin sits round the shell (rad, world): beside the face, on the side the camera sees. It glides, it never jumps. */
-  pin(id: number, yaw: number, cam: number, dt: number): number {
-    const l = this.map.get(id), f = wrap(yaw - cam); if (!l) return cam + pinAt(f, 1)
-    if (l.pinSide * f > 0.35) l.pinSide = l.pinSide === 1 ? -1 : 1 // (the face came round to the pin's side)
-    l.pin += wrap(pinAt(f, l.pinSide) - l.pin) * (1 - Math.exp(-dt * 9)); return cam + l.pin
   }
   clear(): void { this.map.clear() }
 }

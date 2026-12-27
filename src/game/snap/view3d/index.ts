@@ -10,10 +10,12 @@ import { ELEVATION, PITCH_MAX, PITCH_MIN, tiltedProjection, type BoardProjection
 import { Atlas } from './atlas'
 import { Backdrop } from './backdrop'
 import { Demo } from './demos'
+import { AIR_MODELS } from './airship'
 import { AIM_ART, Diorama, JOKE_ART, PLAY_ART, SPECIAL_ART, type Studio, type Tier } from './diorama'
 import { Shelf, type EggSources } from './eggs'
 import { closeUpAt } from './closeUp'
-import { aimFeed, demoFeed, hand3dOn, hostFeed } from './feed'
+import { aimFeed, demoFeed, eggShow, hand3dOn, hostFeed } from './feed'
+import { Pedestal } from './pedestal'
 import { loadHand } from './hand'
 import { markUniforms } from './marks'
 import { loadThings } from './table'
@@ -44,7 +46,7 @@ const TURN_CAP = 1
 
 export class View3d {
   readonly renderer: WebGLRenderer
-  private studio: Studio; private main: Diorama; private little: Diorama | null = null; private demo: Demo | null = null
+  private studio: Studio; private main: Diorama; private little: Diorama | null = null; private demo: Demo | null = null; private pedestal: Pedestal | null = null
   private box = { left: 0, top: 0, width: 1, height: 1 }; private W = 1; private H = 1; private dpr = 1; private units = 8
   /** Where the player stands round the table: now, and where the drag wants them. */
   private yaw = 0; private pitch = ELEVATION; private toYaw = 0; private toPitch = ELEVATION; private drawnAt = 0
@@ -65,10 +67,15 @@ export class View3d {
     this.studio.shelf.lo = o.tier !== 'high'
     const hand = (o.tier !== 'high' ? o.light('hand.bin') : null) ?? o.hand(); this.handJob = hand ? loadHand(hand).then((h) => { this.studio.hand = h; hand3dOn.value = true }).catch(() => undefined) : Promise.resolve()
     this.main = new Diorama(this.studio); this.lay()
-    canvas.addEventListener('webglcontextlost', this.onLost)
+    canvas.addEventListener('webglcontextlost', this.onLost); this.showEggs()
     for (const n of [...AIM_ART, ...FX]) atlas.get(n)
   }
-  private onLost = (e: Event): void => { e.preventDefault(); this.lost = true }
+  private onLost = (e: Event): void => { e.preventDefault(); this.lost = true; eggShow.draw = null }
+  /** The gift screen may ask for its egg (a flat or lost view leaves it the painting). */
+  private showEggs(): void {
+    const st = this.studio; eggShow.still = st.calm || st.tier === 'low'
+    eggShow.draw = (c, skin, t) => { this.pedestal ??= new Pedestal(this.renderer, st.shelf, { lite: st.tier !== 'high', calm: eggShow.still, dpr: () => this.dpr }); return this.pedestal.draw(c, skin, t) }
+  }
   /** Puts the backdrop's picture under the pieces on every tier but the high one. */
   private lay(): void {
     const none = this.studio.tier === 'high'; if (this.o.back) this.o.back.style.visibility = none ? 'hidden' : ''
@@ -80,7 +87,7 @@ export class View3d {
   detail(tier: Tier, cap: number): void {
     const was = this.studio.tier; this.studio.tier = tier; this.cap = cap; this.studio.shelf.lo = tier !== 'high'
     if (was === 'high' && tier !== 'high') { this.main.lighten(); this.little?.lighten() }
-    this.lay(); this.sharpen()
+    this.lay(); this.sharpen(); eggShow.still = this.studio.calm || tier === 'low'; this.pedestal?.dispose(); this.pedestal = null
   }
   /** While what stands still is a picture, only the pieces give way to a slow device; a turning view is all drawn at once. */
   private sharpen(turning = false): void {
@@ -124,7 +131,7 @@ export class View3d {
     await files; m.pose(skins); await rest; await build()
   }
   /** The pictures of hits and specials: once the board is up, so that they never hold up its own. */
-  warm(): void { for (const n of [...JOKE_ART, ...PLAY_ART, ...SPECIAL_ART]) this.studio.atlas.get(n) }
+  warm(): void { for (const n of ['head-bomb', 'head-glue', 'head-orbit', ...AIR_MODELS]) this.studio.shelf.model(n, 'player'); for (const n of [...JOKE_ART, ...PLAY_ART, ...SPECIAL_ART]) this.studio.atlas.get(n) }
 
   render(s: BoardScene, now: number, zoom: number, flip: boolean, world: number): void {
     if (this.lost) return
@@ -163,6 +170,6 @@ export class View3d {
   get repaints(): number { return this.backdrop?.painted ?? 0 }
   /** Warm the models a match will show. */
   want(skins: Wear[]): void { for (const s of skins) this.studio.shelf.model(s.skin, s.side) }
-  dispose(): void { hand3dOn.value = false; this.canvas.removeEventListener('webglcontextlost', this.onLost); this.main.dispose(); this.little?.dispose(); this.backdrop?.dispose(); this.studio.shelf.dispose(); this.studio.hand?.geometry.dispose(); this.studio.atlas.texture.dispose(); this.renderer.dispose() }
+  dispose(): void { hand3dOn.value = false; eggShow.draw = null; this.pedestal?.dispose(); this.canvas.removeEventListener('webglcontextlost', this.onLost); this.main.dispose(); this.little?.dispose(); this.backdrop?.dispose(); this.studio.shelf.dispose(); this.studio.hand?.geometry.dispose(); this.studio.atlas.texture.dispose(); this.renderer.dispose() }
 }
 export const createView3d = (canvas: HTMLCanvasElement, o: View3dOptions): View3d => new View3d(canvas, o)

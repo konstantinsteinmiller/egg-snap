@@ -11,9 +11,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const BLENDER = process.env.BLENDER ?? 'C:/Program Files/Blender Foundation/Blender 5.1/blender.exe'
 const args = process.argv.slice(2)
 const LO = args.includes('--lo'), flags = args.filter((a) => a.startsWith('--') && a !== '--lo')
-const all = [...readFileSync(join(root, 'tools/blender/eggs.py'), 'utf8').matchAll(/@egg_def\('([\w-]+)'\)/g)].map((m) => m[1])
+const all = ['eggs', 'hatchlings'].flatMap((f) => [...readFileSync(join(root, `tools/blender/${f}.py`), 'utf8').matchAll(/@egg_def\('([\w-]+)'\)/g)].map((m) => m[1]))
 const ids = args.filter((a) => !a.startsWith('--'))
-const todo = ids.length ? all.filter((id) => ids.some((x) => id === x || id === `egg-${x}`)) : all
+const todo = ids.length ? all.filter((id) => ids.some((x) => id === x || id === `egg-${x}` || (['hatch', 'extra', 'head', 'air'].includes(x) && id.startsWith(`${x}-`)))) : all
 const src = LO ? mkdtempSync(join(tmpdir(), 'eggs-lo-')) : join(root, 'art-3d/eggs'); const out = join(root, LO ? 'public/models/lo' : 'public/models/eggs')
 mkdirSync(src, { recursive: true }); mkdirSync(out, { recursive: true })
 const jobs = Math.max(1, Math.min(8, Number(process.env.WORKERS ?? 8), todo.length))

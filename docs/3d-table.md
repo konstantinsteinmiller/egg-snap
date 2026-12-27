@@ -16,7 +16,14 @@ the lightest 3D step: measured, it is quicker there than the 2D board (`wants3d.
 | The sun and its two shadow pictures (standing things, moving things) | `view3d/light.ts` |
 | Eggs: models, batches, and their life (weight, blinking, looking, moods) | `view3d/eggs.ts`, `eggModel.ts` |
 | The child's hand that flicks a piece: skin, bones, the pull and the release | `view3d/hand.ts` |
-| Every mark on the board, one shader | `view3d/marks.ts` |
+| Every flat mark on the board, one shader | `view3d/marks.ts` |
+| Small solid things (smoke, crumbs, stars, notes, the parts of every sign), one instanced draw per kind | `view3d/toys.ts`, `bits.ts` |
+| The aim, the strength ring, danger and target rings, built from them; the strength's colour | `view3d/gizmo.ts`, `snap/strength.ts` |
+| See-through things: egg white and yolk, goo, the snore bubble, ice | `view3d/gel.ts` |
+| A rival's egg that breaks open beside the board | `view3d/broken.ts` |
+| The Air Strike: airship, basket, pilot, bomb | `view3d/airship.ts` |
+| How the rival's eggs look this round | `snap/looks.ts` |
+| One egg turning on a DOM canvas (the gift screen) | `view3d/pedestal.ts` |
 | The "NEW!" cards' scenes | `view3d/demos.ts` |
 | Right-drag / two-finger drag (only once BOTH fingers move: one finger is always a pull), and its wordless helper (from three won stages on) | `use/useTableOrbit.ts`, `SnapOrbitTip.vue` |
 | What the DOM hands over (aim, opponent, card) | `view3d/feed.ts` |
@@ -37,11 +44,22 @@ the lightest 3D step: measured, it is quicker there than the 2D board (`wants3d.
 - **Pieces stand upright** on their foot, like chess pieces; nothing leans to the camera. Only sparks and smoke face it.
 - **A knock turns a piece for good** (`knockTurn`): the way the other one rubbed past it, 17-60°, at most 75° from its
   seat, so a face never disappears. Only for the eye: the rules know nothing of it.
-- **A special is an enamel pin** (`Diorama.wear`): it sits on the shell beside the face, on the side the camera sees, and
-  rocks with the egg; on a round puck it lies in the middle. A stuck glue piece wears none: its puddle says it.
-- **Painted, not drawn:** hits, goo, frost, portals, belt and fizz arrows, grab and hover rings, the special's warning ring
-  and the whole aim kit wear their gouache paintings (`Marks.art`, one atlas). Only marks whose edge is a measure (blast,
-  falling parts, the arm's fan, a magnet's reach, the reticle) are drawn, with a brush look in the shader.
+- **A special wears its thing for a head** (`head-*` models): the egg is cut at its neck (`iSway.y`, `CUT` in `toy.ts`) and
+  the bomb with its burning fuse, the goo, the planet, the magnet … sits there with the egg's own face. A round flat puck
+  still wears the painted emblem.
+- **Everything on the table is solid:** what hatches, the airship, smoke, crumbs, stars, notes, and all the signs of a pull.
+  Signs wear an ink line and glow a little, so a shadow never hides their colour. Flat stay the paintings of hits, belts,
+  portals and frost on the ground, the splat on the glass and the shield over a block.
+- **A rival's egg that falls off** breaks in two on the table (`broken.ts`). It is a small simulation, not a film: height of the
+  break, throw, spin, how each half comes to lie (on its side, on its rim, upside down), size of the puddle and whether
+  the yolk holds are thrown anew each time; shells bounce, rock, push each other aside and stay off the frame. After 10 s
+  they sink into the table, the fluid soaks away and nothing is left to draw. At most 8 lie there, the oldest sinks first.
+  Your own eggs, and those that fall into a hole or are blown up, do not break.
+- **The rival's eggs change every round** (`looks.ts`): their costumes turn by a few shades and every second one puts something
+  on (bow tie, moustache, medal …). The first match ever is played against the plain ones. Size and weight never change.
+- **After a win** the big egg bursts, its hatchling (`hatch-01` to `-30`) comes out, dances its own dance (`dances.ts`) and runs off.
+  Nothing hints at the next rival, and there are no cracks on the big egg (owner, 27 Dec 2026).
+- A model of one plain colour has no `.webp`: list it in `BARE` (`eggs.ts`), or the game asks for a file that is not there.
 - **Coming up under the splash:** `main.ts` asks for the 3D code beside the match screen's (`use/wants3d.ts` says whether this
   visit gets it), each model file is fetched once (`view3d/files.ts`), the table's shapes and the room are built while files
   and shaders are on their way (`Table.furnish`), and the hits' and specials' pictures come after the board is up (`warm`).
@@ -56,6 +74,9 @@ the lightest 3D step: measured, it is quicker there than the 2D board (`wants3d.
   In lessons the band and knob stay beside it: they show where to drag.
 - **Turning:** the projection changes with the view, so aiming, tips and lessons stay right from every side. A short
   right click (or a two-finger tap) and every new match go back to the player's seat.
+- **The gift screen's egg** (`pedestal.ts`): the board stands frozen behind a reward, so the won egg is drawn into a picture of
+  its own with the same renderer and model and read back without waiting for the GPU. One still picture on weak devices and
+  with reduced motion; the painting only if there is no 3D table, for round pucks, or when the model takes too long.
 - **"NEW!" cards:** small boards played by the real rules from a script of shots. `tests/snap/demos.test.ts` checks that
   each still shows what its caption says. The flat board keeps the CSS demo.
 
@@ -67,10 +88,11 @@ Shape carries the meaning, colour supports it. New elements follow this table.
 |---|---|---|
 | Get out, this is lost | rim with **teeth pointing in**; fills up to the moment | ember; a bomb's own orange |
 | This part of the board falls next | the same teeth round the exact area, beads for the turns left | amber, ember on the last turn |
-| Yours, selected | the painted **grab ring**, arrows in; with a special armed its own ring (goo, flames, orbit) | gold, or the special's |
+| Yours, take this one | three thin **turning arcs**; with a special armed its own ring | green, or the special's |
+| How hard you pull | a **ring of cells** round the piece, filling from the side you pull to | green → yellow → orange → red (`strength.ts`) |
 | This one gets hit | four arcs with ticks, a pointer over its head | amber |
 | Your own egg gets hit | teeth and the red cancel badge | ember |
-| Power | arrow with five cells | gold → orange → ember, runs at full |
+| Power and way | arrow of **five darts** and a head, beads along the path | the strength's colour, the same as the ring |
 | Refused shot | grey arrow with a cross | grey, ember |
 | It carries you this way | lane with **running arrows** | amber; white on fizz |
 | It turns this way next | fan, **sweeping line**, arrow head | ember |
@@ -84,6 +106,9 @@ A mark's rim is the real reach: it takes the same number the rule uses (`tests/s
 
 - Eggs are sculpted by script: `node tools/blender/eggs.mjs [--blend] [ids…]` (definitions in `tools/blender/eggs.py`).
   Game files go to `public/models/eggs/`, sources (`.blend`, full-size textures) to `art-3d/eggs/`.
+- Hatchlings, extras, specials' heads and the airship are in `tools/blender/hatchlings.py`; `eggs.mjs hatch|extra|head|air` builds a
+  group, `--lo` its light twins. After changing a hatchling: `node tools/blender/hatch-art.mjs --port <vite port>` renders its
+  picture for the result card and the album.
 - The things on the six tables: `node tools/blender/props.mjs [1 2 …]` (definitions in `tools/blender/props.py`), to
   `public/models/table/`, sources to `art-3d/table/`. Keep the opponent's spots free: (−7, 0) and, on upright phones, (0, 6.5).
 - Contact sheets, with `npx vite --port 5391` running: `node tools/blender/sheet.mjs <out.png> "ids=egg-w1,egg-w2&cols=8" --port 5391` for eggs,

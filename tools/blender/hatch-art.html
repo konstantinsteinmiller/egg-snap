@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>hatch art</title><canvas id="c"></canvas>
+<script type="module">
+// Pictures of the hatchlings for the result card and the album: the game's own models and material, on no ground, with the kit's ink line round them.
+import * as T from 'three'
+import { loadEgg } from '/src/game/snap/view3d/eggModel.ts'
+import { toyMaterial } from '/src/game/snap/view3d/toy.ts'
+const S = 1024, INK = '#2b1a10', YAW = { 'hatch-28': -0.75, 'hatch-16': -0.6, 'hatch-10': -0.45 }
+const r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true }); r.outputColorSpace = T.LinearSRGBColorSpace; r.setSize(S, S); r.setClearColor(0, 0)
+window.picture = async (id, max) => {
+  const m = await loadEgg(id, `/models/eggs/${id}.egg`, `/models/eggs/${id}.webp`), yaw = YAW[id] ?? 0.22, el = 0.2
+  const cam = new T.PerspectiveCamera(22, 1, 0.1, 100); cam.position.set(Math.sin(yaw) * Math.cos(el) * 11, 1.35 + Math.sin(el) * 11, Math.cos(yaw) * Math.cos(el) * 11); cam.lookAt(0, 1.35, 0)
+  const mesh = new T.InstancedMesh(m.geometry, toyMaterial({ map: m.map, puck: true, pivots: m.pivots }), 1); mesh.setMatrixAt(0, new T.Matrix4()); mesh.frustumCulled = false
+  const at = (n, v) => m.geometry.setAttribute(n, new T.InstancedBufferAttribute(new Float32Array(v), 4)); at('iSway', [0, 0, 0, 0]); at('iFace', [0, 11, 0, 0]); at('iTint', [1, 1, 1, 0]); at('iFx', [1, 0, 0, m.brows ? 1 : 0])
+  const s = new T.Scene(); s.add(mesh); await new Promise((d) => setTimeout(d, 60)); r.clear(); r.render(s, cam)
+  const layer = (f) => { const c = document.createElement('canvas'); c.width = c.height = S; f(c.getContext('2d', { willReadFrequently: true })); return c }
+  const pic = layer((x) => x.drawImage(r.domElement, 0, 0)), dark = layer((x) => { x.drawImage(pic, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = INK; x.fillRect(0, 0, S, S) }), W = 9
+  const all = layer((x) => { for (let i = 0; i < 40; i++) x.drawImage(dark, W * Math.cos(i * Math.PI / 20), W * Math.sin(i * Math.PI / 20)); x.drawImage(pic, 0, 0) })
+  const px = all.getContext('2d').getImageData(0, 0, S, S).data; let x0 = S, y0 = S, x1 = 0, y1 = 0; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (px[(y * S + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+  const w = x1 - x0 + 5, h = y1 - y0 + 5, k = max / Math.max(w, h), out = document.createElement('canvas'); out.width = Math.round(w * k); out.height = Math.round(h * k)
+  const o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(all, x0 - 2, y0 - 2, w, h, 0, 0, out.width, out.height); return out.toDataURL('image/webp', 0.88)
+}
+document.title = 'ready'
+</script>

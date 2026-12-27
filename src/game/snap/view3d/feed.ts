@@ -7,6 +7,7 @@ import type { AimView } from '../engine'
 import type { BlobEmotion } from '../blob'
 import type { Act } from '../comedy'
 import type { Habit } from '../rivals'
+import { PLAIN, type Look } from '../looks'
 import type { SetupKind } from '../setup'
 import type { Reply } from '../tricks'
 
@@ -31,15 +32,15 @@ export interface HostFeed {
   since: number
   /** Where it looks, stage css px. */
   look: { x: number; y: number } | null
-  /** Its one habit, the joke it plays right now (comedy.ts), and how cracked its shell is (0..1). */
-  habit: Habit; act: Act | null; cracks: number
-  /** The match is won: since when (s) it bursts, what hatches (a picture), and who comes next (a skin), as a shadow. */
-  finale: { at: number; art: string | null; next: string | null } | null
+  /** Its one habit, and the joke it plays right now (comedy.ts). */
+  habit: Habit; act: Act | null
+  /** The match is won: since when (s) it bursts, and what hatches (a model, `hatch-NN`). */
+  finale: { at: number; hatch: string | null } | null
 }
 export const hostFeed: { current: HostFeed | null } = { current: null }
 
-/** What the scene tells the opponent (use/useSnapComedy.ts): who sits there, the joke it plays, its cracks, its end. Read every frame, never watched. */
-export const hostPlay: { skin: string | null; habit: Habit; act: (now: number) => Act | null; cracks: number; finale: HostFeed['finale'] } = { skin: null, habit: 'peer', act: () => null, cracks: 0, finale: null }
+/** What the scene tells the opponent (use/useSnapComedy.ts): who sits there, the joke it plays, its end. Read every frame, never watched. */
+export const hostPlay: { skin: string | null; habit: Habit; act: (now: number) => Act | null; finale: HostFeed['finale'] } = { skin: null, habit: 'peer', act: () => null, finale: null }
 
 /** What else plays on the match's table: nothing of it changes the match. */
 export interface PlayFeed {
@@ -53,16 +54,21 @@ export interface PlayFeed {
   pulls: number
   /** The helper that sets this stage's table (setup.ts): since when (s; Infinity: not yet), when a shot ended it (s after that), or `again`: a later visit, the eggs only pop up. */
   setup: { kind: SetupKind; at: number; cut: number | null; again: boolean } | null
-  /** The helper of the next stage, if that one is new: its shadow comes with the next rival's. */
-  nextSetup: SetupKind | null
+  /** How the rival's eggs look this round (looks.ts). */
+  look: Look
+  /** One of them broke on the table. */
+  onBreak: (() => void) | null
   /** An egg met a thing on the table, or the glass. */
   onHit: ((what: Reply | 'glass', thing: string | null, owner: 'player' | 'npc') => void) | null
 }
-export const playFeed: PlayFeed = { dance: null, tiptoe: false, room: 0, secret: null, pulls: 0, setup: null, nextSetup: null, onHit: null }
+export const playFeed: PlayFeed = { dance: null, tiptoe: false, room: 0, secret: null, pulls: 0, setup: null, look: PLAIN, onBreak: null, onHit: null }
 
 /** The "New!" card's demo: where it is drawn, what it shows and how far it is. */
 export interface DemoFeed { canvas: HTMLCanvasElement; idea: string; /** Ms into this pass. */ ms: number; boardSkin: string; skins: { player: string; npc: string } }
 export const demoFeed: { current: DemoFeed | null } = { current: null }
+
+/** One egg on a canvas of the caller's, asked for frame by frame (pedestal.ts): true once it shows. `still`: one picture is enough (weak devices, reduced motion). */
+export const eggShow: { draw: ((canvas: HTMLCanvasElement, skin: string, t: number) => boolean) | null; still: boolean } = { draw: null, still: false }
 
 /** The 3D table is up and draws the board (else the 2D canvas does). */
 export const view3dOn = shallowRef(false)

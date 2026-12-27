@@ -9,7 +9,7 @@ const rows = Math.ceil(ids.length / cols), c = document.getElementById('c')
 const r = new T.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = T.LinearSRGBColorSpace
 r.setSize(cols * S, rows * S); r.setClearColor(0xd9b98a); r.autoClear = false; r.clear(); r.setScissorTest(true)
 const view = q.get('view') ?? 'front', el = { front: 8, game: 52, back: 20 }[view] * Math.PI / 180, yaw = view === 'back' ? 2.5 : +(q.get('yaw') ?? 0.25)
-const cam = new T.PerspectiveCamera(22, 1, 0.1, 100); cam.position.set(Math.sin(yaw) * Math.cos(el) * 9.6, 1.35 + Math.sin(el) * 9.6, Math.cos(yaw) * Math.cos(el) * 9.6); cam.lookAt(0, 1.35, 0)
+const D = +(q.get('dist') ?? 9.6), cy = +(q.get('cy') ?? 1.35), cam = new T.PerspectiveCamera(22, 1, 0.1, 100); cam.position.set(Math.sin(yaw) * Math.cos(el) * D, cy + Math.sin(el) * D, Math.cos(yaw) * Math.cos(el) * D); cam.lookAt(0, cy, 0)
 await Promise.all(ids.map(async (id, i) => {
   const m = await loadEgg(id, `/models/${q.has("lo") ? "lo" : "eggs"}/${id}.egg`, `/models/eggs/${id}.webp`)
   const mesh = new T.InstancedMesh(m.geometry, toyMaterial({ map: m.map, puck: true, pivots: m.pivots }), 1); mesh.setMatrixAt(0, new T.Matrix4().makeTranslation(0, 0.9, 0).multiply(new T.Matrix4().makeRotationX(-(+(q.get('pitch') ?? 0)) * Math.PI / 180)).multiply(new T.Matrix4().makeTranslation(0, -0.9, 0))); mesh.frustumCulled = false

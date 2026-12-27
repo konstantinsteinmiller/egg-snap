@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import bpy
 import egglib as L
-import eggs
+import eggs, hatchlings   # (hatchlings add theirs to eggs.EGGS)
 
 args = sys.argv[sys.argv.index('--') + 1:]
 out = args[args.index('--out') + 1]; ids = [a for i, a in enumerate(args) if a in eggs.EGGS] or list(eggs.EGGS)

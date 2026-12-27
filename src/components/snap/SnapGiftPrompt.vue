@@ -31,6 +31,7 @@ import { puckArtSrc } from '@/game/snap/puckArt'
 import { shippedSrcHiDpi } from '@/use/useArtOverrides'
 import { runeKitSrc } from '@/use/useRuneKit'
 import { realTicks } from '@/utils/realTicks'
+import { eggShow } from '@/game/snap/view3d/feed'
 
 const props = withDefaults(defineProps<{ skinId: string; autoMs?: number; hold?: boolean; title?: string }>(), { autoMs: 0, hold: false, title: '' })
 const emit = defineEmits<{ (e: 'answer', equip: boolean): void; (e: 'explore'): void }>()
@@ -49,13 +50,35 @@ const swatch = computed(() => {
     boxShadow: `inset 0 0 0 0.35rem ${skin.value.player.ring}, 0 0 1.6rem ${skin.value.player.glow}`
   }
 })
+const beatTimers: number[] = []
+/** On the 3D table the won egg is the sculpted one, turning in the light (view3d/pedestal.ts); its painting stands in until
+ *  it is there, on the flat board and for the round pucks. */
+const stand = ref<HTMLCanvasElement | null>(null)
+const solid = ref(false)
+/** The painting waits this long for the sculpted egg, so that the two never swap before one's eyes (ms). */
+const PAINT_AFTER = 450
+const painted = ref(!(getPuckSkin(props.skinId).egg && eggShow.draw))
+let raf = 0, since = 0
+const turn = (now: number): void => {
+  raf = requestAnimationFrame(turn)
+  if (!stand.value || !eggShow.draw) return
+  if (!solid.value || !since) since = now
+  const there = eggShow.draw(stand.value, props.skinId, (now - since) / 1000)
+  if (there !== solid.value) solid.value = there
+  if (there && eggShow.still) cancelAnimationFrame(raf)
+}
+onMounted(() => {
+  if (painted.value) return
+  raf = requestAnimationFrame(turn)
+  beatTimers.push(window.setTimeout(() => { painted.value = true }, PAINT_AFTER))
+})
+onBeforeUnmount(() => cancelAnimationFrame(raf))
 const compact = computed(() => isMobileLandscape.value || isShortViewport.value)
 // The reveal's beats (Glyphyx ChestOverlay): the egg rises first, the rays flare
 // as it lands, the confetti a beat after, so it falls through the flare.
 const BEATS = { stage: 260, confetti: 380 } as const
 const lit = ref(false)
 const thrown = ref(false)
-const beatTimers: number[] = []
 
 const TICK_MS = 100
 // The count is NOT reactive (#rec-21): a ref here re-rendered the whole prompt, its buttons and their labels ten
@@ -100,7 +123,8 @@ onBeforeUnmount(() => {
       div.gift__title.game-text(v-if="compact") {{ props.title || t('snap.gift.title') }}
       div.gift__hero
         span.gift__rays(aria-hidden="true" :class="{ 'is-art': !!raysArt }" :style="raysArt ? { backgroundImage: `url(${raysArt})` } : undefined")
-        span.gift__puck(:class="{ 'is-egg': skin.egg }" :style="swatch")
+        span.gift__puck(v-show="painted && !solid" :class="{ 'is-egg': skin.egg }" :style="swatch")
+        canvas.gift__solid(ref="stand" v-show="skin.egg" :class="{ 'is-there': solid }" aria-hidden="true" data-gift-solid)
       div.gift__name.game-text {{ name }}
       p.gift__body.game-text {{ t('snap.gift.body') }}
       div.gift__actions.flex.flex-col.items-center.gap-2
@@ -169,6 +193,14 @@ onBeforeUnmount(() => {
   &.is-egg
     border-radius: 0
     height: 74%
+.gift__solid
+  position: absolute
+  inset: -4%
+  width: 108%
+  height: 108%
+  opacity: 0
+  &.is-there
+    opacity: 1
 .gift__equip
   position: relative
 .gift__fuse

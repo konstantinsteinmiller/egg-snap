@@ -13,6 +13,8 @@ export interface SnapDevHandle {
   setCoins: (n: number) => void
   /** Set the player's progression level (the NPC level of the classic board). */
   setLevel: (n: number) => void
+  /** The gift screen with this skin. */
+  reveal?: (skin: string) => void
   /** Ids of the stages that can be loaded. */
   stages: () => string[]
   /** Start a fresh match on this stage (throws on an unknown id). */

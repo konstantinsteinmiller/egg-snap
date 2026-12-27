@@ -28,9 +28,9 @@ export class Comedy {
   stop(): void { this.act = null }
 }
 
-/** The end of a won match (s after it): the shell bursts, something hatches and dances along, badly, and runs; then the
- *  shadow of who comes next falls on the wall. Any press skips it. */
-export const FINALE = Object.freeze({ burst: 0.35, dance: 0.95, run: 2, shadow: 2.05, end: 2.7 })
+/** The end of a won match (s after it): the shell bursts, something hatches and dances, and runs. Any press skips
+ *  it. (Who comes next is not shown: a dark figure there looked like a fault, owner 27 Dec 2026.) */
+export const FINALE = Object.freeze({ burst: 0.35, dance: 0.85, run: 2.4, end: 2.85 })
 /** The dare (hook 9): from the third won stage on, on every third win or so, never on a boss; and how long it waits for a pull (s). */
 export const DARE_FROM = 3, DARE_EVERY = 3, DARE_WAIT_S = 3
 export const dareDue = (o: { won: boolean; boss: boolean; cleared: number; wins: number; campaign: boolean }): boolean => o.won && o.campaign && !o.boss && o.cleared >= DARE_FROM && o.wins % DARE_EVERY === 1

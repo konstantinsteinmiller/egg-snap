@@ -22,5 +22,7 @@ export const rivalFor = (stageId: string, world: number, boss: boolean, playerSk
 /** What hatches when a rival is beaten: one picture per stage, `images/snap/hatch/NN` (scripts/art/jobs/snap-comedy.mjs). */
 export const HATCH_STAGES: readonly string[] = Object.freeze(Object.keys(RIVALS))
 export const hatchArt = (stageId: string): string | null => { const i = HATCH_STAGES.indexOf(stageId); return i < 0 ? null : `images/snap/hatch/${String(i + 1).padStart(2, '0')}.webp` }
+/** The same as a model on the 3D table (tools/blender/hatchlings.py). */
+export const hatchModel = (stageId: string): string | null => { const i = HATCH_STAGES.indexOf(stageId); return i < 0 ? null : `hatch-${String(i + 1).padStart(2, '0')}` }
 /** The album key of a stage's trick shot (a save counter, 1 once it was hit). */
 export const trickKey = (stageId: string): string => `trick:${stageId}`

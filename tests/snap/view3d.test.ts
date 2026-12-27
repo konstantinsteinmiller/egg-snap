@@ -13,7 +13,7 @@ import { snapLayout } from '@/game/snap/layout'
 import { ELEVATION, fitCamera, flatProjection, PITCH_MAX, PITCH_MIN, project, tiltedProjection, unproject, WAIST } from '@/game/snap/view/projection'
 import { loadEgg, parseEgg } from '@/game/snap/view3d/eggModel'
 import { AIM_ART, PLAY_ART, SPECIAL_ART } from '@/game/snap/view3d/diorama'
-import { Eggs, FACE_MAX, knockTurn, Lives, pinAt, type EggPose } from '@/game/snap/view3d/eggs'
+import { Eggs, FACE_MAX, knockTurn, Lives, type EggPose } from '@/game/snap/view3d/eggs'
 import { boneMatrices, flickRow, HAND_SIZE, Hands, parseHand, pullRow, restBack, type Hold } from '@/game/snap/view3d/hand'
 import { mergeToy } from '@/game/snap/view3d/kit'
 import { M, type Marks } from '@/game/snap/view3d/marks'
@@ -204,9 +204,6 @@ describe('knocks and pins', () => {
     const w = worldOf('w1-1'), lives = new Lives(), p = w.pucks[0]!, step = (n: number): void => { for (let i = 0; i < n; i++) lives.step(w.pucks, i / 60, 1 / 60, false, false) }
     const look = (): number => lives.pose(p, 0, 0, 9, { at: null, pulled: -1, scared: new Set() }, false).yaw
     step(90); const before = look(); p.vx = 4; p.vy = -2; step(20); p.vx = 0; p.vy = 0; step(1); step(240); const after = look(); expect(Math.abs(after - before)).toBeGreaterThan(0.2); step(240); expect(look()).toBeCloseTo(after, 2)
-  })
-  it('the pin sits beside the face and faces the camera from every side', () => {
-    for (let f = -3.14; f <= 3.14; f += 0.02) for (const side of [1, -1] as const) { if (side * f > 0.35 && side * f < 0.4) continue; const at = pinAt(f, side); expect(Math.abs(at)).toBeLessThan(0.81); if (side * f <= 0.35) expect(Math.abs(at - f)).toBeGreaterThan(0.44) }
   })
   it('every painting the table asks for ships', () => {
     for (const path of [...AIM_ART, ...PLAY_ART, ...SPECIAL_ART]) expect(existsSync(`public/${path}`), path).toBe(true)

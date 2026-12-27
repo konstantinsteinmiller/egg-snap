@@ -82,7 +82,7 @@ const feedHost = (c: HTMLCanvasElement, now: number): void => {
   const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), world = props.world ?? 0
   hostFeed.current = world < 1 ? null : {
     box: { left: r.left - s.left, top: r.top - s.top, w: r.width, h: r.height },
-    skin: hostPlay.skin ?? `${props.boss ? 'eggboss' : 'egg'}-w${world}`, habit: hostPlay.habit, act: hostPlay.act(now / 1000), cracks: hostPlay.cracks, finale: hostPlay.finale, boss: !!props.boss, emotion, since: emotionSince / 1000,
+    skin: hostPlay.skin ?? `${props.boss ? 'eggboss' : 'egg'}-w${world}`, habit: hostPlay.habit, act: hostPlay.act(now / 1000), finale: hostPlay.finale, boss: !!props.boss, emotion, since: emotionSince / 1000,
     look: props.lookAt ? { x: props.lookAt.x - s.left, y: props.lookAt.y - s.top } : null
   }
 }

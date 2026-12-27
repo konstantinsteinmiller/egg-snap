@@ -51,7 +51,7 @@ attribute vec2 aUv;
 varying vec2 vUv2;
 #endif
 #ifdef PUCK
-// x lean across, y lean along, z ear sway across, w sway along
+// x turn of the costume's colours (rad), y (CUT) below 1 how its arms flap, else where it is cut, z ear sway across, w sway along
 attribute vec4 iSway;
 // x blink, y mouth id, z brow angle, w look (-1..1)
 attribute vec4 iFace;
@@ -63,6 +63,13 @@ uniform vec3 uPiv[8];
 uniform float uTime;
 varying vec4 vTint;
 varying vec2 vFx;
+varying float vHue;
+#ifdef CUT
+varying vec3 vLoc; varying float vCut; varying vec3 vNor;
+#endif
+#endif
+#ifdef TINTED
+attribute vec4 iCol; uniform float uShPass; varying float vInk;
 #endif
 varying vec3 vCol; varying float vAo; varying vec3 vN; varying vec3 vW; varying vec2 vMat; varying float vGlow;
 #ifdef RIG
@@ -103,7 +110,12 @@ void main() {
   }
   float w = aMat.z;
   p.x += iSway.z * w * 0.42; p.z += iSway.w * w * 0.42; p.y -= (abs(iSway.z) + abs(iSway.w)) * w * 0.08;
-  p.x += iSway.x * p.y; p.z += iSway.y * p.y;
+  vHue = part < 0.5 || part > 19.5 ? iSway.x : 0.0; // never the eyes
+#ifdef CUT
+  float flap = abs(iSway.y) < 0.99 ? iSway.y : 0.0; p.y += flap * w * sign(p.x) * 0.55; p.x -= abs(flap) * w * sign(p.x) * 0.12;
+  vLoc = p; vNor = n; vCut = abs(iSway.y) < 0.99 ? 0.0 : iSway.y;
+  if (abs(vCut) > 9.0 && part > 0.5 && part < 19.5) p = vec3(0.0, 0.9, 0.0); // a broken shell has no face
+#endif
   vTint = iTint; vFx = iFx.xy;
 #endif
 #if defined(USE_INSTANCING)
@@ -126,7 +138,13 @@ void main() {
   vW = w4.xyz;
   mat3 nm = mat3(m); n /= vec3(dot(nm[0], nm[0]), dot(nm[1], nm[1]), dot(nm[2], nm[2]));
   vN = normalize(nm * n);
+#ifdef TINTED
+  vInk = step(0.5, aMat.w * 255.0); vCol *= iCol.rgb; if (vInk > 0.5) w4.xyz += vN * 0.022;
+#endif
   gl_Position = projectionMatrix * viewMatrix * w4;
+#ifdef FRONT
+  if (uShPass < 0.5) { vec4 q = projectionMatrix * (viewMatrix * w4 + vec4(0.0, 0.0, FRONT, 0.0)); gl_Position.z = q.z / q.w * gl_Position.w; } // a sign wins against the pieces it reaches across, not against its own parts
+#endif
 #ifdef SKIN
   if (uShPass < 0.5) { // the sleeve passes over the pieces it reaches across, it never runs through them
     vec4 q = projectionMatrix * (viewMatrix * w4 + vec4(0.0, 0.0, 0.9 * dot(step(vec4(float(SKIN) - 1.5), aBone), aWeight), 0.0)); gl_Position.z = q.z / q.w * gl_Position.w;
@@ -145,12 +163,16 @@ uniform sampler2D uMap;
 varying vec2 vUv2;
 #endif
 #ifdef PUCK
-varying vec4 vTint; varying vec2 vFx;
+varying vec4 vTint; varying vec2 vFx; varying float vHue;
+#ifdef CUT
+varying vec3 vLoc; varying float vCut; varying vec3 vNor;
+#endif
+vec3 turned(vec3 c, float a) { const vec3 k = vec3(0.57735); float C = cos(a); return clamp(c * C + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - C), 0.0, 1.0); }
+#endif
+#ifdef TINTED
+varying float vInk;
 #endif
 uniform float uOpacity;
-#ifdef RIG
-uniform float uDark; // 1: only its shadow is to be seen
-#endif
 #ifdef SKIN
 varying float vFade;
 #endif
@@ -175,6 +197,12 @@ vec3 room(vec3 base, vec3 n, float ao) {
 }
 #endif
 void main() {
+#ifdef CUT
+  // |cut| is the height; from 10 on it is a break with a jagged rim. Above 0 the upper part stays, below 0 the lower one.
+  float cutAt = abs(vCut), jag = step(9.0, cutAt), over = 1.0; cutAt -= 10.0 * jag;
+  if (jag > 0.5) { float az = atan(vLoc.x, vLoc.z), u = az / 6.2831853 * 9.0; float j = 0.13 * (abs(fract(u) - 0.5) * 4.0 - 1.0) + 0.04 * sin(az * 5.0 + 1.0); cutAt += j; }
+  if (vCut != 0.0) { over = (vLoc.y - cutAt) * sign(vCut); if (over < 0.0) discard; }
+#endif
 #ifdef SKIN
   if (vFade < 0.02 || (uShPass > 0.5 && vFade < 0.5)) discard;
 #endif
@@ -183,11 +211,21 @@ void main() {
 #ifdef TEXTURED
   if (vUv2.y >= 0.0) base = texture2D(uMap, vUv2, -0.7).rgb;
 #endif
+#ifdef PUCK
+  if (vHue != 0.0) base = turned(base, vHue);
+#endif
   vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
 #ifdef DOUBLE
   if (dot(n, v) < 0.0) n = -n;
 #endif
   float gloss = vMat.x; float a = uOpacity; float ao = vAo;
+#ifdef CUT
+  if (vCut != 0.0) { // the shell's inside, and its thickness at the rim
+    vec3 mid = vec3(vLoc.x, (vLoc.y - 0.93) / (vLoc.y > 0.93 ? 1.47 : 1.02), vLoc.z); // the costume's inner side lies within the shell: it is shell, too
+    if (!gl_FrontFacing || (jag > 0.5 && dot(vNor, mid) < 0.0 && dot(mid, mid) < 1.02)) { base = vec3(0.98, 0.93, 0.82) * (0.72 + 0.28 * smoothstep(0.0, 0.5, over)); gloss = 0.35; ao = 0.8; }
+    else if (jag > 0.5 && over < 0.05) { base = vec3(1.0, 0.96, 0.87); gloss = 0.2; ao = 1.0; }
+  }
+#endif
 #ifdef SKIN
   a *= vFade;
 #endif
@@ -240,8 +278,8 @@ void main() {
 #ifdef PUCK
   col = mix(col, vec3(1.0, 0.97, 0.88), vFx.y);
 #endif
-#ifdef RIG
-  col = mix(col, vec3(0.07, 0.035, 0.05), uDark);
+#ifdef TINTED
+  if (vInk > 0.5) col = vec3(0.169, 0.102, 0.063);
 #endif
   gl_FragColor = vec4(min(col, 1.0) , 1.0) * a;
 }
@@ -251,6 +289,10 @@ export interface ToyOptions {
   map?: Texture | null
   /** Egg instances: spring sway, face and tint per puck. */
   puck?: boolean
+  /** Egg instances that can be cut in two and seen into, or flap their arms (`iSway.y`): one program for both, compiled before the first of them. */
+  cut?: boolean
+  /** Small solid things: a colour each, ink round those that are signs (`aMat.w`). `front`: how far they win against what stands before them. */
+  tinted?: boolean; front?: number
   /** Part pivots (egg models). */
   pivots?: Vector3[]
   transparent?: boolean
@@ -275,7 +317,10 @@ export const toyMaterial = (o: ToyOptions = {}): ShaderMaterial => {
   const defines: Record<string, string> = {}
   if (o.map) defines.TEXTURED = ''
   if (o.puck) defines.PUCK = ''
-  if (o.double) defines.DOUBLE = ''
+  if (o.double || o.cut) defines.DOUBLE = ''
+  if (o.cut) defines.CUT = ''
+  if (o.tinted) defines.TINTED = ''
+  if (o.front) defines.FRONT = o.front.toFixed(2)
   if (o.rig) defines.RIG = String(o.rig.length)
   if (o.skin) defines.SKIN = String(o.skin.length)
   if (o.world) Object.assign(defines, { WORLD: '', ROOM_X: ROOM_X.toFixed(1), WIN_Z: SUN_WINDOW.z.toFixed(1), WIN_HALF: SUN_WINDOW.half.toFixed(1), WIN_LO: SUN_WINDOW.lo.toFixed(1), WIN_HI: SUN_WINDOW.hi.toFixed(1) })
@@ -284,10 +329,10 @@ export const toyMaterial = (o: ToyOptions = {}): ShaderMaterial => {
   return new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, defines,
     uniforms: {
-      ...sunUniforms, ...(o.world ?? {}), uBones: { value: o.rig ?? o.skin ?? [] }, uTime: toyTime, uMap: { value: o.map ?? null }, uOpacity: { value: o.opacity ?? 1 }, uDark: { value: 0 },
+      ...sunUniforms, ...(o.world ?? {}), uBones: { value: o.rig ?? o.skin ?? [] }, uTime: toyTime, uMap: { value: o.map ?? null }, uOpacity: { value: o.opacity ?? 1 },
       uPiv: { value: o.pivots ?? Array.from({ length: 8 }, () => new Vector3()) }
     },
-    side: o.double ? DoubleSide : FrontSide,
+    side: o.double || o.cut ? DoubleSide : FrontSide,
     transparent: !!o.transparent, premultipliedAlpha: true, depthWrite: true
   })
 }

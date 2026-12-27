@@ -1,5 +1,5 @@
 // Three seconds of victory for every skin (owner 27 Dec 2026, hook 10), all moves our own: a step, how the turn goes with
-// it, and what flies about. Poses only, for the pieces that are drawn anyway, so it costs no device anything.
+// it, and what flies about. What hatches out of a beaten rival (`hatch-NN`) dances too. Poses only, for the pieces that are drawn anyway, so it costs no device anything.
 export type Step = 'bounce' | 'sway' | 'stomp' | 'spin' | 'wave' | 'march' | 'jitter' | 'glide' | 'flip' | 'bow' | 'vanish' | 'reboot' | 'sneeze' | 'peck' | 'swim' | 'strut'
 export type Turn = 'none' | 'beat' | 'slow' | 'half'
 export type Flair = 'none' | 'notes' | 'sparks' | 'dust' | 'puff'
@@ -15,15 +15,21 @@ export const DANCES: Readonly<Record<string, Dance>> = Object.freeze({
   'egg-halloween': d('sway', 'half', 'puff', 1.8), 'egg-king': d('bow', 'none', 'sparks', 1.2), 'egg-kitten': d('peck', 'beat', 'notes', 2), 'egg-mummy': d('jitter', 'half', 'puff', 1.6), 'egg-panda': d('flip', 'none', 'dust', 1.2),
   'egg-penguin': d('march', 'none', 'none', 3), 'egg-pirate': d('strut', 'beat', 'notes', 2), 'egg-princess': d('bow', 'slow', 'notes', 1.4), 'egg-rockstar': d('stomp', 'beat', 'notes', 2.8), 'egg-santa': d('bounce', 'none', 'puff', 1.6),
   'egg-snowman': d('wave', 'slow', 'puff', 1.4), 'egg-strawberry': d('spin', 'beat', 'none', 3), 'egg-surprise': d('jitter', 'beat', 'sparks', 3), 'egg-unicorn': d('march', 'slow', 'sparks', 2), 'egg-vampire': d('glide', 'half', 'none', 1.4),
-  'egg-viking': d('stomp', 'half', 'sparks', 2), 'egg-wizard': d('vanish', 'slow', 'sparks', 1.6), 'egg-yolk': d('sway', 'slow', 'sparks', 2.4)
+  'egg-viking': d('stomp', 'half', 'sparks', 2), 'egg-wizard': d('vanish', 'slow', 'sparks', 1.6), 'egg-yolk': d('sway', 'slow', 'sparks', 2.4),
+  'hatch-01': d('bounce', 'beat', 'dust', 3), 'hatch-02': d('peck', 'none', 'notes', 3.4), 'hatch-03': d('strut', 'half', 'notes', 2.6), 'hatch-04': d('stomp', 'none', 'puff', 2.6), 'hatch-05': d('spin', 'none', 'sparks', 2),
+  'hatch-06': d('flip', 'none', 'none', 1.6), 'hatch-07': d('march', 'beat', 'sparks', 3), 'hatch-08': d('jitter', 'beat', 'notes', 3), 'hatch-09': d('bounce', 'none', 'puff', 2.6), 'hatch-10': d('stomp', 'half', 'dust', 2.2),
+  'hatch-11': d('sway', 'none', 'notes', 2.4), 'hatch-12': d('jitter', 'none', 'none', 3), 'hatch-13': d('stomp', 'beat', 'dust', 2.2), 'hatch-14': d('sway', 'half', 'notes', 2.2), 'hatch-15': d('bow', 'beat', 'sparks', 2),
+  'hatch-16': d('glide', 'slow', 'none', 1.8), 'hatch-17': d('spin', 'beat', 'sparks', 2.4), 'hatch-18': d('jitter', 'half', 'none', 2.4), 'hatch-19': d('bounce', 'half', 'dust', 2.8), 'hatch-20': d('glide', 'beat', 'sparks', 2),
+  'hatch-21': d('swim', 'none', 'none', 2), 'hatch-22': d('strut', 'beat', 'sparks', 2.6), 'hatch-23': d('swim', 'half', 'notes', 2.2), 'hatch-24': d('sway', 'beat', 'none', 2.6), 'hatch-25': d('march', 'half', 'dust', 2.8),
+  'hatch-26': d('strut', 'none', 'notes', 2.2), 'hatch-27': d('glide', 'slow', 'puff', 1.8), 'hatch-28': d('march', 'none', 'dust', 3.2), 'hatch-29': d('bow', 'slow', 'sparks', 1.8), 'hatch-30': d('stomp', 'beat', 'notes', 3)
 })
 export const danceOf = (skin: string): Dance => DANCES[skin] ?? d('bounce', 'none', 'none', 2)
 
 /** Piece number `i` of the group, `t` s into the dance (offsets in egg radii); null when it is over. */
-export const dancePose = (dance: Dance, t: number, i = 0, calm = false): DancePose | null => {
-  if (t < 0 || t >= DANCE_S) return null
+export const dancePose = (dance: Dance, t: number, i = 0, calm = false, lasts = DANCE_S): DancePose | null => {
+  if (t < 0 || t >= lasts) return null
   const o: DancePose = { x: 0, y: 0, z: 0, yaw: 0, roll: 0, pitch: 0, tall: 1, size: 1, blink: 0, mouth: 'happy' }; if (calm) return o
-  const b = t * dance.tempo + i * 0.13, u = b % 1, side = Math.floor(b) % 2 ? 1 : -1, hop = 4 * u * (1 - u), S = Math.sin(b * Math.PI), ease = Math.min(1, t / 0.2, (DANCE_S - t) / 0.25)
+  const b = t * dance.tempo + i * 0.13, u = b % 1, side = Math.floor(b) % 2 ? 1 : -1, hop = 4 * u * (1 - u), S = Math.sin(b * Math.PI), ease = Math.min(1, t / 0.2, (lasts - t) / 0.25)
   switch (dance.step) {
     case 'bounce': o.y = hop * 1.1; o.tall = 1 + 0.16 * Math.sin(u * 6.28 + 1.2); break
     case 'sway': o.roll = S * 0.42; o.x = S * 0.25; break

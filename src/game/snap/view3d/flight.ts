@@ -22,6 +22,7 @@ export class Flyers {
   private glass = false; private first = true
   /** A new match: the first one that flies takes the nearest thing. */
   fresh(): void { this.out.clear(); this.glass = false; this.first = true }
+  has(id: number): boolean { return !!this.out.get(id) }
   forget(id: number): void { this.out.delete(id) }
   get flying(): number { let n = 0; for (const f of this.out.values()) if (f) n++; return n }
   /** A piece went over the edge: does it fly on? True: it is drawn here from now on. */

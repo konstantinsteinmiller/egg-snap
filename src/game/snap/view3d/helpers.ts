@@ -66,10 +66,9 @@ export class Helper {
   constructor() { this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 8; this.mesh.layers.enable(MOVING) }
   /** Built once, before it is needed: a model takes a few milliseconds. */
   build(kind: SetupKind): BufferGeometry { let g = this.made.get(kind); if (!g) this.made.set(kind, (g = mergeToy(BUILD[kind]().map((k) => k.build()), true))); return g }
-  /** `dark`: only its shadow is to be seen (0..1). */
-  show(kind: SetupKind, parts: Parts, dark = 0): void {
+  show(kind: SetupKind, parts: Parts): void {
     this.mesh.visible = parts.some((p) => p && p.s > 0.01); if (!this.mesh.visible) return
-    this.mesh.geometry = this.build(kind); this.mat.uniforms.uDark!.value = dark
+    this.mesh.geometry = this.build(kind);
     parts.forEach((p: Place | null, i) => { if (p) this.bones[i]!.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.rx, p.ry, p.rz)), S.setScalar(p.s)); else this.bones[i]!.copy(GONE) })
   }
   hide(): void { this.mesh.visible = false }

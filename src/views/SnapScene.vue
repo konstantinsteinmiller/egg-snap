@@ -93,8 +93,8 @@ import SnapSlamButton from '@/components/snap/SnapSlamButton.vue'
 import SnapPlayCalls from '@/components/snap/SnapPlayCalls.vue'
 import { useSnapComedy } from '@/use/useSnapComedy'
 import { DARE_WAIT_S, dareDue } from '@/game/snap/comedy'
-import { hostPlay } from '@/game/snap/view3d/feed'
-import { hatchArt } from '@/game/snap/rivals'
+import { hostPlay, playFeed } from '@/game/snap/view3d/feed'
+import { hatchArt, hatchModel } from '@/game/snap/rivals'
 import { dareBoard } from '@/game/snap/stages/dare'
 import { realTicks } from '@/utils/realTicks'
 import { createEggVoice } from '@/game/snap/eggVoice'
@@ -639,7 +639,7 @@ const onSlam = (): void => { if (engine.slamTable()) { slamAt.value = performanc
 const finaleOn = ref(false)
 const playFinale = (done: () => void): void => {
   finaleOn.value = true
-  comedy.finale(matchCtx.stageId, snap.equippedPuckSkin.value, () => { finaleOn.value = false; done() })
+  comedy.finale(matchCtx.stageId, () => { finaleOn.value = false; done() })
 }
 /** Time to read the dare before its fuse burns (ms). */
 const DARE_READ_MS = 900
@@ -1883,15 +1883,15 @@ const raiseTable = async (): Promise<void> => {
 const tableSkins = (): { skin: string; side: PuckOwner }[] => {
   const w = __match()?.world
   const host = hostPlay.skin ?? `${isBossMatch.value ? 'eggboss' : 'egg'}-w${Math.max(1, stageWorld.value || 1)}`
-  return [...(w?.pucks ?? []).map((p) => ({ skin: p.skin, side: p.owner })), { skin: seatSkins.value[0], side: 'player' as const }, { skin: host, side: 'npc' as const }]
+  return [...(w?.pucks ?? []).map((p) => ({ skin: p.skin, side: p.owner })), { skin: seatSkins.value[0], side: 'player' as const }, { skin: host, side: 'npc' as const }, ...playFeed.look.wear.flatMap((x) => (x ? [{ skin: x, side: 'npc' as const }] : []))]
 }
 watch([stageId, () => seatSkins.value[0]], () => { if (view3dOn.value) void nextTick(() => table3d.want(tableSkins())) })
-/** Once a shot is out: who comes next, and what will hatch, so that the finale has both. */
+/** Once a shot is out: what will hatch, for the finale, and who comes next. */
 watch(phase, (p) => {
   if (p !== 'player_launched' || versus.value || dare.value || !view3dOn.value) return
-  const next = comedy.nextSkin(matchCtx.stageId, snap.equippedPuckSkin.value), art = hatchArt(matchCtx.stageId), src = art ? shippedSrc(art) : null
-  if (next) table3d.want([...tableSkins(), { skin: next, side: 'npc' }])
-  if (src) new Image().src = src
+  const next = comedy.nextSkin(matchCtx.stageId, snap.equippedPuckSkin.value), hatch = hatchModel(matchCtx.stageId), art = hatchArt(matchCtx.stageId), src = art ? shippedSrc(art) : null
+  table3d.want([hatch, next].flatMap((skin) => (skin ? [{ skin, side: 'npc' as const }] : [])))
+  if (src) new Image().src = src // (the card's picture of it)
 })
 const decodeFirstScreenArt = (): Promise<void> => {
   const srcs = [
@@ -2081,6 +2081,7 @@ onMounted(() => {
     if (phase.value === 'tap_to_start' && !showIdea.value) beginMatch()
   })
   uninstallDevHandle = installDevHandle({
+    reveal: (id) => { skinReveal.value = id },
     phase: () => phase.value,
     result: () => gameResult.value,
     win: () => __forceResult('win'),

@@ -9,7 +9,8 @@ import { CUES, SETUP_S, setupOf } from '@/game/snap/setup'
 import { setOnPlay, type PlayWhat } from '@/game/snap/engine'
 import type useSnapEngine from '@/game/snap/engine'
 import { Comedy, FINALE, type ActKind } from '@/game/snap/comedy'
-import { hatchArt, rivalFor, trickKey } from '@/game/snap/rivals'
+import { hatchModel, rivalFor, trickKey } from '@/game/snap/rivals'
+import { lookOf, PLAIN } from '@/game/snap/looks'
 import { hostPlay, playFeed, view3dOn } from '@/game/snap/view3d/feed'
 import { secretOf, type Reply } from '@/game/snap/tricks'
 import { getStage } from '@/game/snap/stages'
@@ -50,6 +51,8 @@ export const useSnapComedy = (h: ComedyHost) => {
   const trick = ref<{ id: string; fresh: boolean; at: number } | null>(null)
 
   const gulp = (s: number): void => later(s, () => { if (act('gulp')) playSound('snap/gulp', 0.06) })
+  /** Matches set up since the page came up: every round looks a little different (looks.ts). */
+  let rounds = 0
   /** What the helper still has to do (timers). */
   let setting: number[] = [], stopWaiting: (() => void) | null = null
   /** Runs `f` once the new board is really on the screen: no ad over it, and the pictures flow again (setting a match up
@@ -72,13 +75,14 @@ export const useSnapComedy = (h: ComedyHost) => {
   }
   /** A match is set up: who sits there now. `sleeping`: the very first match, and it has not noticed you. */
   const seat = (stageId: string, playerSkin: string, o: { sleeping?: boolean; bomb?: boolean; /** Its first visit. */ first?: boolean; /** Only laid out: a menu lies over it, the match starts later. */ quiet?: boolean } = {}): void => {
-    cancel(); playFeed.setup = playFeed.nextSetup = null; daring = false; stage.stop(); hostPlay.finale = null; hostPlay.cracks = 0; playFeed.dance = null; playFeed.tiptoe = false; gasped = false; id = stageId
+    cancel(); playFeed.setup = null; daring = false; stage.stop(); hostPlay.finale = null; playFeed.dance = null; playFeed.tiptoe = false; gasped = false; id = stageId
     let world = 0, index = 0; try { ({ world, index } = getStage(stageId)) } catch { /* no campaign stage */ }
-    if (!h.active()) { hostPlay.skin = null; playFeed.room = 0; playFeed.secret = null; return }
+    if (!h.active()) { playFeed.look = PLAIN; hostPlay.skin = null; playFeed.room = 0; playFeed.secret = null; return }
     const r = rivalFor(stageId, world, index % 5 === 0 && index > 0, playerSkin); hostPlay.skin = r.skin; hostPlay.habit = r.habit
+    // the first match ever is played against the plain eggs, every one after it against others
+    playFeed.look = o.sleeping ? PLAIN : lookOf(1 + (Math.max(1, world) - 1) * 10 + index * 2 + rounds++)
     playFeed.room = world; playFeed.secret = h.getMisc(trickKey(stageId)) > 0 ? null : secretOf(world, index)
-    const kind = setupOf(stageId), after = stageAfter(stageId), comes = !o.sleeping && sat !== r.skin && sat !== ''; if (o.sleeping) stage.play('nap', now())
-    playFeed.nextSetup = after && h.fresh(after.id) ? setupOf(after.id) : null
+    const kind = setupOf(stageId), comes = !o.sleeping && sat !== r.skin && sat !== ''; if (o.sleeping) stage.play('nap', now())
     // Laid out under a menu, or the page's first picture: nobody comes in, nothing is brought.
     if (o.quiet || sat === '') { if (sat === '') sat = r.skin; if (kind) playFeed.setup = { kind, at: -99, cut: null, again: true }; if (o.bomb && !o.quiet) gulp(1.35); return }
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, brings = comes && !!o.first && !calm && view3dOn.value; if (kind) playFeed.setup = { kind, at: Infinity, cut: null, again: !brings }
@@ -94,8 +98,7 @@ export const useSnapComedy = (h: ComedyHost) => {
   const touch = (): void => { if (stage.at(now())?.kind === 'nap') { act('wake', ['snap/bubble', 0.07]); later(0.35, () => playSound('snap/whistle', 0.04)) } }
   watch(engine.isDragging, (d) => { if (d) { playFeed.pulls++; touch() } })
 
-  // Its shell cracks with every piece it loses, and the first one of a shot takes its breath away.
-  watch(() => engine.livePucks.value.npc, (n) => { const all = engine.startCounts.value.npc; if (daring) return; hostPlay.cracks = h.active() && all > 0 ? Math.max(0, Math.min(1, 1 - n / all)) : 0 })
+  // The first piece it loses in a shot takes its breath away.
   watch(engine.lastFall, (f) => {
     if (!f || f.owner !== 'npc' || !h.active()) return
     if (engine.phase.value === 'player_launched' && !gasped) { gasped = true; act('gasp') } else if (engine.phase.value === 'npc_launched') act('slip')
@@ -132,6 +135,7 @@ export const useSnapComedy = (h: ComedyHost) => {
     else if (what === 'slam') { playSound('snap/slam', 0.09); h.shake('strong'); act('cower') }
     else if (what === 'fright') playSound('snap/gulp', 0.05, 1.4)
   })
+  playFeed.onBreak = () => { if (!h.active()) return; playSound('snap/shell', 0.06, 1.25); later(0.12, () => playSound('snap/glue', 0.05, 0.85)) }
   playFeed.onHit = (what, thing, owner) => {
     if (!h.active()) return
     playSound(...REPLY_SFX[what]); if (what !== 'glass') h.shake('small')
@@ -140,12 +144,12 @@ export const useSnapComedy = (h: ComedyHost) => {
     trick.value = { id: thing, fresh, at: performance.now() }; playSound('snap/ding', 0.06, 1.2); later(1.9, () => { trick.value = null })
   }
 
-  // ── The end of a won match: the shell bursts, something hatches; then what comes next ──
+  // ── The end of a won match: the shell bursts, something hatches and dances ──
   let ending: { done: () => void; since: number } | null = null
   /** Plays the finale and calls `done` when it is over, or at once when the player presses (or there is no 3D table). */
-  const finale = (stageId: string, playerSkin: string, done: () => void): void => {
+  const finale = (stageId: string, done: () => void): void => {
     playFeed.dance = now(); if (!view3dOn.value || !h.active()) { done(); return }
-    hostPlay.finale = { at: now(), art: hatchArt(stageId), next: nextSkin(stageId, playerSkin) }
+    hostPlay.finale = { at: now(), hatch: hatchModel(stageId) }
     ending = { done, since: now() }; later(FINALE.burst, () => { playSound('snap/shell', 0.08); h.shake('small') }); later(FINALE.dance, () => playSound('snap/whistle', 0.04, 1.2)); later(FINALE.run, () => playSound('snap/squeak', 0.03, 1.6))
     later(FINALE.end, endFinale)
   }
@@ -153,12 +157,12 @@ export const useSnapComedy = (h: ComedyHost) => {
   /** A press during the finale: on with it. True: the press was used for that. */
   const skip = (): boolean => { if (!ending || now() - ending.since < 0.4) return !!ending; endFinale(); return true }
   /** The beaten egg points at its last piece (the dare). */
-  const dare = (on: boolean): void => { hostPlay.finale = null; daring = on; stage.stop(); if (on) { hostPlay.cracks = 1; stage.play('point', now()) } }
-  /** Who comes after this stage: fetched while the match is on, with what hatches, so both are there on time. */
+  const dare = (on: boolean): void => { hostPlay.finale = null; daring = on; stage.stop(); if (on) stage.play('point', now()) }
+  /** Who comes after this stage: fetched while the match is on, so that the next stage has its rival at once. */
   const nextSkin = (stageId: string, playerSkin: string): string | null => { const n = stageAfter(stageId); return n ? rivalFor(n.id, n.world, n.index % 5 === 0, playerSkin).skin : null }
   const cancel = (): void => { clear(); for (const t of setting) clearTimeout(t); setting = []; stopWaiting?.(); stopWaiting = null; ending = null }
   const running = (): boolean => ending !== null
 
-  onBeforeUnmount(() => { cancel(); if (idle !== null) clearTimeout(idle); setOnPlay(null); playFeed.onHit = null; playFeed.dance = null; playFeed.setup = playFeed.nextSetup = null; playFeed.room = 0; hostPlay.act = () => null; hostPlay.skin = null; hostPlay.finale = null })
+  onBeforeUnmount(() => { cancel(); if (idle !== null) clearTimeout(idle); setOnPlay(null); playFeed.onHit = playFeed.onBreak = null; playFeed.look = PLAIN; playFeed.dance = null; playFeed.setup = null; playFeed.room = 0; hostPlay.act = () => null; hostPlay.skin = null; hostPlay.finale = null })
   return { seat, touch, finale, skip, dare, nextSkin, cancel, running, trick }
 }

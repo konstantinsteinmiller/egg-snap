@@ -210,3 +210,11 @@ pasted image.)
 - 04:59 commit this and push, then build the three helpers. 2. do as recommended. yes commit comedy work
 - 05:00 write the comedy implementations to #19 on roadmap.md
 - 06:29 commit and push the helpers and the roadmap entry. the crack decals on the big egg look super weird and do not fit[Image #3]. why is the enemy big egg so close the to players side of the board?[Image #4]
+- 13:50 commit and push the cracks and egg position fix
+- 14:58 the hatched frog is not 3d, fix it for all. [Image #5] why is the black silhouete and the arrow, it looks buggy
+- 15:05 [Image #6] all hatched things are 2d instead of 3d, also remove the cracks on the parent egg completely please, adjust the egg design slightly between every round for the enemy so the player always sees something interesting[Image #7]. Also make the drag idle indicator and the indicator 3d fully, so and change the color around the draged unit to indicate drag strength.
+- 15:05 what about the cracked open enemy eggs that turn to egg-white and yolk on falling off the board and cracking in half and spilling the insides as gel like fluids, build it please.
+- 15:10 the airship looks so low-quality, how is the player egg sitting on zeppelin, that makes no sense at all, make hit sit in a passenger basket hanging below the airship and the bomb(looking bigger) is dropped from the passenger basket[Image #8]. Change the special unit 3d designs, so the fit natually into the 3d scene, for the bomb unit just replace the head of the egg with a bomb with a vfx on the fuse rope. this 2d bubble effect[Image #9] on the 3d npc egg is awefull, make it look realistic, dont do shortcuts bro! The dances must be done on the 3d animated hatched characters from the big stage npc egg.
+- 15:13 remove the next enemy silhouette effect, its super aweful, looks too buggy.
+- 15:50 the cracked eggs should sink into the ground after 10 seconds and the fluid dispeares to free up resources[Image #10]. make the cracked egg part fall differently on the table each time, so it does not look the same all the time and look like an organic event, not a scripted one.
+- 15:53 can you show the 3d version of the egg skin on the gift skin screen too please[Image #11]
