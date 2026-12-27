@@ -20,7 +20,7 @@ export default {
       'w2_2': '¡Los agujeros se tragan fichas!',
       'w2_3': '¡Las fichas ligeras vuelan lejos!',
       'w2_4': '¡Las cintas avanzan cada turno!',
-      'w2_5': '¡El brazo barre cada turno!',
+      'w2_5': '¡El brazo nunca deja de girar!',
       'w3_1': '¡En el hielo las fichas resbalan lejos!',
       'w3_2': '¡La nieve frena las fichas!',
       'w3_3': '¡El hielo fino se agrieta y se rompe!',

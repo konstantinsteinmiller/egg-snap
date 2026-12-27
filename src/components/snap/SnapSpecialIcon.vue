@@ -15,11 +15,13 @@ const props = defineProps<{
   id: string
   /** Whose piece it is (default: the player's own skin). */
   skin?: string
+  /** The rival's: its head has horns and the spiked collar, as on the table (diorama.ts rivalKit). */
+  rival?: boolean
 }>()
 const skin = computed(() => props.skin ?? useSnapState().equippedPuckSkin.value)
-const head = computed(() => shippedSrc(`images/snap/units3d/${props.id}.webp`))
+const head = computed(() => shippedSrc(`images/snap/units3d/${props.rival ? 'rival/' : ''}${props.id}.webp`))
 const body = computed(() => shippedSrc(`images/snap/units3d/body/${skin.value}.webp`))
-const puck = computed(() => puckArtSrc(skin.value, 'player'))
+const puck = computed(() => puckArtSrc(skin.value, props.rival ? 'npc' : 'player'))
 const mark = computed(() => shippedSrc(`images/snap/units/${props.id}.webp`))
 const ship = shippedSrc('images/snap/units3d/airstrike.webp')
 </script>

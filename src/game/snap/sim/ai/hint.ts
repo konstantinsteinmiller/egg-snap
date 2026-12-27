@@ -15,7 +15,7 @@ import type { Rng } from '../rng'
 import { playout } from '../playout'
 import type { Playout } from '../playout'
 import type { World } from '../world'
-import { launchable } from '../world'
+import { ahead, launchable, livePeriod } from '../world'
 import { candidateShots, evaluateCandidate } from './planner'
 import type { Candidate, Evaluated } from './planner'
 import { MAX_LAUNCH_SPEED } from '../../physics'
@@ -36,7 +36,10 @@ export interface HintJob {
   world: World
   side: PuckOwner
   todo: Candidate[]
-  done: Evaluated[]
+  done: (Evaluated & { holds?: number })[]
+  /** A board that never stands still (Clank's arm): how it will be later on. The hint stays up until the player shoots,
+   *  so it prefers a shot that works at any of these moments too (`holds`: at how many). */
+  later: World[]
   /** Only shots of this puck. */
   puckId?: number
   /** The finer fan has been added (or was not needed). */
@@ -46,12 +49,16 @@ export interface HintJob {
 /** Playouts tried at the end to find a shot that touches an enemy. */
 const MAX_CONFIRM = 12
 
+/** The moments of one round of a moving element a hint is tried at, besides now. */
+const LATER = [0.2, 0.4, 0.6, 0.8]
+
 /** `puckId`: only shots of that puck (the lesson answers a tap on it, game/snap/onboarding.ts). */
 export const beginHint = (world: World, side: PuckOwner, seed = 0x41a7, puckId?: number): HintJob => {
-  const rng: Rng = createRng(seed)
+  const rng: Rng = createRng(seed), period = livePeriod(world)
+  world = ahead(world, 0) // (a board on the move: this moment of it)
   const all = candidateShots(world, side, rng)
   const own = puckId === undefined ? all : all.filter((c) => c.puckId === puckId)
-  return { world, side, todo: own.length ? own : all, done: [], puckId: own.length ? puckId : undefined }
+  return { world, side, later: period ? LATER.map((k) => ahead(world, period * k)) : [], todo: own.length ? own : all, done: [], puckId: own.length ? puckId : undefined }
 }
 
 /** Reaches an enemy and loses nobody. */
@@ -69,11 +76,15 @@ const fan = ({ world, side, puckId }: HintJob): Candidate[] => {
   return FAN_DEG.flatMap((deg) => aims.map(({ p, a }) => ({ puckId: p.id, angle: a + deg * Math.PI / 180, power: FAN_POWER, key: `fan${p.id}` })))
 }
 
+/** Good now, and at every later moment that is tried. */
+const lasting = (job: HintJob) => (e: HintJob['done'][number]): boolean => good(e) && (e.holds ?? 0) === job.later.length
+
 export const workHint = (job: HintJob, n = 2): void => {
   for (let i = 0; i < n && job.todo.length; i++) {
-    const e = evaluateCandidate(job.world, job.side, job.todo.shift()!)
+    const c = job.todo.shift()!, e: HintJob['done'][number] = evaluateCandidate(job.world, job.side, c)
+    if (job.later.length && good(e)) { e.holds = job.later.filter((w) => good(evaluateCandidate(w, job.side, c))).length; i = n } // (enough for one step)
     job.done.push(e)
-    if (job.wide && good(e)) job.todo = []
+    if (job.wide && lasting(job)(e)) job.todo = []
   }
   if (!job.todo.length && !job.wide) { job.wide = true; if (!job.done.some(good)) job.todo = fan(job) }
 }
@@ -85,10 +96,10 @@ export const finishHint = (job: HintJob): HintPlan | null => {
   const safe = job.done.filter((e) => e.ownLost === 0)
   // Shots that reach an enemy first: by score alone the quiet ones can fill every place that is tried below (stage 3
   // since its two rows, 27 Dec 2026: on 3 of 10 boards the hand showed a shot that touches nobody).
-  const reach = (e: Evaluated): number => (e.foeHits ? 1 : 0)
+  const reach = (e: HintJob['done'][number]): number => (e.foeHits ? 1 + (e.holds ?? 0) : 0)
   const pool = (safe.length ? safe : job.done).slice().sort((a, b) => reach(b) - reach(a) || b.score - a.score || a.power - b.power)
   let fallback: HintPlan | null = null
-  // A blocked opening (crates, Clank's arm, #worlds-2/6): no safe shot reaches
+  // A blocked opening (crates, #worlds-2): no safe shot reaches
   // an enemy, so the hint shows the move that opens a lane, a crate hit.
   let opener: HintPlan | null = null
   for (const c of pool.slice(0, MAX_CONFIRM)) {

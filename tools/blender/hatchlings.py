@@ -488,6 +488,20 @@ def zz(P): return 0.05 * (2 * np.abs((P[:, 2] * 2.6) % 1 - 0.5) * 2 - 1)
 def h_shard(e):
     b = ball(HC, HR); jag = lambda P: P[:, 2] + 0.55 * P[:, 0] - (2.16 + 0.17 * (2 * np.abs((P[:, 0] * 2.1 - P[:, 1] * 1.3) % 1 - 0.5) * 2 - 1)); e.skin('head', lambda P: smax(b(P), jag(P), 0.02), lambda P: np.where((jag(P) > -0.03)[:, None], C('#fff3dc'), swirl(P)), 1500, 0.038, gloss=0.9); neck(e, '#e8b13a', 0.9, 0.8); e.face(z=1.68, dx=0.32, r=0.18, body=b, mz=1.32); e.pivot(0, (0, 0, 2.4))
 
+# What every special of the RIVAL wears over its head, whatever the head is: horns, and a crimson collar with bone spikes over the metal one.
+# (one mark for all kinds, in shape and colour, so nobody takes the rival's bomb for their own; the player's never have a spike on them)
+def spiked(e, R=1.04, r=0.19, z=NECK):
+    e.solid('band', SU(0.03, torus((0, 0, z), R, r, 0.95), torus((0, 0, z - 0.1), R - 0.02, r - 0.02, 0.9)), over('#c21f33', '#7c1022', lambda P: sstep(0.96, 0.84, P[:, 2])), 900, 0.034, gloss=0.7)
+    e.solid('spikes', U(*[at(cone((0, 0, 0), 0.125, 0.012, 0.36, 0.012), ((R + r - 0.1) * np.sin(a), -(R + r - 0.1) * np.cos(a), z + 0.03), (66, 0, np.degrees(a))) for a in (np.arange(11) + 0.5) * 2 * np.pi / 11]), '#fff1d0', 900, 0.024, gloss=0.6)
+def horn(s, cut=9.0): return lambda P: np.maximum(tube([(s * 0.44, -0.04, 2.2, 0.2), (s * 0.72, -0.06, 2.46, 0.175), (s * 0.92, -0.08, 2.76, 0.12), (s * 0.9, -0.1, 3.04, 0.035)], 0.03)(P), P[:, 2] - cut)
+HORN = over('#c21f33', '#fff1d0', lambda P: sstep(2.7, 2.8, P[:, 2]))
+@egg_def('head-rival')
+def h_rival(e): spiked(e); e.solid('horns', U(horn(-1), horn(1)), HORN, 700, 0.024, gloss=0.75)
+@egg_def('head-rival-glue')
+def h_rival_glue(e): spiked(e, 1.07, 0.25, 1.06); e.solid('horns', U(horn(-1), horn(1)), HORN, 700, 0.024, gloss=0.75) # (over the rim of slime)
+@egg_def('head-rival-shard')
+def h_rival_shard(e): spiked(e); e.solid('horns', horn(-1), HORN, 360, 0.024, gloss=0.75) # (the other broke off with its half)
+
 # ── the Air Strike: a balloon airship with a wicker basket below it for the pilot (view3d/airship.ts) ─────────────────
 # (nose to +x; the pilot stands at the origin with its foot BASKET_FLOOR up, scaled to 0.8)
 AX = 4.15

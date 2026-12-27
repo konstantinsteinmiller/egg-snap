@@ -39,7 +39,9 @@ export interface NpcHandicap {
  * spread over the think pause and freezes with the sim), then `decide`.
  */
 export interface Brain {
-  begin: (world: World, side: PuckOwner, level: number) => void
+  /** `leaves`: in how many seconds its shot will fly, and one with a special (it is shown first): boards that never
+   *  stand still (world.ts `ahead`) are planned as they will be then. */
+  begin: (world: World, side: PuckOwner, level: number, leaves?: { plain: number; special: number }) => void
   work: (world: World) => void
   /** Has it made up its mind? Until then the match gives it a little longer than the think pause. */
   ready?: () => boolean

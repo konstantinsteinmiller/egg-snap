@@ -1,6 +1,6 @@
 // What is soft or clear on the 3D table: egg white with its yolk, slime, bubbles and ice. Two instanced draws at most.
 // A puddle is a real surface: it runs out from its middle to an uneven, rounded edge, rings with what fell into it, and
-// its yolk wobbles on like a jelly. Bubbles and ice are clear bodies: they show their rim, the window's light on both
+// its yolk wobbles on like a jelly. Bubbles, drops and ice are clear bodies: they show their rim, the window's light on both
 // of their walls, and (a bubble) the colours of a thin skin.
 import { BufferAttribute, BufferGeometry, CustomBlending, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, SphereGeometry, type Scene } from 'three'
 import { sunUniforms } from './light'
@@ -52,18 +52,20 @@ void main() {
 }
 `
 const AIR = /* glsl */ `
-attribute vec4 iG; attribute vec4 iH; attribute vec4 iK; // x y z radius | kind (0 bubble, 1 at a nose, 2 ice), lean, age, alpha | colour, -
+attribute vec4 iG; attribute vec4 iH; attribute vec4 iK; // x y z radius | kind (0 bubble, 1 at a nose, 2 ice, 3 a drop), lean, how long the drop is, alpha | colour, -
 varying vec3 vN; varying vec3 vW; varying vec4 vK; varying float vA; varying float vKind; varying vec3 vL; uniform float uTime;
 void main() {
   vec3 p = position, n = normal; vKind = iH.x; vK = iK; vA = iH.w; float t = uTime;
-  if (vKind > 1.5) { vec3 q = pow(abs(p), vec3(0.5)); p = sign(p) * q * vec3(0.92, 1.0, 0.92); n = normalize(sign(n) * pow(abs(n), vec3(2.2)) + 0.001); p += 0.03 * sin(p.yzx * 5.0 + 1.3); }
+  if (vKind > 1.5 && vKind < 2.5) { vec3 q = pow(abs(p), vec3(0.5)); p = sign(p) * q * vec3(0.92, 1.0, 0.92); n = normalize(sign(n) * pow(abs(n), vec3(2.2)) + 0.001); p += 0.03 * sin(p.yzx * 5.0 + 1.3); }
   else {
-    p *= 1.0 + 0.022 * sin(p.y * 2.3 + t * 4.1) + 0.016 * sin(p.x * 2.7 - t * 3.3);
-    if (vKind > 0.5) { float k = smoothstep(-0.45, -1.0, p.y); p.xz *= 1.0 + 0.55 * k * (1.0 - k); p.y -= 0.34 * k * k; n = normalize(vec3(n.x, n.y * (1.0 - 0.75 * k), n.z)); } // drawn out to where it hangs
+    if (vKind > 2.5) { // round below, drawn out to a tip above
+      float k = smoothstep(-0.35, 1.0, p.y) * iH.z, w = 1.0 - 0.80 * k * k; p.xz *= w * (1.0 - 0.10 * iH.z); p.y = p.y * (1.0 - 0.12 * iH.z) + 0.95 * k * k; n = normalize(vec3(n.x, mix(n.y, n.y * 0.35 + 0.18, k), n.z));
+    } else p *= 1.0 + 0.022 * sin(p.y * 2.3 + t * 4.1) + 0.016 * sin(p.x * 2.7 - t * 3.3);
+    if (vKind > 0.5 && vKind < 1.5) { float k = smoothstep(-0.45, -1.0, p.y); p.xz *= 1.0 + 0.55 * k * (1.0 - k); p.y -= 0.34 * k * k; n = normalize(vec3(n.x, n.y * (1.0 - 0.75 * k), n.z)); } // drawn out to where it hangs
     float c = cos(iH.y), s = sin(iH.y); vec3 X = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), Y = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), Z = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
     p.xy = vec2(c * p.x - s * p.y, s * p.x + c * p.y); n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); p = X * p.x + Y * p.y + Z * p.z; n = X * n.x + Y * n.y + Z * n.z;
   }
-  vL = position; vec3 size = vKind > 1.5 ? iG.w * vec3(1.0, 1.32, 1.0) : vec3(iG.w); vec4 w = vec4(p * size + iG.xyz, 1.0); vW = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w;
+  vL = position; vec3 size = vKind > 1.5 && vKind < 2.5 ? iG.w * vec3(1.0, 1.32, 1.0) : vec3(iG.w); vec4 w = vec4(p * size + iG.xyz, 1.0); vW = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w;
 }
 `
 const AIR_FRAG = /* glsl */ `
@@ -75,7 +77,10 @@ float panes(vec3 r, vec3 to, float size) {
 }
 void main() {
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float d = max(dot(n, v), 0.0), f = 1.0 - d; vec3 to = normalize(vec3(-0.62, 0.62, 0.48)), c; float a;
-  if (vKind > 1.5) { // ice: cold and thick, cracks and frost inside
+  if (vKind > 2.5) { // water: a small lens. It gathers the light on the side away from the window, its edge is dark, the window sits on it
+    float lens = smoothstep(-0.15, 0.85, dot(n, normalize(vec3(-to.x, -to.y, to.z)))), rim = smoothstep(0.42, 0.92, f), w = panes(reflect(-v, n), to, 0.55), dot_ = smoothstep(0.86, 0.95, dot(normalize(n + v * 0.2), normalize(to + v * 0.7)));
+    c = mix(vec3(0.42, 0.74, 0.95), vec3(0.88, 0.98, 1.0), lens); c = mix(c, vec3(0.10, 0.36, 0.64), rim * 0.8); a = mix(0.66, 0.96, max(rim, lens * 0.5)); float s = max(w, dot_); c = mix(c, vec3(1.0), s); a = max(a, s);
+  } else if (vKind > 1.5) { // ice: cold and thick, cracks and frost inside
     vec3 q = vL * 3.1; float vein = 1.0 - smoothstep(0.0, 0.07, abs(sin(q.x * 1.3 + 1.7 * sin(q.y * 1.1)) * sin(q.y + 1.4 * sin(q.z)))), rim = pow(f, 2.2), frost = smoothstep(-0.2, -1.0, vL.y) * 0.4;
     a = clamp(0.24 + 0.6 * rim + 0.22 * vein + frost, 0.0, 0.92); c = mix(vec3(0.50, 0.80, 0.96), vec3(0.95, 0.99, 1.0), clamp(rim + vein * 0.7 + frost, 0.0, 1.0)); float w = panes(reflect(-v, n), to, 0.42); c += w * 0.6; a = max(a, w * 0.85);
   } else {
@@ -117,6 +122,8 @@ export class Gel {
   puddle(x: number, y: number, z: number, r: number, age: number, seed: number, spread: number, alpha: number, color = '#fff8ea', yolk = 0): void { if (alpha > 0.01 && spread > 0.01) this.lie.put([x, y, z, r], [age, seed, spread, alpha], [...rgb(color), yolk]) }
   /** `nose`: it hangs at something below it, leaning by `lean` (rad). */
   bubble(x: number, y: number, z: number, r: number, alpha = 1, nose = false, lean = 0): void { if (r > 0.004) this.air.put([x, y, z, r], [nose ? 1 : 0, lean, 0, alpha], [0.86, 0.95, 1, 0]) }
+  /** A drop of water, its tip leaning by `lean` (rad, to the left) from straight up on the screen; `long`: 0 a bead … 1 drawn out. */
+  drop(x: number, y: number, z: number, r: number, lean: number, long: number, alpha = 1): void { if (r > 0.003 && alpha > 0.01) this.air.put([x, y, z, r], [3, lean, long, alpha], [0.8, 0.94, 1, 0]) }
   ice(x: number, y: number, z: number, r: number, alpha = 1): void { this.air.put([x, y, z, r], [2, 0, 0, alpha], [1, 1, 1, 0]) }
   end(): void { this.lie.end(); this.air.end() }
   /** One of each, for the shaders. */

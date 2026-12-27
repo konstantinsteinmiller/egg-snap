@@ -24,7 +24,7 @@ export default {
       'w2_2': 'Holes swallow any puck!',
       'w2_3': 'Light pucks fly far!',
       'w2_4': 'Belts carry pucks every turn!',
-      'w2_5': 'The arm sweeps every turn!',
+      'w2_5': 'The arm never stops turning!',
       'w3_1': 'Ice makes pucks glide far!',
       'w3_2': 'Snow stops pucks cold!',
       'w3_3': 'Thin ice cracks, then breaks!',

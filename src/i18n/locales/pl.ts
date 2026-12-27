@@ -20,7 +20,7 @@ export default {
       'w2_2': 'Dziury połykają pionki!',
       'w2_3': 'Lekkie pionki lecą daleko!',
       'w2_4': 'Taśmy przesuwają co turę!',
-      'w2_5': 'Ramię zamiata co turę!',
+      'w2_5': 'Ramię kręci się bez przerwy!',
       'w3_1': 'Na lodzie pionki suną daleko!',
       'w3_2': 'Śnieg hamuje pionki!',
       'w3_3': 'Cienki lód pęka za drugim razem!',

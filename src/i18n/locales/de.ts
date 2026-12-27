@@ -20,7 +20,7 @@ export default {
       'w2_2': 'Löcher schlucken jeden Stein!',
       'w2_3': 'Leichte Steine fliegen weit!',
       'w2_4': 'Bänder tragen Steine jede Runde!',
-      'w2_5': 'Der Arm fegt jede Runde!',
+      'w2_5': 'Der Arm dreht sich ohne Pause!',
       'w3_1': 'Auf Eis gleiten Steine weit!',
       'w3_2': 'Schnee bremst Steine aus!',
       'w3_3': 'Dünnes Eis bricht beim zweiten Mal!',

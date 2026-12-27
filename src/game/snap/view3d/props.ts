@@ -2,7 +2,7 @@
 // Shapes are built once per stage from the mechanic's own params (what blocks a
 // piece is exactly what is drawn); each frame only moves them.
 import { BufferGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, type ShaderMaterial } from 'three'
-import { ARM_STEP_DEG, ARM_THICKNESS } from '../mechanics/arm'
+import { ARM_THICKNESS, armLead } from '../mechanics/arm'
 import { BUMPER_RADIUS, BUMPER_SQUASH_S } from '../mechanics/bumpers'
 import { CRATE_BURST_S, CRATE_HP } from '../mechanics/crates'
 import { CONVEYOR_WIDTH } from '../mechanics/conveyor'
@@ -135,11 +135,11 @@ const BUILD: Record<string, (m: LiveMechanic, b: Build) => Update | null> = {
     const [px, py] = m.params.pivot as [number, number], reach = m.params.reach as number, T = (m.params.thickness as number | undefined) ?? ARM_THICKNESS, single = !!m.params.single, L = single ? reach : reach * 2, k = new Kit()
     const bands = Math.max(3, Math.round(L / 0.36)) | 1; for (let i = 0; i < bands; i++) k.box(L / bands, 0.22, T, 0, i % 2 ? '#3a2c22' : '#ffc21c', { at: [(single ? reach / 2 : 0) + (i + 0.5 - bands / 2) * (L / bands), 0.23, 0], gloss: 0.7, foot: 0.7 }); k.turned([[0, 0], [0.34, 0], [0.34, 0.1], [0.24, 0.14], [0.24, 0.38], [0.18, 0.44], [0, 0.46]], STEEL, { gloss: 0.8, metal: 0.7 }).turned([[0, 0.45], [0.1, 0.45], [0.08, 0.52], [0, 0.54]], '#e2452e', { gloss: 0.9, foot: 1 }, 16)
     for (const s of single ? [1] : [-1, 1]) k.turned([[0, 0.08], [T * 0.62, 0.1], [T * 0.66, 0.24], [T * 0.5, 0.38], [0, 0.4]], '#c9a13a', { at: [s * (reach - 0.02), 0, 0], gloss: 0.8, metal: 0.6 }, 18)
-    const bar = b.mesh(k, px - b.U / 2, py - b.U / 2), step = (((m.params.step as number | undefined) ?? ARM_STEP_DEG) * Math.PI) / 180
+    const bar = b.mesh(k, px - b.U / 2, py - b.U / 2), lead = armLead(m.params)
     return (mm, f) => {
-      const s = mm.state as { angle: number; t: number }, x = f.X(px, py), z = f.Z(px, py); bar.rotation.y = -s.angle
+      const s = mm.state as { angle: number }, x = f.X(px, py), z = f.Z(px, py); bar.rotation.y = -s.angle
       f.floor.add(M.boxShadow, x + (single ? Math.cos(f.A(s.angle)) * reach / 2 : 0) + 0.1, 0.012, z + (single ? Math.sin(f.A(s.angle)) * reach / 2 : 0) + 0.09, L / 2 + 0.2, T / 2 + 0.18, f.A(s.angle), '#1c0f08', 0.4, 0.15, 0.1)
-      if (s.t < 0) for (const h of single ? [0] : [0, Math.PI]) f.floor.add(M.fan, x, 0.018, z, reach, reach, f.A(s.angle + h), COLOR.ember, 0.9, step, f.calm ? 0.6 : (f.now * 0.55) % 1, 0.36)
+      for (const h of single ? [0] : [0, Math.PI]) f.floor.add(M.fan, x, 0.018, z, reach, reach, f.A(s.angle + h), COLOR.ember, 0.9, lead, f.calm ? 0.6 : (f.now * 0.55) % 1, 0.36)
     }
   },
   crates(m, b) {

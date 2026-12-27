@@ -31,7 +31,7 @@ import type { HintJob, HintPlan } from '@/game/snap/sim/ai/hint'
 import { getPuckSkin } from '@/game/snap/cosmetics'
 import type { BlobEmotion } from '@/game/snap/blob'
 import { FIXED_DT, SnapMatch } from '@/game/snap/sim/match'
-import { anyMoving, launchable, livingOnBoard } from '@/game/snap/sim/world'
+import { ahead, anyMoving, launchable, livePeriod, livingOnBoard } from '@/game/snap/sim/world'
 import type { World } from '@/game/snap/sim/world'
 import { blastRadius, isLiveBomb } from '@/game/snap/sim/explosion'
 import { brainFor } from '@/game/snap/sim/ai/index'
@@ -1236,6 +1236,21 @@ const stepGhostShow = (dt: number): void => {
 
 // ─── Idle hint (#base-16/17) ─────────────────────────────────────────────────
 
+/** A suggested piece that was pushed this far from where the hint was planned (cells) needs a new one. */
+const HINT_STALE = 0.12
+
+/** Which round of the demo runs. */
+let ghostRound = 0
+/** On a board that never stands still the demo sets off against the board as it is now, not as it was when planned (its
+ *  ghost would fly through the arm). A shot that would no longer reach anybody makes room for a new hint. */
+const freshGhost = (): void => {
+  const h = hintPlan
+  if (!match || !h || match.phase !== 'player_turn' || !livePeriod(match.world)) return
+  const v = h.power * MAX_LAUNCH_SPEED, play = playout(ahead(match.world, 0), 'player', h.puckId, Math.cos(h.angle) * v, Math.sin(h.angle) * v, { trace: true })
+  if (play.hitEnemy && play.ownLost === 0) hintPlan = { ...h, play }
+  else { resetHint(); hintJob = beginHint(match.world, 'player', 0x41a7 + match.shots.player) }
+}
+
 const publishHint = (): void => {
   const h = hintPlan
   const p = h ? puckById(h.puckId) : null
@@ -1267,9 +1282,13 @@ const stepHint = (): void => {
     return
   }
   if (!hintPlan && !hintJob) hintJob = beginHint(match.world, 'player', 0x41a7 + match.shots.player)
+  // On a board that never stands still (Clank's arm) the pieces may have been pushed on since: then it is planned anew.
+  const live = livePeriod(match.world) > 0
+  if (hintPlan && live) { const p = puckById(hintPlan.puckId); if (!p || Math.hypot(p.x - hintPlan.x, p.y - hintPlan.y) > HINT_STALE) { resetHint(); hintJob = beginHint(match.world, 'player', 0x41a7 + match.shots.player) } }
   if (hintJob) {
     workHint(hintJob, 2)
-    if (!hintPending(hintJob)) { hintPlan = finishHint(hintJob); hintJob = null }
+    // (nothing worth showing while the arm stands just so: it has turned on by the time the next search ends)
+    if (!hintPending(hintJob)) { const h = finishHint(hintJob); hintJob = null; if (!live || (h?.play.hitEnemy && h.play.ownLost === 0)) hintPlan = h }
   }
   if (hintPlan && !suggested.value) {
     const p = puckById(hintPlan.puckId)
@@ -1282,6 +1301,7 @@ const stepHint = (): void => {
     if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
     return
   }
+  if (live && !hintPlan) return
   if (hintJob) { hintPlan = finishHint(hintJob); hintJob = null }
   if (!hint.value) publishHint()
 }
@@ -1320,6 +1340,8 @@ const loop = (now: number): void => {
       if (slowLeft === 0) slowMotion.value = false
     } else acc += dt * blockRate(dt)
     while (acc >= FIXED_DT) { step(FIXED_DT); acc -= FIXED_DT }
+    // the arm turns under the player's aim: the guide and the piece in hand follow it, not only the finger
+    if (isDragging.value && match && livePeriod(match.world)) { const p = selectedPuck(); if (!p || p.falling || !p.alive) cancelDrag(); else refreshAim() }
   }
   rafId = requestAnimationFrame(loop)
 }
@@ -1368,8 +1390,9 @@ const frameScene = (W: number, H: number, time: number, lesson = false): { scene
     }
   } else if (lesson && hint.value && hintPlan) {
     if (ghostStart < 0) ghostStart = time
-    const t = ((time - ghostStart) % LESSON_CYCLE_S) - LESSON_RELEASE_S
-    ghost = { play: hintPlan.play, t }
+    const at = time - ghostStart, round = Math.floor((at + LESSON_CYCLE_S - LESSON_RELEASE_S) / LESSON_CYCLE_S)
+    if (round !== ghostRound) { ghostRound = round; freshGhost() }
+    if (hintPlan) ghost = { play: hintPlan.play, t: (at % LESSON_CYCLE_S) - LESSON_RELEASE_S }
   } else ghostStart = -1
   const zoom = punchScale(time)
   if (flybyAt === -2) flybyAt = time

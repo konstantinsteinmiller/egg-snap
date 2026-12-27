@@ -1,5 +1,5 @@
 // Small solid things on the 3D table, one instanced draw per kind while there is any of it: the bits that fly about (smoke
-// balls, crumbs of shell, stars, sweat, notes) and everything a pull shows (toy arrow, beads, rings). All of them are
+// balls, crumbs of shell, stars, notes) and everything a pull shows (toy arrow, beads, rings). All of them are
 // lit and shadowed like the pieces. What is a sign wears an ink line, so it reads on a pale board and on a dark one.
 import { BufferGeometry, ConeGeometry, CylinderGeometry, DynamicDrawUsage, Euler, ExtrudeGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Shape, SphereGeometry, TorusGeometry, Vector3, type Scene, type ShaderMaterial } from 'three'
 import { Kit, mergeToy } from './kit'
@@ -7,7 +7,7 @@ import { MOVING } from './light'
 import { rgb } from './marks'
 import { toyMaterial } from './toy'
 
-export type Toy = 'puff' | 'crumb' | 'star' | 'flame' | 'drop' | 'note' | 'bead' | 'cell' | 'arc' | 'chip' | 'head' | 'cone' | 'cross' | 'rod' | 'tick' | 'hoop'
+export type Toy = 'puff' | 'crumb' | 'star' | 'flame' | 'note' | 'bead' | 'cell' | 'arc' | 'chip' | 'head' | 'cone' | 'cross' | 'rod' | 'tick' | 'hoop'
 const W = '#ffffff'
 const outline = (pts: [number, number][], r: number): Shape => {
   const s = new Shape(), n = pts.length
@@ -25,7 +25,6 @@ const BUILD: Record<Toy, (k: Kit) => void> = {
   crumb: (k) => { k.add(new ExtrudeGeometry(outline([[-0.9, -0.55], [0.2, -0.9], [0.95, -0.1], [0.35, 0.3], [0.5, 0.85], [-0.5, 0.6]], 0.06), { depth: 0.1, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }), W, { gloss: 0.4, foot: 0.8 }) },
   star: (k) => { k.add(plate(Array.from({ length: 10 }, (_, i): [number, number] => { const r = i % 2 ? 0.46 : 1, a = (i * Math.PI) / 5; return [Math.cos(a) * r, Math.sin(a) * r] }), 0.08, 0.16, 0.09).rotateX(Math.PI / 2), W, { gloss: 0.75, foot: 0.9 }) }, // (upright: its face to the viewer)
   flame: (k) => { k.add(plate(Array.from({ length: 16 }, (_, i): [number, number] => { const r = i % 2 ? 0.5 : i % 4 ? 0.8 : 1, a = (i * Math.PI) / 8; return [Math.cos(a) * r, Math.sin(a) * r] }), 0.03, 0.2, 0.1).rotateX(Math.PI / 2), W, { gloss: 1.95, foot: 1 }) },
-  drop: (k) => { k.turned([[0, -0.72], [0.36, -0.62], [0.56, -0.36], [0.6, -0.08], [0.46, 0.28], [0.22, 0.68], [0.06, 1.02], [0, 1.1]], W, { gloss: 1, foot: 0.75 }, 20) },
   note: (k) => { const o = { gloss: 0.7, foot: 0.7 }; for (const s of [-1, 1]) k.add(new SphereGeometry(0.3, 16, 12), W, { ...o, at: [s * 0.45, -0.6 + s * 0.08, 0], scale: [1.15, 0.85, 0.7], turn: [0, 0, 0.35] }).add(new CylinderGeometry(0.07, 0.07, 1.2, 10), W, { ...o, at: [s * 0.45 + 0.26, 0.04 + s * 0.08, 0] }); k.box(1.02, 0.26, 0.16, 0.05, W, { ...o, at: [0.26, 0.62, 0], turn: [0, 0, 0.16] }) },
   bead: (k) => { k.add(new SphereGeometry(1, 18, 14), W, { gloss: 1.45, foot: 0.7 }) },
   cell: (k) => { k.box(0.1, 0.14, 0.13, 0.035, W, { gloss: 1.45, foot: 0.75 }) },

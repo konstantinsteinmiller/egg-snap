@@ -1,9 +1,10 @@
 // Everything on the 3D table is solid (owner 27 Dec 2026): what hatches, the special eggs' heads, the airship, what a
 // pull shows, and the eggs that break open on the floor. And the rival's eggs look a little different every round.
+import { dripAt, flungAt, type Drop } from '@/game/snap/view3d/drips'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Vector3 } from 'three'
-import { describe, expect, it } from 'vitest'
+import { SphereGeometry, Vector3 } from 'three'
+import { describe, expect, it, vi } from 'vitest'
 import { PUCK_SKINS } from '@/game/snap/cosmetics'
 import { DANCES, danceOf, dancePose } from '@/game/snap/dances'
 import { EXTRAS, FITS, hostWears, lookOf, PLAIN, roomFor, wearOf } from '@/game/snap/looks'
@@ -13,6 +14,8 @@ import { FRAME_UNITS } from '@/game/snap/physics'
 import { strengthColor } from '@/game/snap/strength'
 import { AIR_MODELS } from '@/game/snap/view3d/airship'
 import { Broken, LAND, LIFE, MAX, poseHalf, run, SINK, type Mess } from '@/game/snap/view3d/broken'
+import { HEADS, RIVAL_KITS, rivalKit } from '@/game/snap/view3d/diorama'
+import { parseEgg, type EggModel } from '@/game/snap/view3d/eggModel'
 import { BARE, type EggPose } from '@/game/snap/view3d/eggs'
 import { arcs, arrow, CELLS, danger, gauge, target } from '@/game/snap/view3d/gizmo'
 import { showPose, unpack } from '@/game/snap/view3d/pedestal'
@@ -26,8 +29,25 @@ const table = (): { put: Put[]; toys: Toys } => { const put: Put[] = []; return 
 describe('the models', () => {
   it('has one for every hatchling, special head, extra and part of the airship, also a light one', () => {
     const heads = ['bomb', 'glue', 'orbit', 'freezer', 'light', 'magnet', 'splitter', 'shard'].map((h) => `head-${h}`)
-    expect([...HATCH_STAGES.map((s) => hatchModel(s)!), ...heads, ...EXTRAS, ...AIR_MODELS].filter((id) => !both(id))).toEqual([])
+    expect([...HATCH_STAGES.map((s) => hatchModel(s)!), ...heads, ...RIVAL_KITS, ...EXTRAS, ...AIR_MODELS].filter((id) => !both(id))).toEqual([])
     expect(new Set(HATCH_STAGES.map(hatchModel)).size).toBe(30)
+  })
+})
+
+describe('the rival\'s specials', () => {
+  it('never look like the player\'s: horns and a spiked collar on every kind, on the table and in the pictures', () => {
+    for (const k of HEADS) { expect(RIVAL_KITS).toContain(rivalKit(k)); for (const f of [`${k}.webp`, `rival/${k}.webp`]) expect(existsSync(join(PUB, 'images/snap/units3d', f)), f).toBe(true) }
+  })
+  it('wears its collar round the metal one, not in it (no two faces in one place)', async () => {
+    vi.stubGlobal('DecompressionStream', undefined) // (jsdom's Blob has no stream)
+    const wide = async (id: string, between: boolean): Promise<number> => {
+      const b = readFileSync(join(PUB, 'models/eggs', `${id}.egg`)), { pos } = await parseEgg(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); let r = 0
+      for (let i = 0; i < pos.length; i += 3) { const u = (Math.atan2(pos[i]!, pos[i + 2]!) / (Math.PI * 2)) * 11 + 11; if (pos[i + 1]! > 0.95 && pos[i + 1]! < 1.1 && (!between || Math.abs(u - Math.round(u)) < 0.2)) r = Math.max(r, Math.hypot(pos[i]!, pos[i + 2]!)) }
+      return r
+    }
+    // (a slice through the middle of the collar, measured between its spikes)
+    for (const k of ['bomb', 'splitter', 'shard', 'magnet', 'glue']) expect(await wide(rivalKit(k), true), k).toBeGreaterThan(await wide(`head-${k}`, false) + 0.05)
+    vi.unstubAllGlobals()
   })
 })
 
@@ -145,5 +165,30 @@ describe('what was taken away', () => {
   it('nobody waits as a shadow after a win, and the big egg has no cracks', () => {
     for (const f of ['comedy.ts', 'view3d/diorama.ts', 'view3d/feed.ts', 'view3d/helpers.ts']) expect(readFileSync(join(__dirname, '../../src/game/snap', f), 'utf8'), f).not.toMatch(/nextSetup|uDark|crackGeometry|silhouette/)
     expect(existsSync(join(__dirname, '../../src/game/snap/view3d/cracks.ts'))).toBe(false)
+  })
+})
+
+// ─── Sweat and tears behave like water (owner 27 Dec 2026: "the droplet rotated incorrectly, make it realistic") ───
+describe('drops of water on an egg', () => {
+  // (a plain egg to run down: a ball drawn out a little)
+  const m = { geometry: new SphereGeometry(0.8, 48, 48).scale(1, 1.25, 1).translate(0, 1, 0) } as unknown as EggModel
+  const pose = { x: 0, y: 0, z: 0, r: 1, yaw: 0, pitch: 0, roll: 0, tall: 1, swayX: 0, swayZ: 0 } as unknown as EggPose
+  const life = (u: number): Drop => dripAt(m, pose, { round: 0.9, from: 1.6, to: 0.9, size: 0.1, u })
+
+  it('run downwards, faster and faster, and never climb', () => {
+    const y = Array.from({ length: 21 }, (_, i) => life(i / 20).y)
+    for (let i = 1; i < 21; i++) expect(y[i]!).toBeLessThanOrEqual(y[i - 1]! + 1e-6)
+    expect(life(0.45).y - life(0.55).y).toBeLessThan(life(0.65).y - life(0.75).y)
+  })
+  it('keep their tip above them the whole way, and turn from a bead into a drop', () => {
+    for (let u = 0; u <= 1; u += 0.05) expect(life(u).tip[1], String(u)).toBeGreaterThan(0.6)
+    expect(life(0.1).long).toBeLessThan(0.2)
+    expect(life(0.8).long).toBeGreaterThan(0.9)
+  })
+  it('flung off, trail their tip behind the way they fly', () => {
+    for (const side of [-0.95, 0.95]) for (let u = 0.05; u < 0.9; u += 0.1) {
+      const a = flungAt(m, pose, side, 1.7, 0.09, u - 0.01), b = flungAt(m, pose, side, 1.7, 0.09, u + 0.01), d = [b.x - a.x, b.y - a.y, b.z - a.z], n = Math.hypot(...d)
+      expect((d[0]! * b.tip[0] + d[1]! * b.tip[1] + d[2]! * b.tip[2]) / n, `${side} ${u}`).toBeLessThan(-0.97)
+    }
   })
 })

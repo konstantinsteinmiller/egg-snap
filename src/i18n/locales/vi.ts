@@ -20,7 +20,7 @@ export default {
       'w2_2': 'Lỗ nuốt mọi quân cờ!',
       'w2_3': 'Quân nhẹ bay rất xa!',
       'w2_4': 'Băng chuyền đẩy quân mỗi lượt!',
-      'w2_5': 'Cánh tay quét mỗi lượt!',
+      'w2_5': 'Cánh tay quay không ngừng!',
       'w3_1': 'Trên băng quân trượt rất xa!',
       'w3_2': 'Tuyết chặn quân lại!',
       'w3_3': 'Băng mỏng vỡ khi đi qua lần hai!',

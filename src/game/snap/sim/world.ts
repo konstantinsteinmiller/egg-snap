@@ -16,7 +16,7 @@ import { stepBlasts, touch } from './explosion'
 import type { PendingBlast } from './explosion'
 import { BRACE_S, GRIP, GRIP_REACH, PERFECT_S, RETURN, TEETER_NEAR, TEETER_S, TEETER_SAVE, TEETER_SPEED, edgeRoom, type LastHit, type PlayRules } from './play'
 import type { MechanicInstance } from './mechanics'
-import type { Rng } from './rng'
+import { createRng, type Rng } from './rng'
 
 /** Fall animation duration (s): a puck over the edge is removed after it. */
 export const FALL_TIME = 0.7
@@ -47,7 +47,7 @@ export type SimEvent =
   | { kind: 'orbit'; puck: Puck }
   /** A crate was hit (#worlds-2); `broken` when that hit took its last point. */
   | { kind: 'crate'; x: number; y: number; impact: number; broken: boolean }
-  /** A between-turn move started (#worlds-5 conveyor, #worlds-6 Clank's arm). */
+  /** A between-turn move started (#worlds-5 conveyor). */
   | { kind: 'machine'; id: string }
   /** A freezer unit froze a puck (#worlds-11). */
   | { kind: 'frozen'; puck: Puck }
@@ -268,6 +268,17 @@ export const cloneWorld = (w: World, rng?: Rng): World => ({
   specials: { player: { ...w.specials.player }, npc: { ...w.specials.npc } },
   ...(w.play ? { play: { ...w.play, instant: true } } : {})
 })
+
+/** Does something on this board move all the time (Clank's arm)? Then how long until it stands as now (s), else 0. */
+export const livePeriod = (w: World): number => w.mechanics.reduce((s, m) => Math.max(s, m.def.period?.(ctxOf(w, m)) ?? 0), 0)
+
+/** The board as it will be in `seconds`, if nobody shoots: a copy. A board on which nothing moves by itself: the world itself. */
+export const ahead = (w: World, seconds: number, dt = 1 / 120): World => {
+  if (!livePeriod(w)) return w
+  const c = cloneWorld(w, createRng(0x5eed))
+  for (let i = Math.round(seconds / dt); i > 0; i--) stepWorld(c, dt)
+  return c
+}
 
 /** Friction multiplier at (x, y) from the board's elements (ice, snow). */
 export const frictionAt = (w: World, x: number, y: number): number => {

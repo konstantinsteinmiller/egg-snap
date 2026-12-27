@@ -34,7 +34,8 @@ import { hostWears, wearOf } from '../looks'
 import { strengthColor } from '../strength'
 import { SLAM_AIR_S, TEETER_S } from '../sim/play'
 import { FLY_S, REPLY_S, THINGS } from '../tricks'
-import { poseAct, poseFear, poseHabit, type Bit } from './acts'
+import { poseAct, poseFear, poseHabit, sweatOf, type Bit } from './acts'
+import { dripAt, flungAt, type Drop } from './drips'
 import { playFeed } from './feed'
 import { Flyers, GLASS_FLY, poseFlight, type Glass } from './flight'
 import { Helper } from './helpers'
@@ -75,6 +76,9 @@ export const JOKE_ART = ['joke-white', 'glint'].map(FX)
 const SHIELD_ART = 'images/snap/ui/icons/block'; JOKE_ART.push(SHIELD_ART)
 /** A special wears its thing for a head (tools/blender/hatchlings.py head-*); a flat puck wears its emblem. */
 export const HEADS = ['bomb', 'glue', 'orbit', 'freezer', 'light', 'magnet', 'shard', 'splitter'] as const
+/** Over any of the rival's heads: horns and a spiked crimson collar, so nobody takes its bomb for their own. The shard has lost a horn, the glue's collar goes round its slime. */
+export const RIVAL_KITS = ['head-rival', 'head-rival-glue', 'head-rival-shard'] as const
+export const rivalKit = (kind: string): (typeof RIVAL_KITS)[number] => (kind === 'shard' || kind === 'glue' ? `head-rival-${kind}` : 'head-rival')
 export const SPECIAL_ART = HEADS.map((n) => `images/snap/units/${n}.webp`)
 /** Where the egg ends and that head begins (egg radii). */
 const NECK = 1
@@ -269,10 +273,13 @@ export class Diorama {
     if (o.r > 0.01 && hm) {
       let since = this.headed.get(p.id); if (!ghost && since?.kind !== kind) this.headed.set(p.id, (since = { kind: kind!, at: now })); const t = since && !own ? now - since.at : 9
       if (t < 0.6 && !f.calm) { o.tall *= 1 + 0.26 * Math.exp(-t * 6) * Math.cos(t * 21); if (t < 0.3) this.toys.add('puff', x, r * 1.9, z, r * (0.7 + t * 2) * Math.min(1, (0.3 - t) * 6), '#fffaf0', p.id, t) }
-      const head: EggPose = { ...o, hue: 0 }; o.cut = -NECK; this.eggs.add(hm, head)
+      const head: EggPose = { ...o, hue: 0 }; o.cut = -NECK
+      if (p.owner === 'npc') { if (head.brow === 0) head.brow = kind === 'magnet' ? 0.8 : 0.32; // (its face bends the other way)
+        const kit = this.o.shelf.model(rivalKit(kind!), 'npc'); if (kit) this.eggs.add(kit, head) }
+      this.eggs.add(hm, head)
       if (kind === 'bomb' && !p.holed) { const e = onModel(hm, head, hm.pivots[0]!); fuse(this.toys, e.x, e.y, e.z, r * (p.lit ? 0.26 : 0.17) * o.alpha, this.seen, f.calm, !!p.lit) }
     } else if (!ghost) this.headed.delete(p.id)
-    if (o.r > 0.01) { this.eggs.add(m, o); const xm = wears ? this.o.shelf.model(wears, 'npc') : null; if (xm) this.eggs.add(xm, o) }
+    if (o.r > 0.01) { this.drips(m, o); this.eggs.add(m, o); const xm = wears ? this.o.shelf.model(wears, 'npc') : null; if (xm) this.eggs.add(xm, o) }
     if (ground > 0) this.floor.add(M.shadow, x + r * 0.22, 0.013 + ride, z + r * 0.16, r * 1.42, r * 1.2, 0, '#1c0f08', 0.55 * ground * o.alpha * (1 - Math.min(0.6, o.y * 1.4)), 0.35)
     if (p.falling && !p.holed && !p.blasted && p.fallT > 0.12) this.floor.add(M.shadow, x + r * 0.22, -SLAB + 0.005, z + r * 0.16, r * 1.3, r * 1.1, 0, '#1c0f08', 0.5 * o.alpha * Math.min(1, o.r / r), 0.35)
     if (!tall && kind && !p.holed && o.r > 0.02) this.wear(o, f, kind)
@@ -380,7 +387,7 @@ export class Diorama {
       if (on || t < 1) {
         const u = Math.min(1, t / TEETER_S), k = on ? 0.16 + 0.3 * u * u : 0.24 * Math.max(0, 1 - t), b = (calm ? 0.4 : Math.sin(t * (on ? 15 - 5 * u : 17))) * k + (on ? 0.12 + 0.24 * u : 0)
         o.roll += ox * b; o.pitch += oz * b; o.yaw *= 0.3; o.mouth = on || t < 0.6 ? 'oh' : 'happy'; o.brow = -0.36; o.lookX = 0; o.lookY = -0.3; if (!calm && !flat) o.swayX = Math.sin(t * 24) * 0.5
-        if (!flat) this.bits([{ art: FX('joke-sweat'), x: 0.75, y: 2 + 0.3 * Math.sin(t * 9), z: 0.4, w: 0.24, rot: 0.5, alpha: 1 }, { art: FX('joke-sweat'), x: -0.75, y: 2.1 + 0.3 * Math.cos(t * 9), z: 0.4, w: 0.2, rot: -0.5, alpha: 0.9 }], x, 0, z, r, f)
+        if (!flat) { o.drips = calm ? [{ ...sweatOf(2, 0)[0]!, u: 0.3 }] : sweatOf(2, t, 1.1); if (!calm) for (const i of [0, 1]) this.drop(flungAt(m, o, i ? 0.95 : -0.95, 1.7, 0.09, (t * 1.9 + i * 0.5) % 1)) }
       }
     }
     if (w.slamAt !== undefined) { const u = (f.sim - w.slamAt) / (SLAM_AIR_S * (0.8 + (p.id % 4) * 0.12)); if (u >= 0 && u < 1) { o.y += calm ? 0 : 4 * u * (1 - u) * (0.75 + (p.id % 3) * 0.2); o.mouth = 'oh'; o.tall = 1.12; o.roll += calm ? 0 : Math.sin(u * 6.28) * 0.3 * (p.id % 2 ? 1 : -1) } }
@@ -399,8 +406,15 @@ export class Diorama {
     const q = this.fear; if (!q || p.owner !== 'npc' || flat) return
     const vx = x - q.x, vz = z - q.z, along = vx * q.dx + vz * q.dz, off = Math.abs(vx * q.dz - vz * q.dx); if (along <= 0) return
     const k = q.k * Math.max(0, 1 - off / 3.2), side = Math.sign(vx * -q.dz + vz * q.dx) || 1
-    if (poseFear(o, k, p.id * 3 + playFeed.pulls * 2, -q.dz * side, q.dx * side, now, calm)) { const c = (now * 1.7 + p.id * 0.3) % 1; this.bits([{ art: FX('joke-sweat'), x: (p.id % 2 ? 1 : -1) * (0.7 + c * 0.35), y: 1.75 + 0.5 * Math.sin(c * 3.1) - c * 0.4, z: 0.4, w: 0.22, rot: (p.id % 2 ? 1 : -1) * 0.5, alpha: Math.min(1, 4 * c, 4 * (1 - c)) }], x, 0, z, r, f) }
+    if (poseFear(o, k, p.id * 3 + playFeed.pulls * 2, -q.dz * side, q.dx * side, now, calm)) o.drips = sweatOf(k > 0.6 ? 3 : 2, now + p.id * 0.3).map((d) => ({ ...d, size: d.size * 1.25 }))
   }
+  /** A drop of water, its tip as the camera sees it. */
+  private drop(d: Drop): void {
+    const v = this.view!, S = Math.sin(v.pitch), C = Math.cos(v.pitch), [x, y, z] = d.tip, across = x * Math.cos(v.yaw) - z * Math.sin(v.yaw), up = y * C - (x * Math.sin(v.yaw) + z * Math.cos(v.yaw)) * S
+    this.gel.drop(d.x, d.y, d.z, d.r, Math.atan2(-across, up), d.long, d.alpha)
+  }
+  /** The sweat and tears of an egg as it is posed now. */
+  private drips(m: EggModel, o: EggPose): void { if (o.drips && m.top > 1.5 && o.alpha > 0.9) for (const d of o.drips) this.drop(dripAt(m, o, d)) }
   /** What flies about while something dances. */
   private flair(kind: Flair, t: number, id: number, x: number, y: number, z: number, r: number, f: Frame): void {
     if (kind === 'none' || f.calm) return; const k = (t * 0.9 + id * 0.37) % 1, side = id % 2 ? 1 : -1
@@ -479,7 +493,7 @@ export class Diorama {
     }
     if (m.top > 1.5) { o.hue = h.boss ? 0 : playFeed.look.hue; const wears = this.setup ? null : hostWears(playFeed.look, h.skin), xm = wears ? this.o.shelf.model(wears, 'npc') : null; if (xm) this.eggs.add(xm, o) }
     if (!fin) { const q = onHead(o, m.top * 0.87); this.head = { x: q.x, y: q.y, z: q.z, rx: o.pitch, ry: 0.35, rz: -o.roll - 0.12, s: r * HAT } }
-    this.eggs.add(m, o); this.floor.add(M.shadow, o.x + r * 0.25, -SLAB + 0.004, z + r * 0.12, r * 1.5, r * 1.15, 0, '#120803', 0.6 * o.alpha * (1 - Math.min(0.6, (o.y + SLAB) / r)), 0.3)
+    this.drips(m, o); this.eggs.add(m, o); this.floor.add(M.shadow, o.x + r * 0.25, -SLAB + 0.004, z + r * 0.12, r * 1.5, r * 1.15, 0, '#120803', 0.6 * o.alpha * (1 - Math.min(0.6, (o.y + SLAB) / r)), 0.3)
   }
   /** The bubble at its nose while it sleeps: a clear skin that hangs at the nostril, swells and shrinks with its breath; it bursts into drops as it wakes. */
   private snore(m: EggModel, o: EggPose, b: Bit | undefined, t: number, woke: boolean, f: Frame): void {
@@ -487,7 +501,7 @@ export class Diorama {
     const n = onShell(m, o, o.yaw + 0.1, 0.02, (m.pivots[1]!.y || 1.52) - 0.24), v = this.view!, a = 0.62, S = Math.sin(a), C = Math.cos(a), up = Math.cos(v.pitch), R = (b ? b.w : 0.33) * o.r * 1.3
     const at = (d: number): [number, number, number] => [n.x + d * (S * f.rx + C * -Math.sin(v.pitch) * f.tx + 0.18 * f.tx), n.y + d * (C * up + 0.1), n.z + d * (S * f.rz + C * -Math.sin(v.pitch) * f.tz + 0.18 * f.tz)]
     if (b) this.gel.bubble(...at(R * 1.36), R, 1, true, -a)
-    if (woke && t < 0.5 && !f.calm) { const [x, y, z] = at(0.45 * o.r); for (let i = 0; i < 9; i++) { const q = i * 2.4, d = (0.32 + t * 2.4) * o.r * 0.8; this.toys.add('drop', x + d * (Math.cos(q) * f.rx), y + d * Math.sin(q) - 4 * t * t, z + d * Math.cos(q) * f.rz + 0.1, o.r * 0.07 * (1 - t * 1.6), '#cdeeff', -v.yaw, 0, Math.PI / 2 - q) } }
+    if (woke && t < 0.5 && !f.calm) { const [x, y, z] = at(0.45 * o.r); for (let i = 0; i < 9; i++) { const q = i * 2.4, d = (0.32 + t * 2.4) * o.r * 0.8; const vx = 2.4 * 0.8 * o.r * Math.cos(q), vy = 2.4 * 0.8 * o.r * Math.sin(q) - 8 * t; this.gel.drop(x + d * (Math.cos(q) * f.rx), y + d * Math.sin(q) - 4 * t * t, z + d * Math.cos(q) * f.rz + 0.1, o.r * 0.08 * (1 - t * 1.6), Math.atan2(vx, -vy), 0.8) } }
   }
   /** The shell bursts in two, what was in it climbs out, dances as only it can (dances.ts), and runs. */
   private finale(q: NonNullable<HostFeed['finale']>, t: number, x: number, z: number, r: number, f: Frame, m: EggModel): void {

@@ -41,7 +41,8 @@ export const DEMOS: Readonly<Record<string, Script>> = {
   w2_2: { own: [[1.7, 4.7]], foe: [[3.1, 2.95], [1.4, 1.2]], with: [{ id: 'holes', params: { holes: [[4.1, 1.7, 0.5]] } }], beats: [{ at: 0.9, n: 0, to: [3.1, 2.95], power: 0.55 }] },
   w2_3: { own: [[3, 4.6]], foe: [[3, 2.3, 'light'], [1.5, 1.5, 'light'], [4.5, 1.5, 'light']], beats: [{ at: 0.9, n: 0, to: [3, 2.3], power: 0.42 }] },
   w2_4: { own: [[2.2, 4.1]], foe: [[4.6, 2], [2.6, 2]], with: [{ id: 'conveyor', params: { belts: [[0, 2, 6, 2], [6, 4.1, 0, 4.1]], width: 1 } }], beats: [{ at: 0.35, turn: 'player' }, { at: 1.45, turn: 'npc' }] },
-  w2_5: { own: [[1.2, 5]], foe: [[4.9, 3.7], [1.1, 2.3]], with: [{ id: 'arm', params: { pivot: [3, 3], reach: 2.2, angle: 0 } }], beats: [{ at: 0.5, turn: 'player' }, { at: 1.6, turn: 'npc' }] },
+  // (it turns without a pause, faster than on the stage: the lane is shut, then open, and that is when to shoot)
+  w2_5: { own: [[1.55, 5.2]], foe: [[1.55, 0.8], [4.8, 3.9]], with: [{ id: 'arm', params: { pivot: [3, 3], reach: 2.2, angle: -10, speed: 58, start: 0.1 } }], beats: [{ at: 1.55, n: 0, to: [1.55, 0.8], power: 0.8 }] },
   w3_1: { own: [[3, 5.1]], foe: [[3, 1.1], [1.4, 0.9]], with: [{ id: 'ice', params: { patches: [[3, 3, 5, 3.2]] } }], beats: [{ at: 0.8, n: 0, to: [3, 1.1], power: 0.45 }] },
   w3_2: { own: [[3, 5.1]], foe: [[3, 1]], with: [{ id: 'snow', params: { patches: [[3, 2.9, 5, 1.6]] } }], beats: [{ at: 0.9, n: 0, to: [3, 1], power: 0.7 }] },
   w3_3: { own: [[2.3, 5], [3.1, 5.1]], foe: [[3.8, 2.8], [4.8, 1]], with: [{ id: 'thinIce', params: { tiles: [[3, 3, 2.8, 1.6]] } }], beats: [{ at: 0.65, n: 0, to: [2.1, 1], power: 0.3 }, { at: 1.35, n: 1, to: [2.9, 1], power: 0.3 }, { at: 2.05, turn: 'player' }] },

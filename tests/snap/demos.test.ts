@@ -1,6 +1,7 @@
 // The "New!" card's little 3D tables (#3d, owner 25 Dec 2026): each idea is played by the real rules, so
 // each must still do what its caption says whenever the rules or the numbers change.
 import { describe, expect, it } from 'vitest'
+import type { ArmState } from '@/game/snap/mechanics/arm'
 import { CAMPAIGN } from '@/game/snap/stages/campaign'
 import type { SimEvent } from '@/game/snap/sim/world'
 import { Demo, DEMOS } from '@/game/snap/view3d/demos'
@@ -24,7 +25,7 @@ const SHOWS: Record<string, (r: ReturnType<typeof play>) => boolean> = {
   w2_2: ({ said }) => has(said, 'fall', (e) => e.puck.holed),
   w2_3: ({ said }) => has(said, 'fall', (e) => e.puck.unit === 'light'),
   w2_4: ({ said }) => has(said, 'machine') && eggFalls(said),
-  w2_5: ({ said }) => has(said, 'machine') && eggFalls(said),
+  w2_5: ({ d, said }) => (d.world.mechanics[0]!.state as ArmState).angle > 1 && eggFalls(said), // (it turns with no turn taken)
   w3_1: ({ said }) => eggFalls(said),
   w3_2: ({ d }) => { const p = d.world.pucks.find((q) => q.owner === 'player')!; return p.y > 1.8 && p.y < 3.8 && Math.hypot(p.vx, p.vy) === 0 },
   w3_3: ({ said }) => has(said, 'ice', (e) => e.what === 'crack') && has(said, 'ice', (e) => e.what === 'break') && eggFalls(said),

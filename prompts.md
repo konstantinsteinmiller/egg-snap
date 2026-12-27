@@ -231,3 +231,7 @@ pasted image.)
 - 16:59 update those 2d images with the 3d versions of the special units and add the other new special units like the freeze egg[Image #13].
 - 17:02 the AI is playing super stupidly around crates and walls, let it play a bit smarter by not fully charging against walls to get bounced off into death.
 - 17:05 let the player eggs also crack open and spill, otherwise it feels inconsistent and weird
+- 19:17 commit this and push
+- 19:20 the players special eggs and the enemies special eggs are looking too similar, especially if the bottom part is similar too, that is too hard to distinguish, we need a better differentiator [Image #14].
+- 19:29 let the turning wall turn in real-time and not only during turn switch.
+- 19:36 the sweat animation is having the droplet rotated incorreclty, make it realistic[Image #15].

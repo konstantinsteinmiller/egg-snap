@@ -12,7 +12,7 @@ import type { NpcSpecialId, StageDef } from '../stages/types'
 import { unitType } from '../stages/units'
 import { ctxOf } from './mechanics'
 import type { Brain } from './ai/types'
-import { FALL_TIME, anyMoving, createWorld, emitEvent, frictionAt, launchPuck, launchable, livingOnBoard, standFast, startTurnMotion, stepWorld, sweepDead, thawSide } from './world'
+import { FALL_TIME, anyMoving, createWorld, emitEvent, frictionAt, launchPuck, launchable, livePeriod, livingOnBoard, standFast, startTurnMotion, stepWorld, sweepDead, thawSide } from './world'
 import type { World, WorldOptions } from './world'
 import { BRACE_LATE_S, BRACE_REST_S, frightened, slamPushes } from './play'
 import { applySnapshot, hashSnapshot, takeSnapshot } from '../net/snapshot'
@@ -115,7 +115,7 @@ export class SnapMatch {
   private tasks: Task[] = []
   private resolving = false
   private settleTimer = 0
-  /** The between-turn move of this shot has run (conveyors, Clank's arm). */
+  /** The between-turn move of this shot has run (conveyors). */
   private motionDone = false
   private headStart: boolean
   private quickStart: boolean
@@ -284,6 +284,7 @@ export class SnapMatch {
       }
     }
     if (this.tail) this.stepTail()
+    this.stepPushed()
     if (this.npcThinking) this.brain.work(this.world)
     this.runDueTasks()
   }
@@ -320,6 +321,16 @@ export class SnapMatch {
     this.tally()
     const result = outcomeFor(this.left.player, this.left.npc)
     if (result !== null && this.phase === 'player_turn') this.endMatch(result)
+  }
+
+  /** A board that never stands still (Clank's arm) can push a piece off between two shots: that counts at once. */
+  private stepPushed(): void {
+    if (this.resolving || this.tail || this.slamming || this.strike || !['player_turn', 'npc_turn', 'deciding_turn'].includes(this.phase)) return
+    if (this.world.pucks.every((p) => p.alive) || anyMoving(this.world)) return
+    sweepDead(this.world)
+    this.tally()
+    const result = outcomeFor(this.left.player, this.left.npc)
+    if (result !== null) { this.tasks = []; this.npcArmed = null; this.endMatch(result) }
   }
 
   private runDueTasks(): void {
@@ -368,8 +379,10 @@ export class SnapMatch {
       } else {
         this.phase = 'npc_turn'
         this.npcThinking = true
-        this.brain.begin(this.world, 'npc', this.npcLevel)
-        this.later(() => { if (this.phase === 'npc_turn') this.npcTakeTurn() }, NPC_THINK_S)
+        // a board that never stands still (Clank's arm): the shot leaves on the dot, for it is planned for that moment
+        const live = livePeriod(this.world) > 0, think = NPC_THINK_S + (live ? THINK_LATE_STEPS * FIXED_DT : 0)
+        this.brain.begin(this.world, 'npc', this.npcLevel, { plain: think, special: think + TELEGRAPH_S })
+        this.later(() => { if (this.phase === 'npc_turn') this.npcTakeTurn(live ? THINK_LATE_STEPS : 0) }, think)
       }
     }
     const quick = owner === 'player' && (this.shots.npc > 0 ? this.headStart : this.shots.player === 0 && this.quickStart)

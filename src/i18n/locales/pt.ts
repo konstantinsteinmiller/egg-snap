@@ -20,7 +20,7 @@ export default {
       'w2_2': 'Buracos engolem qualquer peça!',
       'w2_3': 'Peças leves voam longe!',
       'w2_4': 'Esteiras movem peças todo turno!',
-      'w2_5': 'O braço varre todo turno!',
+      'w2_5': 'O braço nunca para de girar!',
       'w3_1': 'No gelo as peças deslizam longe!',
       'w3_2': 'A neve trava as peças!',
       'w3_3': 'Gelo fino quebra na segunda passagem!',

@@ -2,10 +2,14 @@
 // anyway, and the painted bits that go with it. Pure functions of the time, so they cost nothing and can be tested.
 import { ACT_S, type Act } from '../comedy'
 import type { Habit } from '../rivals'
+import type { Drip } from './drips'
 import type { EggPose } from './eggs'
 
 /** A painted bit beside it: which, where (egg radii from its foot, towards the viewer), half its width. */
 export interface Bit { art: string; x: number; y: number; z: number; w: number; rot: number; alpha: number }
+/** Drops on its shell (drips.ts), as they are at this moment: sweat down the temples, or tears from the eyes. */
+export const sweatOf = (n: number, t: number, rate = 0.8): Drip[] => Array.from({ length: n }, (_, i) => ({ round: (i % 2 ? 1 : -1) * (0.98 - 0.16 * ((i >> 1) % 2)), from: 1.62 - 0.12 * ((i >> 1) % 2), to: 0.86 + 0.1 * (i % 3), size: 0.105 - 0.02 * (i % 3), u: (t * rate + i / n + 0.13 * i) % 1 }))
+export const tearsOf = (n: number, t: number): Drip[] => Array.from({ length: n }, (_, i) => ({ round: (i % 2 ? 1 : -1) * 0.36, from: 1.4, to: 0.78, size: 0.1, u: (t * 0.85 + i / n) % 1 }))
 const J = (n: string): string => `images/snap/el/fx/joke-${n}.webp`
 const bit = (n: string, x: number, y: number, w: number, alpha = 1, rot = 0, z = 0.98): Bit => ({ art: J(n), x, y, z, w, rot, alpha })
 const ease = (u: number): number => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k) }
@@ -14,7 +18,7 @@ const swell = (u: number, a = 0.2, b = 0.25): number => ease(u / a) * ease((1 - 
 /** The act laid over the pose. `o.x/y/z` move by egg radii. */
 export const poseAct = (act: Act, now: number, o: EggPose, calm: boolean): Bit[] => {
   const t = now - act.at, dur = ACT_S[act.kind], u = Math.min(1, t / dur), r = o.r, v = act.variant, bits: Bit[] = [], s = v % 2 ? 1 : -1; if (t < 0) return bits
-  const sweat = (n: number): void => { for (let i = 0; i < n; i++) { const k = (t * 1.6 + i / n) % 1, a = i % 2 ? 1 : -1; bits.push(bit('sweat', a * (0.62 + k * 0.4), 1.75 + 0.35 * Math.sin(k * 3.1) - k * 0.5, 0.13, Math.min(1, 4 * k, 4 * (1 - k)), a * 0.5)) } }
+  const sweat = (n: number): void => { o.drips = sweatOf(n, t, 0.95) }
   const notes = (): void => { for (let i = 0; i < 2; i++) { const k = (t * 0.9 + i * 0.5) % 1; bits.push(bit('note', s * (0.5 + k * 0.5 + 0.1 * Math.sin(k * 9)), 1.1 + k * 0.9, 0.16, Math.min(1, 5 * k, 3 * (1 - k)) * swell(u), Math.sin(k * 8) * 0.3)) } }
   if (calm && act.kind !== 'nap') { o.mouth = act.kind === 'smug' ? 'happy' : act.kind === 'wake' || act.kind === 'point' ? 'smile' : 'oh'; return bits }
   switch (act.kind) {
@@ -72,7 +76,7 @@ export const poseHabit = (h: Habit, now: number, o: EggPose, aiming: boolean, ca
   switch (h) {
     case 'knit': o.roll += S(now * (aiming ? 17 : 9)) * 0.035; o.lookY = -0.8; o.x += S(now * (aiming ? 17 : 9)) * r * 0.012; if (!aiming) o.tall += 0.01 * S(now * 9); break
     case 'flex': { const k = Math.max(0, S(now * (aiming ? 3.4 : 1.7))); o.tall += 0.13 * k; o.brow = 0.3 * k; o.pitch -= 0.1 * k; if (aiming && k > 0.93) o.roll += 0.3 * S(now * 20); break }
-    case 'cry': if (!aiming) { o.mouth = 'sad'; o.brow = -0.35; o.x += S(now * 31) * r * 0.014; o.pitch += 0.08; const b: Bit[] = []; for (let i = 0; i < 4; i++) { const k = (now * 1.1 + i / 4) % 1, a = i % 2 ? 1 : -1; b.push(bit('sweat', a * (0.3 + k * 0.7), 1.35 + 0.8 * k * (1 - k) * 2 - k * 1.1, 0.11, Math.min(1, 5 * k, 3 * (1 - k)), a * 0.9)) } return b } break
+    case 'cry': if (!aiming) { o.mouth = 'sad'; o.brow = -0.35; o.x += S(now * 31) * r * 0.014; o.pitch += 0.08; o.drips = tearsOf(4, now) } break
     case 'peer': o.pitch += aiming ? 0.18 : 0.06; if (!aiming) o.yaw += S(now * 0.7) * 0.16; break
     case 'rock': o.pitch += 0.16 * Math.abs(S(now * 4.6)); o.roll += 0.06 * S(now * 2.3); break
     case 'sway': o.roll += 0.12 * S(now * 1.5); o.swayX -= 0.2 * S(now * 1.5); break

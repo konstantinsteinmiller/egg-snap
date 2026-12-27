@@ -20,7 +20,7 @@ export default {
       'w2_2': 'Teshiklar toshni yutadi!',
       'w2_3': 'Yengil toshlar uzoqqa uchadi!',
       'w2_4': 'Lentalar har navbatda suradi!',
-      'w2_5': 'Richag har navbatda supuradi!',
+      'w2_5': 'Richag to\'xtovsiz aylanadi!',
       'w3_1': 'Muzda toshlar uzoqqa sirpanadi!',
       'w3_2': 'Qor toshlarni to\'xtatadi!',
       'w3_3': 'Yupqa muz ikkinchi o\'tishda sinadi!',

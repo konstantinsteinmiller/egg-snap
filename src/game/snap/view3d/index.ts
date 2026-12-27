@@ -11,7 +11,7 @@ import { Atlas } from './atlas'
 import { Backdrop } from './backdrop'
 import { Demo } from './demos'
 import { AIR_MODELS } from './airship'
-import { AIM_ART, Diorama, JOKE_ART, PLAY_ART, SPECIAL_ART, type Studio, type Tier } from './diorama'
+import { AIM_ART, Diorama, JOKE_ART, PLAY_ART, RIVAL_KITS, SPECIAL_ART, type Studio, type Tier } from './diorama'
 import { Shelf, type EggSources } from './eggs'
 import { closeUpAt } from './closeUp'
 import { aimFeed, demoFeed, eggShow, hand3dOn, hostFeed } from './feed'
@@ -131,7 +131,7 @@ export class View3d {
     await files; m.pose(skins); await rest; await build()
   }
   /** The pictures of hits and specials: once the board is up, so that they never hold up its own. */
-  warm(): void { for (const n of ['head-bomb', 'head-glue', 'head-orbit', 'head-freezer', 'head-magnet', 'head-splitter', ...AIR_MODELS]) this.studio.shelf.model(n, 'player'); for (const n of [...JOKE_ART, ...PLAY_ART, ...SPECIAL_ART]) this.studio.atlas.get(n) }
+  warm(): void { for (const n of ['head-bomb', 'head-glue', 'head-orbit', 'head-freezer', 'head-magnet', 'head-splitter', ...RIVAL_KITS, ...AIR_MODELS]) this.studio.shelf.model(n, 'player'); for (const n of [...JOKE_ART, ...PLAY_ART, ...SPECIAL_ART]) this.studio.atlas.get(n) }
 
   render(s: BoardScene, now: number, zoom: number, flip: boolean, world: number): void {
     if (this.lost) return

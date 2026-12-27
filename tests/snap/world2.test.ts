@@ -7,15 +7,15 @@ import '@/game/snap/mechanics/index'
 import { MAX_LAUNCH_SPEED } from '@/game/snap/physics'
 import { FIXED_DT, SnapMatch } from '@/game/snap/sim/match'
 import { createRng } from '@/game/snap/sim/rng'
-import { anyMoving, cloneWorld, createWorld, launchPuck, livingOnBoard, runTurnMotion, startTurnMotion, stepWorld } from '@/game/snap/sim/world'
+import { ahead, anyMoving, cloneWorld, createWorld, launchPuck, livingOnBoard, runTurnMotion, startTurnMotion, stepWorld } from '@/game/snap/sim/world'
 import type { SimEvent, World } from '@/game/snap/sim/world'
 import { castShot } from '@/game/snap/sim/aim'
-import { playout } from '@/game/snap/sim/playout'
+
 import { brainFor } from '@/game/snap/sim/ai/index'
 import { CRATE_HIT_MIN } from '@/game/snap/mechanics/crates'
 import type { CrateState } from '@/game/snap/mechanics/crates'
 import { CONVEYOR_STEP } from '@/game/snap/mechanics/conveyor'
-import type { ArmState } from '@/game/snap/mechanics/arm'
+import { ARM_SPEED_DEG, ARM_START_S, type ArmState } from '@/game/snap/mechanics/arm'
 import { getStage, validateStage } from '@/game/snap/stages'
 import { BUILT_WORLDS, CAMPAIGN, isBossStage } from '@/game/snap/stages/campaign'
 import { WORLD2_STAGES } from '@/game/snap/stages/world2'
@@ -193,17 +193,35 @@ describe('conveyor belts (#worlds-5)', () => {
 
 describe('Clank\'s arm (#worlds-6)', () => {
   const arm = { id: 'arm', params: { pivot: [4, 4], reach: 2.7, angle: 0 } }
+  const quick = { id: 'arm', params: { ...arm.params, start: 0 } }
+  const run = (w: ReturnType<typeof world>, s: number): void => { for (let i = Math.round(s / FIXED_DT); i > 0; i--) stepWorld(w, FIXED_DT) }
 
-  it('the arm turns 45° after every shot', () => {
-    const w = world(stage([{ x: 4, y: 7 }], [{ x: 4, y: 1 }], [arm]))
+  it('turns all the time, at one speed, with nobody shooting; and that keeps no turn waiting', () => {
+    const w = world(stage([{ x: 4, y: 7.4 }], [{ x: 4, y: 0.6 }], [arm]))
     const st = stateOf<ArmState>(w, 'arm')
-    expect(st.angle).toBeCloseTo(0)
-    expect(startTurnMotion(w, 'player')).toBe(true)
-    settle(w)
-    expect(st.angle).toBeCloseTo(Math.PI / 4, 3)
-    startTurnMotion(w, 'npc')
-    settle(w)
-    expect(st.angle).toBeCloseTo(Math.PI / 2, 3)
+    run(w, ARM_START_S - 0.1)
+    expect(st.angle).toBe(0) // the helper is still setting the table
+    run(w, 1.5)
+    const seen: number[] = []
+    for (let i = 0; i < 6; i++) { const a = st.angle; run(w, 1); seen.push(((st.angle - a) * 180) / Math.PI) }
+    for (const d of seen) expect(d).toBeCloseTo(ARM_SPEED_DEG, 0)
+    expect(anyMoving(w)).toBe(false)
+    expect(startTurnMotion(w, 'player')).toBe(false)
+  })
+
+  it('turns while the player aims, while the egg thinks and while a shot flies', () => {
+    const m = new SnapMatch({ stage: getStage('w2-5'), playerFirst: true, npcLevel: 2, brain: brainFor('planner'), rng: createRng(5) })
+    m.start()
+    const turned: Record<string, number> = {}
+    let last = 0
+    for (let i = 0; i < 120 * 14 && m.phase !== 'game_over'; i++) {
+      m.step(FIXED_DT)
+      const a = stateOf<ArmState>(m.world, 'arm').angle
+      turned[m.phase] = (turned[m.phase] ?? 0) + a - last
+      last = a
+      if (m.phase === 'player_turn' && m.world.time > 5 && m.shots.player === 0) m.launch(m.world.pucks.find((p) => p.owner === 'player')!, 0, -9, 'player')
+    }
+    for (const phase of ['player_turn', 'player_launched', 'npc_turn', 'npc_launched']) expect(turned[phase], phase).toBeGreaterThan(0.05)
   })
 
   it('the arm blocks a shot like a wall', () => {
@@ -215,29 +233,49 @@ describe('Clank\'s arm (#worlds-6)', () => {
     expect(shooter.y).toBeGreaterThan(4)
   })
 
-  it('a turning arm sweeps a resting puck in its path', () => {
-    // At 0° the arm lies along y = 4; a puck just below its right half sits
-    // in the sweep to 45° (clockwise on screen, y down).
-    const w = world(stage([{ x: 1, y: 7.5 }], [{ x: 5.6, y: 4.9 }, { x: 4, y: 0.6 }], [arm]))
-    const swept = byPos(w, 5.6, 4.9)
-    startTurnMotion(w, 'player')
-    settle(w)
-    expect(Math.hypot(swept.x - 5.6, swept.y - 4.9)).toBeGreaterThan(0.3)
+  it('takes a resting piece along without throwing it, and leaves it beside its tip, on the board', () => {
+    for (const [x, y] of [[5.6, 4.9], [4.9, 4.7], [6.4, 4.8], [4, 4.7]] as const) {
+      const w = world(stage([{ x: 1, y: 7.6 }], [{ x, y }, { x: 7.6, y: 0.4 }], [quick]))
+      const swept = byPos(w, x, y)
+      let fastest = 0
+      for (let t = 0; t < 45; t += FIXED_DT) { stepWorld(w, FIXED_DT); fastest = Math.max(fastest, Math.hypot(swept.vx, swept.vy)) }
+      expect(fastest, `${x}`).toBe(0)
+      expect(swept.alive && !swept.falling, `${x}`).toBe(true)
+      const d = Math.hypot(swept.x - 4, swept.y - 4)
+      expect(d, `${x}`).toBeGreaterThan(2.7 + 0.35)
+      expect(d, `${x}`).toBeLessThan(3.4)
+      const at = [swept.x, swept.y]
+      run(w, 10)
+      expect([swept.x, swept.y]).toEqual(at) // and there it stays
+    }
   })
 
-  it('a lookahead copy turns the arm too', () => {
-    const w = world(stage([{ x: 4, y: 7 }], [{ x: 4, y: 1 }], [arm]))
-    const copy = cloneWorld(w)
-    runTurnMotion(copy, 'player', FIXED_DT)
-    expect(stateOf<ArmState>(copy, 'arm').angle).toBeCloseTo(Math.PI / 4, 3)
-    expect(stateOf<ArmState>(w, 'arm').angle).toBeCloseTo(0)
+  it('looks ahead to where the arm will be when the shot leaves, and leaves other boards alone', () => {
+    const w = world(stage([{ x: 1, y: 7.5 }], [{ x: 5.6, y: 4.9 }, { x: 4, y: 0.6 }], [quick])), then = ahead(w, 1.5)
+    expect(stateOf<ArmState>(w, 'arm').angle).toBe(0)
+    run(w, 1.5)
+    expect(stateOf<ArmState>(then, 'arm').angle).toBeCloseTo(stateOf<ArmState>(w, 'arm').angle, 6)
+    expect(then.pucks.map((p) => [p.x, p.y])).toEqual(w.pucks.map((p) => [p.x, p.y]))
+    const plain = world(stage([{ x: 1, y: 7.5 }], [{ x: 4, y: 0.6 }], []))
+    expect(ahead(plain, 1.5)).toBe(plain)
   })
 
-  it('a playout includes the arm move after the shot rests', () => {
-    const w = world(stage([{ x: 1, y: 7.5 }, { x: 4, y: 7 }], [{ x: 5.6, y: 4.9 }, { x: 4, y: 0.6 }], [arm]))
-    const out = playout(w, 'player', byPos(w, 1, 7.5).id, 0, -1)
-    expect(out.ownLost).toBe(0)
-    expect(stateOf<ArmState>(w, 'arm').angle).toBeCloseTo(0)
+  it('the egg plans for the very moment its shot leaves', () => {
+    const asked: number[] = [], brain = brainFor('planner')
+    let left = 0
+    const m = new SnapMatch({ stage: getStage('w2-5'), playerFirst: false, npcLevel: 2, rng: createRng(3), brain: { ...brain, begin(w, s, l, at) { asked.push(w.time + at!.plain, w.time + at!.special); brain.begin(w, s, l, at) } } })
+    m.start()
+    while (m.shots.npc === 0) { m.step(FIXED_DT); left = m.world.time }
+    expect(Math.min(...asked.map((t) => Math.abs(t - left)))).toBeLessThan(2.1 * FIXED_DT)
+  })
+
+  it('counts a piece it pushes off between two shots, and ends the match with the last one', () => {
+    const m = new SnapMatch({ stage: stage([{ x: 4, y: 7.6 }], [{ x: 7.6, y: 0.5 }], [quick]), playerFirst: true, npcLevel: 1, brain: brainFor('planner'), rng: createRng(3) })
+    m.start()
+    while (m.phase !== 'player_turn') m.step(FIXED_DT)
+    m.world.pucks.find((p) => p.owner === 'npc')!.x = 8.5 // over the edge, as a push would leave it
+    for (let i = 0; i < 240 && m.result === null; i++) m.step(FIXED_DT)
+    expect(m.result).toBe('win')
   })
 })
 

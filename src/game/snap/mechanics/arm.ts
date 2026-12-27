@@ -1,9 +1,9 @@
 // Clank's arm (#worlds-6, boss of world 2): a steel bar on a hub that turns
-// ARM_STEP_DEG every turn. During a shot it is a wall (bank shots off it).
-// When the shot has rested it swings to its next angle over ARM_MOVE_S and
-// shoves every puck in its way: pucks near its tips can be swept off the
-// board, either side's. Its next position is always drawn as a dashed ghost,
-// so the sweep is telegraphed a whole turn ahead.
+// all the time (owner 27 Dec 2026: "let the turning wall turn in real-time and
+// not only during turn switch"), whoever aims, thinks or shoots. A shot bounces
+// off it, so the lanes open and shut and the moment counts. A piece that stands
+// in its way rides along with it, slides out along the bar and is left standing
+// beside its tip: that is no movement of its own, so a turn never waits for it.
 import { drawBar, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
@@ -18,31 +18,40 @@ export interface ArmParams {
   reach: number
   /** Start angle (degrees, 0 = pointing right). */
   angle?: number
-  /** Turn per turn (degrees, default ARM_STEP_DEG; negative turns the other way). */
-  step?: number
+  /** How fast it turns (degrees per second, default ARM_SPEED_DEG; negative turns the other way). */
+  speed?: number
+  /** It stands still this long at first (s, default ARM_START_S: the helper sets the table), then picks up speed. */
+  start?: number
   /** One-sided arm (hub to one tip) instead of a bar through the hub. */
   single?: boolean
   thickness?: number
 }
 
 export interface ArmState {
-  /** Current angle (rad). */
+  /** Current angle and turning speed (rad, rad/s). */
   angle: number
-  /** Angle the move started from and goes to (rad). */
-  from: number
-  to: number
-  /** Seconds into the move, or -1 while it stands. */
-  t: number
+  omega: number
 }
 
-export const ARM_STEP_DEG = 45
-export const ARM_MOVE_S = 0.8
+export const ARM_SPEED_DEG = 24
+export const ARM_START_S = 2
+/** Seconds from standing to its full speed. */
+const ARM_RAMP_S = 0.8
+/** The mark in front of it shows where it will be this much later (s). */
+export const ARM_LEAD_S = 1.25
 export const ARM_THICKNESS = 0.3
 export const ARM_RESTITUTION = 0.5
+/** Closing speeds up to this carry a piece along instead of knocking it away (the tip itself runs at about 1.1). */
+export const ARM_CARRY_MAX = 1.8
+/** How fast a carried piece slides out along the bar (share of the bar's own speed there). */
+const ARM_SLIP = 0.45
 
 const P = (params: Record<string, unknown>): ArmParams => params as unknown as ArmParams
+const reachOf = (params: Record<string, unknown>): number => P(params).reach
 const half = (params: Record<string, unknown>): number => (P(params).thickness ?? ARM_THICKNESS) / 2
-const stepRad = (params: Record<string, unknown>): number => ((P(params).step ?? ARM_STEP_DEG) * Math.PI) / 180
+const fullSpeed = (params: Record<string, unknown>): number => ((P(params).speed ?? ARM_SPEED_DEG) * Math.PI) / 180
+/** How far ahead of the bar its mark reaches (rad). */
+export const armLead = (params: Record<string, unknown>): number => fullSpeed(params) * ARM_LEAD_S
 
 /** The bar's two ends at angle a. */
 export const armEnds = (params: Record<string, unknown>, a: number): [number, number, number, number] => {
@@ -52,18 +61,11 @@ export const armEnds = (params: Record<string, unknown>, a: number): [number, nu
   return [px - ux * back, py - uy * back, px + ux * reach, py + uy * reach]
 }
 
-const ease = (u: number): number => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u))
-
 const onStep = (ctx: MechanicContext<ArmState>, dt: number): void => {
   const s = ctx.state
-  let omega = 0
-  if (s.t >= 0) {
-    const before = s.angle
-    s.t = Math.min(ARM_MOVE_S, s.t + dt)
-    s.angle = s.from + (s.to - s.from) * ease(s.t / ARM_MOVE_S)
-    omega = (s.angle - before) / dt
-    if (s.t >= ARM_MOVE_S) s.t = -1
-  }
+  s.omega = fullSpeed(ctx.params) * Math.max(0, Math.min(1, (ctx.world.time - (P(ctx.params).start ?? ARM_START_S)) / ARM_RAMP_S))
+  s.angle += s.omega * dt
+  const omega = s.omega
   const [ax, ay, bx, by] = armEnds(ctx.params, s.angle)
   const [hx, hy] = P(ctx.params).pivot
   const h = half(ctx.params)
@@ -90,11 +92,18 @@ const onStep = (ctx: MechanicContext<ArmState>, dt: number): void => {
     const wx = -omega * (c.y - hy)
     const wy = omega * (c.x - hx)
     const rvn = (p.vx - wx) * nx + (p.vy - wy) * ny
-    if (rvn < 0) {
+    if (rvn < -ARM_CARRY_MAX) {
       p.vx -= (1 + ARM_RESTITUTION) * rvn * nx
       p.vy -= (1 + ARM_RESTITUTION) * rvn * ny
-      if (-rvn > 0.4) emitEvent(w, { kind: 'wall', puck: p, x: c.x + nx * h, y: c.y + ny * h, impact: -rvn })
+      emitEvent(w, { kind: 'wall', puck: p, x: c.x + nx * h, y: c.y + ny * h, impact: -rvn })
       touch(w, p, c.x + nx * h, c.y + ny * h)
+    } else if (rvn < 0) {
+      // It leans on the bar: moved, not thrown. What it still rolls with goes on along the bar only.
+      const into = p.vx * nx + p.vy * ny
+      if (into < 0) { p.vx -= into * nx; p.vy -= into * ny }
+      const out = Math.hypot(p.x - hx, p.y - hy) || 1, slip = ARM_SLIP * Math.abs(omega) * dt
+      p.x += (p.x - hx) * slip * Math.min(1, reachOf(ctx.params) / out)
+      p.y += (p.y - hy) * slip * Math.min(1, reachOf(ctx.params) / out)
     }
   }
 }
@@ -103,17 +112,11 @@ export const armMechanic = registerMechanic<ArmState>({
   id: 'arm',
   setup(_world, params) {
     const a = ((P(params).angle ?? 0) * Math.PI) / 180
-    return { angle: a, from: a, to: a, t: -1 }
+    return { angle: a, omega: 0 }
   },
   onStep,
-  turnMotion(ctx) {
-    const s = ctx.state
-    s.from = s.angle
-    s.to = s.angle + stepRad(ctx.params)
-    s.t = 0
-    return true
-  },
-  busy: (ctx) => ctx.state.t >= 0,
+  // the same again after half a turn (a one-sided one: a whole turn)
+  period: (ctx) => ((P(ctx.params).single ? 2 : 1) * Math.PI) / Math.max(1e-6, Math.abs(fullSpeed(ctx.params))),
   castRay(ctx, ox, oy, nx, ny, radius) {
     const [ax, ay, bx, by] = armEnds(ctx.params, ctx.state.angle)
     return rayCapsule(ox, oy, nx, ny, ax, ay, bx, by, radius + half(ctx.params))
@@ -139,15 +142,15 @@ export const armMechanic = registerMechanic<ArmState>({
       g.rotate(Math.atan2(y2 - y1, x2 - x1))
       const warnArt = ghost ? elementArt('fx/arm-warn') : null
       if (warnArt) {
-        // Where it swings next: the painted warning outline (owner 21 Dec 2026, FX-08), blinking gently.
-        g.globalAlpha = 0.7 + 0.25 * Math.sin(view.time * 5)
+        // Where it will be in a moment: the painted warning outline (owner 21 Dec 2026, FX-08) runs ahead of it.
+        g.globalAlpha = 0.55
         g.translate(-h * 1.1, 0)
         drawBar(g, warnArt, len + h * 2.2, h * 2.4, 0.5)
         g.restore()
         return
       }
       if (ghost) {
-        // Where it swings next: a dashed red outline.
+        // Where it will be in a moment: a dashed red outline.
         g.setLineDash([h * 0.9, h * 0.7])
         g.lineDashOffset = -view.time * h * 3
         g.strokeStyle = 'rgba(232,72,52,0.75)'
@@ -194,8 +197,7 @@ export const armMechanic = registerMechanic<ArmState>({
       for (let r = h * 2; r < len - h; r += view.cell * 0.7) { g.beginPath(); g.arc(r, 0, h * 0.18, 0, Math.PI * 2); g.fill() }
       g.restore()
     }
-    const next = s.t >= 0 ? s.to : s.angle + stepRad(ctx.params)
-    if (s.t < 0) bar(next, true)
+    bar(s.angle + armLead(ctx.params), true)
     bar(s.angle, false)
     // The hub: a big bolt.
     const R = h * 1.7

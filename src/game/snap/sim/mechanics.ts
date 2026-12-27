@@ -38,12 +38,15 @@ export interface MechanicDef<S = unknown> {
   /** A shot has settled, before the outcome is checked and the turn passes. */
   onTurnEnd?: (ctx: MechanicContext<S>, shooter: PuckOwner) => void
   /** The shot has come to rest: start this element's between-turn move (a
-   *  conveyor carrying pucks, Clank's arm turning). Return true when
+   *  conveyor carrying pucks). Return true when
    *  something moves; the match keeps stepping until `busy` is false and the
    *  pucks rest again, then the turn ends. */
   turnMotion?: (ctx: MechanicContext<S>, shooter: PuckOwner) => boolean
   /** Still moving on its own (counts as "something moves" for the settle check). */
   busy?: (ctx: MechanicContext<S>) => boolean
+  /** It never rests (Clank's arm): seconds until it stands as it does now. The match goes on around it (it does not
+   *  count as `busy`), and whoever plans a shot looks ahead to the moment it leaves (world.ts `ahead`). */
+  period?: (ctx: MechanicContext<S>) => number
   /** Floor friction here, as a multiplier on the board's (1 = plain board):
    *  black ice below 1, snow above (#worlds-8/9). The sim applies it to every
    *  sliding puck, the aim preview integrates it along the path. */

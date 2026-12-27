@@ -1,4 +1,4 @@
-// The small things that fly about (sweat, notes, stars, dust, crumbs, bubbles): acts.ts, dances.ts and flight.ts name
+// The small things that fly about (notes, stars, dust, crumbs, bubbles): acts.ts, dances.ts and flight.ts name
 // them by the picture they once were, here each is a solid thing (toys.ts) or a clear one (gel.ts).
 import type { Bit } from './acts'
 import type { Gel } from './gel'
@@ -14,7 +14,6 @@ export const putBit = (t: Toys, g: Gel, b: Bit, x: number, y: number, z: number,
   const n = b.art.replace(/^.*\/|\.webp$/g, ''), s = w * Math.min(1, b.alpha * 1.6)
   switch (n) {
     case 'joke-bubble': g.bubble(x, y, z, w, b.alpha); return true
-    case 'joke-sweat': t.add('drop', x, y, z, s * 1.05, '#7fd3ff', -v.yaw, 0, -b.rot * 0.9); return true
     case 'joke-note': t.add('note', x, y, z, s * 1.15, NOTE[Math.abs(Math.round(x * 3 + z * 5)) % 3]!, -v.yaw + 0.4 * Math.sin(v.now * 4 + x), -v.pitch * 0.4, b.rot); return true
     case 'spark': star(t, x, y, z, s * 0.95, '#ffd23f', v, b.rot + v.now * 3); return true
     case 'dust': t.add('puff', x, y, z, s * 0.62, '#e9d3ae', b.rot, b.rot * 0.3); return true

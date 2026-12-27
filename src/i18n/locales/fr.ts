@@ -20,7 +20,7 @@ export default {
       'w2_2': 'Les trous avalent les palets !',
       'w2_3': 'Les palets légers volent loin !',
       'w2_4': 'Les tapis avancent à chaque tour !',
-      'w2_5': 'Le bras balaie à chaque tour !',
+      'w2_5': 'Le bras tourne sans arrêt !',
       'w3_1': 'Sur la glace, les palets filent loin !',
       'w3_2': 'La neige freine les palets !',
       'w3_3': 'La glace fine cède au second passage !',

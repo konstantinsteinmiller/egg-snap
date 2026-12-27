@@ -10,6 +10,7 @@ import {
 import { loadEgg, type EggModel } from './eggModel'
 import { MOVING } from './light'
 import { PART, toyMaterial } from './toy'
+import type { Drip } from './drips'
 import type { Puck, PuckOwner } from '../types'
 
 const CAP = 40
@@ -32,6 +33,8 @@ export interface EggPose {
   cut?: number
   /** The arms of a hatchling, up and down (-1..1). */
   flap?: number
+  /** Sweat or tears running down it (drips.ts). */
+  drips?: Drip[]
 }
 /** The middle of the round foot (egg radii): rocking turns round it, so the foot stays on the table. */
 export const FOOT = 0.93
@@ -121,7 +124,7 @@ export interface EggSources {
 /** Sculpted files: eggs, what hatches, what they wear, the specials' heads, the airship. The rest are round, painted skins. */
 export const sculpted = (skin: string): boolean => /^(egg|hatch-|extra-|head-|air-)/.test(skin)
 /** Models that are one plain colour each: no painting beside them, so none is asked for. */
-export const BARE: ReadonlySet<string> = new Set(['air-prop', 'extra-plaster'])
+export const BARE: ReadonlySet<string> = new Set(['air-prop', 'extra-plaster', 'head-rival', 'head-rival-glue', 'head-rival-shard'])
 export class Shelf {
   private models = new Map<string, EggModel | null>()
   /** Models still on their way (the splash waits for them). */

@@ -20,7 +20,7 @@ export default {
       'w2_2': 'Delikler her taşı yutar!',
       'w2_3': 'Hafif taşlar uzağa uçar!',
       'w2_4': 'Bantlar her tur taşları taşır!',
-      'w2_5': 'Kol her tur süpürür!',
+      'w2_5': 'Kol hiç durmadan döner!',
       'w3_1': 'Buzda taşlar uzağa kayar!',
       'w3_2': 'Kar taşları durdurur!',
       'w3_3': 'İnce buz ikinci geçişte kırılır!',

@@ -1589,7 +1589,7 @@ const inputEl = ref<HTMLElement | null>(null)
 // A tap (press and release without a pull) on a special puck, either side's,
 // explains it. It closes 4 s after a touch, 5 s after a click, on any press
 // outside it, or when a pull starts.
-interface PuckTipState { id: number; kind: string; skin: string; x: number; y: number; r: number; w: number }
+interface PuckTipState { id: number; kind: string; skin: string; rival: boolean; x: number; y: number; r: number; w: number }
 const puckTip = ref<PuckTipState | null>(null)
 let puckTipTimer: ReturnType<typeof setTimeout> | null = null
 let tapStart: { cx: number; cy: number; t: number; closed: number } | null = null
@@ -1618,7 +1618,7 @@ const openPuckTipAt = (e: PointerEvent, closedId: number): void => {
   if (!cr || !sr) return
   const ox = cr.left - sr.left + bleed.value
   const oy = cr.top - sr.top + bleed.value
-  puckTip.value = { id: info.id, kind: info.kind, skin: info.skin, x: ox + info.px, y: oy + info.py, r: info.r, w: sr.width }
+  puckTip.value = { id: info.id, kind: info.kind, skin: info.skin, rival: info.owner === 'npc', x: ox + info.px, y: oy + info.py, r: info.r, w: sr.width }
   puckTipTimer = setTimeout(closePuckTip, e.pointerType === 'touch' ? 4000 : 5000)
   window.addEventListener('pointerdown', onTipOutside, true)
 }
@@ -1982,7 +1982,7 @@ onMounted(() => {
     playSound('snap/crate', 0.03 + strength * 0.02)
     triggerShake('small')
   })
-  setOnMachine((id) => playSound('snap/max-power', 0.025, id === 'arm' ? 0.7 : 0.85))
+  setOnMachine(() => playSound('snap/max-power', 0.025, 0.85))
   // World 3 (#worlds-7..12). Reused cues until world 3 gets its own (#worlds-32).
   setOnFrost((what) => {
     if (what === 'frozen') playSound('snap/orbit', 0.03, 1.7)
@@ -2203,7 +2203,7 @@ onBeforeUnmount(() => {
       @pointerleave="onPointerLeave"
     )
 
-    SnapPuckTip(v-if="puckTip" :key="puckTip.id" :kind="puckTip.kind" :skin="puckTip.skin" :x="puckTip.x" :y="puckTip.y" :r="puckTip.r" :stage-w="puckTip.w")
+    SnapPuckTip(v-if="puckTip" :key="puckTip.id" :kind="puckTip.kind" :skin="puckTip.skin" :rival="puckTip.rival" :x="puckTip.x" :y="puckTip.y" :r="puckTip.r" :stage-w="puckTip.w")
 
     //- The Air Strike's airship flies over everything on the table, edge to edge of the screen.
     canvas.snap-air(ref="airRef" :class="{ 'is-parked': view3dOn }" aria-hidden="true" data-rec-layer)
@@ -2228,7 +2228,7 @@ onBeforeUnmount(() => {
             circle(cx="26.5" cy="16" r="1.8" fill="#e5484d")
         //- The egg announces the special it is about to fire (#worlds-7).
         div.npc-special(v-if="npcArmed" :key="npcArmed.puckId" role="status" :aria-label="t(`snap.special.${npcArmed.special}.name`)")
-          SnapSpecialIcon.npc-special__icon(:id="npcArmed.special" :skin="eggPuckSkin(stageId, isBossMatch, stageWorld)")
+          SnapSpecialIcon.npc-special__icon(:id="npcArmed.special" :skin="eggPuckSkin(stageId, isBossMatch, stageWorld)" rival)
           span.npc-special__name.game-text {{ t(`snap.special.${npcArmed.special}.name`) }}
         //- The egg says it in a painted speech bubble (UIA-11, 21 Dec 2026: the
         //- paper plate sat on its belly): beside its head on a portrait screen,

@@ -18,6 +18,8 @@ const props = defineProps<{
   kind: string
   /** The skin it wears, for its picture. */
   skin?: string
+  /** It is one of the rival's. */
+  rival?: boolean
   /** The puck's centre in the stage, css px, and its radius. */
   x: number
   y: number
@@ -50,7 +52,7 @@ const style = computed(() => ({
     span.puck-tip__arrow(:style="arrow ? { backgroundImage: arrow } : undefined" aria-hidden="true")
     div.puck-tip__body
       span.puck-tip__icon(v-if="pictured")
-        SnapSpecialIcon(:id="kind" :skin="skin")
+        SnapSpecialIcon(:id="kind" :skin="skin" :rival="rival")
       div.puck-tip__text
         strong.puck-tip__name {{ t(`${base}.name`) }}
         span.puck-tip__desc {{ t(`${base}.desc`) }}

@@ -293,9 +293,9 @@ const demoArt = computed(() => {
         template(v-else-if="idea === 'w2_4'")
           div.belt
           div.pk.is-foe.a9-foe
-        //- Stage 10: Clank's arm turns and sweeps a puck off.
+        //- Stage 10: Clank's arm turns without a pause and takes a puck along.
         template(v-else-if="idea === 'w2_5'")
-          div.arm-ghost
+          div.arm-ghost.a10-ghost
           div.arm.a10-arm
           div.hub
           div.pk.is-foe.a10-foe
@@ -2465,29 +2465,31 @@ $b2: 4.4s
   border: 0.14rem solid #2b1a10
   background: radial-gradient(circle at 35% 35%, #f1d48a, #8a6320)
 .a10-arm
-  animation: a10-arm $dur ease-in-out both
+  animation: a10-arm $dur linear both
+.a10-ghost
+  animation: a10-ghost $dur linear both
 .a10-foe
   animation-name: a10-foe
 @keyframes a10-arm
-  0%, 30%
-    transform: rotate(0deg)
-  70%, 100%
-    transform: rotate(45deg)
+  0%
+    transform: rotate(-25deg)
+  100%
+    transform: rotate(75deg)
+@keyframes a10-ghost
+  0%
+    transform: rotate(5deg)
+  100%
+    transform: rotate(105deg)
 @keyframes a10-foe
-  0%, 44%
+  0%, 34%
     left: 76%
     top: 64%
-    opacity: 1
-    transform: scale(1)
-  66%
-    left: 70%
-    top: 92%
-    opacity: 1
-  80%, 100%
+  62%
     left: 68%
-    top: 112%
-    opacity: 0
-    transform: scale(0.5)
+    top: 78%
+  100%
+    left: 54%
+    top: 88%
 
 // ── World 6 (#worlds-25..31) ──
 // A void: the board is cut away, the green baize of the table shows, a

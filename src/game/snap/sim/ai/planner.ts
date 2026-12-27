@@ -34,7 +34,7 @@ import { castShot } from '../aim'
 import { createRng, triNoise } from '../rng'
 import { spentBomb } from '../explosion'
 import type { Rng } from '../rng'
-import { anyMoving, cloneWorld, launchPuck, launchable, livingOnBoard, nearestEdge, runTurnMotion, stepWorld } from '../world'
+import { ahead, anyMoving, cloneWorld, launchPuck, launchable, livingOnBoard, nearestEdge, runTurnMotion, stepWorld } from '../world'
 import type { World } from '../world'
 import type { Brain, NpcHandicap, Shot } from './types'
 import type { NpcSpecialId } from '../../stages/types'
@@ -413,10 +413,11 @@ export const plannerBrain = (handicap?: NpcHandicap, style?: NpcStyle): Brain =>
   let job: { world: World; side: PuckOwner; steps: Generator<void, Shot | null>; shot?: Shot | null } | null = null
   let shotsTaken = 0
   /** The whole decision, one playout a step: every candidate, the specials, then the shot it settles on, played as it will be fired. */
-  function* think(world: World, side: PuckOwner, level: number, cands: Candidate[]): Generator<void, Shot | null> {
+  /* `world`: the match's own (its dice, its count); `then`: the board as it will be when the shot leaves, `late` when one with a special does. */
+  function* think(world: World, then: World, late: World, side: PuckOwner, level: number, cands: Candidate[]): Generator<void, Shot | null> {
     const done: Evaluated[] = []
-    for (const c of cands) { done.push(evaluateCandidate(world, side, c)); yield }
-    for (const c of specialCandidates(world, side, done, style)) { done.push(evaluateCandidate(world, side, c)); yield }
+    for (const c of cands) { done.push(evaluateCandidate(then, side, c)); yield }
+    for (const c of specialCandidates(world, side, done, style)) { done.push(evaluateCandidate(late, side, c)); yield }
     const opener = shotsTaken === 0
     const swingIds = handicap ? new Set(world.pucks.filter((p) => p.owner === side && (unitType(p.unit).launch ?? 1) >= 1).map((p) => p.id)) : undefined
     const plan = choosePlan(done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null, handicap, swingIds, style, ownCount: livingOnBoard(world, side).length, foeCount: livingOnBoard(world, other(side)).length })
@@ -425,12 +426,15 @@ export const plannerBrain = (handicap?: NpcHandicap, style?: NpcStyle): Brain =>
     shotsTaken++
     // The throwing egg's "accident" is planned to the millimetre: no aim noise, or it hits the player after all.
     if (handicap?.throwing) return executePlan(plan, level, world.rng, false)
-    const aim = (): Shot => executePlan(plan, level, world.rng, true, handicap, style), shot = aim()
-    return yield* minding(world, side, handicap?.nearMiss ? yield* missing(world, side, shot) : shot, aim)
+    const aim = (): Shot => executePlan(plan, level, world.rng, true, handicap, style), shot = aim(), board = shot.special ? late : then
+    return yield* minding(board, side, handicap?.nearMiss ? yield* missing(board, side, shot) : shot, aim)
   }
   const step = (): void => { if (!job || job.shot !== undefined) return; const r = job.steps.next(); if (r.done) job.shot = r.value }
   return {
-    begin(world, side, level) { job = { world, side, steps: think(world, side, level, candidateShots(world, side, world.rng, { ownLines: !!handicap?.throwing })) } },
+    begin(world, side, level, leaves) {
+      const then = ahead(world, leaves?.plain ?? 0), late = ahead(world, leaves?.special ?? 0)
+      job = { world, side, steps: think(world, then, late, side, level, candidateShots(then, side, world.rng, { ownLines: !!handicap?.throwing })) }
+    },
     work() { for (let i = 0; i < CANDIDATES_PER_STEP; i++) step() },
     ready: () => !job || job.shot !== undefined,
     decide(world, side, level) {

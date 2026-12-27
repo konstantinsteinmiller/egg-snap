@@ -20,7 +20,7 @@ export default {
       'w2_2': 'I buchi inghiottono le pedine!',
       'w2_3': 'Le pedine leggere volano lontano!',
       'w2_4': 'I nastri spostano a ogni turno!',
-      'w2_5': 'Il braccio spazza a ogni turno!',
+      'w2_5': 'Il braccio non smette mai di girare!',
       'w3_1': 'Sul ghiaccio le pedine scivolano!',
       'w3_2': 'La neve frena le pedine!',
       'w3_3': 'Il ghiaccio sottile si crepa e cede!',

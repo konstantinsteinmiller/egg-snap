@@ -27,7 +27,7 @@ export const STAGE_EASE: Readonly<Record<string, NpcHandicap>> = Object.freeze({
   'w2-2': h(0.3, 0.85), //  65 / 65
   'w2-3': h(0.25, 0.8), //  65-80 / 20-55
   'w2-4': h(0.35, 0.85), // 60-90 / 30-40
-  'w2-5': h(0.3, 0.85), //  75 / 55 (Clank)
+  'w2-5': h(0.38, 0.88), // 64 / 51 (Clank; its arm turns all the time since 27 Dec 2026)
   // World 3: ice
   'w3-1': h(0.3, 0.85), //  75-80 / 30
   'w3-2': h(0.3, 0.85), //  75 / 20

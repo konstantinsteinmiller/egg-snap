@@ -83,7 +83,7 @@ export const conveyor: StageDef = {
   stars: { pucksLeft: 4, shots: 3 }
 }
 
-/** Stage 10 "Clank" (boss): a steel arm on a hub turns 45° every turn and sweeps the board. */
+/** Stage 10 "Clank" (boss): a steel arm on a hub turns without a pause (owner 27 Dec 2026) and sweeps the board. */
 export const clank: StageDef = {
   id: 'w2-5',
   world: 2,

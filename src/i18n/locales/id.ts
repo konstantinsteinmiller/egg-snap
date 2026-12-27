@@ -20,7 +20,7 @@ export default {
       'w2_2': 'Lubang menelan keping apa pun!',
       'w2_3': 'Keping ringan melesat jauh!',
       'w2_4': 'Sabuk menggeser keping tiap giliran!',
-      'w2_5': 'Lengan menyapu tiap giliran!',
+      'w2_5': 'Lengan terus berputar!',
       'w3_1': 'Di es keping meluncur jauh!',
       'w3_2': 'Salju menahan keping!',
       'w3_3': 'Es tipis pecah saat dilewati dua kali!',

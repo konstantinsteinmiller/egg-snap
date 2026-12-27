@@ -20,7 +20,7 @@ export default {
       'w2_2': 'Gaten slokken elke schijf op!',
       'w2_3': 'Lichte schijven vliegen ver!',
       'w2_4': 'Banden schuiven elke beurt!',
-      'w2_5': 'De arm veegt elke beurt!',
+      'w2_5': 'De arm draait altijd door!',
       'w3_1': 'Op ijs glijden schijven ver!',
       'w3_2': 'Sneeuw remt schijven af!',
       'w3_3': 'Dun ijs breekt bij de tweede keer!',

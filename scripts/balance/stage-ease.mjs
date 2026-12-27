@@ -43,10 +43,12 @@ const follower = (world, side, rng) => {
   const sp = Math.min(MAX_LAUNCH_SPEED, Math.hypot(s.vx, s.vy) * (0.8 + rng() * 0.4))
   return { puckId: s.puckId, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }
 }
+/** Which match to start with: a long run can be split over several processes. */
+const FROM = Number(process.env.FROM ?? 0)
 const rate = (stageId, bot, hc) => {
   const stage = getStage(stageId)
   let w = 0
-  for (let i = 0; i < N; i++) {
+  for (let i = FROM; i < FROM + N; i++) {
     const r = playMatch({ stage, bot, seed: 17 + i * 7919, playerFirst: process.env.OPENER === 'player' ? true : i % 2 === 0, npcLevel: stage.ai.level, npcHandicap: PLAY ? { aimError: 0, fullPower: 0, ...hc, nearMiss: true } : hc, play: PLAY ? { teeter: true, grip: true } : undefined })
     if (r.result === 'win') w++
   }
