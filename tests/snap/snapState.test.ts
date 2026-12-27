@@ -17,13 +17,17 @@ describe('hydrateSnapProgress', () => {
     expect(hydrateSnapProgress([1, 2])).toEqual(defaultSnapProgress())
   })
 
-  it('the white puck is gone (owner 22 Dec 2026): an old save that owns and wears it gets the bunny egg', async () => {
+  it('the white puck is gone (owner 22 Dec 2026): an old save that owns and wears it gets the default egg', async () => {
     const { hydrateSnapProgress } = await import('@/use/useSnapState')
     const p = hydrateSnapProgress({ ownedPuckSkins: ['classic', 'gold'], equippedPuckSkin: 'classic' })
-    expect(p.ownedPuckSkins).toEqual(['egg-bunny', 'gold'])
-    expect(p.equippedPuckSkin).toBe('egg-bunny')
+    expect(p.ownedPuckSkins).toEqual(['egg-knight', 'gold'])
+    expect(p.equippedPuckSkin).toBe('egg-knight')
     const q = hydrateSnapProgress({ ownedPuckSkins: ['classic', 'gold'], equippedPuckSkin: 'gold' })
     expect(q.equippedPuckSkin).toBe('gold')
+    // the bunny was the default until 27 Dec 2026: a save that wears it keeps it, and owns the knight too
+    const r = hydrateSnapProgress({ ownedPuckSkins: ['egg-bunny'], equippedPuckSkin: 'egg-bunny' })
+    expect(r.equippedPuckSkin).toBe('egg-bunny')
+    expect(r.ownedPuckSkins).toEqual(['egg-knight', 'egg-bunny'])
     const { shopPuckSkins } = await import('@/game/snap/cosmetics')
     expect(shopPuckSkins(() => true).map((s) => s.id)).not.toContain('classic')
   })
@@ -37,9 +41,9 @@ describe('hydrateSnapProgress', () => {
     expect(p.wins).toBe(4)
     expect(p.level).toBe(5)
     expect(p.losses).toBe(0)
-    expect(p.ownedPuckSkins).toEqual(['egg-bunny', 'neon'])
-    // `gold` is not owned: equipped falls back to the default skin (the bunny egg since 22 Dec 2026).
-    expect(p.equippedPuckSkin).toBe('egg-bunny')
+    expect(p.ownedPuckSkins).toEqual(['egg-knight', 'neon'])
+    // `gold` is not owned: equipped falls back to the default skin (the knight egg since 27 Dec 2026).
+    expect(p.equippedPuckSkin).toBe('egg-knight')
     expect(p.ads).toEqual({ battlesSinceAd: 3, firstMidgameAdShown: false })
     expect(p.equippedSpecial).toBeNull()
     expect('bogus' in p).toBe(false)
@@ -86,7 +90,7 @@ describe('useSnapState', () => {
     const { default: useSnapState } = await import('@/use/useSnapState')
     const snap = useSnapState()
     snap.equipPuckSkin('gold')
-    expect(snap.equippedPuckSkin.value).toBe('egg-bunny')
+    expect(snap.equippedPuckSkin.value).toBe('egg-knight')
     snap.grantPuckSkin('gold')
     snap.equipPuckSkin('gold')
     expect(snap.equippedPuckSkin.value).toBe('gold')

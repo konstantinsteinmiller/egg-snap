@@ -6,13 +6,15 @@
 // The engine wraps this for the game (reactive state, input, rendering); the
 // balance harness and the tests drive it directly.
 
-import { outcomeFor } from '../physics'
+import { FRICTION_K, STOP_SPEED, isCenterOffBoard, outcomeFor } from '../physics'
 import type { Puck, PuckOwner, SnapPhase, SnapResult, SpecialPuckType } from '../types'
 import type { NpcSpecialId, StageDef } from '../stages/types'
+import { unitType } from '../stages/units'
 import { ctxOf } from './mechanics'
 import type { Brain } from './ai/types'
-import { anyMoving, createWorld, launchPuck, launchable, livingOnBoard, startTurnMotion, stepWorld, sweepDead, thawSide } from './world'
+import { FALL_TIME, anyMoving, createWorld, emitEvent, frictionAt, launchPuck, launchable, livingOnBoard, standFast, startTurnMotion, stepWorld, sweepDead, thawSide } from './world'
 import type { World, WorldOptions } from './world'
+import { BRACE_LATE_S, BRACE_REST_S, frightened, slamPushes } from './play'
 import { applySnapshot, hashSnapshot, takeSnapshot } from '../net/snapshot'
 import { planStrikePath, releaseStrike, stepStrike, strikeGone, type StrikeMargins, type StrikeState } from './airstrike'
 import type { BoardSnapshot } from '../net/snapshot'
@@ -28,6 +30,11 @@ export const ANNOUNCE_S = 0.85
 export const TELEGRAPH_S = 1.1
 /** A side whose every puck is frozen shows its skipped turn this long (#worlds-11). */
 export const FROZEN_SKIP_S = 1.2
+/** The head start (owner 27 Dec 2026): the player's turn begins while the egg's shot still rolls out, once everything
+ *  will have come to rest within this long (s). Pieces at rest can be aimed and shot at once. */
+export const HEAD_START_S = 1.5
+/** A piece that would come to rest this close to the edge (cells) may still tip over: the turn waits for it. */
+const EDGE_MARGIN = 0.2
 
 export interface MatchOptions extends WorldOptions {
   stage: StageDef
@@ -41,6 +48,17 @@ export interface MatchOptions extends WorldOptions {
    *  only with that device's settled board (`applySettle`); the local side's
    *  settled boards go out through `onSettled`. */
   remoteSide?: PuckOwner
+  /** The campaign (owner 27 Dec 2026): the player's turn starts HEAD_START_S before the egg's shot has rolled out, and
+   *  its banner does not hold the controls back. */
+  headStart?: boolean
+  /** The banner of the match's first turn does not hold the player back either (stage 2). */
+  quickStart?: boolean
+  /** The player may brace against the egg's shot (sim/play.ts). */
+  block?: boolean
+  /** The first match of all: when the first shot takes one egg, a neighbour trips from fright. */
+  fright?: boolean
+  /** The dare (hook 9): one shot of the player's, then it is over. */
+  oneShot?: boolean
 }
 
 interface Task { at: number; fn: () => void }
@@ -97,6 +115,22 @@ export class SnapMatch {
   private settleTimer = 0
   /** The between-turn move of this shot has run (conveyors, Clank's arm). */
   private motionDone = false
+  private headStart: boolean
+  private quickStart: boolean
+  /** The player's turn is on while the egg's shot still rolls out. */
+  tail = false
+  /** The fists are on their way: everything slides until it rests, and the turn stays the player's. */
+  slamming = false
+  private slamSettle = 0
+  /** Once per match. */
+  slammed = false
+  onSlamEnd: (() => void) | null = null
+  /** The player's brace: may it be used at all, against this shot, and from when on again. */
+  private block: boolean
+  private blockRest = 0
+  private braceReady = 0
+  private fright: boolean
+  private oneShot: boolean
 
   constructor(opts: MatchOptions) {
     this.world = createWorld(opts.stage, opts)
@@ -105,6 +139,11 @@ export class SnapMatch {
     this.brain = opts.brain
     this.humanNpc = !!opts.humanNpc || !!opts.remoteSide
     this.remoteSide = opts.remoteSide ?? null
+    this.headStart = !!opts.headStart && !this.humanNpc
+    this.quickStart = !!opts.quickStart && !this.humanNpc
+    this.block = !!opts.block && !this.humanNpc
+    this.fright = !!opts.fright && !this.humanNpc
+    this.oneShot = !!opts.oneShot
     this.tally()
   }
 
@@ -125,7 +164,62 @@ export class SnapMatch {
     this.resolving = true
     this.settleTimer = 0
     this.motionDone = false
+    // a shot during the head start: its own settling covers what still rolls
+    this.tail = false
+    this.announceOwner = null
     this.phase = shooter === 'player' ? 'player_launched' : 'npc_launched'
+    if (shooter === 'npc') { this.braceReady = 0; if (this.blockRest > 0) this.blockRest-- }
+  }
+
+  /** Can the player brace against the shot that is on its way? After a block the shield rests for one shot of the egg. */
+  get canBrace(): boolean { return this.block && this.phase === 'npc_launched' && this.blockRest === 0 && !this.tail }
+  /** The press against the egg's shot: early enough it waits for the hit, a moment late it still counts. */
+  brace(): 'early' | 'hit' | null {
+    const w = this.world
+    if (!this.canBrace || w.time < this.braceReady) return null
+    const h = w.lastHit
+    if (h) {
+      if (w.time - h.at > BRACE_LATE_S) return null
+      const shot = w.pucks.find((p) => p.id === h.shotId), mine = w.pucks.find((p) => p.id === h.hitId)
+      if (!shot?.alive || !mine?.alive || shot.falling || mine.falling) return null
+      shot.x = h.sx; shot.y = h.sy; shot.vx = h.svx; shot.vy = h.svy; mine.x = h.hx; mine.y = h.hy
+      standFast(w, shot, mine, false)
+      return 'hit'
+    }
+    w.braceAt = w.time
+    this.braceReady = w.time + BRACE_REST_S
+    return 'early'
+  }
+  /** The host saw a block: the shield rests (it counts the shot after this one). */
+  blocked(): void { this.blockRest = 2 }
+
+  /** The fists on the table (hook 4): on the player's own turn with the board at rest, once per match, and the turn goes on. */
+  slam(): boolean {
+    const w = this.world
+    if (this.phase !== 'player_turn' || this.slammed || this.slamming || this.strike || this.resolving || this.skipping || this.humanNpc || anyMoving(w)) return false
+    this.slammed = this.slamming = true
+    this.slamSettle = 0
+    w.slamAt = w.time
+    for (const q of slamPushes(w.pucks, w.units, w.rng)) { const p = w.pucks.find((x) => x.id === q.id)!; p.vx = q.vx; p.vy = q.vy; p.spinVel = (w.rng() - 0.5) * 12; p.teeterAt = undefined }
+    emitEvent(w, { kind: 'slam' })
+    return true
+  }
+  private stepSlam(dt: number): void {
+    if (anyMoving(this.world)) {
+      this.slamSettle = 0
+      // the player's own last piece never goes with it
+      const mine = livingOnBoard(this.world, 'player')
+      if (mine.length === 1) { const p = mine[0]!, U = this.world.units; if ((p.x < 0.15 && p.vx < 0) || (p.x > U - 0.15 && p.vx > 0)) p.vx = 0; if ((p.y < 0.15 && p.vy < 0) || (p.y > U - 0.15 && p.vy > 0)) p.vy = 0 }
+      return
+    }
+    this.slamSettle += dt
+    if (this.slamSettle < SETTLE_TIME) return
+    this.slamming = false
+    sweepDead(this.world)
+    this.tally()
+    const result = outcomeFor(this.left.player, this.left.npc)
+    if (result !== null && this.phase === 'player_turn') this.endMatch(result)
+    this.onSlamEnd?.()
   }
 
   /** Dev/test: end now with this result. */
@@ -140,7 +234,7 @@ export class SnapMatch {
   /** The player calls an airstrike: only on their own turn with the board at
    *  rest, offline, and with an egg piece to bomb. */
   startStrike(margins?: StrikeMargins | null): boolean {
-    if (this.phase !== 'player_turn' || this.strike || this.resolving || this.skipping || this.remoteSide || this.humanNpc) return false
+    if (this.phase !== 'player_turn' || this.strike || this.slamming || this.resolving || this.skipping || this.remoteSide || this.humanNpc) return false
     if (anyMoving(this.world)) return false
     const path = planStrikePath(this.world, this.world.rng, margins)
     if (!path) return false
@@ -174,15 +268,56 @@ export class SnapMatch {
   step(dt: number): void {
     stepWorld(this.world, dt)
     this.stepStrikeRun(dt)
+    if (this.slamming) this.stepSlam(dt)
     if (this.resolving) {
-      if (anyMoving(this.world)) this.settleTimer = 0
-      else {
+      if (anyMoving(this.world)) {
+        this.settleTimer = 0
+        if (this.headStart && this.phase === 'npc_launched' && this.nearlyOver()) {
+          this.tail = true
+          this.finishShot('npc', null)
+        }
+      } else {
         this.settleTimer += dt
         if (this.settleTimer >= SETTLE_TIME) this.onShotResolved(this.phase === 'player_launched' ? 'player' : 'npc')
       }
     }
+    if (this.tail) this.stepTail()
     if (this.npcThinking) this.brain.work(this.world)
     this.runDueTasks()
+  }
+
+  /** Is the egg's shot as good as over: everything at rest within HEAD_START_S, nothing on its way over the edge, and
+   *  nothing left that the end of a turn sets off? Boards whose elements act at a turn's end (ice walls, magnets, the
+   *  candy machine) and freezers wait for the rest, as before. */
+  private nearlyOver(): boolean {
+    const w = this.world
+    if (w.blasts.length || !livingOnBoard(w, 'player').length || !livingOnBoard(w, 'npc').length) return false
+    for (const m of w.mechanics) if (m.def.onTurnEnd || (m.def.turnMotion && !this.motionDone) || m.def.busy?.(ctxOf(w, m))) return false
+    for (const p of w.pucks) {
+      if (!p.alive) continue
+      const u = unitType(p.unit)
+      if (u.freezes || p.teeter !== undefined) return false
+      if (p.falling) { if ((1 - p.fallT) * FALL_TIME > HEAD_START_S) return false; continue }
+      const v = Math.hypot(p.vx, p.vy)
+      if (v === 0) continue
+      if (p.special !== 'normal') return false
+      const k = (FRICTION_K * u.friction * frictionAt(w, p.x, p.y)) / (p.slick ?? 1)
+      if (!(k > 0) || Math.log(Math.max(1, v / STOP_SPEED)) / k > HEAD_START_S) return false
+      const roll = (Math.max(0, v - STOP_SPEED) / k + EDGE_MARGIN) / v
+      if (isCenterOffBoard(p.x + p.vx * roll, p.y + p.vy * roll, w.units)) return false
+    }
+    // someone must be free to shoot already
+    return launchable(w, 'player').some((p) => p.vx === 0 && p.vy === 0)
+  }
+
+  /** The head start ends when the last piece rests: whatever still dropped off counts now. */
+  private stepTail(): void {
+    if (anyMoving(this.world)) return
+    this.tail = false
+    sweepDead(this.world)
+    this.tally()
+    const result = outcomeFor(this.left.player, this.left.npc)
+    if (result !== null && this.phase === 'player_turn') this.endMatch(result)
   }
 
   private runDueTasks(): void {
@@ -235,7 +370,14 @@ export class SnapMatch {
         this.later(() => { if (this.phase === 'npc_turn') this.npcTakeTurn() }, NPC_THINK_S)
       }
     }
-    if (announce) {
+    const quick = owner === 'player' && (this.shots.npc > 0 ? this.headStart : this.shots.player === 0 && this.quickStart)
+    if (announce && quick && launchable(this.world, owner).length > 0) {
+      // the banner shows while the player can already pull
+      go()
+      this.announceOwner = owner
+      const shots = this.turn
+      this.later(() => { if (this.turn === shots && this.phase === 'player_turn') this.announceOwner = null }, ANNOUNCE_S)
+    } else if (announce) {
       this.phase = 'deciding_turn'
       this.announceOwner = owner
       this.later(go, ANNOUNCE_S)
@@ -308,6 +450,12 @@ export class SnapMatch {
 
   private onShotResolved(shooter: PuckOwner): void {
     this.resolving = false
+    if (this.fright && shooter === 'player') {
+      // The first shot of all took one egg: its neighbour stumbles over the edge from fright (only while others stand).
+      this.fright = false
+      const w = this.world, on = livingOnBoard(w, 'npc').length, f = this.left.npc - on === 1 && on > 1 ? frightened(w.pucks, w.units) : null
+      if (f) { f.puck.vx = f.vx; f.puck.vy = f.vy; f.puck.teeterAt = w.time; emitEvent(w, { kind: 'fright', puck: f.puck }); this.resolving = true; this.settleTimer = 0; return }
+    }
     if (!this.motionDone) {
       // The shot rests: the board's machines move (#worlds-5/6), then settle again.
       this.motionDone = true
@@ -341,12 +489,16 @@ export class SnapMatch {
     this.tally()
     const result = outcomeFor(this.left.player, this.left.npc)
     if (result !== null) { this.endMatch(result); return }
+    if (this.oneShot && shooter === 'player') { this.endMatch('lose'); return }
     this.beginTurn(shooter === 'player' ? 'npc' : 'player', true)
   }
 
   private endMatch(result: SnapResult): void {
     this.result = result
     this.phase = 'game_over'
+    this.tail = false
+    this.slamming = false
+    this.announceOwner = null
     this.npcThinking = false
   }
 }

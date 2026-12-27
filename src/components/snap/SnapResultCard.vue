@@ -31,7 +31,7 @@ import { vRibbonInk } from '@/use/ribbonInk'
 import FButton from '@/components/atoms/FButton.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
-import { shippedSrcHiDpi } from '@/use/useArtOverrides'
+import { shippedSrc, shippedSrcHiDpi } from '@/use/useArtOverrides'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import type { SnapResult } from '@/game/snap/types'
@@ -60,6 +60,8 @@ const props = withDefaults(defineProps<{
   autoNextMs?: number
   /** The auto-next count holds (a prompt or a pause on top). */
   holdAutoNext?: boolean
+  /** What hatched out of the rival (its picture). */
+  hatch?: string | null
   /** A special the win paid (STAGE_REWARDS, owner 22 Dec 2026: a Glue Puck for stage 2, a Bomb Puck for stage 3),
    *  shown wordless beside the coins: +1 and its icon. */
   special?: 'bomb' | 'glue' | 'orbit' | 'airstrike' | null
@@ -78,6 +80,7 @@ const starArt = runeIconSrc('star')
 // The painted light rays behind a win's stars; a drawn sunburst without them.
 const raysArt = shippedSrcHiDpi('images/snap/ui/reward-rays.webp') ?? runeKitSrc('reward-rays')
 const won = computed(() => props.result === 'win')
+const hatchSrc = computed(() => (props.hatch ? shippedSrc(props.hatch) : null))
 
 const title = computed(() => won.value ? t('snap.youWin') : props.result === 'lose' ? t('snap.youLose') : t('snap.draw'))
 const goals = computed(() => [
@@ -164,6 +167,7 @@ defineExpose({ coinEl })
         span.result-star__goal.game-text {{ g.label }}
     div.result__best.game-text(v-if="newBest") {{ t('snap.result.newBest') }}
     div.result__coins(ref="coinEl")
+      img.result__hatch(v-if="hatchSrc && won" :src="hatchSrc" alt="" draggable="false" data-hatched)
       IconCoin.result__coin(class="text-yellow-300")
       span.game-text +{{ coins }}
       span.result__special(v-if="special && won" :data-special-reward="special")
@@ -362,6 +366,13 @@ defineExpose({ coinEl })
   gap: calc(var(--u) * 0.4)
   font-size: clamp(calc(var(--u) * 1.5), 5vw, calc(var(--u) * 2.2))
   line-height: 1.1
+// what hatched, peeking in beside the coins
+.result__hatch
+  width: 2.3em
+  height: 2.3em
+  margin: 0 0.2em -0.6em 0
+  object-fit: contain
+  animation: result-special-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.35s both
 .result__coin
   width: 0.85em
   height: 0.85em

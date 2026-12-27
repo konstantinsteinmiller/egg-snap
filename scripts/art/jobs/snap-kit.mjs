@@ -219,7 +219,18 @@ const playerEggsMore = () => {
     ], GROUND, ['frog', 'dragon', 'dino', 'strawberry', 'mummy', 'detective']),
     sheet('snap-egg-skins-g', 1, 1, [
       'BUNNY — a white baby egg in a fluffy white bunny hood with two long upright bunny ears with pink insides, a small pink nose, two front teeth in a happy smile.'
-    ], GROUND_GREEN, ['bunny'])
+    ], GROUND_GREEN, ['bunny']),
+    // Owner 27 Dec 2026, "Egg Surprise": an original chocolate egg in our own foil (plum, gold stars, a twisted top),
+    // and Tock, the wind-up toy that pops out when it breaks. No colours, wave or lettering of a real sweet's wrapper.
+    sheet('snap-egg-skins-h', 1, 1, [
+      'CHOCOLATE SURPRISE — a glossy milk-chocolate baby egg still half wrapped in crinkled deep-plum foil (#6b2f6e) scattered with small golden five-pointed stars; the foil is torn open in a ragged zig-zag round the middle so the smooth chocolate face shows above it, a second scrap of the same foil sits on top twisted into a little gathered tuft tied with a golden string, warm cocoa blush, a delighted smile that keeps a secret.'
+    ], GROUND_GREEN, ['surprise']),
+    {
+      id: 'snap-toy-tock',
+      textOnly: true,
+      prompt: ['Paint one original wind-up toy character for a cozy tabletop game: TOCK. A small pear-shaped tin toy critter with a coral-red body (#e8694a), a round cream tummy plate with three little rivets, a wide cream face on top of a short visible coiled-spring neck, two big round ink eyes, a buck-toothed excited grin, two stubby round mint-coloured ears like cymbals (#9fd8c0), short tin feet, and a big golden butterfly-shaped wind-up key sticking out behind its left shoulder. It wears no hat and no clothes. Arms thrown up as if it has just popped out of a box.', '', style.replace('Every piece is a cute plump BABY EGG character standing upright, seen from the front and a little above, squat and round so it fits a circle, all pieces the same size, big round ink eyes, no arms unless named, no legs, no cast shadow, no ground under it.', 'It stands upright, seen from the front, whole body in the picture, no cast shadow, no ground under it.'), '', GROUND, '', out(1)].join('\n'),
+      cut: { count: 1, maxPx: 384, targets: ['images/snap/toys/tock'] }
+    }
   ]
 }
 

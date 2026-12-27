@@ -137,6 +137,21 @@ Painted in the background after each other (`--only snap-egg-skins-a,snap-egg-sk
 
 Still drawn by code after these sheets, because they are motion rather than pictures: the puck tumbling off the frame, sinking into a hole, puffing up in a blast (they move painted pucks), and the pull band of the aim (its rubber band follows the finger).
 
+## Owner round 6 (27 Dec 2026): the comedy and the playful rules
+
+Sheets: `scripts/art/jobs/snap-comedy.mjs` → `art-sheets/painted/snap-comedy/`.
+
+| id | what | targets | status |
+|---|---|---|---|
+| CO-01 | The thirty hatchlings, one per stage (finale, result card, album) | `images/snap/hatch/01..30.webp` | painted, cut and wired |
+| CO-02 | Joke bits: snore bubble, sweat, three shell shards, three cracks, note, egg-white splat (yolk and sneeze flame are spares) | `images/snap/el/fx/joke-*.webp` | painted, cut and wired |
+| CO-03 | Icons: fists on the table, shield, album, trick shot, dare, not hatched yet | `images/snap/ui/icons/{slam,block,album,trick,dare,unknown}.webp` | painted, cut and wired |
+| CO-04 | The fists' button (SnapSlamButton): brick square button, painted rays when full | kit parts | wired; its rage bar is drawn in CSS, to paint: a dark groove with an ember fill |
+| CO-05 | Signs "Tap now!", the dare, "Trick shot!" (SnapPlayCalls) | the kit's cream tip plate, dark ink | wired; the dare's short fuse is drawn in CSS, to paint with CO-04 |
+| CO-06 | The album (SnapAlbum) and its button on the stage map | FModal frame, tip plates as places | wired |
+| CO-07 | The block's ring on the floor (3D: `M.guard` in `view3d/marks.ts`, 2D: `boardRenderer.ts`) | shader / canvas mark, with the painted shield over the piece on the 3D table | wired |
+| CO-08 | Rivals without a flat painting: granny, gym egg, baby egg | `images/snap/pucks/egg-{granny,gym,baby}-npc.webp` (2D board only; the world's egg stands in) | to paint, low priority |
+
 ## Playtest UI audit (2026-12-21, blind first-time playtest)
 
 Found by a blind desktop (1280x720) and phone (390x844, plus 844x390 landscape) playthrough in German. Shots are in
@@ -204,6 +219,9 @@ need art that already exists wired in. UIA-16's chip was found again as UIP-11 (
 | UIP-30 | **mid** New 23 Dec 2026: the ghost player on stage 1 and stage 2's first turn (until each is won). Stage 2 first: the painted coach hand (kit `tap-finger`) comes to the specials bar's bomb button and taps it (a drawn gold ring), carries the painted bomb emblem onto a puck, which wears a turning cream dashed ring and a gold pop. Then the real aim kit (band, notched arrow, guide dots, the blast ring) pulls the puck back at 72 % opacity, the pull hand lets go, and the board replays the shot as see-through ghosts (the real pucks it moves fade to a trace): two eggs over the edge, or the ghost bomb blowing three away. No text | `SnapGhostShow.vue`, `boardRenderer.ts` `drawGhost` / `drawUnits` | Hand, emblem and aim kit are painted; the tap ring, the dashed ring and the pop are drawn SVG strokes: paint a gold tap ring and a dashed "loaded" ring from the kit if they read off beside the painted button | open |
 | UIP-31 | **mid** 25 Dec 2026, painted 26 Dec: the wordless camera helper over the skin button (3D table only, once stage 3 is won and until the player has turned the table once): a mouse with its right button lit, or a hand with two fingers down on touch, beside a small board that turns in its orbit arrow, the bunny egg on it | `SnapOrbitTip.vue` on `FTipPlate.vue` | Sheet `snap-orbit-tip` (mouse, hand, board, orbit arrow, slide arrow, touch mark) on the painted `tip-plate` | wired |
 | UIP-32 | **mid** 26 Dec 2026: the special's emblem on a piece is an enamel pin on its shell; the goo under a stuck glue piece is a round painted puddle | `view3d/diorama.ts` | Sheets `snap-pin` (`el/fx/pin`) and `snap-fx-glue` (`el/fx/glue-puddle-a`, `-b`) | wired |
+| UIP-33 | **low** 27 Dec 2026: stage 1's first win shows no card and no gift prompt any more, only the reward confetti over the board for 1.1 s, then stage 2 | `SnapScene.vue` (`cheer`), `RewardConfetti.vue` | Nothing to paint: motion | done 27 Dec 2026 |
+| UIP-34 | **mid** 27 Dec 2026: the skin "Egg Surprise" (chocolate in our own plum foil with gold stars) and Tock, the wind-up toy that pops out when one breaks | `cosmetics.ts`, `view3d/hatch.ts`, `tools/blender/eggs.py` | Painted: art jobs snap-egg-skins-h (`pucks/egg-surprise`) and snap-toy-tock (`toys/tock`), sculpted in Blender | done 27 Dec 2026 |
+| UIP-35 | **low** 27 Dec 2026: the big egg on wide screens is half again as large and the camera goes in on it after a double | `layout.ts`, `view3d/closeUp.ts` | Nothing to paint | done 27 Dec 2026 |
 
 ## Not painted on purpose
 

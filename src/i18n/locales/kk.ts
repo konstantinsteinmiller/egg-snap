@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': 'Үстелді ұру', 'block': 'Қазір түрт!', 'dare': 'Бір ату. Қолыңнан келмейді!', 'trick': 'Айлалы соққы!', 'album': 'Альбом', 'unknown': 'Әлі жарып шықпады' },
     'yourTurn': 'Сенің кезегің',
     'opponentTurn': 'Қарсыластың кезегі',
     'opponentThinking': 'Қарсылас көздеп жатыр…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': 'Рок жұлдызы',
       'frog': 'Бақа',
       'dragon': 'Кішкентай айдаһар',
+      'surprise': 'Құпия жұмыртқа',
       'dino': 'Дино',
       'strawberry': 'Құлпынай',
       'mummy': 'Мумия',

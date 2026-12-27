@@ -9,8 +9,9 @@ import { ELEVATION, PITCH_MAX, PITCH_MIN, tiltedProjection, type BoardProjection
 import { Atlas } from './atlas'
 import { Backdrop } from './backdrop'
 import { Demo } from './demos'
-import { AIM_ART, Diorama, PLAY_ART, SPECIAL_ART, type Studio, type Tier } from './diorama'
+import { AIM_ART, Diorama, JOKE_ART, PLAY_ART, SPECIAL_ART, type Studio, type Tier } from './diorama'
 import { Shelf, type EggSources } from './eggs'
+import { closeUpAt } from './closeUp'
 import { aimFeed, demoFeed, hand3dOn, hostFeed } from './feed'
 import { loadHand } from './hand'
 import { markUniforms } from './marks'
@@ -100,6 +101,12 @@ export class View3d {
 
   /** Walk round the table (rad). */
   orbit(dYaw: number, dPitch: number): void { this.toYaw += dYaw; this.toPitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, this.toPitch + dPitch)) }
+  private closeFrom = -1; private closeOn = -1
+  /** In on the big egg, or on a piece (by its id), for a moment (closeUp.ts); not with reduced motion, not from another seat. */
+  closeUp(piece = -1): void { if (!this.studio.calm && this.toYaw === 0 && this.yaw === 0) { this.closeFrom = -2; this.closeOn = this.main.watched.id = piece } }
+  private lastAt: { x: number; y: number } | null = null
+  /** A press: back at once. */
+  endCloseUp(): void { this.closeFrom = -1 }
   /** Back to the player's seat, the short way round (a new match, a double click). */
   goHome(now = false): void { const T = Math.PI * 2; this.yaw -= Math.round(this.yaw / T) * T; this.toYaw = 0; this.toPitch = ELEVATION; if (now && (this.yaw !== 0 || this.pitch !== ELEVATION)) { this.yaw = 0; this.pitch = ELEVATION; this.onTurn?.() } }
   private turn(now: number): void {
@@ -117,18 +124,21 @@ export class View3d {
     await files; m.pose(skins); await rest; await build()
   }
   /** The pictures of hits and specials: once the board is up, so that they never hold up its own. */
-  warm(): void { for (const n of [...PLAY_ART, ...SPECIAL_ART]) this.studio.atlas.get(n) }
+  warm(): void { for (const n of [...JOKE_ART, ...PLAY_ART, ...SPECIAL_ART]) this.studio.atlas.get(n) }
 
   render(s: BoardScene, now: number, zoom: number, flip: boolean, world: number): void {
     if (this.lost) return
     const r = this.renderer; r.info.reset(); this.turn(now)
     if (this.yaw !== this.toYaw || this.pitch !== this.toPitch) this.turnedAt = now
-    const turning = now - this.turnedAt < 0.12, picture = !!this.main.backdrop && !turning; this.sharpen(turning)
+    if (this.closeFrom === -2) this.closeFrom = now
+    const at = this.closeOn >= 0 ? this.main.watched.at ?? this.lastAt : this.main.hostAt; if (at) this.lastAt = at; const shift = this.closeFrom >= 0 && at && this.yaw === 0 ? closeUpAt(now - this.closeFrom, at, this.W, this.H) : null; if (!shift) this.closeFrom = -1
+    // (while the camera is in, all is drawn at once, as in a turning view: sharp, and the kept picture stays as it is)
+    const turning = !!shift || now - this.turnedAt < 0.12, picture = !!this.main.backdrop && !turning; this.sharpen(turning)
     this.card(now)
     // the punch of a hit: both canvases swell as one, nothing is drawn anew for it
     const swell = picture && this.studio.tier !== 'low' ? zoom : 1
     if (swell !== this.zoomed) { this.zoomed = swell; for (const c of [this.canvas, this.o.back]) if (c) { c.style.transformOrigin = this.main.middle; c.style.transform = swell === 1 ? '' : `scale(${swell})` } }
-    r.setViewport(0, 0, this.W, this.H); this.main.render(s, now, { zoom: this.main.backdrop ? (picture ? 1 : zoom) : zoom, turning, flip, world, aims: aimFeed, host: hostFeed.current })
+    r.setViewport(0, 0, this.W, this.H); this.main.render(s, now, { zoom: this.main.backdrop ? (picture ? 1 : zoom) : zoom, turning, shift, flip, world, aims: aimFeed, host: hostFeed.current })
   }
   /** The "New!" card's demo: drawn in the canvas's corner, copied onto the card, then painted over by the match. */
   private card(now: number): void {

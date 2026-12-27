@@ -5,6 +5,10 @@
 // the bomb button, the bomb flies onto the puck, and the ghost bomb blows three ghost eggs away. The real board
 // never moves and nothing is spent. A press anywhere on the board ends it.
 //
+// Since 27 Dec 2026 (owner, 0.4.2's events: 47 % needed 8 s or more to stage 2's first shot, 39 % on stage 1) stage 2
+// lets the player shoot at once: the bomb is loaded when the match opens (`loaded`), the banner does not hold the
+// controls back, and the ghost only comes to a player who has done nothing for `waitS`; it no longer loads the bomb.
+//
 // The shots are found offline on each stage's starting board (both are opened by the player on these tries) and
 // checked again with one playout when the show starts: a board that does not give the promised outcome shows
 // nothing. Re-run the search after editing either board:
@@ -26,13 +30,17 @@ export interface GhostShowShot {
   knocks: number
   /** Shown while fewer than this many campaign stages are won (the stage's own number: until it is won). */
   untilCleared: number
+  /** The special is on the player's shot from the start: the ghost pulls straight away. */
+  loaded?: boolean
+  /** Seconds without a press before the show starts (default GHOST_SHOW_DELAY_S after the turn began). */
+  waitS?: number
 }
 
 export const GHOST_SHOW: Readonly<Record<string, GhostShowShot>> = Object.freeze({
   // the second puck from the left, straight up a little to the left: two eggs of the row go over the top edge
   'w1-1': { puck: 1, angle: -1.6655, power: 0.7, special: null, knocks: 2, untilCleared: 1 },
-  // the second puck from the left with a bomb, into the left group of three
-  'w1-2': { puck: 1, angle: -1.6632, power: 0.7, special: 'bomb', knocks: 3, untilCleared: 2 }
+  // the middle egg of the bow, its bomb already loaded, into the pins: eight of the ten go
+  'w1-2': { puck: 4, angle: -1.7813, power: 0.7, special: 'bomb', knocks: 8, untilCleared: 2, loaded: true, waitS: 4 }
 })
 
 /** The ghost show of a campaign match of `stageId` by a player who has won `cleared` stages, or null. */
@@ -58,9 +66,10 @@ export interface GhostShowTimes {
 export const GHOST_SHOW_DELAY_S = 0.5
 const LINGER = 0.7
 
-export const ghostShowTimes = (special: boolean, replay: number): GhostShowTimes => {
-  const lead = special ? 1.45 : 0
-  const arm = special ? { in: 0, tap: 0.5, fly: 0.75, land: 1.45 } : null
+/** `arms`: the show loads the special itself (not when it is on the shot already, `loaded`). */
+export const ghostShowTimes = (arms: boolean, replay: number): GhostShowTimes => {
+  const lead = arms ? 1.45 : 0
+  const arm = arms ? { in: 0, tap: 0.5, fly: 0.75, land: 1.45 } : null
   const appear = lead + 0.3
   const pullFrom = lead + 0.35
   const pulled = lead + 1.45

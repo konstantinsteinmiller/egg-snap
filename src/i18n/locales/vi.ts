@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': 'Đập bàn', 'block': 'Chạm ngay!', 'dare': 'Một cú bắn. Đố bạn làm được!', 'trick': 'Cú bắn điệu nghệ!', 'album': 'Bộ sưu tập', 'unknown': 'Chưa nở' },
     'yourTurn': 'Lượt của bạn',
     'opponentTurn': 'Lượt của đối thủ',
     'opponentThinking': 'Đối thủ đang nhắm…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': 'Ngôi sao nhạc rock',
       'frog': 'Ếch',
       'dragon': 'Rồng con',
+      'surprise': 'Trứng bí ẩn',
       'dino': 'Khủng long',
       'strawberry': 'Dâu tây',
       'mummy': 'Xác ướp',

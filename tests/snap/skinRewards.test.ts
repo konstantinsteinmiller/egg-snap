@@ -18,7 +18,7 @@ describe('skin tiers', () => {
     expect(p.cheap).toEqual(['gold', 'emerald', 'galaxy'])
     expect(p.normal).toContain('egg-elf')
     expect(p.normal).not.toContain('egg-santa')
-    expect(p.rare).toEqual(['egg-unicorn', 'egg-galactic', 'egg-eggtastic'])
+    expect(p.rare).toEqual(['egg-unicorn', 'egg-galactic', 'egg-eggtastic', 'egg-surprise'])
   })
 })
 
@@ -153,7 +153,7 @@ describe('a campaign reset', () => {
     vi.resetModules()
     const snap = (await import('@/use/useSnapState')).default()
     snap.giveFirstWinGift('egg-elf')
-    snap.answerGift(true)
+    snap.equipPuckSkin('egg-elf')
     snap.grantPuckSkin('egg-unicorn')
     snap.setSkinSlots({ 'pass:50': 'egg-galactic', 'daily:3': 'egg-chick' })
     snap.setMisc('wheelIntro', 1)
@@ -161,14 +161,15 @@ describe('a campaign reset', () => {
     expect(snap.ownedPuckSkins.value).toEqual(expect.arrayContaining(['egg-elf', 'egg-unicorn']))
     expect(snap.equippedPuckSkin.value).toBe('egg-elf')
     expect(snap.skinSlots.value).toEqual({ 'pass:50': 'egg-galactic', 'daily:3': 'egg-chick' })
-    // the gift is not given (nor its prompt shown) a second time
+    // the gift is not given a second time
     expect(snap.giveFirstWinGift('egg-elf')).toBe(false)
     expect(snap.getMisc('wheelIntro')).toBe(0)
   })
-  it('no wheel after the stage-1 win any more: the gift instead of the result card (#rec-12)', () => {
+  it('no wheel, card or prompt after the stage-1 win: paper over the board, then stage 2 (#rec-12, owner 27 Dec 2026)', () => {
     const scene = read('src/views/SnapScene.vue')
     expect(scene).not.toMatch(/wheelIntro|WHEEL_INTRO/)
-    expect(scene).toMatch(/if \(giftFirst\) \{ leaveResult\(goOn\); return \}/)
+    expect(scene).toMatch(/if \(giftFirst\) \{ window\.setTimeout\(\(\) => \{ cheer\.value = false; leaveResult\(goOn\) \}, view3dOn\.value \? 0 : FIRST_WIN_CHEER_MS\); return \}/)
+    expect(scene).not.toMatch(/giftPending|answerGift/)
   })
 })
 

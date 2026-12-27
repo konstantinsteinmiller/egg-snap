@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': 'Taper sur la table', 'block': 'Touche maintenant !', 'dare': 'Un seul tir. Pas cap !', 'trick': 'Tir acrobatique !', 'album': 'Album', 'unknown': 'Pas encore éclos' },
     'yourTurn': 'À toi de jouer',
     'opponentTurn': 'Tour de l\'adversaire',
     'opponentThinking': 'L\'adversaire vise…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': 'Rockstar',
       'frog': 'Grenouille',
       'dragon': 'Bébé dragon',
+      'surprise': 'Œuf mystère',
       'dino': 'Dino',
       'strawberry': 'Fraise',
       'mummy': 'Momie',

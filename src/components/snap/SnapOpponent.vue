@@ -11,7 +11,8 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { drawBlob, type BlobEmotion } from '@/game/snap/blob'
 import type { PuckPalette } from '@/game/snap/cosmetics'
 import { lowFx } from '@/use/useQuality'
-import { hostFeed, view3dComing, view3dOn } from '@/game/snap/view3d/feed'
+import { hostFeed, hostPlay, view3dComing, view3dOn } from '@/game/snap/view3d/feed'
+import { puckArtSrc } from '@/game/snap/puckArt'
 import { createEggRigState, drawEggRig, eggKey } from '@/game/snap/eggRig'
 
 const props = defineProps<{
@@ -81,9 +82,20 @@ const feedHost = (c: HTMLCanvasElement, now: number): void => {
   const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), world = props.world ?? 0
   hostFeed.current = world < 1 ? null : {
     box: { left: r.left - s.left, top: r.top - s.top, w: r.width, h: r.height },
-    skin: `${props.boss ? 'eggboss' : 'egg'}-w${world}`, boss: !!props.boss, emotion, since: emotionSince / 1000,
+    skin: hostPlay.skin ?? `${props.boss ? 'eggboss' : 'egg'}-w${world}`, habit: hostPlay.habit, act: hostPlay.act(now / 1000), cracks: hostPlay.cracks, finale: hostPlay.finale, boss: !!props.boss, emotion, since: emotionSince / 1000,
     look: props.lookAt ? { x: props.lookAt.x - s.left, y: props.lookAt.y - s.top } : null
   }
+}
+
+/** The 2D board's guests (rivals.ts): their puck painting, hopping and squashing with the mood; the world's own egg has a rig of its own. */
+const guests = new Map<string, HTMLImageElement>()
+const drawGuest = (ctx: CanvasRenderingContext2D, now: number, boxH: number, emotion: BlobEmotion): boolean => {
+  const skin = hostPlay.skin; if (!skin || /^egg(boss)?-w\d/.test(skin)) return false
+  let img = guests.get(skin); if (!img) { const src = puckArtSrc(skin, 'npc'); if (!src) return false; img = new Image(); img.src = src; guests.set(skin, img) }
+  if (!img.complete || !img.naturalWidth) return false
+  const t = (now - emotionSince) / 1000, s = Math.min(boxH * 0.86, cssW * 0.86), hop = emotion === 'happy' || emotion === 'win' || emotion === 'taunt' ? Math.abs(Math.sin(t * 7)) * s * 0.12 : 0
+  const k = 1 + 0.015 * Math.sin(now / 520) - (emotion === 'hit' ? 0.14 * Math.exp(-t * 6) : 0), roll = emotion === 'aim' ? Math.sin(now / 420) * 0.05 : emotion === 'lose' || emotion === 'sad' ? 0.12 : 0
+  ctx.save(); ctx.translate(cssW / 2, cssH - boxH * 0.04 - hop); ctx.rotate(roll); ctx.drawImage(img, (-s / 2) / Math.sqrt(k), -s * k, s / Math.sqrt(k), s * k); ctx.restore(); return true
 }
 
 const frame = (now: number): void => {
@@ -113,6 +125,7 @@ const frame = (now: number): void => {
   // The canvas reaches HEADROOM × the egg's box upwards (see the style), so a
   // win hop or a crown never meets its top edge (owner 2026-12-20: cut off).
   const boxH = cssH / HEADROOM
+  if ((props.world ?? 0) >= 1 && drawGuest(ctx, now, boxH, emotion)) return
   // The painted egg of the stage's world (owner 2026-12-20); the drawn one
   // below until its paintings have decoded, and in versus (no world).
   if ((props.world ?? 0) >= 1 && drawEggRig(ctx, rig, {

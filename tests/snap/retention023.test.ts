@@ -67,12 +67,12 @@ describe('the first-win gift (#rec-18)', () => {
   })
 })
 
-describe('the bunny egg is the default skin; the white puck is gone', () => {
+describe('the knight egg is the default skin; the white puck is gone', () => {
   it('nothing shows the white player puck any more', () => {
     for (const f of ['src/components/snap/SnapModePicker.vue', 'src/components/snap/SnapSpecialIcon.vue', 'src/components/snap/SnapNewIdeaCard.vue', 'src/components/snap/SnapPips.vue']) {
       expect(src(f), f).not.toMatch(/puckArtSrc\('classic', 'player'\)/)
       expect(src(f), f).not.toMatch(/playerSkin \?\? 'classic'/)
     }
-    expect(DEFAULT_PLAYER_SKIN).toBe('egg-bunny')
+    expect(DEFAULT_PLAYER_SKIN).toBe('egg-knight')
   })
 })

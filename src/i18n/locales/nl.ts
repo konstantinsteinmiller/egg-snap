@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': 'Op tafel slaan', 'block': 'Tik nu!', 'dare': 'Eén schot. Wedden van niet?', 'trick': 'Trickshot!', 'album': 'Album', 'unknown': 'Nog niet uitgekomen' },
     'yourTurn': 'Jouw beurt',
     'opponentTurn': 'Beurt van de tegenstander',
     'opponentThinking': 'Tegenstander mikt…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': 'Rockster',
       'frog': 'Kikker',
       'dragon': 'Babydraak',
+      'surprise': 'Geheim ei',
       'dino': 'Dino',
       'strawberry': 'Aardbei',
       'mummy': 'Mummie',

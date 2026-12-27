@@ -179,3 +179,31 @@ pasted image.)
 - 14:55 do #playtest-recordings-readout once the remaining 10 playtests finish [Image #1]
 - 16:26 do 2, 3, 4, heavily simplify the 3d scene around the table and the 3d props details on the table(create very low poly versions for medium and weak device tiers, so the player can have a pleasant fps gameplay and enjoy the game actually, the goal is to have the weak device tier like mobiles with software rasteriser or no-gpu laptops and phones to be able to play at 30+ fps on average, preferably 40+), merge all static assets includign the board into 1 big object to reduce draw calls. Sculpt or model new very-low poly models(all props around the table and in the background as super low-priority in terms of triangle size, try to aim for max 1k triangles per prop in the background that is only seen during table turning, maybe excluding props from rendering when not in viewport is an even better option in addition to lowering overall triangle size). Only show the New Card with the new mechanics if VITE_APP_MECHANICS_CARD_SHOWN=true, I disabled it in .env with  VITE_APP_MECHANICS_CARD_SHOWN=false
 - 18:21 commit this
+- 18:21 and push
+
+## 2026-12-27
+
+- 02:34 do #Event-Analysis, 0.4.2 is by far the best player fit test result, yet still not good enough, I changed the categories to arcade, shooting, skill, mouse, as I think board does bring the wrong players. I dont know what else I could optimize to catch more players attention and get them playing longer, are there any cheaty hooks or advanced game mechanics I could add to make the game more interesting to first-time players? How can I make the game more engaging for everyone? add to the report 10 ULTRA-top world-class suggestions of hooks or small mechanics that have the highest chance of turning this game into a smash success hit, dont mention roguelike elements or deckbuilding. Whats you take on puns and funny moments created in the first 45 seconds or some crazy hilarious Egg reaction, egg dances or any other cultural adaptations to make players entertained?
+- 02:37 why is the default starker egg skin of the player still the bunny skin, I told you [Image #2] to change it to the ninja skin.
+- 02:38 or do you have a better default egg skin that would draw the most players in, as that is the only goal. write your suggestions to #7 on roadmap.md and why
+- 02:55 I mean set the default egg skin of the player to knight as the covers show.
+- 02:56 do #10 afterwards
+- 03:00 do "2. Let them shoot in stage 2 straight away
+  Start with the bomb already loaded and no ghost demonstration; show it only to someone who does nothing for four seconds. Today 47 % need eight seconds or more to their first shot, against 39 % in stage 1, although they already know how to pull.
+
+  3. Make the big egg visible on desktop
+  On phones it sits big behind the board. On desktop it is a small figure at the left edge, so nobody sees its face when it matters. Bring the camera in on it for half a second after a big hit.
+
+  4. The Christmas elf is about to expire
+  The first-win gift dresses everyone as Santa's Elf by itself, about 25 seconds in. From January that looks forgotten. It also means your starter skin is only on screen in stage 1.", no auto equip of the acquired skin, the player needs to find it himself if he really wants it. The second stage must at the very least start with a more interesting lineup/formation than another row of eggs vs enemys row of eggs, makie more dynamic and cool.
+- 03:02 the enemies eggs needs quite a while to settle, player eggs that are not moving can start to be shot ~1.5 seconds before all other eggs have settled and stopped moving, that way the player is spending less time waiting and can plan his shots ahead in time faster.
+- 03:06 paint a new skin with art-desk called "Egg Surprise" which mimics the "Kinder Überraschung" choclate with its design, but changes it enough to look different and not hurt trademarks(any hatch from a "Egg Surprise" hatches an "blauer Schlumpf"(new 3d design))
+- 03:22 /btw what is the estimated time left?
+- 03:23 after your done with everything: do implement "4. Flip the table", "1. Crack the egg, see what hatches", "5. Teeter on the edge" and "6. Block its shot" and "7. Trick shots into the room" and "8. A new rival every stage" and "9. The dare" and "10. Victory dances you collect"(must be performant for all devices) from file:///C:/Users/konst/Documents/__p/egg-snap/reports/event-analysis-042/index.html, also do "The first 45 seconds as a comedy" for however it fits with the previous list of tasks, make it epicly comedic, so the player is graciously entertained and keeps playing as long as possible wanting to know what happens next. do all the cheasy cheaty tricks from "In the first three matches, gently bend a shot toward the best double when the aim is nearly right.
+  Make sure the first shot always knocks at least two off.
+  The big egg misses narrowly rather than widely, so every win feels close.
+  Your last piece gets a slightly heavier grip on the edge.
+  After a win, show a glimpse of the next rival's shadow before the stage loads."
+- 03:27 /btw what is the estimated time left?
+- 03:48 do #13 with an opus xHigh subagent and start him with higher priority than the current task, but finish the current immediate task to not loose information or your task list.
+- 04:12 /btw what is the estimated time left?

@@ -182,10 +182,13 @@ export const EGG_SKINS: PuckSkin[] = [
   egg('diver', 3000, eggPal('#fff0c8', '#c8903a', '#6a4a1a', '#ffd27a')),
   egg('king', 3000, eggPal('#fff3c4', '#ffcf3f', '#a8201a', '#ffe27a')),
   egg('rockstar', 3000, eggPal('#ffe6f4', '#2a2228', '#e0508a', '#ff9ad0')),
-  egg('dragon', 3000, eggPal('#d8f4ec', '#2f9a8a', '#e0702a', '#8ae0d0'))
+  egg('dragon', 3000, eggPal('#d8f4ec', '#2f9a8a', '#e0702a', '#8ae0d0')),
+  // Owner 27 Dec 2026: chocolate in our own plum foil. Broken, it leaves half a shell and Tock, a wind-up toy (view3d/hatch.ts).
+  egg('surprise', 4500, eggPal('#e9c9f0', '#7b3a82', '#54301c', '#d79be0'), true)
 ]
-/** The player's pieces on a fresh save (owner 22 Dec 2026): the bunny egg, no longer the white puck. */
-export const DEFAULT_PLAYER_SKIN = 'egg-bunny'
+/** The player's pieces on a fresh save: the knight egg, the hero of the covers (owner 27 Dec 2026; the bunny from
+ *  22 Dec, the white puck before). Poki asks for the default skin on the thumbnail: change both together. */
+export const DEFAULT_PLAYER_SKIN = 'egg-knight'
 /** The white puck: gone as a player skin (owner 22 Dec 2026); 'classic' stays the dark opponent pieces' palette. */
 export const CLASSIC_SKIN = 'classic'
 /** The coloured pucks the shop shows: those on sale, plus retired ones the player owns; never the white puck. */

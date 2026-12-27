@@ -47,6 +47,9 @@ export interface BoardScene {
   npcArmed?: { puckId: number; special: Exclude<SpecialPuckType, 'normal'> } | null
   /** A press on this frozen puck was refused `t` s ago: it shakes (#worlds-11). */
   refused?: { id: number; t: number } | null
+  /** The egg's shot is about to hit this piece of the player's, which may brace: `k` 0 → 1 at the hit, `perfect` in
+   *  the last moment before it; `held`: the shield is up. */
+  brace?: { id: number; k: number; perfect: boolean; held: boolean } | null
   /** The player's airstrike in flight (sim/airstrike.ts). */
   strike?: StrikeState | null
   /** Stage 1's opening flyby of the airship, 0 → 1 across the board, or null. */
@@ -553,6 +556,15 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     alpha = 1 - k
     dropY = k * k * cell * 3.2
   }
+  // An Egg Surprise breaks open: Tock, its wind-up toy, pops out where it goes (3D: view3d/hatch.ts).
+  if (p.falling && !ghost && p.skin === 'egg-surprise' && p.fallT > 0.4) {
+    const toy = paintedAt('images/snap/toys/tock.webp')
+    if (toy) {
+      const u = (p.fallT - 0.4) / 0.6, h = r * 2.6 * Math.min(1, 0.4 + u * 1.8), w = h * toy.naturalWidth / toy.naturalHeight
+      ctx.save(); ctx.globalAlpha = Math.min(1, (1 - u) * 4); ctx.drawImage(toy, c.x - w / 2, c.y - h * 0.6 - Math.sin(u * Math.PI) * r * 1.6, w, h); ctx.restore()
+      return
+    }
+  }
   if (scale <= 0.02 || alpha <= 0) return
   // A ghost multiplies its own see-through alpha into every part.
   if (ghost) alpha *= ctx.globalAlpha
@@ -768,6 +780,14 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     ctx.arc(0, 0, r * (1.2 + ph * 0.9), 0, Math.PI * 2)
     ctx.stroke()
     ctx.globalAlpha = alpha
+  }
+  if (!ghost && s.brace?.id === p.id) {
+    // Three guards close to a whole ring: press now and the shot is blocked; white in the last moment (view3d/marks.ts `guard`).
+    const b = s.brace, white = b.perfect || b.held, R = r * (1.5 + 0.45 * (1 - b.k)), open = (Math.PI / 3) * (b.held ? 1 : 0.5 + 0.5 * b.k)
+    for (const [w, c] of [[r * 0.34, '#2b1a10'], [r * 0.2, white ? '#fffaf0' : '#ff8a1f']] as const) {
+      ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'
+      for (let i = 0; i < 3; i++) { const a = (i * Math.PI * 2) / 3 + (1 - b.k) * 2.4; ctx.beginPath(); ctx.arc(0, 0, R, a - open, a + open); ctx.stroke() }
+    }
   }
   if (!p.falling && (p.frozen ?? 0) > 0) drawFrozenShell(ctx, r, s.world?.time ?? s.time, p.frozenAt ?? -9, p.id)
   ctx.restore()

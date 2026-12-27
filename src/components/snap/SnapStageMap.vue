@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 import { vRibbonInk } from '@/use/ribbonInk'
 import FModal from '@/components/molecules/FModal.vue'
 import FButton from '@/components/atoms/FButton.vue'
+import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import SnapIdeaIcon from '@/components/snap/SnapIdeaIcon.vue'
 import { BUILT_WORLDS, lapOf, mapNodes, mapWorlds } from '@/game/snap/stages/campaign'
 import useSounds from '@/use/useSound'
@@ -27,6 +28,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void
   (e: 'play', stageId: string): void
+  (e: 'album'): void
 }>()
 
 const { t } = useI18n()
@@ -140,6 +142,9 @@ const pick = (id: string, unlocked: boolean): void => {
       div.map-foot
         //- The scene's meta row docks here (UIP-02 option C).
         slot(name="dock")
+        //- What hatched so far, and the trick shots (SnapAlbum).
+        button.map-album(type="button" :aria-label="t('snap.play.album')" data-album @click="emit('album')")
+          FHudSquare(tone="ochre" icon="album")
         FButton(size="lg" @click="emit('play', frontier.stage.id)") {{ t('snap.map.play') }}
 </template>
 
@@ -151,6 +156,14 @@ const pick = (id: string, unlocked: boolean): void => {
   align-items: center
   justify-content: center
   gap: 0.6rem 1.2rem
+.map-album
+  padding: 0
+  border: 0
+  background: none
+  cursor: pointer
+  --sq-size: 3rem
+  &:active
+    transform: translateY(2px)
 .map
   // One size drives every stop (UIA-04): the medallion, its badge, egg,
   // glyph and the trail between stops. Smaller on a narrow screen, so a whole

@@ -30,8 +30,8 @@ import type { GhostShowShot } from './stages/ghostShow'
  *     player's own; a pull weaker than `minPower` is not a shot but the same answer as a tap
  *   - the result card while stage 3 is not won yet: no stage-map button (a loss offers only "Continue", the stage
  *     again; no card has a rematch since #rec-13), and a win goes on to the next stage by itself after a short count
- *     (any press on the card keeps it). The first win (stage 1) shows no card at all: the first-win gift instead,
- *     worn by itself after its count, then stage 2 (#rec-12)
+ *     (any press on the card keeps it). The first win (stage 1) shows no card at all: paper over the board, then
+ *     stage 2 (#rec-12); its skin waits in the shop, nobody is asked (owner 27 Dec 2026)
  *
  * Gated on campaign stages WON (`clearedStages`, unlocks.ts), the high-water mark a campaign reset keeps, which the
  * portal's save mirror carries to a returning player's new device: a player who has won stage 3 once never sees any
@@ -44,8 +44,8 @@ export const ONBOARDING_STAGES = 3
 export const SOFT_EGG_STAGES = 5
 /** The egg's slack per stage for a player who has not won stage 5 yet (the measured numbers are in the header). */
 export const SOFT_EGG: Readonly<Record<string, NpcHandicap>> = Object.freeze({
-  // Stage 2 lost its own bomb and spread its pucks (#rec-20, owner 22 Dec 2026: the player brings two Bomb Pucks):
-  // 30 seeds, the player opening, 0.3 → 0.45: follower 57 → 73 %, fumbler 43 → 57 % (bots use no specials)
+  // Stage 2 is ten pins against a bow of five, the first shot loaded with a bomb (owner 27 Dec 2026). With both bombs
+  // and this slack, 60 seeds (scripts/balance/stage2-lineups.mjs): follower 90 %, rough aimer 90 %, fumbler 68 %
   'w1-2': { aimError: 0.45, fullPower: 0.9 },
   'w1-3': { aimError: 0.12, fullPower: 0.8 },
   'w1-4': { aimError: 0.2, fullPower: 0.8 },
@@ -60,9 +60,6 @@ export const THROWN_STAGE = 'w1-1'
 export const ONBOARDING_MIN_POWER = 0.2
 /** How long a won result card counts before it goes on to the next stage by itself (ms, after the card arms). */
 export const AUTO_NEXT_MS = 4000
-/** How long the first-win gift prompt counts before the gift is worn and play goes on (#Event-Analysis). Since
- *  #rec-12 the prompt stands in for the stage-1 win card itself, so the count is short: back in play within ~4 s. */
-export const GIFT_AUTO_MS = 3500
 
 export interface OnboardingRelief {
   /** The egg throws the match (sim/ai/types.ts `NpcHandicap.throwing`). */

@@ -36,7 +36,8 @@ export const rawLayout = (w: number, h: number, clean = false): SnapLayout => {
     const side = full * k
     const left = (w - side) / 2
     const top = hudTop + (h - hudTop - bottomBar - full) / 2 + (full - side) * FREED_ABOVE
-    const eggW = Math.max(0, Math.min(left - 24, side * 0.3))
+    // 0.44 of the board (owner 27 Dec 2026; was 0.3): nobody saw its face on a desktop
+    const eggW = Math.max(0, Math.min(left - 24, side * 0.44))
     // Below the top-left HUD (stage badge + puck counter, ~125 px tall), with
     // room for a boss's crown, which rises ~45 px over its box: no egg ever
     // covers the HUD (UIA-12/18, 21 Dec 2026).

@@ -44,6 +44,19 @@ export interface PlayoutOptions {
   special?: SpecialPuckType
 }
 
+/** Which piece of the other side the shot in flight meets first, and in how long (s); null: none. */
+export const firstHit = (world: World, maxSeconds = 3): { id: number; in: number } | null => {
+  const shot = world.shot; if (!shot || shot.firstImpact) return null
+  const w = cloneWorld(world, createRng(0x5eed)); w.record = true
+  for (let i = 0; i < maxSeconds / DT; i++) {
+    stepWorld(w, DT)
+    for (const e of w.events) if (e.kind === 'impact' && (e.a.id === shot.puckId || e.b.id === shot.puckId)) { const o = e.a.id === shot.puckId ? e.b : e.a; if (o.owner !== shot.shooter) return { id: o.id, in: (i + 1) * DT } }
+    w.events.length = 0
+    if (!anyMoving(w)) return null
+  }
+  return null
+}
+
 export const playout = (
   world: World, side: PuckOwner, puckId: number, vx: number, vy: number, opts: PlayoutOptions = {}
 ): Playout => {

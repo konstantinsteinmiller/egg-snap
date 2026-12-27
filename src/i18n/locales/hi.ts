@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': 'मेज़ पर मुक्का मारो', 'block': 'अभी टैप करो!', 'dare': 'एक शॉट। शर्त लगा लो, नहीं होगा!', 'trick': 'कमाल का शॉट!', 'album': 'एल्बम', 'unknown': 'अभी नहीं निकला' },
     'yourTurn': 'आपकी बारी',
     'opponentTurn': 'प्रतिद्वंद्वी की बारी',
     'opponentThinking': 'प्रतिद्वंद्वी निशाना लगा रहा है…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': 'रॉकस्टार',
       'frog': 'मेंढक',
       'dragon': 'नन्हा ड्रैगन',
+      'surprise': 'रहस्यमयी अंडा',
       'dino': 'डायनो',
       'strawberry': 'स्ट्रॉबेरी',
       'mummy': 'ममी',

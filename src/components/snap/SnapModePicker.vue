@@ -66,7 +66,7 @@ const plateVars = {
 const iconCampaign = snapIconSrc('campaign')
 const iconVersus = snapIconSrc('versus')
 const iconOnline = snapIconSrc('online')
-// The player's own pieces (the bunny egg by default since the white puck is gone, owner 22 Dec 2026).
+// The player's own pieces (the default egg on a fresh save).
 const puckLight = computed(() => puckArtSrc(useSnapState().equippedPuckSkin.value, 'player'))
 const puckDark = puckArtSrc('classic', 'npc')
 const toArenas = (): void => { playSound('snap/tap', 0.03); page.value = 'arenas' }

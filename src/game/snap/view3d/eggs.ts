@@ -166,21 +166,21 @@ const wrap = (a: number): number => a - Math.round(a / (Math.PI * 2)) * Math.PI 
 /** The pin's place against the camera's line, for a face turned `f` away from it. */
 export const pinAt = (f: number, side: 1 | -1): number => clamp(f + side * (PIN_OFF + 0.3 * Math.min(1, Math.abs(f))), -PIN_SEEN, PIN_SEEN) // (a face turned away needs more room: it narrows)
 const SKIN = 32
-const skins = new WeakMap<EggModel, Float32Array>()
+const skins = new WeakMap<EggModel, Map<number, Float32Array>>()
 /** How far the shell and what it wears reach out behind the pin, round the egg. */
-const skin = (m: EggModel, az: number): number => {
-  let s = skins.get(m)
+const skin = (m: EggModel, az: number, y = PIN_Y): number => {
+  let all = skins.get(m); if (!all) skins.set(m, (all = new Map())); let s = all.get(y)
   if (!s) {
     s = new Float32Array(SKIN).fill(0.8); const p = m.geometry.attributes.position!
-    for (let i = 0; i < p.count; i++) { if (Math.abs(p.getY(i) - PIN_Y) > PIN_R * 0.8) continue; const r = Math.hypot(p.getX(i), p.getZ(i)), k = Math.round((Math.atan2(p.getX(i), p.getZ(i)) / (Math.PI * 2)) * SKIN) + SKIN; for (const d of [-1, 0, 1]) { const at = (k + d) % SKIN; s[at] = Math.max(s[at]!, Math.min(1.5, r)) } }
-    skins.set(m, s)
+    for (let i = 0; i < p.count; i++) { if (Math.abs(p.getY(i) - y) > PIN_R * (y === PIN_Y ? 0.8 : 0.3)) continue; const r = Math.hypot(p.getX(i), p.getZ(i)), k = Math.round((Math.atan2(p.getX(i), p.getZ(i)) / (Math.PI * 2)) * SKIN) + SKIN; for (const d of [-1, 0, 1]) { const at = (k + d) % SKIN; s[at] = Math.max(s[at]!, Math.min(1.5, r)) } }
+    all.set(y, s)
   }
   const u = ((az / (Math.PI * 2)) * SKIN % SKIN + SKIN) % SKIN, i = Math.floor(u); return s[i]! + (s[(i + 1) % SKIN]! - s[i]!) * (u - i)
 }
 /** A spot on a posed egg's shell at the pin's height, `out` egg radii off it: it rocks and squashes with the egg. */
-export const onShell = (m: EggModel, p: EggPose, az: number, out: number): { x: number; y: number; z: number } => {
-  const w = 1 / Math.sqrt(Math.max(0.3, p.tall)), foot = FOOT * p.r * p.tall, R = (skin(m, az - p.yaw) + out) * p.r * w
-  V.set(Math.sin(az) * R, PIN_Y * p.r * p.tall - foot, Math.cos(az) * R).applyQuaternion(Q.setFromEuler(E.set(p.pitch, 0, -p.roll)))
+export const onShell = (m: EggModel, p: EggPose, az: number, out: number, y = PIN_Y): { x: number; y: number; z: number } => {
+  const w = 1 / Math.sqrt(Math.max(0.3, p.tall)), foot = FOOT * p.r * p.tall, R = (skin(m, az - p.yaw, y) + out) * p.r * w
+  V.set(Math.sin(az) * R, y * p.r * p.tall - foot, Math.cos(az) * R).applyQuaternion(Q.setFromEuler(E.set(p.pitch, 0, -p.roll)))
   return { x: V.x + p.x, y: V.y + p.y + foot, z: V.z + p.z }
 }
 

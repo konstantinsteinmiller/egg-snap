@@ -1,9 +1,9 @@
-"""Ship the Egg Snap promotion set (owner pick 2026-12-20): the close-up Flick
-covers (cover-flick3-*) with the logo A + eggshell lockup, at every size the
-portal submissions use, into src/assets/promotion/ (+ gamemonetize/).
+"""Ship the Egg Snap promotion set (owner pick 2026-12-27): the knight, the
+game's starter skin, kicks stage 1's egg off the board (cover-knight-*), with
+the logo A + eggshell lockup, at every size the portal submissions use, into
+src/assets/promotion/ (+ gamemonetize/). Until then: the white puck (flick3).
 
-    python scripts/art/ship-covers.py [--out src/assets/promotion] [--scene flick3]
-    python scripts/art/ship-covers.py --scene knight --out src/assets/promotion/hero
+    python scripts/art/ship-covers.py [--out src/assets/promotion] [--scene knight]
 
 Sources: the 4x Real-ESRGAN upscales in art-sheets/painted/snap-covers/up/.
 Landscape sizes come from the landscape painting, portrait and square ones
@@ -90,7 +90,7 @@ def save(img, path, fmt):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'src', 'assets', 'promotion'))
-    ap.add_argument('--scene', default='flick3', help='the painting: cover-<scene>-land / -port')
+    ap.add_argument('--scene', default='knight', help='the painting: cover-<scene>-land / -port')
     args = ap.parse_args()
     src = {k: Image.open(os.path.join(UP, f'cover-{args.scene}-{k}.png')).convert('RGB') for k in ('land', 'port')}
     src['focus'] = FOCUS.get(args.scene, (0.42, 0.5))

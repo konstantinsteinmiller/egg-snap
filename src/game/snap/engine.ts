@@ -23,13 +23,15 @@ import { BOARD_UNITS, MAX_LAUNCH_SPEED, MAX_PULL, launchVelocity } from '@/game/
 import { backDirection, castShot, fullPullUnits, MIN_FULL_PULL, PULL_EDGE_MARGIN_PX, roomAlong } from '@/game/snap/sim/aim'
 import { flatProjection, type BoardProjection } from '@/game/snap/view/projection'
 import type { PathEnd, StageBounds } from '@/game/snap/sim/aim'
-import { playout } from '@/game/snap/sim/playout'
+import { firstHit, playout } from '@/game/snap/sim/playout'
+import { nudgeShot } from '@/game/snap/sim/nudge'
+import { BRACE_S, PERFECT_S, rageNeed } from '@/game/snap/sim/play'
 import { beginHint, finishHint, hintPending, workHint } from '@/game/snap/sim/ai/hint'
 import type { HintJob, HintPlan } from '@/game/snap/sim/ai/hint'
 import { getPuckSkin } from '@/game/snap/cosmetics'
 import type { BlobEmotion } from '@/game/snap/blob'
 import { FIXED_DT, SnapMatch } from '@/game/snap/sim/match'
-import { launchable, livingOnBoard } from '@/game/snap/sim/world'
+import { anyMoving, launchable, livingOnBoard } from '@/game/snap/sim/world'
 import type { World } from '@/game/snap/sim/world'
 import { blastRadius, isLiveBomb } from '@/game/snap/sim/explosion'
 import { brainFor } from '@/game/snap/sim/ai/index'
@@ -420,6 +422,12 @@ const mirror = (): void => {
   npcThinking.value = match.npcThinking
   if (npcArmed.value?.puckId !== match.npcArmed?.puckId) npcArmed.value = match.npcArmed ? { ...match.npcArmed } : null
   skipping.value = match.skipping
+  canBlock.value = !!incoming && match.canBrace
+  if (slamOn) {
+    const lost = startCounts.value.player - match.left.player
+    rage.value = match.slammed ? 0 : Math.max(0, Math.min(1, lost / rageNeed(startCounts.value.player)))
+    slamReady.value = rage.value >= 1 && match.phase === 'player_turn' && !match.slamming && !match.strike && !anyMoving(match.world)
+  }
   airstrikeOn.value = !!match.strike
   const dropped = !!match.strike?.drop
   // the player's release or the airship's own drop: the scene plays the whistle
@@ -493,6 +501,56 @@ const feelForFirstKnock = (owner: PuckOwner): void => {
   onFirstKnockCb?.()
 }
 
+// ─── The player's answers (owner 27 Dec 2026, sim/play.ts): the block and the fists on the table ───
+
+/** A blockable shot meets its piece no sooner than this (real s): the flight slows down for it, by this much at most. */
+const BLOCK_LEAD_S = 0.7
+const BLOCK_RATE_MIN = 0.34
+/** The piece the egg's shot is about to hit, and when (sim time); the ring round it closes from `from` on. */
+let incoming: { id: number; at: number; from: number } | null = null
+/** The player can still block the shot in flight: a press anywhere does. */
+const canBlock = ref(false)
+/** The first blocks are taught (`teachBlock`): right before the impact time nearly stands still, up to TEACH_HOLD_S, for the press. */
+const blockNow = ref(false)
+let teachLeft = 0, teachBlock = false
+const TEACH_HOLD_S = 1.6, TEACH_RATE = 0.02
+/** The fists: how full the rage is (0..1), and whether they can come down now. */
+const rage = ref(0)
+const slamReady = ref(false)
+let slamOn = false
+let nudge: 'first' | 'gentle' | null = null
+export type PlayWhat = 'teeter' | 'saved' | 'block' | 'perfect' | 'slam' | 'fright' | 'incoming'
+let onPlayCb: ((what: PlayWhat, p: { id: number; owner: PuckOwner; x: number; y: number } | null) => void) | null = null
+/** An egg teeters or saves itself, a block, the fists, a fright: sounds, faces, the camera. */
+export const setOnPlay = (cb: typeof onPlayCb): void => { onPlayCb = cb }
+const lookOut = (): void => {
+  incoming = null
+  if (!match?.canBrace) return
+  const h = firstHit(match.world); if (!h) return
+  incoming = { id: h.id, at: match.world.time + h.in, from: match.world.time }; teachLeft = teachBlock ? TEACH_HOLD_S : 0
+  onPlayCb?.('incoming', null)
+}
+/** How fast the sim runs while a blockable shot is on its way. */
+const blockRate = (dt: number): number => {
+  if (incoming && match && teachLeft > 0 && match.canBrace && incoming.at > match.world.time && incoming.at - match.world.time <= PERFECT_S * 0.8) { teachLeft -= dt; blockNow.value = true; return TEACH_RATE }
+  if (blockNow.value) blockNow.value = false
+  return incoming ? Math.max(BLOCK_RATE_MIN, Math.min(1, (incoming.at - incoming.from) / BLOCK_LEAD_S)) : 1
+}
+/** A press while the egg's shot is in the air. True: it was meant for the shield. */
+const brace = (): boolean => {
+  if (!match?.canBrace || (!incoming && !match.world.lastHit)) return false
+  const did = match.brace(); teachLeft = 0; blockNow.value = false
+  if (did === 'hit') { drainEvents(); mirror() }
+  return did !== null
+}
+const slamTable = (): boolean => {
+  if (!match || !slamOn || !slamReady.value || isDragging.value || hotSeat.value || !match.slam()) return false
+  clearDrag(); resetHint()
+  shotBy = 'player'; shooter.value = 'player'; shotKills.value = 0; eggShotLosses = 0
+  drainEvents(); mirror()
+  return true
+}
+
 /** Sim events → particles, sounds, the egg's reaction. */
 const drainEvents = (): void => {
   if (!match) return
@@ -524,6 +582,20 @@ const drainEvents = (): void => {
       shooter.value = e.shooter
       if (e.shooter === 'player' || hotSeat.value) shotKills.value = 0
       onLaunchCb?.(e.shooter)
+      if (e.shooter === 'npc') lookOut(); else incoming = null
+    } else if (e.kind === 'teeter') {
+      onPlayCb?.(e.falls ? 'teeter' : 'saved', e.puck)
+    } else if (e.kind === 'block') {
+      incoming = null
+      match.blocked()
+      spawnImpactVfx(vfx, e.x, e.y, e.perfect ? 20 : 13, e.perfect ? '#fff4dc' : '#ffb14a')
+      beatHitStop(e.perfect ? 0.11 : 0.06)
+      onPlayCb?.(e.perfect ? 'perfect' : 'block', e.puck)
+    } else if (e.kind === 'slam') {
+      for (const p of w.pucks) if (p.alive && !p.falling) spawnFallDust(vfx, p.x, p.y)
+      onPlayCb?.('slam', null)
+    } else if (e.kind === 'fright') {
+      onPlayCb?.('fright', e.puck)
     } else if (e.kind === 'explode') {
       spawnBlastVfx(vfx, e.x, e.y, e.r)
       onBlastCb?.(e.x, e.y)
@@ -629,6 +701,14 @@ const initGame = (opts: SnapInitOptions = {}): void => {
     ? { guardAllShots: false, tapLesson: false, minPower: 0, firstKnockBeat: false, clickShoots: false, ghostShow: null }
     : { guardAllShots: !!opts.relief?.guardAllShots, tapLesson: !!opts.relief?.tapLesson, minPower: Math.max(0, opts.relief?.minPower ?? 0), firstKnockBeat: !!opts.relief?.firstKnockBeat, clickShoots: !!opts.relief?.clickShoots, ghostShow: online ? null : opts.relief?.ghostShow ?? null }
   firstKnockDone = false
+  incoming = null
+  canBlock.value = false
+  blockNow.value = false
+  teachBlock = !!opts.teachBlock && !!opts.block && !hotSeat.value
+  rage.value = 0
+  slamReady.value = false
+  slamOn = !!opts.slam && !hotSeat.value
+  nudge = hotSeat.value ? null : opts.nudge ?? null
   endGhostShow()
   ghostShowDone = false
   ghostShowAhead.value = !!relief.ghostShow && !hotSeat.value
@@ -650,8 +730,15 @@ const initGame = (opts: SnapInitOptions = {}): void => {
     remoteSide: online ? (online.localSide === 'player' ? 'npc' : 'player') : undefined,
     rng: online ? createRng(online.seed) : opts.rng,
     skins: { player: opts.playerSkin ?? 'classic', npc: opts.npcSkin ?? 'classic' },
-    npcSpecials: opts.npcSpecials
+    npcSpecials: opts.npcSpecials,
+    headStart: opts.headStart,
+    quickStart: opts.quickStart,
+    play: hotSeat.value ? undefined : opts.play,
+    block: opts.block,
+    fright: opts.nudge === 'first',
+    oneShot: opts.oneShot
   })
+  match.onSlamEnd = () => { shotBy = null; shooter.value = null }
   match.onTurn = () => { clearDrag(); resetHint(); remoteAim.value = null; remoteAimRaw = null }
   match.onStrikeEnd = () => {
     const kills = shotKills.value
@@ -699,6 +786,8 @@ const grabCandidates = (ux: number, uy: number): { p: Puck; d: number }[] => {
   if (!match || !side) return []
   const out: { p: Puck; d: number }[] = []
   for (const p of launchable(match.world, side)) {
+    // the head start (sim/match.ts): a piece that still rolls cannot be held yet
+    if (match.tail && (p.vx !== 0 || p.vy !== 0)) continue
     const d = Math.hypot(ux - p.x, uy - p.y)
     if (d < p.radius * GRAB_REACH) out.push({ p, d })
   }
@@ -1034,7 +1123,9 @@ const releaseDrag = (): void => {
   }
   const special = p.owner === 'player' ? armedSpecial.value : null
   if (special) armedSpecial.value = null
-  match.launch(p, v.vx, v.vy, p.owner, special ?? undefined)
+  // The first matches: a shot that is nearly right finds its double (sim/nudge.ts).
+  const help = nudge && p.owner === 'player' ? nudgeShot(match.world, 'player', p.id, v.vx, v.vy, { first: nudge === 'first' && match.shots.player === 0, special: special ?? undefined, budgetMs: match.shots.player === 0 ? 45 : 20 }) : v
+  match.launch(p, help.vx, help.vy, p.owner, special ?? undefined)
   if (special) onSpecialCb?.('used', special)
   drainEvents()
   mirror()
@@ -1129,14 +1220,16 @@ const stepGhostShow = (dt: number): void => {
   const shot = relief.ghostShow
   if (ghostShowAhead.value && (match.shots.player > 0 || match.phase === 'game_over')) { ghostShowDone = true; ghostShowAhead.value = false }
   if (!shot || ghostShowDone || hotSeat.value || match.phase !== 'player_turn' || match.shots.player > 0) return
-  if (match.time - match.idleSince < GHOST_SHOW_DELAY_S) return
+  // a show that waits (stage 2) is for a player who does nothing: any pull starts its count again
+  if (shot.waitS && isDragging.value) match.idleSince = match.time
+  if (match.time - match.idleSince < (shot.waitS ?? GHOST_SHOW_DELAY_S)) return
   const planned = planGhostShow(shot)
   if (!planned) { ghostShowDone = true; ghostShowAhead.value = false; return }
   ghostVfx.lite = vfx.lite
   // the replay second each puck's ghost sets off (the renderer fades the real one from then)
   const movedAt = new Map<number, number>()
   planned.play.frames.forEach((f, i) => { for (const q of f.pucks) if (!movedAt.has(q.id)) movedAt.set(q.id, i * planned.play.frameDt) })
-  showRun = { plan: planned.plan, special: shot.special, times: ghostShowTimes(!!shot.special, planned.play.seconds), clock: 0, blastsDone: 0, movedAt }
+  showRun = { plan: planned.plan, special: shot.special, times: ghostShowTimes(!!shot.special && !shot.loaded, planned.play.seconds), clock: 0, blastsDone: 0, movedAt }
   if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
   publishGhostShow()
 }
@@ -1168,7 +1261,8 @@ const stepHint = (): void => {
     if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
     return
   }
-  if (match.phase !== 'player_turn' || isDragging.value || match.strike) {
+  // (nor while the egg's shot still rolls out: the hint is planned on a board at rest)
+  if (match.phase !== 'player_turn' || isDragging.value || match.strike || match.tail) {
     if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
     return
   }
@@ -1197,8 +1291,11 @@ const stepHint = (): void => {
 const step = (dt: number): void => {
   if (!match) return
   match.step(dt)
+  // the head start: the held piece was run into by one that still rolled
+  if (match.tail && isDragging.value) { const p = selectedPuck(); if (!p || p.falling || !p.alive || p.vx !== 0 || p.vy !== 0) cancelDrag() }
   duel?.tick()
   drainEvents()
+  if (incoming && match.world.time > incoming.at + 0.12) incoming = null
   stepGhostShow(dt)
   stepHint()
   stepVfx(vfx, dt)
@@ -1221,7 +1318,7 @@ const loop = (now: number): void => {
       slowLeft = Math.max(0, slowLeft - dt)
       acc += dt * SLOW_RATE
       if (slowLeft === 0) slowMotion.value = false
-    } else acc += dt
+    } else acc += dt * blockRate(dt)
     while (acc >= FIXED_DT) { step(FIXED_DT); acc -= FIXED_DT }
   }
   rafId = requestAnimationFrame(loop)
@@ -1297,6 +1394,7 @@ const frameScene = (W: number, H: number, time: number, lesson = false): { scene
     ghost,
     armed: armedSpecial.value,
     npcArmed: match?.npcArmed ?? null,
+    brace: incoming && match?.canBrace && match.world.time <= incoming.at ? { id: incoming.id, k: Math.min(1, (match.world.time - incoming.from) / Math.max(0.01, incoming.at - incoming.from)), perfect: incoming.at - match.world.time <= PERFECT_S, held: match.world.braceAt !== undefined && match.world.time - match.world.braceAt <= BRACE_S } : null,
     refused: refusedPuck && renderTime - refusedPuck.at < 0.4 ? { id: refusedPuck.id, t: renderTime - refusedPuck.at } : null
   }
   return { scene, zoom, flip: viewFlip }
@@ -1442,6 +1540,13 @@ const useSnapEngine = () => ({
   /** The side whose person may drag right now, or null. */
   activeSide: computed(() => { void phase.value; return activeSide() }),
   /** An airstrike is flying (sim/airstrike.ts), and its bomb is released. */
+  /** The block: may a press still answer the egg's shot, and the press itself. The fists: how full, ready, down. */
+  canBlock,
+  blockNow,
+  brace,
+  rage,
+  slamReady,
+  slamTable,
   airstrikeOn,
   airstrikeDropped,
   startAirstrike,

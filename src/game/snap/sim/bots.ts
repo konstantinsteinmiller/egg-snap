@@ -59,6 +59,8 @@ export const PLAYER_AIM_S = 2.5
 export const MAX_SHOTS = 400
 
 export interface PlayoutOptions {
+  /** The campaign's playful rules (sim/play.ts); the bots neither block nor slam. */
+  play?: import('./play').PlayRules
   stage: StageDef
   bot: Bot
   seed: number
@@ -108,6 +110,7 @@ export const playMatch = (o: PlayoutOptions): PlayoutResult => {
     playerFirst: o.playerFirst,
     npcLevel: (o.npcLevel ?? o.stage.ai.level) * (o.npcStyle?.levelScale ?? 1),
     brain: brainFor(o.npcProfile ?? o.stage.ai.profile, o.npcHandicap, o.npcStyle),
+    play: o.play,
     rng
   })
   match.world.record = false

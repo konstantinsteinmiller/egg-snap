@@ -1,5 +1,7 @@
 <script setup lang="ts">
 /**
+ * Since 27 Dec 2026 (owner) only for skins won later (wheel, pass, daily streak, win track): stage 1's gift goes to the
+ * shop without a prompt. History:
  * First-win gift (#base-39): the skin is already owned when this shows; the
  * prompt only asks whether to wear it now. Closing it counts as "later".
  * Since 22 Dec 2026 (#Event-Analysis) the gift is an egg skin (Santa's Elf), and

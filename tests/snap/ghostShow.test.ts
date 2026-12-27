@@ -1,6 +1,6 @@
 // The ghost player (owner 23 Dec 2026, stages/ghostShow.ts): on the player's first turn of stage 1 and stage 2,
-// until each is won, a see-through player shows a shot. Stage 1's knocks exactly two eggs off, stage 2's loads a
-// bomb and blows exactly three away; the real board never moves, presses and pulls leave it playing, and stage 1's lesson then
+// until each is won, a see-through player shows a shot. Stage 1's knocks exactly two eggs off; stage 2's comes only to a
+// player who does nothing for 4 s (owner 27 Dec 2026), with the bomb that is loaded already, and takes eight of the ten pins; the real board never moves, presses and pulls leave it playing, and stage 1's lesson then
 // shows the very shot the ghost played.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@/game/snap/mechanics/index'
@@ -22,7 +22,9 @@ describe('the ghost player\'s shots on the starting boards', () => {
         const r = playout(world, 'player', p.id, Math.cos(shot.angle + da) * s, Math.sin(shot.angle + da) * s, { trace: true, special: shot.special ?? undefined })
         expect(r.theirLost, `aim ${da} power ${dp}`).toBe(shot.knocks)
         expect(r.ownLost).toBe(0)
-        expect(r.blasts?.length ?? 0).toBe(shot.special === 'bomb' ? 1 : 0)
+        // (stage 2: the shot's bomb, and the bomb egg among the pins may follow)
+        if (shot.special === 'bomb') expect(r.blasts?.length ?? 0).toBeGreaterThanOrEqual(1)
+        else expect(r.blasts?.length ?? 0).toBe(0)
       }
     })
   }
@@ -98,18 +100,28 @@ describe('the ghost player in the engine', () => {
     expect(engine.hint.value!.angle).toBeCloseTo(GHOST_SHOW['w1-1']!.angle)
   })
 
-  it('stage 2: the show loads a bomb; its replay carries the blast; nothing is spent', async () => {
+  it('stage 2: nothing for four seconds, then the show with the loaded bomb; its replay carries the blast; nothing is spent', async () => {
     const { mod, engine } = await start('w1-2', 1)
-    mod.__stepFor(GHOST_SHOW_DELAY_S + 0.1)
+    mod.__stepFor(3.7)
+    expect(engine.ghostShow.value).toBeNull()
+    expect(engine.hint.value).toBeNull()
+    // a pull starts the count again
+    const me = mod.__pucks().filter((p) => p.owner === 'player')[4]!
+    engine.beginDrag(me.x, me.y); engine.updateDrag(me.x, me.y + 1.2)
+    mod.__stepFor(1)
+    engine.cancelDrag()
+    mod.__stepFor(3.7)
+    expect(engine.ghostShow.value).toBeNull()
+    mod.__stepFor(0.5)
     const show = engine.ghostShow.value!
     expect(show.special).toBe('bomb')
-    expect(show.times.arm).not.toBeNull()
+    expect(show.times.arm).toBeNull()
     // the guide path telegraphs the bomb's blast at its end, as a real armed drag does
     expect(show.frames.at(-1)!.blast).not.toBeNull()
     expect(engine.armedSpecial.value).toBeNull()
     mod.__stepFor(show.times.end)
     expect(engine.ghostShow.value).toBeNull()
-    expect(mod.__pucks().filter((p) => p.owner === 'npc' && p.alive)).toHaveLength(6)
+    expect(mod.__pucks().filter((p) => p.owner === 'npc' && p.alive)).toHaveLength(10)
     expect(engine.playerShots()).toBe(0)
   })
 

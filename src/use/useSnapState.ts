@@ -27,7 +27,7 @@ import { nextLossStreak, rubberBand } from '@/game/snap/stages/rubberBand'
 import { UNLOCK_MARK_KEY, clearedStages, isUnlocked } from '@/game/snap/unlocks'
 import { CLASSIC_SKIN, DEFAULT_PLAYER_SKIN } from '@/game/snap/cosmetics'
 
-/** The bunny egg (owner 22 Dec 2026); the white 'classic' puck is no player skin any more. */
+/** The knight egg (owner 27 Dec 2026); the white 'classic' puck is no player skin any more. */
 export const DEFAULT_PUCK_SKIN = DEFAULT_PLAYER_SKIN
 export const DEFAULT_BOARD_SKIN = 'wood'
 export const SNAP_SCHEMA_VERSION = 1
@@ -94,7 +94,6 @@ export interface SnapProgress {
   shopTab: string
   /** First-win gift (#base-39): granted once; its equip prompt waits here. */
   giftGiven: boolean
-  giftPending: string | null
   /** The free Bomb Puck of match 2 (#base-47) has been given. */
   bombTrialGiven: boolean
   /** The side that opens the next campaign match: it switches after every
@@ -137,7 +136,6 @@ export const defaultSnapProgress = (): SnapProgress => ({
   seenShopItems: [],
   shopTab: 'pucks',
   giftGiven: false,
-  giftPending: null,
   bombTrialGiven: false,
   campaignOpener: 'player',
   lossStreak: 0,
@@ -175,7 +173,8 @@ export const hydrateSnapProgress = (stored: unknown): SnapProgress => {
       ;(out[key] as unknown) = sv
     }
   }
-  // The white puck is gone (owner 22 Dec 2026): older saves own and may wear it; they get the bunny instead.
+  // The white puck is gone (owner 22 Dec 2026): older saves own and may wear it; they get the
+  // default egg instead. A save that wears the bunny (the default until 27 Dec 2026) keeps it.
   out.ownedPuckSkins = out.ownedPuckSkins.filter((id) => id !== CLASSIC_SKIN)
   if (!out.ownedPuckSkins.includes(DEFAULT_PUCK_SKIN)) out.ownedPuckSkins.unshift(DEFAULT_PUCK_SKIN)
   if (!out.ownedBoardSkins.includes(DEFAULT_BOARD_SKIN)) out.ownedBoardSkins.unshift(DEFAULT_BOARD_SKIN)
@@ -422,22 +421,16 @@ const useSnapState = () => ({
     if (add.length) commit((s) => { s.seenShopItems = [...s.seenShopItems, ...add] })
   },
   setShopTab: (tab: string) => { if (state.value.shopTab !== tab) commit((s) => { s.shopTab = tab }) },
-  /** First-win gift (#base-39): owns the skin from the moment of the win; the
-   *  equip prompt waits in `giftPending` until it has been answered. */
+  /** First-win gift (#base-39): the player owns the skin from the moment of the win and finds it in the shop. It is
+   *  never put on and nobody is asked (owner 27 Dec 2026). */
   giveFirstWinGift: (skinId: string): boolean => {
     if (state.value.giftGiven) return false
     commit((s) => {
       s.giftGiven = true
       if (!s.ownedPuckSkins.includes(skinId)) s.ownedPuckSkins = [...s.ownedPuckSkins, skinId]
-      s.giftPending = skinId
     })
     return true
   },
-  answerGift: (equip: boolean) => commit((s) => {
-    if (equip && s.giftPending && s.ownedPuckSkins.includes(s.giftPending)) s.equippedPuckSkin = s.giftPending
-    s.giftPending = null
-  }),
-  giftPending: computed(() => state.value.giftPending),
   /** Spend one special (#base-43): false when there is none. */
   useSpecial: (id: string): boolean => {
     if (specialCount(id) <= 0) return false

@@ -105,27 +105,13 @@ describe('progress, stars and the gift in the save', () => {
     expect(p.stars).toEqual({ 'w1-1': 2, 'w1-3': 3 })
   })
 
-  it('the first-win gift is given once, owned at once, and the prompt can equip it or wait', async () => {
+  it('the first-win gift is given once, owned at once and never put on: the player finds it in the shop (owner 27 Dec 2026)', async () => {
     const { default: useSnapState } = await import('@/use/useSnapState')
     const snap = useSnapState()
     expect(snap.giveFirstWinGift('emerald')).toBe(true)
     expect(snap.giveFirstWinGift('emerald')).toBe(false)
     expect(snap.ownsPuckSkin('emerald')).toBe(true)
-    expect(snap.giftPending.value).toBe('emerald')
-    expect(snap.equippedPuckSkin.value).toBe('egg-bunny')
-    snap.answerGift(true)
-    expect(snap.equippedPuckSkin.value).toBe('emerald')
-    expect(snap.giftPending.value).toBeNull()
-  })
-
-  it('"later" keeps the skin owned and the default equipped', async () => {
-    const { default: useSnapState } = await import('@/use/useSnapState')
-    const snap = useSnapState()
-    snap.giveFirstWinGift('emerald')
-    snap.answerGift(false)
-    expect(snap.ownsPuckSkin('emerald')).toBe(true)
-    expect(snap.equippedPuckSkin.value).toBe('egg-bunny')
-    expect(snap.giftPending.value).toBeNull()
+    expect(snap.equippedPuckSkin.value).toBe('egg-knight')
   })
 })
 

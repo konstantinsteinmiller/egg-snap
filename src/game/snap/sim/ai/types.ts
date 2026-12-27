@@ -28,6 +28,9 @@ export interface NpcHandicap {
    * player's pucks, hits on its own neighbours), never its last one, and fires that plan without aim noise.
    */
   throwing?: boolean
+  /** The first matches (owner 27 Dec 2026): a shot of the egg's that misses everything anyway passes close by one of
+   *  the player's pieces instead of anywhere, so every win feels close. */
+  nearMiss?: boolean
 }
 
 /**

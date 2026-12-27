@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': '捶桌子', 'block': '快点！', 'dare': '就一击，赌你不行！', 'trick': '花式一击！', 'album': '图鉴', 'unknown': '还没孵化' },
     'yourTurn': '你的回合',
     'opponentTurn': '对手回合',
     'opponentThinking': '对手正在瞄准…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': '摇滚明星',
       'frog': '青蛙',
       'dragon': '小龙',
+      'surprise': '神秘彩蛋',
       'dino': '恐龙',
       'strawberry': '草莓',
       'mummy': '木乃伊',

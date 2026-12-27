@@ -8,14 +8,23 @@ import type { BoardScene } from '../render/boardRenderer'
 import { BLAST_S, type HitKind, type Vfx } from '../render/vfx'
 import { blastRadius, isLiveBomb } from '../sim/explosion'
 import type { Puck } from '../types'
-import { ELEVATION, fitCamera, scaleAt, unproject, WAIST, type Camera, type Seat } from '../view/projection'
+import { ELEVATION, fitCamera, project, scaleAt, unproject, WAIST, type Camera, type Seat } from '../view/projection'
 import { Airship } from './airship'
 import type { Atlas } from './atlas'
+import type { Shift } from './closeUp'
 import { BACKDROP, type Backdrop } from './backdrop'
 import { Eggs, Lives, onShell, PIN_R, type Attention, type EggPose, type Shelf } from './eggs'
 import type { EggModel } from './eggModel'
 import type { AimFeed, HostFeed } from './feed'
 import { Hands, type HandModel, type Hold } from './hand'
+import { HATCHES, Hatchery, hatchPose } from './hatch'
+import { FINALE } from '../comedy'
+import { danceOf, dancePose } from '../dances'
+import { SLAM_AIR_S, TEETER_S } from '../sim/play'
+import { FLY_S, REPLY_S, THINGS } from '../tricks'
+import { poseAct, poseFear, poseHabit, type Bit } from './acts'
+import { playFeed } from './feed'
+import { Flyers, GLASS_FLY, poseFlight, type Glass } from './flight'
 import { Light } from './light'
 import { COLOR, M, Marks, markUniforms, type Stand } from './marks'
 import { BEAD, pips, Props, type Frame } from './props'
@@ -33,7 +42,7 @@ export interface Studio {
 }
 export type Tier = 'high' | 'mid' | 'low'
 /** What a scene shows this frame besides the match. */
-export interface Show { /** The view is turning: no use for a picture of what stands still. */ turning?: boolean; zoom: number; flip: boolean; world: number; aims: ReadonlyMap<symbol, AimFeed>; host: HostFeed | null; /** Only the card's little table: a picture held over the board (the hand, a special on its way). */ sprites?: { path: string; x: number; y: number; z: number; w: number; h: number; rot: number; alpha: number }[] }
+export interface Show { /** The view is turning: no use for a picture of what stands still. */ turning?: boolean; /** The close-up of the big egg (closeUp.ts). */ shift?: Shift | null; zoom: number; flip: boolean; world: number; aims: ReadonlyMap<symbol, AimFeed>; host: HostFeed | null; /** Only the card's little table: a picture held over the board (the hand, a special on its way). */ sprites?: { path: string; x: number; y: number; z: number; w: number; h: number; rot: number; alpha: number }[] }
 interface Box { left: number; top: number; width: number; height: number }
 const FX = (n: string): string => `images/snap/el/fx/${n}.webp`
 const SPECIAL = { glue: COLOR.glue, bomb: COLOR.bomb, orbit: COLOR.orbit } as const
@@ -50,6 +59,11 @@ const PUDDLE = [FX('glue-puddle-a'), FX('glue-puddle-b')] as const
 /** What an aim shows, and what play needs a moment later: asked for early, so nothing arrives after its moment. */
 export const AIM_ART = [...['pull-band', 'pull-knob', 'arrow-shaft', 'arrow-head', 'arrow-head-max', 'arrow-head-off', 'chip-1', 'chip-2', 'chip-3', 'chip-4'].map(AIM), ...['aim-dot', 'grab-ring', 'hover-ring', 'cancel-badge', 'stop-mark', 'glint', 'trail', 'spark', 'shock-ring', 'pin'].map(FX)]
 export const PLAY_ART = [...new Set(Object.values(HIT).flatMap((h) => (h.late ? [h.early, h.late] : [h.early])))]
+/** The jokes' painted bits (scripts/art/jobs/snap-comedy.mjs). */
+export const JOKE_ART = ['joke-bubble', 'joke-sweat', 'joke-shard-a', 'joke-shard-b', 'joke-shard-c', 'joke-crack-1', 'joke-crack-2', 'joke-crack-3', 'joke-note'].map(FX)
+const SHIELD_ART = 'images/snap/ui/icons/block'; JOKE_ART.push(SHIELD_ART)
+/** Where the shell cracks, one after the other (round from the nose in rad, height and size in egg radii, which crack): never over the eyes. */
+const CRACKS = [[0.95, 0.72, 0.3, 1], [-0.9, 1.0, 0.32, 2], [0.5, 0.45, 0.28, 3], [-0.55, 0.5, 0.34, 1], [1.15, 1.2, 0.34, 2], [-1.2, 0.62, 0.36, 3], [0.05, 0.36, 0.32, 2], [-1.15, 1.35, 0.3, 1], [0.75, 0.95, 0.4, 3]] as const
 export const SPECIAL_ART = [...PUDDLE, ...['warn-bomb', 'warn-glue', 'warn-orbit', 'fuse-spark'].map(FX), ...['bomb', 'glue', 'orbit'].map((n) => `images/snap/units/${n}.webp`)]
 const BADGE = new Set(['bomb', 'freezer', 'light', 'magnet', 'shard', 'splitter'])
 
@@ -68,7 +82,9 @@ export class Diorama {
   backdrop: { picture: Backdrop; dpr: number } | null = null; private shown = ''
   private floor: Marks; private mid: Marks; private over: Marks
   private table: Table; private props = new Props(); private air = new Airship(); private eggs: Eggs; private lives = new Lives(); private light: Light; private hands: Hands; private holds: Hold[] = []
-  private last = 0; private hostHop = 0; private show: Show | null = null
+  /** Where the big egg's middle is on the stage (css px), for its close-up. */ hostAt: { x: number; y: number } | null = null; private hatchery = new Hatchery(); private last = 0; private hostHop = 0; private show: Show | null = null
+  private flyers = new Flyers(); private fear: { k: number; x: number; z: number; dx: number; dz: number } | null = null; private danced = false; private tiptoe = 0; private matchOf: unknown = null; /** Where a piece stands on the stage (css px), for the close-up. */ watched: { id: number; at: { x: number; y: number } | null } = { id: -1, at: null }
+  private bits(list: readonly Bit[], x: number, y: number, z: number, r: number, f: Frame, layer = this.mid): void { for (const b of list) if (b.alpha > 0.01) layer.art(f.atlas.get(b.art), x + b.x * r, y + b.y * r, z + b.z * r, b.w * r, b.rot, b.alpha, true) }
   constructor(private o: Studio, small = false) {
     const { capabilities: cap } = o.renderer, lite = this.lite = o.tier === 'low', low = lite || small
     this.table = new Table(Math.min(cap.maxTextureSize, low ? 1024 : 2048), o.things, lite); this.table.setAnisotropy(Math.min(lite ? 4 : 8, cap.getMaxAnisotropy()))
@@ -97,10 +113,10 @@ export class Diorama {
     this.table.mesh.visible = this.props.mesh.visible = true
   }
 
-  private aimCamera(zoom: number): void {
-    const v = this.view!, c = this.cam, f = v.focal * zoom, near = v.dist * 0.2, far = 90, C = Math.cos(v.pitch)
+  private aimCamera(zoom: number, shift?: Shift | null): void {
+    const v = this.view!, c = this.cam, k = shift?.scale ?? 1, f = v.focal * zoom * k, near = v.dist * 0.2, far = 90, C = Math.cos(v.pitch)
     c.position.set(v.dist * C * Math.sin(v.yaw), v.dist * Math.sin(v.pitch), v.dist * C * Math.cos(v.yaw)); c.lookAt(0, 0, 0); c.updateMatrix(); c.updateMatrixWorld(true)
-    const cx = v.cx + this.origin.x, cy = v.cy + this.origin.y
+    const cx = (v.cx + this.origin.x) * k + (shift?.x ?? 0), cy = (v.cy + this.origin.y) * k + (shift?.y ?? 0)
     c.projectionMatrix.set((2 * f) / this.W, 0, 1 - (2 * cx) / this.W, 0, 0, (2 * f) / this.H, (2 * cy) / this.H - 1, 0, 0, 0, -(far + near) / (far - near), (-2 * far * near) / (far - near), 0, 0, -1, 0)
     c.projectionMatrixInverse.copy(new Matrix4().copy(c.projectionMatrix).invert())
   }
@@ -113,18 +129,19 @@ export class Diorama {
     const f: Frame = { floor: this.floor, over: this.over, atlas: this.o.atlas, now, sim: w.time, calm: this.o.calm, X: (u) => (u - H) * g, Z: (_u, v) => (v - H) * g, A: (a) => a + (flip ? Math.PI : 0), rx: Math.cos(yaw), rz: -Math.sin(yaw), tx: Math.sin(yaw), tz: Math.cos(yaw) }
     toyTime.value = now; markUniforms.uTime.value = now; markUniforms.uBlob.value = this.o.tier === 'high' ? 0.5 : 0.95
     const picture = show.turning ? null : this.backdrop
-    this.aimCamera(show.zoom)
+    this.aimCamera(show.zoom, show.shift)
     for (const m of [this.floor, this.mid, this.over]) m.begin()
     this.eggs.begin()
     this.props.update(w, f, flip); const still = this.lite ? { ...this.props.still, pop: 1 } : this.props.still // (weak devices: the walls stand at once, every step of their rise is a new picture)
     if (this.table.update(s, now, show.world, flip, still)) this.light.dirty = true
     this.under.begin(); this.under.add(M.boxShadow, 0.12, -SLAB + 0.004, 0.1, H + 0.95, H + 0.95, 0, '#120803', 0.8, 0.55, 0.4); this.under.end()
-    const att = this.attention(s, f)
+    if (this.matchOf !== w) { this.matchOf = w; this.flyers.fresh(); this.tiptoe = 0 }
+    this.watched.at = null; const att = this.attention(s, f)
     this.dt = dt; this.lives.step(w.pucks, now, dt, flip, this.o.calm)
     this.holds.length = 0; for (const [key, a] of show.aims) this.hold(key, a, s, f) // the hand first: it says when a piece leaves
     if (this.o.hand) { this.hands.set(this.o.hand); this.hands.update(now, dt, this.holds, w.pucks.filter((p) => p.alive && !p.falling).map((p) => ({ id: p.id, x: f.X(p.x, p.y), z: f.Z(p.x, p.y), r: p.radius, moving: Math.hypot(p.vx, p.vy) > 0.3 }))) }
     for (const p of w.pucks) if (p.alive || p.falling) this.puck(p, s, f, att)
-    this.ghosts(s, f, att)
+    this.hatched(f); this.flights(f); this.secret(f); this.ghosts(s, f, att)
     for (const a of show.aims.values()) this.aim(a, s, f)
     this.fx(s.vfx, f, 1)
     this.air.update(s, f, flip)
@@ -162,11 +179,11 @@ export class Diorama {
 
   /** What the pieces look at and who is about to be hit. */
   private attention(s: BoardScene, f: Frame): Attention {
-    const w = s.world!, scared = new Set<number>(); let at: Attention['at'] = null, best = 1.2
+    const w = s.world!, scared = new Set<number>(); let at: Attention['at'] = null, best = 1.2; this.fear = null
     for (const p of w.pucks) { if (!p.alive || p.falling) continue; const v = p.id === s.selectedId ? 99 : Math.hypot(p.vx, p.vy); if (v > best) { best = v; at = { x: f.X(p.x, p.y), z: f.Z(p.x, p.y), id: p.id } } }
     for (const a of this.show!.aims.values()) {
       if (a.hidePath || a.aim.cancel || a.aim.blocked) continue
-      const g = this.aimGeometry(a.aim, s.units)
+      const g = this.aimGeometry(a.aim, s.units); if (s.selectedId !== null && s.selectedId >= 0 && !a.teach) this.fear = { k: a.aim.ratio, x: g.c.x, z: g.c.z, dx: g.dx, dz: g.dz }
       for (const p of w.pucks) { if (!p.alive || p.falling) continue; const x = f.X(p.x, p.y), z = f.Z(p.x, p.y); if (g.blast && Math.hypot(x - g.blast.x, z - g.blast.z) < g.blast.r + p.radius * 0.5) scared.add(p.id); else if (a.aim.end === 'puck' && Math.hypot(x - g.hit.x, z - g.hit.z) < p.radius * 1.1) scared.add(p.id) }
     }
     if (s.strike && !s.strike.drop) scared.add(s.strike.path.autoId)
@@ -175,12 +192,15 @@ export class Diorama {
 
   private puck(p: Puck, s: BoardScene, f: Frame, att: Attention, ghost: { alpha: number } | null = null): void {
     const m = this.o.shelf.model(p.skin, p.owner); if (!m) return
+    const inside = ghost ? undefined : HATCHES[p.skin]; if (inside) { this.o.shelf.model(inside.shell, p.owner); this.o.shelf.model(inside.toy, p.owner) } // on their way before one breaks
     let x = f.X(p.x, p.y), z = f.Z(p.x, p.y); const r = p.radius, tall = m.top > 1.5, { now, atlas } = f
     const late = this.hands.onItsWay(p.id, now); if (late) { x = late.x + (x - late.x) * late.k; z = late.z + (z - late.z) * late.k } // it leaves when the nail meets it
     const o = this.lives.pose(p, x, z, now, att, f.calm); let ground = 1
+    if (!ghost) this.play(p, o, m, s, f, x, z)
     const dim = ghost ? undefined : s.ghost?.dim; if (ghost) o.alpha = ghost.alpha; else if (dim !== undefined && s.ghost!.movedAt?.has(p.id) && s.ghost!.t >= s.ghost!.movedAt.get(p.id)!) o.alpha = dim
     if (!tall) { o.tall = 1; o.roll *= 0.25; o.pitch *= 0.25 }
     const ride = rideAt(x, z, s.units); if (!p.falling) o.y += ride
+    if (!p.falling) this.flyers.forget(p.id); else if (!ghost && !inside && !p.holed && !p.blasted && !this.show!.flip && playFeed.room > 0 && this.flyers.take(p, now, playFeed.room, x, z)) return
     if (p.falling) {
       const k = p.fallT; ground = 0; o.mouth = 'oh'; o.brow = -0.3
       if (p.holed) { o.y = -r * 3.4 * k * k; o.r = r * (1 - 0.35 * k); o.tint = [0.1, 0.06, 0.04, k * 0.8] }
@@ -191,6 +211,7 @@ export class Diorama {
         if (u > 0 && u < 0.5) this.mid.sprite(this.o.atlas.get(FX('dust')), x, -SLAB + 0.1, z + r, r * (0.8 + u), r * (0.6 + u * 0.6), 0, (0.5 - u) * 1.6)
       }
     }
+    if (inside && p.falling && this.hatchery.fell(p, now, x, p.holed || p.blasted ? 0 : -SLAB, z)) return
     const born = p.bornAt != null ? f.sim - p.bornAt : 9; if (born < 0.35) o.r *= 0.2 + 0.8 * Math.sin((born / 0.35) * Math.PI * 0.62) / Math.sin(Math.PI * 0.62)
     if (!ghost && s.refused?.id === p.id) o.x += Math.sin(s.refused.t * 60) * (1 - s.refused.t / 0.4) * r * 0.22
     if (o.r > 0.01) this.eggs.add(m, o)
@@ -210,6 +231,7 @@ export class Diorama {
     if (armed) { const u = f.calm ? 1 : (now * 1.2) % 1; ring(`warn-${armed}`, 2.05, now * 0.8); ring(`warn-${armed}`, 2.05 * (1 + u * 0.5), now * 0.8, (1 - u) * 0.6) } // it turns, and a second one swells out of it: coming
     else if ((sel && ![...this.show!.aims.values()].some((a) => a.aim.cancel)) || (!sel && p.id === s.hoverId)) { if (sel && s.armed && s.armed !== 'normal') ring(`warn-${s.armed}`, 2, now * 0.8); else ring(sel ? 'grab-ring' : 'hover-ring', sel ? 1.8 + 0.05 * Math.sin(now * 4) : 1.75, now * (sel ? 0.9 : 0.5), sel ? 1 : 0.95) }
     else if ((p.orbitT ?? 0) > 0) ring('warn-orbit', 1.95, now * 3 * (p.orbitDir ?? 1))
+    if (s.brace?.id === p.id) { const b = s.brace, w = r * (0.42 + 0.3 * b.k + (b.held || b.perfect ? 0.14 : 0)); this.over.art(f.atlas.get(SHIELD_ART), x, r * (m.top + 0.75), z + 0.1, w, f.calm ? 0 : (1 - b.k) * 0.5, Math.min(1, b.k * 5), true); const shut = b.held ? 1 : 0.15 + 0.85 * b.k; this.floor.add(M.guard, x, 0.03, z, r * (1.95 + 0.5 * (1 - b.k)), 0, 0, b.held || b.perfect ? COLOR.perfect : COLOR.block, Math.min(1, b.k * 6), shut, f.calm ? 0 : (1 - b.k) * 2.4, b.perfect || b.held ? 1 : 0) }
     if (isLiveBomb(p) && (p.lit || this.show!.aims.size > 0)) this.floor.add(M.danger, x, 0.02, z, blastRadius(p), 0, 0, p.lit ? COLOR.ember : COLOR.bomb, p.lit ? 1 : 0.5, p.lit ? 1 : 0)
     // a special about to fire: its pin over the head
     const next = armed ?? (sel && s.armed && s.armed !== 'normal' ? s.armed : null)
@@ -300,12 +322,81 @@ export class Diorama {
     }
   }
 
+  /** What the piece plays besides the match: its fear while you pull, a teeter on the edge, the hop of the fists, a dance. */
+  private play(p: Puck, o: EggPose, m: EggModel, s: BoardScene, f: Frame, x: number, z: number): void {
+    const { now, calm } = f, w = s.world!, r = o.r, flat = m.top < 1.5, H = s.units / 2
+    if (p.id === this.watched.id) { const q = project(this.view!, x + H, z + H, r); this.watched.at = { x: q.x + this.origin.x, y: q.y + this.origin.y } }
+    if (p.falling) return
+    if (p.teeterAt !== undefined) { // half over the edge
+      const t = f.sim - p.teeterAt, on = p.teeter !== undefined, ox = Math.abs(x) > Math.abs(z) ? Math.sign(x) : 0, oz = ox ? 0 : Math.sign(z) || 1
+      if (on || t < 1) {
+        const u = Math.min(1, t / TEETER_S), k = on ? 0.16 + 0.3 * u * u : 0.24 * Math.max(0, 1 - t), b = (calm ? 0.4 : Math.sin(t * (on ? 15 - 5 * u : 17))) * k + (on ? 0.12 + 0.24 * u : 0)
+        o.roll += ox * b; o.pitch += oz * b; o.yaw *= 0.3; o.mouth = on || t < 0.6 ? 'oh' : 'happy'; o.brow = -0.36; o.lookX = 0; o.lookY = -0.3; if (!calm && !flat) o.swayX = Math.sin(t * 24) * 0.5
+        if (!flat) this.bits([{ art: FX('joke-sweat'), x: 0.75, y: 2 + 0.3 * Math.sin(t * 9), z: 0.4, w: 0.24, rot: 0.5, alpha: 1 }, { art: FX('joke-sweat'), x: -0.75, y: 2.1 + 0.3 * Math.cos(t * 9), z: 0.4, w: 0.2, rot: -0.5, alpha: 0.9 }], x, 0, z, r, f)
+      }
+    }
+    if (w.slamAt !== undefined) { const u = (f.sim - w.slamAt) / (SLAM_AIR_S * (0.8 + (p.id % 4) * 0.12)); if (u >= 0 && u < 1) { o.y += calm ? 0 : 4 * u * (1 - u) * (0.75 + (p.id % 3) * 0.2); o.mouth = 'oh'; o.tall = 1.12; o.roll += calm ? 0 : Math.sin(u * 6.28) * 0.3 * (p.id % 2 ? 1 : -1) } }
+    if (p.owner === 'player') {
+      const at = playFeed.dance, d = at === null || flat ? null : dancePose(danceOf(p.skin), now - at, p.id % 7, calm); if (!d) return
+      o.x += d.x * r; o.y += d.y * r; o.z += d.z * r; o.yaw += d.yaw; o.roll += d.roll; o.pitch += d.pitch; o.tall *= d.tall; o.r = r * d.size; o.blink = Math.max(o.blink, d.blink); o.mouth = d.mouth
+      const kind = danceOf(p.skin).flair, k = ((now - at!) * 0.9 + p.id * 0.37) % 1, side = p.id % 2 ? 1 : -1
+      if (kind !== 'none' && !calm) this.bits([{ art: FX(kind === 'notes' ? 'joke-note' : kind === 'sparks' ? 'spark' : kind === 'puff' ? 'pop-puff' : 'dust'), x: side * (0.8 + k * 0.7), y: kind === 'dust' ? 0.2 + k * 0.4 : 1.2 + k * 1.3, z: 0.3, w: kind === 'sparks' ? 0.3 : 0.38, rot: side * k, alpha: Math.min(1, 5 * k, 2 * (1 - k)) * (kind === 'puff' ? 0.6 : 1) }], x, 0, z, r, f)
+      return
+    }
+    if (playFeed.tiptoe && !flat) { // the last one tries to sneak off; it freezes when the pointer comes near, and is back at once when you pull
+      const q = project(this.view!, x + H, z + H, r), l = this.show!.host?.look, near = !!l && Math.hypot(l.x - q.x - this.origin.x, l.y - q.y - this.origin.y) < 90, pull = this.show!.aims.size > 0
+      this.tiptoe = Math.max(0, Math.min(1, this.tiptoe + (pull ? -this.dt * 7 : near ? 0 : this.dt * 0.28)))
+      const k = this.tiptoe, ox = Math.abs(x) > Math.abs(z) ? Math.sign(x) : 0, oz = ox ? 0 : Math.sign(z) || -1, go = !near && !pull && k < 1 && !calm, u = (now * 3.2) % 1, d = calm ? 0 : Math.min(0.42, Math.max(0, H - 0.3 - Math.max(Math.abs(x), Math.abs(z)))) * k
+      o.x += ox * d; o.z += oz * d; if (k > 0.03) { o.brow = -0.2; if (go) { o.y += 0.09 * 4 * u * (1 - u); o.roll += (Math.floor(now * 3.2) % 2 ? 1 : -1) * 0.12; o.lookX = -ox || (Math.floor(now) % 2 ? 1 : -1) } else { o.lookX = 0; o.lookY = -0.2; o.mouth = near ? 'smile' : 'oh'; o.tall = 1 } }
+    }
+    const q = this.fear; if (!q || p.owner !== 'npc' || flat) return
+    const vx = x - q.x, vz = z - q.z, along = vx * q.dx + vz * q.dz, off = Math.abs(vx * q.dz - vz * q.dx); if (along <= 0) return
+    const k = q.k * Math.max(0, 1 - off / 3.2), side = Math.sign(vx * -q.dz + vz * q.dx) || 1
+    if (poseFear(o, k, p.id * 3 + playFeed.pulls * 2, -q.dz * side, q.dx * side, now, calm)) { const c = (now * 1.7 + p.id * 0.3) % 1; this.bits([{ art: FX('joke-sweat'), x: (p.id % 2 ? 1 : -1) * (0.7 + c * 0.35), y: 1.75 + 0.5 * Math.sin(c * 3.1) - c * 0.4, z: 0.4, w: 0.22, rot: (p.id % 2 ? 1 : -1) * 0.5, alpha: Math.min(1, 4 * c, 4 * (1 - c)) }], x, 0, z, r, f) }
+  }
+  /** What flies into the room, and what it hits there (flight.ts). */
+  private flights(f: Frame): void {
+    const v = this.view!, S = Math.sin(v.pitch), C = Math.cos(v.pitch), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), d = v.dist * 0.3; this.table.jolt(0, 0, 1, 0)
+    const glass: Glass = { W: this.W, H: this.H, pitch: v.pitch, yaw: v.yaw, size: (px) => (px * d) / v.focal, at: (px, py) => {
+      const a = ((px - v.cx - this.origin.x) * d) / v.focal, b = ((v.cy + this.origin.y - py) * d) / v.focal, k = v.dist - d
+      return { x: k * C * sy + a * cy - b * S * sy, y: k * S + b * C, z: k * C * cy - a * sy - b * S * cy }
+    } }
+    this.flyers.each(f.now, (q, t) => {
+      const m = this.o.shelf.model(q.skin, q.owner); if (!m) return
+      const o = this.still(q.x, 0, q.z, q.r), bits = poseFlight(q, t, o, glass, f.calm)
+      if (o.r > 0.005) this.eggs.add(m, o)
+      for (const b of bits) this.mid.art(f.atlas.get(b.art), b.x, b.y, b.z, b.w, b.rot, b.alpha, true)
+      if (!q.landed && t >= (q.to ? FLY_S : GLASS_FLY)) { q.landed = true; playFeed.onHit?.(q.to ? q.to.reply : 'glass', q.to?.id ?? null, q.owner) }
+      if (q.to && t > FLY_S && !f.calm) this.table.jolt(q.to.x, q.to.z, q.to.r * 1.5, Math.max(0, 1 - (t - FLY_S) / (REPLY_S * 0.8)))
+    })
+  }
+  /** The stage's secret target winks now and then. */
+  private secret(f: Frame): void {
+    const q = playFeed.secret && !this.show!.flip ? THINGS[playFeed.room]?.find((t) => t.id === playFeed.secret) : null; if (!q) return
+    const u = (f.now % 3.4) / 0.9, k = f.calm ? 0.6 : u < 1 ? Math.sin(u * Math.PI) : 0; if (k > 0.01) this.over.art(f.atlas.get(FX('glint')), q.x + q.r * 0.25, -SLAB + q.h * 0.9, q.z + 0.3, 0.36 * k, f.calm ? 0 : f.now * 0.8, k, true)
+  }
+
   /** The opponent, large, at the head of the table. */
+  /** The toys out of broken Egg Surprises, each in its half shell (hatch.ts). */
+  private hatched(f: Frame): void {
+    this.hatchery.each(f.now, (h, t) => {
+      const shell = this.o.shelf.model(HATCHES[h.skin]!.shell, 'player'), toy = this.o.shelf.model(HATCHES[h.skin]!.toy, 'player'), q = hatchPose(t, f.calm); if (!shell || !toy || !q) return
+      this.eggs.add(shell, { ...this.still(h.x, h.y, h.z, h.r * q.shell), mouth: 'flat' })
+      this.eggs.add(toy, { ...this.still(h.x, h.y + h.r * q.up, h.z, h.r * 0.95 * q.size), mouth: 'happy', tall: q.tall, yaw: q.yaw })
+      this.floor.add(M.shadow, h.x + h.r * 0.2, h.y + 0.005, h.z + h.r * 0.15, h.r * 1.35, h.r * 1.15, 0, '#1c0f08', 0.5 * q.shell, 0.35)
+      if (t < 0.3) this.mid.sprite(f.atlas.get(FX('pop-puff')), h.x, h.y + h.r, h.z, h.r * (1 + t * 4), h.r * (1 + t * 4), 0, 1 - t / 0.3)
+    })
+  }
   private host(f: Frame): void {
-    const h = this.show!.host, v = this.home!; if (!h || h.box.w < 30) return
+    const h = this.show!.host, v = this.home!; this.hostAt = null; if (!h || h.box.w < 30) return
     const m = this.o.shelf.model(h.skin, 'npc'); if (!m) return
     const H = v.units / 2, wide = h.box.left + h.box.w < this.W * 0.42, foot = unproject(v, h.box.left + h.box.w / 2 - this.origin.x, h.box.top + h.box.h - this.origin.y, -SLAB); let x = foot.x - H, z = foot.y - H
-    const per = scaleAt(v, foot.x, foot.y, -SLAB); let r = (Math.min(h.box.h * (wide ? 0.94 : 0.92), h.box.w * 1.1) / per) * 0.36; if (!wide) { x = 0; z = -(H + 0.62 + r * 0.95) } else x = Math.min(x, -(H + 0.75 + r * 1.05))
+    const per = scaleAt(v, foot.x, foot.y, -SLAB); let r = (Math.min(h.box.h * (wide ? 0.94 : 0.92), h.box.w * 1.1) / per) * 0.36; if (!wide) { x = 0; z = -(H + 0.62 + r * 0.95) } else {
+      // between the board and the screen's own edge: as large as that room, whole
+      const edge = unproject(v, 10 - this.origin.x, h.box.top + h.box.h - this.origin.y, -SLAB).x - H, room = -(H + 0.75) - edge
+      r = Math.min(r, room / 2.45); x = Math.max(edge + r * 1.36, Math.min(x, -(H + 0.75 + r * 1.05)))
+    }
+    const fin = h.finale, ft = fin ? f.now - fin.at : -1; if (fin && ft >= FINALE.burst) { this.finale(fin, ft, x, z, r, f); return }
     const o = this.still(x, -SLAB, z, r), t = performance.now() / 1000 - h.since, now = f.now, e = h.emotion, calm = f.calm, hop = (rate: number, up: number): void => { if (calm) return; const u = (t * rate) % 1; o.y += up * r * 4 * u * (1 - u); o.tall = 1 + 0.1 * Math.sin(u * 6.283 + 1.2) }
     o.tall = calm ? 1 : 1 + 0.014 * Math.sin(now * 1.9); const b = (now * 0.31) % 1; o.blink = b < 0.045 ? Math.sin((b / 0.045) * Math.PI) : 0
     if (h.look) { const p = { x: h.box.left + h.box.w / 2, y: h.box.top + h.box.h * 0.45 }, dx = h.look.x - p.x, dy = h.look.y - p.y, d = Math.hypot(dx, dy) || 1; o.lookX = (dx / d) * 0.9; o.lookY = (-dy / d) * 0.9; o.yaw = (dx / d) * 0.3 }
@@ -314,10 +405,31 @@ export class Diorama {
     else if (e === 'hit') { o.mouth = 'oh'; o.brow = -0.35; o.x += calm ? 0 : Math.sin(t * 50) * 0.05 * Math.max(0, 1 - t); o.pitch = -0.2 * Math.exp(-t * 3); o.tall = 1 - 0.16 * Math.exp(-t * 7) }
     else if (e === 'lose' || (e as string) === 'sad') { o.mouth = 'sad'; o.brow = -0.38; o.pitch = 0.22; o.lookY = -0.8; o.swayZ = 0.3 } else if ((e as string) === 'taunt') { o.mouth = 'happy'; o.brow = 0.25; o.roll = calm ? 0 : Math.sin(t * 7) * 0.13 } else if ((e as string) === 'angry') { o.mouth = 'flat'; o.brow = 0.5; o.x += calm ? 0 : Math.sin(t * 40) * 0.02 }
     this.hostHop += ((o.y + SLAB) * 0.25 - this.hostHop) * 0.2; o.swayX += o.roll * -1.2; o.swayZ -= this.hostHop
+    const act = fin ? null : h.act, bits = act ? poseAct(act, now, o, calm) : e === 'aim' || (e as string) === 'idle' ? poseHabit(h.habit, now, o, e === 'aim', calm) : []
+    if (fin) { o.mouth = 'oh'; o.brow = -0.38; o.lookY = -0.5; o.tall = 1 + 0.12 * (ft / FINALE.burst); if (!calm) o.x += Math.sin(now * 70) * r * 0.05 }
     // walked round behind it: it would stand before the board, so one looks through it
     const c = this.view!, cx = Math.sin(c.yaw), cz = Math.cos(c.yaw), ease = (a: number): number => { const k = Math.max(0, Math.min(1, a)); return k * k * (3 - 2 * k) }
     o.alpha = 1 - 0.78 * ease((x * cx + z * cz - H * 0.35) / (H * 0.5)) * ease((H + r * 0.7 - Math.abs(x * cz - z * cx)) / (H * 0.4))
-    this.eggs.add(m, o); this.floor.add(M.shadow, x + r * 0.25, -SLAB + 0.004, z + r * 0.12, r * 1.5, r * 1.15, 0, '#120803', 0.6 * o.alpha * (1 - Math.min(0.6, (o.y + SLAB) / r)), 0.3)
+    const mid = project(v, x + H, z + H, -SLAB + r * 1.35); this.hostAt = { x: mid.x + this.origin.x, y: mid.y + this.origin.y }
+    if (o.alpha > 0.9) this.bits(bits, o.x, o.y, o.z, r, f)
+    const n = fin ? CRACKS.length : Math.min(CRACKS.length - 1, Math.round(h.cracks * CRACKS.length)); if (o.alpha > 0.9 && m.top > 1.5) for (let i = 0; i < n; i++) { const [az, y, w, k] = CRACKS[i]!, q = onShell(m, o, o.yaw + az, 0.02, y); this.mid.art(f.atlas.get(FX(`joke-crack-${k}`)), q.x, q.y, q.z, r * w * (fin ? 1.25 : 1), o.roll + i, 0.95, o.yaw + az) }
+    this.eggs.add(m, o); this.floor.add(M.shadow, o.x + r * 0.25, -SLAB + 0.004, z + r * 0.12, r * 1.5, r * 1.15, 0, '#120803', 0.6 * o.alpha * (1 - Math.min(0.6, (o.y + SLAB) / r)), 0.3)
+  }
+  /** The shell bursts, something hatches, dances along (badly), and runs; then the next one's shadow comes. */
+  private finale(q: NonNullable<HostFeed['finale']>, t: number, x: number, z: number, r: number, f: Frame): void {
+    const s = t - FINALE.burst, calm = f.calm, mid = this.mid, at = f.atlas
+    if (s < 0.4) mid.art(at.get(FX('pop-puff')), x, -SLAB + r * 1.1, z + r, r * (1.1 + s * 3), 0, 1 - s / 0.4, true)
+    if (s < 1.1 && !calm) for (let i = 0; i < 9; i++) { const a = i * 0.698 + 0.3, v = 1.6 + (i % 3) * 0.7, px = x + Math.cos(a) * v * s * r * 1.5, py = -SLAB + r * (1.1 + (2.2 + (i % 4) * 0.6) * s - 4.6 * s * s), pz = z + r * (0.8 + Math.sin(a) * s * 1.4); if (py > -SLAB) mid.art(at.get(FX(`joke-shard-${'abc'[i % 3]}`)), px, py, pz, r * (0.2 + (i % 3) * 0.07), s * (i % 2 ? 7 : -8) + i, Math.min(1, (1.1 - s) * 4), true) }
+    const uv = q.art ? at.slot('hatch', q.art, this.lite ? 224 : 448) : null
+    if (uv && t < FINALE.run + 0.7) {
+      const tall = (uv[3] - uv[1]) / (uv[2] - uv[0]), hw = r * 0.95 / Math.max(1, tall * 0.8), hz = z + r * 0.75, pop = Math.min(1, s / 0.3), dance = t > FINALE.dance && t < FINALE.run, run = Math.max(0, (t - FINALE.run) / 0.7), b = t * 3.1, side = Math.floor(b) % 2 ? 1 : -1, u = b % 1
+      const hop = calm ? 0 : pop < 1 ? 1.3 * 4 * pop * (1 - pop) : dance ? 0.16 * 4 * u * (1 - u) : run > 0 ? 0.22 * Math.abs(Math.sin(run * 16)) : 0, squash = dance && !calm ? 1 + 0.09 * Math.sin(u * 6.28) : 1, w = hw * (0.4 + 0.6 * pop) / squash, h = w * tall * squash * squash, to = x < -1 ? -1 : 1
+      const hx = x + (calm ? 0 : dance ? side * 0.07 * r : 0) + to * run * run * r * 7
+      mid.sprite(uv, hx, -SLAB + h + hop * r, hz, w, h, calm ? 0 : dance ? side * 0.17 * Math.sin(u * Math.PI) : run > 0 ? to * 0.16 + 0.12 * Math.sin(run * 30) : (1 - pop) * 0.6, calm ? 1 - run : 1, true)
+      this.floor.add(M.shadow, hx + w * 0.2, -SLAB + 0.004, hz + 0.05, w * 1.05, w * 0.5, 0, '#120803', 0.5 * (1 - Math.min(0.6, hop)), 0.3)
+    }
+    const m = q.next ? this.o.shelf.model(q.next, 'npc') : null
+    if (m && t > FINALE.shadow) { const k = Math.min(1, (t - FINALE.shadow) / 0.35), e = k * k * (3 - 2 * k); this.eggs.add(m, { ...this.still(x + (x < -1 ? -1 : 1) * (1 - e) * r * 2.6, -SLAB, z - r * 0.25, r), tint: [0.07, 0.035, 0.05, 1], alpha: e, mouth: 'flat', brow: 0.4, roll: calm ? 0 : 0.05 * Math.sin(f.now * 3) }) }
   }
   dispose(): void { this.eggs.dispose(); this.hands.dispose(); this.table.dispose(); this.props.dispose(); this.air.dispose(); this.light.dispose(); for (const m of [this.under, this.floor, this.mid, this.over]) m.dispose() }
 }

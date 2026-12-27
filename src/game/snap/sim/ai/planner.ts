@@ -320,6 +320,19 @@ export const executePlan = (plan: Candidate, level: number, rng: Rng, noise = tr
   return { puckId: plan.puckId, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, ...(plan.special ? { special: plan.special } : {}) }
 }
 
+/** The gap a near miss leaves (cells). */
+export const MISS_GAP = 0.1
+/** A shot that hits none of the foe's pieces, sent close past the one it came nearest to (`handicap.nearMiss`); any other shot as it is. */
+export const nearMiss = (world: World, side: PuckOwner, shot: Shot): Shot => {
+  const p = world.pucks.find((q) => q.id === shot.puckId), v = Math.hypot(shot.vx, shot.vy); if (!p || shot.special || v < 1) return shot
+  const angle = Math.atan2(shot.vy, shot.vx), test = (a: number, power: number): Evaluated => evaluateCandidate(world, side, { puckId: p.id, angle: a, power, key: '' })
+  if ((test(angle, v / MAX_LAUNCH_SPEED).foeHits ?? 0) > 0) return shot
+  const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a)), power = Math.max(0.55, v / MAX_LAUNCH_SPEED)
+  const ways = livingOnBoard(world, other(side)).map((q) => { const d = Math.hypot(q.x - p.x, q.y - p.y), at = Math.atan2(q.y - p.y, q.x - p.x), off = turn(angle - at); return { a: at + (off < 0 ? -1 : 1) * Math.asin(Math.min(1, (p.radius + q.radius + MISS_GAP) / d)), off: Math.abs(off) } }).sort((a, b) => a.off - b.off)
+  for (const w of ways.slice(0, 3)) { const t = test(w.a, power); if ((t.foeHits ?? 0) === 0 && t.ownLost <= 1) return { ...shot, vx: Math.cos(w.a) * power * MAX_LAUNCH_SPEED, vy: Math.sin(w.a) * power * MAX_LAUNCH_SPEED } }
+  return shot
+}
+
 /** The plain shots worth trying again with a special in stock (#worlds-7). */
 export const specialCandidates = (world: World, side: PuckOwner, done: Evaluated[], style?: NpcStyle): Candidate[] => {
   const stock = world.specials?.[side] ?? {}
@@ -377,7 +390,8 @@ export const plannerBrain = (handicap?: NpcHandicap, style?: NpcStyle): Brain =>
       shotsTaken++
       // The throwing egg's "accident" is planned to the millimetre: no aim noise, or it hits the player after all.
       if (handicap?.throwing) return executePlan(plan, level, world.rng, false)
-      return executePlan(plan, level, world.rng, true, handicap, style)
+      const shot = executePlan(plan, level, world.rng, true, handicap, style)
+      return handicap?.nearMiss ? nearMiss(world, side, shot) : shot
     }
   }
 }

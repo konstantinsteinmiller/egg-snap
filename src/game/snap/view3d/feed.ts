@@ -5,6 +5,9 @@
 import { shallowRef } from 'vue'
 import type { AimView } from '../engine'
 import type { BlobEmotion } from '../blob'
+import type { Act } from '../comedy'
+import type { Habit } from '../rivals'
+import type { Reply } from '../tricks'
 
 export interface AimFeed {
   aim: AimView
@@ -27,8 +30,30 @@ export interface HostFeed {
   since: number
   /** Where it looks, stage css px. */
   look: { x: number; y: number } | null
+  /** Its one habit, the joke it plays right now (comedy.ts), and how cracked its shell is (0..1). */
+  habit: Habit; act: Act | null; cracks: number
+  /** The match is won: since when (s) it bursts, what hatches (a picture), and who comes next (a skin), as a shadow. */
+  finale: { at: number; art: string | null; next: string | null } | null
 }
 export const hostFeed: { current: HostFeed | null } = { current: null }
+
+/** What the scene tells the opponent (use/useSnapComedy.ts): who sits there, the joke it plays, its cracks, its end. Read every frame, never watched. */
+export const hostPlay: { skin: string | null; habit: Habit; act: (now: number) => Act | null; cracks: number; finale: HostFeed['finale'] } = { skin: null, habit: 'peer', act: () => null, cracks: 0, finale: null }
+
+/** What else plays on the match's table: nothing of it changes the match. */
+export interface PlayFeed {
+  /** The player's pieces dance since then (s), or not. */
+  dance: number | null
+  /** The bully's last piece tries to tiptoe away while the player thinks. */
+  tiptoe: boolean
+  /** The world whose things flying eggs may hit (0: none), and the stage's secret one among them. */
+  room: number; secret: string | null
+  /** Counts the pulls: every pull deals the fears anew. */
+  pulls: number
+  /** An egg met a thing on the table, or the glass. */
+  onHit: ((what: Reply | 'glass', thing: string | null, owner: 'player' | 'npc') => void) | null
+}
+export const playFeed: PlayFeed = { dance: null, tiptoe: false, room: 0, secret: null, pulls: 0, onHit: null }
 
 /** The "New!" card's demo: where it is drawn, what it shows and how far it is. */
 export interface DemoFeed { canvas: HTMLCanvasElement; idea: string; /** Ms into this pass. */ ms: number; boardSkin: string; skins: { player: string; npc: string } }

@@ -25,26 +25,29 @@ export const firstFlick: StageDef = {
   stars: { pucksLeft: 3, shots: 2 }
 }
 
-/** Stage 2 "Short Fuse": the enemy stands in tight groups, and the player brings the bombs: the two free Bomb Pucks
- *  of the specials bar (owner 22 Dec 2026, its "New!" card shows a puck turned into one). The board's own bomb is
- *  gone (#rec-20, 0.2.3 events: it blew 83 of the players' own pucks off) and the player's six stand spread in one
- *  row, so the egg can no longer take two or three at once (it did in ~68 of 100 matches). */
+/** Ten bowling pins, the tip towards the player: rows of four, three, two and one. */
+const PINS: UnitSpawn[] = [4, 3, 2, 1].flatMap((n, i) => row(Array.from({ length: n }, (_, k) => 4 + (k - (n - 1) / 2) * 0.96), 0.8 + i * 0.84))
+
+/** Stage 2 "Short Fuse": ten eggs stand like bowling pins, one of the back row a bomb, and the player's first shot is
+ *  loaded with one of the two free Bomb Pucks (owner 27 Dec 2026: "more interesting than another row of eggs"; it was
+ *  two groups of three against a row of six). The player's five stand in a bow, far apart, so the egg cannot take two
+ *  or three at once (#rec-20), and carry no bomb unit of their own.
+ *  Measured (scripts/balance/stage2-lineups.mjs, 60 matches each, two bombs): a rough aimer's first shot takes 7.8 of
+ *  ten and 90 % win in about two shots; a fumbler wins 68 % (65 % before). With the bomb in the middle of the
+ *  triangle the first shot took 9.7 and the match was over at once. */
 export const shortFuse: StageDef = {
   id: 'w1-2',
   world: 1,
   index: 2,
   units: 8,
   formation: {
-    player: row([0.8, 2.1, 3.4, 4.6, 5.9, 7.2], 7.3),
-    npc: [
-      { x: 1.9, y: 0.8 }, { x: 2.9, y: 0.8 }, { x: 2.4, y: 1.7 },
-      { x: 5.1, y: 0.8 }, { x: 6.1, y: 0.8 }, { x: 5.6, y: 1.7 }
-    ]
+    player: [...row([1.4, 6.6], 6.6), ...row([2.7, 5.3], 7.1), { x: 4, y: 7.3 }],
+    npc: PINS.map((p, i) => (i === 0 ? { ...p, unit: 'bomb' as const } : p))
   },
   ai: { level: 1, profile: 'planner' },
   opener: 'player',
   newIdea: 'w1_2',
-  stars: { pucksLeft: 3, shots: 2 }
+  stars: { pucksLeft: 2, shots: 3 }
 }
 
 /** Stage 3 "The Divider": two walls block the straight lanes; bank around them. */

@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': '테이블 내리치기', 'block': '지금 탭!', 'dare': '한 방이야. 못 할걸!', 'trick': '트릭 샷!', 'album': '앨범', 'unknown': '아직 부화 안 함' },
     'yourTurn': '내 차례',
     'opponentTurn': '상대 차례',
     'opponentThinking': '상대가 조준 중…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': '록스타',
       'frog': '개구리',
       'dragon': '아기 드래곤',
+      'surprise': '비밀의 알',
       'dino': '공룡',
       'strawberry': '딸기',
       'mummy': '미라',

@@ -40,7 +40,7 @@ describe('menu unlock schedule (#16)', () => {
     expect(scene).toMatch(/button\.map-btn\(v-if="unlocked\('map'\)"/)
     expect(scene).toMatch(/v-if="hasModeChoice\(modes\) && unlocked\('modes'\)"/)
     // the bar shows early only for the Air Strike (stage 1's free one, owner 22 Dec 2026): the special pucks stay gated
-    expect(scene).toMatch(/template\(v-if="inMatch && !versus"\)\s+SnapSpecialBar\(\s+v-if="unlocked\('specials'\) \|\| strikeCount > 0"/)
+    expect(scene).toMatch(/template\(v-if="inMatch && !versus && !dare"\)\s+SnapSlamButton[^\n]*\n\s+SnapSpecialBar\(\s+v-if="unlocked\('specials'\) \|\| strikeCount > 0"/)
     expect(scene).toMatch(/:strike-only="!unlocked\('specials'\)"/)
     expect(scene).toMatch(/hud-rank-btn\(v-if="hudRankScore > 0 && unlocked\('rank'\)"/)
     expect(scene).toMatch(/unlocked\('shop'\)[^\n]*\n\s+SnapShop/)

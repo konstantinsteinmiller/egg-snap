@@ -63,6 +63,6 @@ export const SNAP_XP = { win: 10, knockOff: 1, star: 5 } as const
 export const matchXp = (m: { result: SnapResult; knockedOff: number; stars: number }): number =>
   (m.result === 'win' ? SNAP_XP.win + SNAP_XP.star * Math.max(0, m.stars) : 0) + SNAP_XP.knockOff * Math.max(0, m.knockedOff)
 
-/** The puck skin the first win gives away (#base-39): Santa's Elf, an egg skin, so the player's own pieces turn into
- *  eggs from stage 2 on (owner 22 Dec 2026, #Event-Analysis; was the Emerald puck). */
-export const FIRST_WIN_GIFT = 'egg-elf'
+/** The egg skin the first win gives away (#base-39): the Frog, good all year (it was Santa's Elf until 27 Dec 2026).
+ *  It goes straight into the shop's Eggs tab; nobody is asked and it is never put on by itself (owner 27 Dec 2026). */
+export const FIRST_WIN_GIFT = 'egg-frog'

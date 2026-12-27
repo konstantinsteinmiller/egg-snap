@@ -15,7 +15,7 @@ const menu = read('src/components/snap/SnapStageMenu.vue')
 describe('the white flag', () => {
   it('sits left of the treasure chest, only in a campaign stage', () => {
     expect(scene).toMatch(/div\.hud-chest-row\s+button\.flag-btn\(v-if="flagShown"[^\n]*\n(?:[^\n]*\n){4}\s+TreasureChest/)
-    expect(scene).toMatch(/flagShown = computed\(\(\) => inMatch\.value && !versus\.value && !online\.value && !showReward\.value\)/)
+    expect(scene).toMatch(/flagShown = computed\(\(\) => inMatch\.value && !dare\.value && !versus\.value && !online\.value && !showReward\.value\)/)
   })
   it('replays, surrenders (asked twice) and changes stage only once the map is unlocked', () => {
     expect(scene).toMatch(/SnapStageMenu\(v-if="showStageMenu"[^\n]*:can-change="unlocked\('map'\)"[^\n]*@replay="onFlagReplay" @surrender="onFlagSurrender" @stages="onFlagStages"/)

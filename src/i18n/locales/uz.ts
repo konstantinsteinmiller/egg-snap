@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': 'Stolga urish', 'block': 'Hozir bos!', 'dare': 'Bitta zarba. Eplay olmaysan!', 'trick': 'Hiylali zarba!', 'album': 'Albom', 'unknown': 'Hali tuxumdan chiqmagan' },
     'yourTurn': 'Sizning navbatingiz',
     'opponentTurn': 'Raqib navbati',
     'opponentThinking': 'Raqib nishonga olmoqda…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': 'Rok yulduzi',
       'frog': 'Qurbaqa',
       'dragon': 'Ajdarcha',
+      'surprise': 'Sirli tuxum',
       'dino': 'Dino',
       'strawberry': 'Qulupnay',
       'mummy': 'Mumiya',

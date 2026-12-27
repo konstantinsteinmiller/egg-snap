@@ -11,6 +11,8 @@ import { MAX_LAUNCH_SPEED } from '../../src/game/snap/physics.ts'
 import { getStage } from '../../src/game/snap/stages/index.ts'
 import { stageEase } from '../../src/game/snap/stages/ease.ts'
 
+// PLAY=1: with the campaign's playful rules (teeter, the last piece's grip, narrow misses; owner 27 Dec 2026)
+const PLAY = process.env.PLAY === '1'
 const N = Number(process.argv[2] ?? 20)
 const IDS = (process.argv[3] ?? 'w2-1').split(',')
 const fumbler = (world, side, rng) => {
@@ -45,7 +47,7 @@ const rate = (stageId, bot, hc) => {
   const stage = getStage(stageId)
   let w = 0
   for (let i = 0; i < N; i++) {
-    const r = playMatch({ stage, bot, seed: 17 + i * 7919, playerFirst: process.env.OPENER === 'player' ? true : i % 2 === 0, npcLevel: stage.ai.level, npcHandicap: hc })
+    const r = playMatch({ stage, bot, seed: 17 + i * 7919, playerFirst: process.env.OPENER === 'player' ? true : i % 2 === 0, npcLevel: stage.ai.level, npcHandicap: PLAY ? { aimError: 0, fullPower: 0, ...hc, nearMiss: true } : hc, play: PLAY ? { teeter: true, grip: true } : undefined })
     if (r.result === 'win') w++
   }
   return Math.round((w / N) * 100)

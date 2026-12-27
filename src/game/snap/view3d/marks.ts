@@ -6,6 +6,7 @@
 //   fan      a wedge with a sweeping line   ember     it turns this way
 //   reticle  ring with four ticks in        amber     the shot meets this
 //   pips     a row of beads                           turns left
+//   guard    three smooth guards that close to a ring orange    press now and it is blocked (white: sent back)
 // Flat colour on a dark ink line, a faint wash over the area, one moving thing,
 // drawn by distance fields at the display's own pixels. The rim IS the hit area.
 // They are painted like the rest of the game (Storybook Gouache): the ink line
@@ -16,7 +17,7 @@ import { BufferGeometry, BufferAttribute, CustomBlending, DynamicDrawUsage, Mesh
 
 export const M = {
   shadow: 0, boxShadow: 1, danger: 2, dot: 4, wave: 6, reticle: 7, bar: 9, pip: 10,
-  fan: 13, boxDanger: 14, sprite: 15, ring: 18, field: 20, point: 23
+  fan: 13, boxDanger: 14, sprite: 15, ring: 18, field: 20, point: 23, guard: 24
 } as const
 export type MarkShape = (typeof M)[keyof typeof M]
 const SHAPES: readonly number[] = Object.values(M)
@@ -24,7 +25,7 @@ const SHAPES: readonly number[] = Object.values(M)
 export const INK = '#2b1a10'
 export const COLOR = {
   amber: '#ffc93c', cream: '#fff4dc', ember: '#ee4a2c', enemy: '#ffd23f', frost: '#37b6ea', bomb: '#ff7a2c', glue: '#6cc94e',
-  orbit: '#4aa2ff', pull: '#ff5a3c', push: '#38b8ee', gold: '#ffd769'
+  orbit: '#4aa2ff', block: '#ff8a1f', perfect: '#fffaf0', pull: '#ff5a3c', push: '#38b8ee', gold: '#ffd769'
 } as const
 
 const VERT = /* glsl */ `
@@ -128,6 +129,12 @@ void main() {
     lay(col, 0.10 * fill(r - R)); vec2 f = fold(q, 10.0, 0.0); vec2 g = fold(q, 20.0, 0.0); inked(max(abs(r - R) - w * 0.4, abs(g.y) - R * 0.085), col, ink * 0.8);
     float run = fract(t * 0.5 * -vD.x); float gap = R * 0.32; float x = f.x - vD.y; float cell = mod(x - run * gap, gap) - gap * 0.5; float fade = smoothstep(vD.y, vD.y + 0.2, r) * smoothstep(R - 0.05, R - 0.3, r);
     float c = chev(vec2(cell * -vD.x, f.y), 0.075, 0.022); lay(INK, fade * fill(c - ink * 0.7)); lay(gouache(col, -1.0), fade * fill(c));
+  }
+  else if (S == 24) { // x: how far closed, y: its turn, z: the last moment (four glints)
+    float th = max(w * 1.5, R * 0.1); vec2 f = fold(q, 3.0, vD.y); float a = abs(atan(f.y, f.x)), open = mix(0.52, 1.0472, vD.x);
+    float swell = th * (0.72 + 0.28 * cos(min(a / open, 1.0) * 1.4)), d = abs(r - R + th) - swell; if (vD.x < 0.985) d = max(d, (a - open) * r);
+    lay(col, 0.10 * fill(r - R)); inked(d, col, ink * 1.15);
+    if (vD.z > 0.5) { vec2 g = fold(q, 4.0, 0.785); g.x -= R - th; float s4 = pow(abs(g.x) / 0.16, 0.6) + pow(abs(g.y) / 0.16, 0.6); lay(vec3(1.0, 0.86, 0.42), fill((s4 - 1.0) * 0.07)); }
   }
   else if (S == 23) { inked(tri(vec2(q.y + R * 0.6, q.x), R * 1.35, R * 0.8) - R * 0.1, col, ink); lay(vec3(1.0), 0.45 * fill(max(tri(vec2(q.y + R * 0.6, q.x), R * 1.35, R * 0.8), q.y + R * 0.3))); }
   gl_FragColor = o * vC.a;

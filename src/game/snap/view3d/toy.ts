@@ -74,6 +74,7 @@ uniform mat4 uBones[SKIN]; attribute vec4 aBone; attribute vec4 aWeight; varying
 #ifdef WORLD
 // 0 a plain thing, 1 the board's painted top, 2 the table top, 3 the room
 varying float vKind; varying vec2 vUv2; attribute vec2 aUv; uniform float uPop; uniform float uShPass;
+uniform vec4 uJolt; uniform float uTime; // a thing that was hit shakes: where (x, z), how wide, how much
 #endif
 mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 void main() {
@@ -116,6 +117,7 @@ void main() {
 #endif
 #ifdef WORLD
   vKind = floor(aMat.w * 255.0 + 0.5); vUv2 = aUv; if (aMat.z > 0.5) p.y *= uPop;
+  if (vKind < 0.5 && uJolt.w > 0.0) { float k = uJolt.w * smoothstep(uJolt.z, uJolt.z * 0.55, distance(p.xz, uJolt.xy)) * max(0.0, p.y + 0.5); p.x += k * 0.16 * sin(uTime * 38.0); p.y -= k * 0.05 * (1.0 + sin(uTime * 31.0)); }
 #endif
 #ifdef SKIN
   vFade = 1.0 - aMat.z; // an arm that fades out up its sleeve

@@ -88,6 +88,14 @@ import SnapEnding from '@/components/snap/SnapEnding.vue'
 import SnapPullBack from '@/components/snap/SnapPullBack.vue'
 import SnapPips from '@/components/snap/SnapPips.vue'
 import SnapPuckTip from '@/components/snap/SnapPuckTip.vue'
+import SnapSlamButton from '@/components/snap/SnapSlamButton.vue'
+import SnapPlayCalls from '@/components/snap/SnapPlayCalls.vue'
+import { useSnapComedy } from '@/use/useSnapComedy'
+import { DARE_WAIT_S, dareDue } from '@/game/snap/comedy'
+import { hostPlay } from '@/game/snap/view3d/feed'
+import { hatchArt } from '@/game/snap/rivals'
+import { dareBoard } from '@/game/snap/stages/dare'
+import { realTicks } from '@/utils/realTicks'
 import { createEggVoice } from '@/game/snap/eggVoice'
 import { hasModeChoice, modeAvailability } from '@/game/snap/modes'
 import { CLEAN_FEED } from '@/game/cleanFeed'
@@ -121,7 +129,7 @@ import { getStage, listStages } from '@/game/snap/stages'
 import { stageOpener } from '@/game/snap/stages/opener'
 import { mirrorSpecials } from '@/game/snap/stages/mirror'
 import { REMIX_SEEDS, isRemixId, remixIdFor } from '@/game/snap/stages/remix'
-import { AUTO_NEXT_MS, GIFT_AUTO_MS, ONBOARDING_STAGES, mergeHandicap, onboardingRelief, resultAutoNext, resultShowsMap } from '@/game/snap/onboarding'
+import { AUTO_NEXT_MS, ONBOARDING_STAGES, mergeHandicap, onboardingRelief, resultAutoNext, resultShowsMap } from '@/game/snap/onboarding'
 import { SNAP_UNLOCK_IDS, UNLOCK_MARK_KEY, clearedStages, isUnlocked, newlyUnlocked, type SnapUnlockId } from '@/game/snap/unlocks'
 
 let uninstallDevHandle: () => void = () => {}
@@ -131,8 +139,10 @@ declareLateUi(SNAP_LATE_KIT)
 const OptionsModal = lateComponent(loadOptionsModal)
 // #base-80: dialogs that are never on the first screen are late chunks too,
 // prefetched with the rest of the late UI the moment the loader is gone.
+const SnapAlbum = lateComponent(() => import('@/components/snap/SnapAlbum.vue'))
 const SnapStageMap = lateComponent(() => import('@/components/snap/SnapStageMap.vue'))
 const SnapResultCard = lateComponent(() => import('@/components/snap/SnapResultCard.vue'))
+const RewardConfetti = lateComponent(() => import('@/components/reward/RewardConfetti.vue'))
 const SnapGiftPrompt = lateComponent(() => import('@/components/snap/SnapGiftPrompt.vue'))
 const SnapModePicker = lateComponent(() => import('@/components/snap/SnapModePicker.vue'))
 const SnapVersusResult = lateComponent(() => import('@/components/snap/SnapVersusResult.vue'))
@@ -168,8 +178,10 @@ const versus = ref<VersusSeries | null>(null)
 interface OnlineRound { localSide: PuckOwner; arenaId: string; seed: number; firstTurn: PuckOwner; hostSkin: string; guestSkin: string }
 const online = ref<OnlineRound | null>(null)
 const pvp = useSnapPvp()
-/** Analytics follow the campaign only: a versus round is no stage attempt. */
-const campaignStats = (): SnapAnalyticsHandle['stats'] | null => (versus.value ? null : analytics?.stats ?? null)
+/** The dare is on (or just answered): the win is booked already, this one shot counts for nothing but its coins. */
+const dare = ref<{ left: number; end: 'win' | null } | null>(null)
+/** Analytics follow the campaign only: a versus round is no stage attempt, and neither is the dare. */
+const campaignStats = (): SnapAnalyticsHandle['stats'] | null => (versus.value || dare.value ? null : analytics?.stats ?? null)
 const battlePass = useBattlePass()
 const engine = useSnapEngine()
 const { phase, gameResult, announceOwner, npcThinking, isDragging, enemyKnockedOff, hint, suggested, aim, lastFall, npcEmotion, startCounts, stageId, armedSpecial, shotKills, npcArmed, skipping, pullBack, ghostShow, ghostShowAhead } = engine
@@ -353,7 +365,7 @@ const renderLoop = (now: number): void => {
 /** A reward overlay is up: the gift, a won skin or the result card, all on FReward, whose backdrop blur covers the
  *  whole scene. The board and the egg keep their last frame under it and spend nothing (#rec-21: a phone's post-win
  *  sequence ran at 13-14 fps). */
-const underReward = computed(() => showReward.value || showGift.value || !!skinReveal.value)
+const underReward = computed(() => showReward.value || !!skinReveal.value)
 
 const inMatch = computed(() => ['deciding_turn', 'player_turn', 'player_launched', 'npc_turn', 'npc_launched'].includes(phase.value))
 
@@ -422,9 +434,15 @@ const playStageFlyby = (): void => {
     }, FLYBY_MS))
   }, FLYBY_DELAY_MS))
 }
+let strikeTries = 0
 const onStrike = (): void => {
   if (strikeCount.value <= 0) return
-  if (!engine.startAirstrike()) { playSound('snap/deny', 0.03); return }
+  if (!engine.startAirstrike()) {
+    // The turn is the player's while the last piece still rolls out (the head start): the strike flies as soon as it rests.
+    if (phase.value === 'player_turn' && !isDragging.value && strikeTries < 12) { strikeTries++; window.setTimeout(() => { if (phase.value === 'player_turn') onStrike(); else strikeTries = 0 }, 150); return }
+    strikeTries = 0; playSound('snap/deny', 0.03); return
+  }
+  strikeTries = 0
   if (freeStrike.value) freeStrike.value = false
   else snap.useSpecial('airstrike')
   tryStrike.value = false
@@ -512,6 +530,7 @@ let shotBonus = 0
 let matchBonus = 0
 watch(shotKills, (n) => {
   if (n === 0) { shotBonus = 0; return }
+  if (dare.value) return
   if (versus.value) {
     // Hot seat: the callout for whoever shot, no coins (#base-58).
     multiCall.value = { kind: multiKillOf(n)!, bonus: 0, key: performance.now() }
@@ -581,16 +600,68 @@ watch(phase, (now, before) => {
   if (now === 'player_launched') campaignStats()?.launch()
   // A shot is real play even when no drag made it (stage 1's click fires the lesson's shot, #rec-22).
   if (now === 'player_launched') firstDragDone.value = true
-  if (now === 'player_launched' && !versus.value) snap.funnelFirstShot(performance.now() / 1000)
+  if (now === 'player_launched' && !versus.value && !dare.value) snap.funnelFirstShot(performance.now() / 1000)
   if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
   if (now === 'player_launched' || now === 'npc_launched') eggLostThisShot = 0
   if (before === 'player_launched' && now !== 'game_over' && shotKills.value === 0) reactEgg('taunt', 1300)
+  // A big hit: the camera goes in on the egg's face, in the pause before its turn (view3d/closeUp.ts).
+  if (before === 'player_launched' && now !== 'game_over' && shotKills.value >= 2 && landscape.value && !versus.value && !online.value) {
+    // (set past reactEgg: a grumble that is still running would keep the shocked face away)
+    eggReact.value = { emotion: 'hit', ms: 1100, at: performance.now() }
+    table3d.view()?.closeUp()
+  }
   if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value === pucksBeforeShot) reactEgg('sad', 900)
   // …and cheers when its shot knocked one of yours off (#base-79).
   if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value < pucksBeforeShot) reactEgg('happy', 1100)
 })
 
+// ─── The comedy and the playful rules (owner 27 Dec 2026) ────────────────────
+const comedy = useSnapComedy({
+  engine, playSound, shake: (how) => triggerShake(how), table: () => table3d.view(),
+  active: () => !versus.value && !online.value, getMisc: (k) => snap.getMisc(k), setMisc: (k, v) => snap.setMisc(k, v)
+})
+const { trick } = comedy
+/** The block arrives with stage 3, the fists with stage 2: one new thing at a time. */
+const BLOCK_FROM = 3, SLAM_FROM = 2
+/** The first blocks are taught: time waits for the press. */
+const BLOCKS_TAUGHT = 2, BLOCKS_KEY = 'blocks'
+/** Press the button: the fists come down (a key per slam). */
+const slamAt = ref(0)
+const slamShown = computed(() => inMatch.value && !versus.value && !dare.value && engine.rage.value > 0)
+const onSlam = (): void => { if (engine.slamTable()) { slamAt.value = performance.now(); haptic('heavy') } }
+/** The finale plays, or the dare was just answered: a press anywhere goes on. */
+const finaleOn = ref(false)
+const playFinale = (done: () => void): void => {
+  finaleOn.value = true
+  comedy.finale(matchCtx.stageId, snap.equippedPuckSkin.value, () => { finaleOn.value = false; done() })
+}
+/** Time to read the dare before its fuse burns (ms). */
+const DARE_READ_MS = 900
+let dareTimer: number | null = null, dareDone: (() => void) | null = null
+const stopDare = (): void => { if (dareTimer !== null) { clearInterval(dareTimer); dareTimer = null } dareDone = null; dare.value = null; finaleOn.value = false }
+/** The beaten egg points at one last piece: one shot, three seconds to start it, nothing to lose. A hit doubles the win's coins. */
+const playDare = (done: () => void): void => {
+  dare.value = { left: 1, end: null }; dareDone = done
+  let stage; try { stage = getStage(matchCtx.stageId) } catch { stopDare(); done(); return }
+  engine.initGame({ stage: dareBoard(stage, Math.random), playerFirst: true, playerSkin: snap.equippedPuckSkin.value, npcSkin: eggPuckSkin(matchCtx.stageId, false, stage.world), boardSkin: snap.equippedBoardSkin.value, nudge: 'gentle', oneShot: true, quickStart: true, autoStart: true })
+  comedy.dare(true); playSound('snap/whistle', 0.04, 0.8)
+  const tick = realTicks(); let left = DARE_WAIT_S * 1000 + DARE_READ_MS
+  dareTimer = window.setInterval(() => {
+    const d = tick(); if (!dare.value || isGamePaused.value || phase.value !== 'player_turn' || isDragging.value) return
+    left -= d; dare.value.left = Math.max(0, Math.min(1, left / (DARE_WAIT_S * 1000))); if (left <= 0) endDare(0)
+  }, 50)
+}
+const endDare = (coins: number): void => {
+  const done = dareDone; if (!done || !dare.value) return
+  dareDone = null; if (dareTimer !== null) { clearInterval(dareTimer); dareTimer = null }
+  comedy.dare(false)
+  if (coins > 0) { dare.value.end = 'win'; snap.addCoins(coins); lastCoins.value += coins; playSound('snap/win', 0.06); void flushSaveNow() } else dare.value.left = 0
+  window.setTimeout(() => { if (!dare.value) return; dare.value = null; done() }, coins > 0 ? 900 : 60)
+}
+watch(gameResult, (r) => { if (r && dare.value) endDare(r === 'win' ? lastCoins.value : 0) })
+
 const buildMatch = (autoStart: boolean): void => {
+  stopDare()
   surrendered = false
   rewardGranted = false
   matchBonus = 0
@@ -639,18 +710,36 @@ const buildMatch = (autoStart: boolean): void => {
     npcLevel: stageOverride.value ? undefined : play.npcLevel,
     // The egg's slack: the first-timer's (stages 2-5) or the stage's own for everyone (stages 6-30, stages/ease.ts),
     // with the loss run's added on top (#rec-23).
-    npcHandicap: relief.throwing ? { ...(band.handicap ?? { aimError: 0, fullPower: 0 }), throwing: true }
-      : bandOver(mergeHandicap(relief.eggHandicap, stageOverride.value ? null : stageEase(currentStage.value)), band.handicap),
+    // It misses narrowly, never widely: every win feels close (owner 27 Dec 2026).
+    npcHandicap: relief.throwing ? { ...(band.handicap ?? { aimError: 0, fullPower: 0 }), throwing: true, nearMiss: true }
+      : { aimError: 0, fullPower: 0, nearMiss: true, ...bandOver(mergeHandicap(relief.eggHandicap, stageOverride.value ? null : stageEase(currentStage.value)), band.handicap) },
+    // The playful rules (sim/play.ts), one new thing per stage; the first three matches help the aim a little.
+    play: { teeter: true, grip: true },
+    block: index === 0 || index >= BLOCK_FROM,
+    teachBlock: snap.getMisc(BLOCKS_KEY) < BLOCKS_TAUGHT,
+    slam: index === 0 || index >= SLAM_FROM,
+    nudge: stageOverride.value ? null : clearedNow.value === 0 ? 'first' : clearedNow.value < ONBOARDING_STAGES ? 'gentle' : null,
     relief,
     // The difficulty switch in Options (roadmap #6); a match in progress keeps its own.
     npcStyle: npcStyleFor((matchDifficulty = snapDifficultyOf(userDifficulty.value))),
     // Mirror Match (#worlds-29): the egg carries what the player owns.
     npcSpecials: (() => { try { return mirrorSpecials(getStage(currentStage.value), (id) => snap.specialCount(id)) } catch { return undefined } })(),
+    // The player need not wait for the last piece to stop, nor for the banner (owner 27 Dec 2026).
+    headStart: true,
+    quickStart: !!relief.ghostShow?.loaded,
     autoStart: false
   })
+  const s0 = snap.state.value
+  comedy.seat(currentStage.value, snap.equippedPuckSkin.value, { sleeping: clearedNow.value === 0 && s0.wins + s0.losses + s0.draws === 0, bomb: !!relief.ghostShow?.loaded })
   // The second match ever brings a free Bomb Puck to try (#base-47).
-  // Only ever raised here: a second build of the same match (the gift hand-over builds stage 2 twice) must not lower it.
-  if (snap.giveBombTrial()) tryBomb.value = true
+  // Only ever raised here: a second build of the same match must not lower it.
+  // Stage 2 until it is won (owner 27 Dec 2026): the bomb is on the first shot already, a fresh one on every try.
+  const trial = snap.giveBombTrial()
+  if (relief.ghostShow?.loaded && relief.ghostShow.special) {
+    const id = relief.ghostShow.special
+    if (snap.specialCount(id) < 1) snap.addSpecial(id, 1)
+    engine.armSpecial(id)
+  } else if (trial) tryBomb.value = true
   if (autoStart) beginMatch()
 }
 
@@ -693,7 +782,8 @@ const maybeShowGoal = (): void => {
 }
 
 const turnBanner = computed(() => {
-  if (phase.value !== 'deciding_turn' || !announceOwner.value || showGoal.value) return ''
+  // (the player's own banner also runs over a turn that has begun: the head start, sim/match.ts)
+  if ((phase.value !== 'deciding_turn' && phase.value !== 'player_turn') || !announceOwner.value || showGoal.value || dare.value) return ''
   if (online.value) return announceOwner.value === online.value.localSide ? t('snap.yourTurn') : t('snap.online.turnOf', { name: theirOnlineName.value })
   if (versus.value) return t('snap.versus.turn', { n: personAt(versus.value, announceOwner.value) === 'p1' ? 1 : 2 })
   return announceOwner.value === 'player' ? t('snap.yourTurn') : t('snap.opponentTurn')
@@ -793,7 +883,7 @@ watch(gameResult, (result) => {
   tryBomb.value = false
   snap.addCoins(coins)
   battlePass.awardXp(matchXp({ result, knockedOff: knocked, stars: stars.stars }))
-  if (result === 'win') snap.giveFirstWinGift(FIRST_WIN_GIFT)
+  const firstWin = result === 'win' && snap.giveFirstWinGift(FIRST_WIN_GIFT)
   // A Glue Puck for stage 2's first win, a Bomb Puck for stage 3's (owner 22 Dec 2026). Not for a dev-loaded stage.
   lastSpecial.value = result === 'win' && !stageOverride.value && !versus.value ? snap.giveStageReward(matchCtx.stageId) as 'bomb' | 'glue' | null : null
   snap.markTutorialDone()
@@ -804,6 +894,7 @@ watch(gameResult, (result) => {
     dealWheelSkins()
   }
   lastResult.value = result
+  lastStageId.value = matchCtx.stageId
   lastCoins.value = coins
   // A wheel win shows no "×2 coins" video: the wheel carries its own (the respin).
   offerUsed.value = wheel
@@ -817,10 +908,12 @@ watch(gameResult, (result) => {
     : toRemix ? { idea: 'remix', isNew: !snap.seenIdeas.value.includes('remix') } : null
   // The first win over the Grandmaster ends the campaign: the ending card instead of the result card.
   const ending = result === 'win' && matchCtx.stageId === FINAL_STAGE && outcome.firstClear
-  // The first win (stage 1, owner 22 Dec 2026, #rec-12): no result card, the gift straight away, worn by itself after
-  // its count, and on to stage 2. 7 of 15 0.2.x playtesters who won stage 1 left within 9 s, on the wheel and the
-  // cards after it.
-  const giftFirst = result === 'win' && !!snap.giftPending.value && resultAutoNext(clearedNow.value, !stageOverride.value)
+  // The first win (stage 1, owner 22 Dec 2026, #rec-12): no result card, on to stage 2. 7 of 15 0.2.x playtesters who
+  // won stage 1 left within 9 s, on the wheel and the cards after it. Its skin goes to the shop without a prompt
+  // (owner 27 Dec 2026): paper over the board is all that is said about the win.
+  const giftFirst = firstWin && resultAutoNext(clearedNow.value, !stageOverride.value)
+  if (giftFirst) cheer.value = true
+  const s1 = snap.state.value, dared = !ending && !wheel && dareDue({ won: result === 'win', boss: matchCtx.boss, cleared: clearedNow.value, wins: s1.wins, campaign: !stageOverride.value })
   // The win track (#rec-24, game/snap/winTrack.ts): every campaign win after the first-win gift counts; every third
   // pays the skin on the HUD, revealed over the result card.
   if (result === 'win' && !versus.value && !stageOverride.value && !giftFirst && snap.state.value.giftGiven) {
@@ -834,13 +927,18 @@ watch(gameResult, (result) => {
     }
   }
   // A short beat so the last fall reads before the card covers the board.
-  window.setTimeout(() => {
+  const goesOn = (): void => {
     if (ending) { showEnding.value = true; return }
     if (wheel) { showWheel.value = true; return }
-    if (giftFirst) { leaveResult(goOn); return }
+    if (giftFirst) { window.setTimeout(() => { cheer.value = false; leaveResult(goOn) }, view3dOn.value ? 0 : FIRST_WIN_CHEER_MS); return }
     showReward.value = true
     void nextTick(() => fireCoinExplosion(resultCardRef.value?.coinEl ?? null))
     if (trackSkinWon) { skinReveal.value = trackSkinWon; trackSkinWon = null }
+  }
+  if (result === 'win') finaleOn.value = true // from here no menu opens until the card is up
+  window.setTimeout(() => {
+    if (result !== 'win') { goesOn(); return }
+    if (dared) { finaleOn.value = false; playDare(() => playFinale(goesOn)) } else playFinale(goesOn)
   }, ending ? 1400 : 650)
 })
 
@@ -970,15 +1068,18 @@ const onResultAd = async (offer: 'double' | 'bomb'): Promise<void> => {
 // ─── Next / Rematch / map (#base-31, #base-33) ────────────────────────────────
 
 const showMap = ref(false)
+const showAlbum = ref(false)
+/** The stage the card on screen belongs to. */
+const lastStageId = ref('')
 /** Mode select (#base-57) and the versus round result (#base-60). */
 const showModes = ref(false)
 // Poki / Playgama (YouTube Playables): no external connections, so no online mode.
 const modes = modeAvailability()
 const modesOnArenas = ref(false)
 const showVersusResult = ref(false)
-/** The first-win gift's equip prompt (#base-39) waits for the result card. */
-const showGift = ref(false)
-let afterGift: (() => void) | null = null
+/** The first win's paper over the board, and how long it falls before stage 2 comes (ms). */
+const cheer = ref(false)
+const FIRST_WIN_CHEER_MS = 1100
 
 // ─── Menus that arrive one at a time (roadmap #16) ───────────────────────────
 //
@@ -996,7 +1097,7 @@ const freshUnlocks = computed<ReadonlySet<SnapUnlockId>>(() =>
 /** A campaign win this session: the next step up is a reveal, not a save load. */
 let revealOnNextStep = false
 const boardInView = computed(() =>
-  !showReward.value && !showGift.value && !showEnding.value && !showIdea.value && !showVersusResult.value)
+  !showReward.value && !showEnding.value && !showIdea.value && !showVersusResult.value)
 // UIP-02 (owner 21 Dec 2026, options A + C): the meta row (achievements, duel
 // pass, daily rewards, free coins) is one instance that docks on the result
 // card or on the stage map while either is open, and sits in the corner
@@ -1047,13 +1148,13 @@ const markUnlockUsed = (id: SnapUnlockId): void => {
 const firstDragDone = ref(false)
 watch(isDragging, (on) => { if (on) firstDragDone.value = true })
 const sceneGameplayLive = computed(() =>
-  firstDragDone.value && inMatch.value && !showReward.value && !showMap.value && !showGift.value && !showIdea.value
+  firstDragDone.value && inMatch.value && !showReward.value && !showMap.value && !showIdea.value
   && !showModes.value && !showVersusResult.value && !showLobby.value)
 watch(sceneGameplayLive, (live) => setSceneGameplayLive(live), { immediate: true, flush: 'sync' })
 
 const orderNow = computed(() => stageOrder(currentStage.value))
 watch(inMatch, (on, was) => {
-  if (!on || was) return
+  if (!on || was || dare.value) return
   campaignStats()?.matchStart(orderNow.value)
   if (!versus.value) snap.funnelMatchStart(matchCtx.stageId, orderNow.value)
 })
@@ -1062,7 +1163,7 @@ watch(inMatch, (on, was) => {
 // player has not touched it yet. A first-timer's match starts by itself, so
 // "untouched" also covers the opening turn before the first shot or drag.
 watch(currentStage, () => {
-  if (versus.value || gameResult.value || showReward.value) return
+  if (versus.value || gameResult.value || showReward.value || dare.value || finaleOn.value) return
   const waiting = phase.value === 'tap_to_start'
   const untouched = (phase.value === 'deciding_turn' || phase.value === 'player_turn')
     && engine.playerShots() === 0 && !engine.isDragging.value
@@ -1105,21 +1206,13 @@ const playStage = (id: string): void => {
 }
 
 /** Leaves the result card: the paced break first (after the card was read,
- *  before what comes next), then the gift prompt if one waits, then the action. */
+ *  before what comes next), then the action. */
 const leaveResult = (action: () => void, breakAd = true): void => {
   showReward.value = false
   if (breakAd && isBreakAdDue()) playCountdownInterstitial()
-  if (snap.giftPending.value) { afterGift = action; showGift.value = true; return }
   action()
 }
 const showSkinGallery = ref(false)
-const onGiftAnswer = (equip: boolean): void => {
-  snap.answerGift(equip)
-  showGift.value = false
-  const go = afterGift
-  afterGift = null
-  go?.()
-}
 /** The result card's one way on (owner 22 Dec 2026, #rec-13: no rematch): a win goes to the next stage, a loss or
  *  a draw plays this stage again. Old stages are replayed from the stage map. */
 const goOn = (): void => {
@@ -1153,7 +1246,7 @@ const showStageMenu = ref(false)
 /** The match on the board was given up (the result pays no loss base). */
 let surrendered = false
 /** The flag shows through a campaign stage, beside the treasure chest. */
-const flagShown = computed(() => inMatch.value && !versus.value && !online.value && !showReward.value)
+const flagShown = computed(() => inMatch.value && !dare.value && !versus.value && !online.value && !showReward.value)
 const openStageMenu = (): void => {
   if (!flagShown.value) return
   playSound('snap/tap', 0.03)
@@ -1182,7 +1275,7 @@ watch(inMatch, (on) => { if (!on) showStageMenu.value = false })
 
 /** The stage map is the level selector: there is nothing to pick before stage 1 is won (#16). */
 const openMap = (): void => {
-  if (!isUnlocked('map', clearedNow.value)) return
+  if (!isUnlocked('map', clearedNow.value) || dare.value || finaleOn.value) return
   markUnlockUsed('map')
   if (!showReward.value && !showEnding.value && !showIdea.value && !showVersusResult.value) showMap.value = true
 }
@@ -1190,6 +1283,7 @@ const openMap = (): void => {
 // ─── Local 2-player (#base-57..60) ───────────────────────────────────────────
 
 const openModes = (arenas = false): void => {
+  if (dare.value || finaleOn.value) return
   markUnlockUsed('modes')
   if (showReward.value || showIdea.value || showVersusResult.value || showLobby.value) return
   modesOnArenas.value = arenas
@@ -1537,6 +1631,9 @@ const onPointerDown = (e: PointerEvent): void => {
   const closed = tipClosedId
   tipClosedId = -1
   tapStart = { cx: e.clientX, cy: e.clientY, t: performance.now(), closed }
+  table3d.view()?.endCloseUp()
+  comedy.touch()
+  if (engine.canBlock.value && engine.brace()) { snap.setMisc(BLOCKS_KEY, Math.min(99, snap.getMisc(BLOCKS_KEY) + 1)); haptic('tick'); return }
   if (!engine.activeSide.value) return
   if (online.value && pvp.status.value !== 'playing') return
   emoteTray.value = false
@@ -1580,7 +1677,7 @@ watch(phase, (p) => { if (p === 'tap_to_start') table3d.view()?.goHome(true); el
  *  is won: until then the pull is what there is to learn (0.3.1's fit test), and fingers do not turn the table at all. */
 const orbitLearnt = ref(false)
 const orbitTouch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false)
-const showOrbitTip = computed(() => view3dOn.value && inMatch.value && clearedNow.value >= ONBOARDING_STAGES && !snap.orbitSeen.value && !showIdea.value && !ghostShow.value && !airstrikeOn.value && !isDragging.value)
+const showOrbitTip = computed(() => view3dOn.value && !dare.value && !finaleOn.value && inMatch.value && clearedNow.value >= ONBOARDING_STAGES && !snap.orbitSeen.value && !showIdea.value && !ghostShow.value && !airstrikeOn.value && !isDragging.value)
 watch(walked, (w) => { if (w > Math.PI / 3 && !orbitLearnt.value) orbitLearnt.value = true })
 watch([orbitLearnt, orbiting], ([l, o]) => { if (l && !o && !snap.orbitSeen.value) window.setTimeout(() => snap.markOrbitSeen(), 520) })
 
@@ -1589,7 +1686,7 @@ watch([orbitLearnt, orbiting], ([l, o]) => { if (l && !o && !snap.orbitSeen.valu
 // The lesson waits for the goal banner, so the two never overlap (#base-20).
 // It shows on every stage now (owner 2026-12-20): the suggested puck used to get
 // only a ring after stage 3, and the demo pull says far more clearly what to do.
-const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value && !showIdea.value && !tryFirst.value)
+const showLesson = computed(() => !!hint.value && !isDragging.value && !showReward.value && !showGoal.value && !showIdea.value && !tryFirst.value && !dare.value)
 
 const stageWorld = computed(() => { try { return getStage(stageId.value).world } catch { return 0 } })
 
@@ -1778,10 +1875,17 @@ const raiseTable = async (): Promise<void> => {
 /** What stands on the table in this match: its pieces, the airship's pilot, the egg. */
 const tableSkins = (): { skin: string; side: PuckOwner }[] => {
   const w = __match()?.world
-  const host = `${isBossMatch.value ? 'eggboss' : 'egg'}-w${Math.max(1, stageWorld.value || 1)}`
+  const host = hostPlay.skin ?? `${isBossMatch.value ? 'eggboss' : 'egg'}-w${Math.max(1, stageWorld.value || 1)}`
   return [...(w?.pucks ?? []).map((p) => ({ skin: p.skin, side: p.owner })), { skin: seatSkins.value[0], side: 'player' as const }, { skin: host, side: 'npc' as const }]
 }
 watch([stageId, () => seatSkins.value[0]], () => { if (view3dOn.value) void nextTick(() => table3d.want(tableSkins())) })
+/** Once a shot is out: who comes next, and what will hatch, so that the finale has both. */
+watch(phase, (p) => {
+  if (p !== 'player_launched' || versus.value || dare.value || !view3dOn.value) return
+  const next = comedy.nextSkin(matchCtx.stageId, snap.equippedPuckSkin.value), art = hatchArt(matchCtx.stageId), src = art ? shippedSrc(art) : null
+  if (next) table3d.want([...tableSkins(), { skin: next, side: 'npc' }])
+  if (src) new Image().src = src
+})
 const decodeFirstScreenArt = (): Promise<void> => {
   const srcs = [
     ...SNAP_FIRST_SCREEN.parts.map((p) => runeKitSrc(p)),
@@ -2145,6 +2249,9 @@ onBeforeUnmount(() => {
       :to="specialLesson.to"
       @done="specialLesson = null"
     )
+    SnapPlayCalls(:slam="slamAt" :block="engine.blockNow.value" :dare="dare" :trick="trick" :dock="turnBannerDock")
+    //- The finale: any press goes on.
+    div.finale-catch(v-if="finaleOn" @pointerdown.prevent.stop="comedy.skip()")
     SnapMultiKill(v-if="multiCall" :call="multiCall")
     SnapEggOuch(v-if="ouchCall" :call="ouchCall")
     SnapTableCall(v-if="tableCall" :key="tableCall.at" :call="tableCall")
@@ -2286,7 +2393,8 @@ onBeforeUnmount(() => {
               circle(cx="9" cy="10" r="1" fill="white")
               circle(cx="15" cy="10" r="1" fill="white")
       //- In a match: the specials (#base-43); between matches: the meta row.
-      template(v-if="inMatch && !versus")
+      template(v-if="inMatch && !versus && !dare")
+        SnapSlamButton(v-if="slamShown" :rage="engine.rage.value" :ready="engine.slamReady.value" @slam="onSlam" @deny="playSound('snap/deny', 0.03)")
         SnapSpecialBar(
           v-if="unlocked('specials') || strikeCount > 0"
           :class="unlocked('specials') ? revealClass('specials') : ''"
@@ -2333,12 +2441,13 @@ onBeforeUnmount(() => {
         :thresholds="lastThresholds"
         :new-best="lastNewBest"
         :special="lastSpecial"
+        :hatch="lastResult === 'win' && !versus ? hatchArt(lastStageId) : null"
         :next="lastNext"
         :offer="resultOffer"
         :rank-score="isUnlocked('rank', clearedNow) ? lastRankScore : 0"
         :show-map="resultShowsMap(clearedNow)"
         :auto-next-ms="lastResult === 'win' && resultAutoNext(clearedNow, !versus && !stageOverride) ? AUTO_NEXT_MS : 0"
-        :hold-auto-next="isGamePaused || (showGift && !!snap.giftPending.value) || !!skinReveal"
+        :hold-auto-next="isGamePaused || !!skinReveal"
         @ad="onResultAd"
         @next="onResultNext"
         @map="onResultMap"
@@ -2370,10 +2479,11 @@ onBeforeUnmount(() => {
       @friend="openLobby"
     )
     SnapOnlineLobby(v-if="showLobby" v-model="showLobby")
-    SnapStageMap(v-if="showMap" v-model="showMap" :level="snap.level.value" :stars="snap.stars.value" @play="onMapPlay")
+    SnapStageMap(v-if="showMap" v-model="showMap" :level="snap.level.value" :stars="snap.stars.value" @play="onMapPlay" @album="showAlbum = true")
       //- …and here (UIP-02 option C).
       template(v-if="!versus" #dock)
         div.meta-dock.is-map(:ref="setMapDock")
+    SnapAlbum(v-if="showAlbum" v-model="showAlbum" :level="snap.level.value" :stars="snap.stars.value" :misc="snap.state.value.misc")
     //- The Air Strike in flight: any press drops the bomb; the tip says how (owner 22 Dec 2026).
     div.strike-catch(v-if="airstrikeOn" @pointerdown.prevent.stop="engine.dropAirstrike()")
       Transition(name="strike-tip" appear)
@@ -2398,8 +2508,9 @@ onBeforeUnmount(() => {
     SnapWheel(v-if="showWheel" ref="wheelRef" :base="wheelBase" :normal-skin="wheelNormal" :rare-skin="wheelRare" :can-respin="wheelRespin" :play-ad="playWheelAd" @landed="onWheelLanded" @done="onWheelDone")
     SnapGiftPrompt(v-if="skinReveal && !showWheel" :skin-id="skinReveal" :title="t('snap.wheel.newSkin')" @answer="onSkinReveal" @explore="showSkinGallery = true")
     SnapStageMenu(v-if="showStageMenu" :stage="stageNumber" :can-change="unlocked('map')" @close="showStageMenu = false" @replay="onFlagReplay" @surrender="onFlagSurrender" @stages="onFlagStages")
-    SnapGiftPrompt(v-if="showGift && snap.giftPending.value" :skin-id="snap.giftPending.value" :auto-ms="resultAutoNext(clearedNow, !versus && !stageOverride) ? GIFT_AUTO_MS : 0" :hold="showSkinGallery || isGamePaused" @answer="onGiftAnswer" @explore="showSkinGallery = true")
-    //- "All skins" from the first-win gift (owner 22 Dec 2026): the shop's Pucks tab, before the shop itself unlocks.
+    //- The first win (no card, no prompt): paper over the board, then stage 2.
+    RewardConfetti(v-if="cheer" :burst="cheer")
+    //- "All skins" from a won skin's card (owner 22 Dec 2026): the shop's Pucks tab, before the shop itself unlocks.
     SnapShop(v-if="showSkinGallery" gallery @close="showSkinGallery = false")
 
     SnapLeaderboard(v-if="loaderGone" v-model="showBoard" :score="hudRankScore")
@@ -2713,6 +2824,12 @@ onBeforeUnmount(() => {
   background: none
   cursor: pointer
 
+// the finale: over every button, so a press only ever goes on
+.finale-catch
+  position: absolute
+  inset: 0
+  z-index: 60
+  touch-action: none
 .snap-corner
   position: absolute
   z-index: 30

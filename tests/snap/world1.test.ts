@@ -322,11 +322,16 @@ describe('world 1 stages (#base-24..28)', () => {
     expect(row - bombs[0]!.y).toBeGreaterThanOrEqual(1.25)
   })
 
-  it('stage 2: no bomb on the board (the player brings two Bomb Pucks); the player\'s six stand spread in a row (#rec-20)', () => {
+  it('stage 2: ten pins, the tip to the player, one bomb at the back; the player\'s five stand far apart and carry none (#rec-20, owner 27 Dec 2026)', () => {
     const s = getStage('w1-2')
-    expect([...s.formation.player, ...s.formation.npc].filter((u) => u.unit === 'bomb')).toHaveLength(0)
+    expect(s.formation.player.filter((u) => u.unit)).toHaveLength(0)
+    const rows = [...new Set(s.formation.npc.map((u) => u.y))].sort((a, b) => a - b).map((y) => s.formation.npc.filter((u) => u.y === y))
+    expect(rows.map((r) => r.length)).toEqual([4, 3, 2, 1])
+    const bombs = s.formation.npc.filter((u) => u.unit === 'bomb')
+    expect(bombs).toHaveLength(1)
+    expect(rows[0]).toContain(bombs[0])
     const xs = s.formation.player.map((u) => u.x).sort((a, b) => a - b)
-    expect(xs).toHaveLength(6)
+    expect(xs).toHaveLength(5)
     for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThanOrEqual(1.19)
   })
 

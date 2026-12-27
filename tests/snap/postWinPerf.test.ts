@@ -100,9 +100,9 @@ describe('the gift\'s count does not re-render the prompt (#rec-21)', () => {
 })
 
 describe('nothing draws under a reward overlay; the weak tier holds the rays still (#rec-21)', () => {
-  it('the board loop and the egg keep their last frame while the gift, a won skin or the result card is up', () => {
+  it('the board loop and the egg keep their last frame while a won skin or the result card is up', () => {
     const scene = src('src/views/SnapScene.vue')
-    expect(scene).toMatch(/const underReward = computed\(\(\) => showReward\.value \|\| showGift\.value \|\| !!skinReveal\.value\)/)
+    expect(scene).toMatch(/const underReward = computed\(\(\) => showReward\.value \|\| !!skinReveal\.value\)/)
     expect(scene).toMatch(/isPlatformPaused\.value \|\| underReward\.value\) && !boardDirty\) return/)
     expect(scene).toMatch(/:covered="underReward"/)
     expect(src('src/components/snap/SnapOpponent.vue')).toMatch(/if \(!c \|\| props\.paused \|\| props\.covered\) return/)

@@ -47,11 +47,15 @@ export const SNAP_CUES = [
   'multi', 'boss-down', 'win', 'lose', 'draw', 'tap', 'deny', 'buy', 'chest', 'max-power', 'airship', 'bomb-drop'
 ] as const
 
+/** The comedy's sounds (owner 27 Dec 2026, scripts/sfx/snap/comedy.mjs). */
+export const SNAP_COMEDY_SFX = ['snore', 'bubble', 'gulp', 'boing', 'plop', 'ding', 'puff', 'squeak', 'drumroll', 'phew', 'slam', 'shield', 'parry', 'shell', 'whistle', 'arrive'] as const
+
 /** Sounds decoded in the background once the first screen is up (#base-118: Snap's set only). */
 export const SNAP_SFX: readonly string[] = [
   ...SNAP_CUES.map((c) => `snap/${c}`),
   // Still borrowed: menus and coin flights that have no Snap cue yet.
   'modal-open', 'coin-pickup',
   // The egg's voice (#base-79): 24 short babble lines (the grumble: roadmap #17).
-  ...EGG_VOICE_SFX
+  ...EGG_VOICE_SFX,
+  ...SNAP_COMEDY_SFX.map((c) => `snap/${c}`)
 ]

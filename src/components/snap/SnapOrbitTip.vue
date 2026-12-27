@@ -10,13 +10,14 @@
  */
 import FTipPlate from '@/components/atoms/FTipPlate.vue'
 import { snapUiSrc } from '@/game/snap/uiArt'
+import { DEFAULT_PLAYER_SKIN } from '@/game/snap/cosmetics'
 import { shippedSrc } from '@/use/useArtOverrides'
 
 defineProps<{ touch?: boolean; done?: boolean }>()
 const ART = {
   mouse: snapUiSrc('orbit/mouse'), hand: snapUiSrc('orbit/hand'), board: snapUiSrc('orbit/board'),
   orbit: snapUiSrc('orbit/orbit'), slide: snapUiSrc('orbit/slide'), touch: snapUiSrc('orbit/touch'),
-  egg: shippedSrc('images/snap/pucks/egg-bunny.webp')
+  egg: shippedSrc(`images/snap/pucks/${DEFAULT_PLAYER_SKIN}.webp`)
 }
 </script>
 

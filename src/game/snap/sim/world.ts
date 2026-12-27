@@ -13,6 +13,7 @@ import { canLaunch, unitType } from '../stages/units'
 import { ctxOf, getMechanic } from './mechanics'
 import { stepBlasts, touch } from './explosion'
 import type { PendingBlast } from './explosion'
+import { BRACE_S, GRIP, GRIP_REACH, PERFECT_S, RETURN, TEETER_NEAR, TEETER_S, TEETER_SAVE, TEETER_SPEED, edgeRoom, type LastHit, type PlayRules } from './play'
 import type { MechanicInstance } from './mechanics'
 import type { Rng } from './rng'
 
@@ -65,6 +66,14 @@ export type SimEvent =
   | { kind: 'gate'; open: boolean }
   /** The outer ring of a shrinking board fell away (#worlds-28). */
   | { kind: 'ring'; ring: number }
+  /** An egg waves its arms on the edge (sim/play.ts); `falls`: it will not make it. */
+  | { kind: 'teeter'; puck: Puck; falls: boolean }
+  /** The player's piece braced: the egg's shot bounced off, or went back at full force. */
+  | { kind: 'block'; puck: Puck; x: number; y: number; perfect: boolean }
+  /** The player's fists hit the table. */
+  | { kind: 'slam' }
+  /** An egg stumbled backwards from fright. */
+  | { kind: 'fright'; puck: Puck }
   /** The Grandmaster re-arranged the board for his next phase (#worlds-30). */
   | { kind: 'phase'; phase: number }
 
@@ -94,6 +103,13 @@ export interface World {
   blasts: PendingBlast[]
   /** Special pucks each side still carries (#worlds-7: the NPC's from the stage). */
   specials: Record<PuckOwner, Partial<Record<NpcSpecialId, number>>>
+  /** The playful rules of a campaign match (sim/play.ts), or none. */
+  play?: PlayRules
+  /** Sim time of the player's press against the egg's shot, and the shot's first hit on one of their pieces. */
+  braceAt?: number
+  lastHit?: LastHit
+  /** Sim time the fists hit the table (the pieces' hop is drawn from it). */
+  slamAt?: number
 }
 
 /** A freezer's touch below this relative speed (a puck resting against it) does not freeze. */
@@ -135,6 +151,7 @@ export interface WorldOptions {
   skins?: { player?: string; npc?: string }
   /** The egg's specials for this match instead of the stage's (#worlds-29). */
   npcSpecials?: Partial<Record<NpcSpecialId, number>>
+  play?: PlayRules
 }
 
 export const makePuck = (world: World, owner: PuckOwner, x: number, y: number, skin: string, unit?: Puck['unit']): Puck => {
@@ -207,7 +224,8 @@ export const createWorld = (stage: StageDef, opts: WorldOptions = {}): World => 
     events: [],
     record: true,
     blasts: [],
-    specials: { player: {}, npc: { ...(opts.npcSpecials ?? stage.ai.specials ?? {}) } }
+    specials: { player: {}, npc: { ...(opts.npcSpecials ?? stage.ai.specials ?? {}) } },
+    ...(opts.play ? { play: opts.play } : {})
   }
   const playerSkin = opts.skins?.player ?? 'classic'
   const npcSkin = opts.skins?.npc ?? 'classic'
@@ -246,7 +264,8 @@ export const cloneWorld = (w: World, rng?: Rng): World => ({
   events: [],
   record: false,
   blasts: w.blasts.map((b) => ({ ...b })),
-  specials: { player: { ...w.specials.player }, npc: { ...w.specials.npc } }
+  specials: { player: { ...w.specials.player }, npc: { ...w.specials.npc } },
+  ...(w.play ? { play: { ...w.play, instant: true } } : {})
 })
 
 /** Friction multiplier at (x, y) from the board's elements (ice, snow). */
@@ -278,7 +297,7 @@ export const launchable = (w: World, owner: PuckOwner): Puck[] =>
   w.pucks.filter((p) => p.owner === owner && p.alive && !p.falling && canLaunch(p))
 
 export const anyMoving = (w: World): boolean =>
-  w.blasts.length > 0 || w.pucks.some((p) => p.alive && (p.falling || p.vx !== 0 || p.vy !== 0)) ||
+  w.blasts.length > 0 || w.pucks.some((p) => p.alive && (p.falling || p.vx !== 0 || p.vy !== 0 || p.teeter !== undefined)) ||
   w.mechanics.some((m) => !!m.def.busy && m.def.busy(ctxOf(w, m)))
 
 /** Start every element's between-turn move. True when something moves. */
@@ -329,17 +348,81 @@ export const launchPuck = (w: World, p: Puck, vx: number, vy: number, shooter: P
   p.vy = vy * k
   p.spinVel = (w.rng() - 0.5) * 18
   p.trail = 1
-  for (const q of w.pucks) q.boosts = 0
+  for (const q of w.pucks) { q.boosts = 0; q.teeterAt = undefined }
+  w.braceAt = undefined
+  w.lastHit = undefined
   w.shot = { puckId: p.id, shooter, firstImpact: false }
   emit(w, { kind: 'launch', puck: p, shooter })
+}
+
+/** Over the edge it goes: where from, and which way it tumbles. */
+const startFall = (w: World, p: Puck): void => {
+  p.falling = true
+  p.fallT = 0
+  p.teeter = undefined
+  const ex = Math.max(0, Math.min(w.units, p.x))
+  const ey = Math.max(0, Math.min(w.units, p.y))
+  const e = nearestEdge(ex, ey, w.units)
+  const vmag = Math.hypot(p.vx, p.vy) || 1
+  p.fallDirX = e.nx * 0.6 + (p.vx / vmag) * 0.8
+  p.fallDirY = e.ny * 0.6 + (p.vy / vmag) * 0.8
+  p.spinVel = (w.rng() - 0.5) * 22
+  emit(w, { kind: 'fall', puck: p, x: ex, y: ey })
+}
+
+/** An egg that only just made it over the edge (sim/play.ts): it rocks back, or waves its arms first. True: it does not fall now. */
+const teeters = (w: World, p: Puck): boolean => {
+  const v = Math.hypot(p.vx, p.vy)
+  if (!w.play?.teeter || v >= TEETER_SPEED || p.teeterAt !== undefined) return false
+  p.teeterAt = w.time
+  const saved = v < TEETER_SAVE
+  if (!saved && w.play.instant) return false
+  p.vx = p.vy = 0
+  if (saved) {
+    const f = FRAME_UNITS - 0.03
+    p.x = Math.max(-f, Math.min(w.units + f, p.x))
+    p.y = Math.max(-f, Math.min(w.units + f, p.y))
+  } else p.teeter = TEETER_S
+  emit(w, { kind: 'teeter', puck: p, falls: !saved })
+  return true
+}
+
+/** The egg's shot (or one of its pieces) runs into a player's piece that braces: that one stands like a rock. */
+const resolveBraced = (w: World, a: Puck, b: Puck): number => {
+  const npc = a.owner === 'npc' ? a : b, mine = npc === a ? b : a
+  if (w.shot?.shooter !== 'npc' || npc.owner !== 'npc' || mine.owner !== 'player' || npc.id !== w.shot.puckId) return resolveCollision(a, b)
+  const hit: LastHit = { at: w.time, shotId: npc.id, hitId: mine.id, svx: npc.vx, svy: npc.vy, hvx: mine.vx, hvy: mine.vy, sx: npc.x, sy: npc.y, hx: mine.x, hy: mine.y }
+  const since = w.braceAt === undefined ? Infinity : w.time - w.braceAt
+  if (since > BRACE_S) { const i = resolveCollision(a, b); if (i > 1 && !w.lastHit) w.lastHit = hit; return i }
+  return standFast(w, npc, mine, since <= PERFECT_S)
+}
+/** The braced piece does not give way: the shot bounces off it, or goes back faster than it came. */
+export const standFast = (w: World, shot: Puck, mine: Puck, perfect: boolean): number => {
+  const mass = mine.mass, x = mine.x, y = mine.y, before = Math.hypot(shot.vx, shot.vy)
+  mine.mass = Infinity; mine.vx = mine.vy = 0
+  const impact = resolveCollision(shot, mine)
+  mine.mass = mass; mine.x = x; mine.y = y; mine.vx = mine.vy = 0
+  if (impact <= 0) return impact
+  if (perfect) { const v = Math.hypot(shot.vx, shot.vy) || 1, k = (before * RETURN) / v; shot.vx *= k; shot.vy *= k }
+  w.braceAt = undefined; w.lastHit = undefined
+  const d = Math.hypot(shot.x - x, shot.y - y) || 1
+  emit(w, { kind: 'block', puck: mine, x: x + ((shot.x - x) / d) * mine.radius, y: y + ((shot.y - y) / d) * mine.radius, perfect })
+  return impact
 }
 
 /** One fixed physics step. */
 export const stepWorld = (w: World, dt: number): void => {
   w.time += dt
   const pucks = w.pucks
+  // the player's last piece holds on better near the edge (sim/play.ts)
+  let last: Puck | null = null
+  if (w.play?.grip) for (const p of pucks) if (p.owner === 'player' && p.alive && !p.falling) { if (last) { last = null; break } last = p }
   for (const p of pucks) {
     if (!p.alive) continue
+    if (p.teeter !== undefined) {
+      if (p.vx !== 0 || p.vy !== 0) p.teeter = undefined // run into: it goes where that sends it
+      else { p.teeter -= dt; if (p.teeter <= 0) startFall(w, p); continue }
+    }
     if (p.falling) {
       if (p.blasted || p.holed) {
         // A destroyed unit pops in place, a little faster than a fall; a
@@ -372,7 +455,7 @@ export const stepWorld = (w: World, dt: number): void => {
     p.y += p.vy * dt
     p.spin += p.spinVel * dt
     p.spinVel *= 0.985
-    const fr = unitType(p.unit).friction * (w.mechanics.length ? frictionAt(w, p.x, p.y) : 1) / (p.slick ?? 1)
+    const fr = unitType(p.unit).friction * (w.mechanics.length ? frictionAt(w, p.x, p.y) : 1) * (p === last && edgeRoom(p, w.units) < GRIP_REACH ? GRIP : 1) / (p.slick ?? 1)
     const f = fr === 1 ? applyFriction(p.vx, p.vy, dt) : applyFriction(p.vx, p.vy, dt, FRICTION_K * fr)
     p.vx = f.vx
     p.vy = f.vy
@@ -393,6 +476,7 @@ export const stepWorld = (w: World, dt: number): void => {
       p.vy = vy
       p.trail = Math.max(p.trail, 0.5)
     }
+    if (!f.moving && w.play?.teeter && !w.play.instant && p.teeterAt === undefined && edgeRoom(p, w.units) < TEETER_NEAR) { p.teeterAt = w.time; emit(w, { kind: 'teeter', puck: p, falls: false }) }
     if (p.special === 'glue' && p.vx === 0 && p.vy === 0) emit(w, { kind: 'glued', puck: p })
     if (p.trail > 0) p.trail = Math.max(0, p.trail - dt * 2)
   }
@@ -406,7 +490,7 @@ export const stepWorld = (w: World, dt: number): void => {
     for (let j = i + 1; j < pucks.length; j++) {
       const b = pucks[j]!
       if (!b.alive || b.falling) continue
-      const impact = resolveCollision(a, b)
+      const impact = w.play && a.owner !== b.owner ? resolveBraced(w, a, b) : resolveCollision(a, b)
       if (impact <= 0) continue
       a.trail = Math.max(a.trail, 0.5)
       b.trail = Math.max(b.trail, 0.5)
@@ -457,16 +541,8 @@ export const stepWorld = (w: World, dt: number): void => {
 
   for (const p of w.pucks) {
     if (!p.alive || p.falling || !isCenterOffBoard(p.x, p.y, w.units)) continue
-    p.falling = true
-    p.fallT = 0
-    const ex = Math.max(0, Math.min(w.units, p.x))
-    const ey = Math.max(0, Math.min(w.units, p.y))
-    const e = nearestEdge(ex, ey, w.units)
-    const vmag = Math.hypot(p.vx, p.vy) || 1
-    p.fallDirX = e.nx * 0.6 + (p.vx / vmag) * 0.8
-    p.fallDirY = e.ny * 0.6 + (p.vy / vmag) * 0.8
-    p.spinVel = (w.rng() - 0.5) * 22
-    emit(w, { kind: 'fall', puck: p, x: ex, y: ey })
+    if (p.teeter !== undefined || teeters(w, p)) continue
+    startFall(w, p)
   }
 }
 

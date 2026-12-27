@@ -193,7 +193,9 @@ export class Table {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>
   private canvas = document.createElement('canvas')
   private tex: CanvasTexture
-  private u = { uBoard: { value: null as CanvasTexture | null }, uRim: { value: new Color() }, uTop: { value: new Vector4(4, 1, 0, 0) }, uTopA: { value: new Color() }, uTopB: { value: new Color() }, uRoomLo: { value: new Color() }, uHaze: { value: new Color() }, uBeam: { value: new Color() }, uPop: { value: 1 } }
+  private u = { uBoard: { value: null as CanvasTexture | null }, uRim: { value: new Color() }, uTop: { value: new Vector4(4, 1, 0, 0) }, uTopA: { value: new Color() }, uTopB: { value: new Color() }, uRoomLo: { value: new Color() }, uHaze: { value: new Color() }, uBeam: { value: new Color() }, uPop: { value: 1 }, uJolt: { value: new Vector4(0, 0, 1, 0) } }
+  /** A thing on the table was hit: it shakes (k 1 → 0). Only where the things are drawn each frame, not where they are a picture. */
+  jolt(x: number, z: number, r: number, k: number): void { this.u.uJolt.value.set(x, z, r, k) }
   private key = ''; private epoch = -1; private bakeAt = 0; private built = ''
   private rim = '#8a5a2a'; private world = 0; private top: BufferGeometry | null = null; private room: BufferGeometry | null = null
   /** The things on the table, by world (tools/blender/props.py). */

@@ -35,7 +35,7 @@ const props = defineProps<{
   paused?: boolean
   /** The board skin in play: its painted tiles under the demo (UIP-06). */
   boardSkin?: string
-  /** The player's skin: their pieces in the demo wear it (the bunny egg by default, owner 22 Dec 2026). */
+  /** The player's skin: their pieces in the demo wear it (the default egg on a fresh save). */
   ownSkin?: string
 }>()
 const emit = defineEmits<{ (e: 'done'): void }>()

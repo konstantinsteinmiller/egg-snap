@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': 'Gebrak meja', 'block': 'Ketuk sekarang!', 'dare': 'Satu tembakan. Pasti gagal!', 'trick': 'Tembakan trik!', 'album': 'Album', 'unknown': 'Belum menetas' },
     'yourTurn': 'Giliranmu',
     'opponentTurn': 'Giliran lawan',
     'opponentThinking': 'Lawan sedang membidik…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': 'Bintang Rock',
       'frog': 'Katak',
       'dragon': 'Bayi Naga',
+      'surprise': 'Telur Misterius',
       'dino': 'Dino',
       'strawberry': 'Stroberi',
       'mummy': 'Mumi',

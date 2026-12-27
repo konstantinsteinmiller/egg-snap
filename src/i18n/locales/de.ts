@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': 'Auf den Tisch hauen', 'block': 'Jetzt tippen!', 'dare': 'Ein Schuss. Wetten, du schaffst es nicht?', 'trick': 'Trickschuss!', 'album': 'Album', 'unknown': 'Noch nicht geschlüpft' },
     'yourTurn': 'Du bist dran',
     'opponentTurn': 'Gegner ist dran',
     'opponentThinking': 'Gegner zielt…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': 'Rockstar',
       'frog': 'Frosch',
       'dragon': 'Babydrache',
+      'surprise': 'Geheimnis-Ei',
       'dino': 'Dino',
       'strawberry': 'Erdbeere',
       'mummy': 'Mumie',

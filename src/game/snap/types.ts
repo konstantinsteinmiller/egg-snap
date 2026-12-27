@@ -62,6 +62,10 @@ export interface Puck {
   /** Orbit puck (#base-46): seconds of curving left, and the turn direction (±1). */
   orbitT?: number
   orbitDir?: number
+  /** Half over the edge, waving its arms: seconds left before it drops (sim/play.ts). */
+  teeter?: number
+  /** Sim time it last came to the edge's very rim and wobbled; it stayed, or `teeter` runs. */
+  teeterAt?: number
   /** Bumper boosts taken during the current shot (#base-23). */
   boosts?: number
   /** Frozen by a freezer unit (#worlds-11): its owner's turns it still sits
@@ -114,7 +118,7 @@ export interface SnapInitOptions {
   /** NPC difficulty tier (1 = easiest; defaults to the stage's level). */
   /** Rubber-banding after the player's losses (stages/rubberBand.ts): the
    *  egg's extra aim error and full-power habit. */
-  npcHandicap?: { aimError: number; fullPower: number; throwing?: boolean } | null
+  npcHandicap?: { aimError: number; fullPower: number; throwing?: boolean; nearMiss?: boolean } | null
   /** The difficulty's style (roadmap #6, stages/difficulty.ts): aim error,
    *  deliberate mistakes, and a factor on the planner level. */
   npcStyle?: import('./stages/difficulty').NpcStyle | null
@@ -128,6 +132,21 @@ export interface SnapInitOptions {
    *  player's own pucks does not fire; the lesson shows the right way. */
   guardOwnLoss?: boolean
   /** First-timer relief on the first campaign stages (game/snap/onboarding.ts). */
+  /** The head start (sim/match.ts, owner 27 Dec 2026): the player's turn begins while the egg's shot rolls out. */
+  headStart?: boolean
+  /** The playful rules of a campaign match (sim/play.ts): the teeter and the last piece's grip. */
+  play?: import('./sim/play').PlayRules
+  /** The player may brace against the egg's shot, and slam the table once their losses filled the rage bar. */
+  block?: boolean
+  /** The first blocks: time nearly stands still right before the impact, until the press. */
+  teachBlock?: boolean
+  slam?: boolean
+  /** The help of the first matches (sim/nudge.ts): 'first' for the very first shot, 'gentle' for the rest. */
+  nudge?: 'first' | 'gentle' | null
+  /** The dare: one shot, then it is over. */
+  oneShot?: boolean
+  /** The first turn's banner does not hold the player back (stage 2). */
+  quickStart?: boolean
   relief?: { guardAllShots?: boolean; tapLesson?: boolean; minPower?: number; firstKnockBeat?: boolean; clickShoots?: boolean; ghostShow?: import('./stages/ghostShow').GhostShowShot | null }
   /** Local 2-player (#base-58): a person plays the top side too. No hint,
    *  no guard; both sides drag their own pucks on their own turn. */

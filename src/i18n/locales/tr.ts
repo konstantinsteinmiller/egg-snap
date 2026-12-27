@@ -1,6 +1,7 @@
 export default {
   // Egg Snap: the match HUD, banners, result card and shop.
   'snap': {
+    'play': { 'slam': 'Masaya vur', 'block': 'Şimdi dokun!', 'dare': 'Tek atış. Bahse varım yapamazsın!', 'trick': 'Hünerli atış!', 'album': 'Albüm', 'unknown': 'Henüz çatlamadı' },
     'yourTurn': 'Sıra sende',
     'opponentTurn': 'Rakibin sırası',
     'opponentThinking': 'Rakip nişan alıyor…',
@@ -315,6 +316,7 @@ export default {
       'rockstar': 'Rock Yıldızı',
       'frog': 'Kurbağa',
       'dragon': 'Yavru Ejderha',
+      'surprise': 'Gizemli Yumurta',
       'dino': 'Dino',
       'strawberry': 'Çilek',
       'mummy': 'Mumya',
