@@ -28,7 +28,7 @@ export interface EggPose {
   alpha: number; glint: number
 }
 /** The middle of the round foot (egg radii): rocking turns round it, so the foot stays on the table. */
-const FOOT = 0.93
+export const FOOT = 0.93
 
 const E = new Euler(), Q = new Quaternion(), Q2 = new Quaternion(), P = new Vector3(), S = new Vector3(), M1 = new Matrix4(), V = new Vector3()
 
@@ -183,6 +183,9 @@ export const onShell = (m: EggModel, p: EggPose, az: number, out: number, y = PI
   V.set(Math.sin(az) * R, y * p.r * p.tall - foot, Math.cos(az) * R).applyQuaternion(Q.setFromEuler(E.set(p.pitch, 0, -p.roll)))
   return { x: V.x + p.x, y: V.y + p.y + foot, z: V.z + p.z }
 }
+
+/** The middle of its head, `y` radii up, however it leans. */
+export const onHead = (p: EggPose, y: number): { x: number; y: number; z: number } => { const foot = FOOT * p.r * p.tall; V.set(0, y * p.r * p.tall - foot, 0).applyQuaternion(Q.setFromEuler(E.set(p.pitch, 0, -p.roll))); return { x: V.x + p.x, y: V.y + p.y + foot, z: V.z + p.z } }
 
 // ─── Life ────────────────────────────────────────────────────────────────────
 

@@ -7,13 +7,15 @@ import { isAnchored } from '../physics'
 import type { BoardScene } from '../render/boardRenderer'
 import { BLAST_S, type HitKind, type Vfx } from '../render/vfx'
 import { blastRadius, isLiveBomb } from '../sim/explosion'
+import type { World } from '../sim/world'
 import type { Puck } from '../types'
+import { eggPop, eggShift, helperParts, PUFFS, SETUP_S, wallsUp, type Moment, type Place, type SetupKind } from '../setup'
 import { ELEVATION, fitCamera, project, scaleAt, unproject, WAIST, type Camera, type Seat } from '../view/projection'
 import { Airship } from './airship'
 import type { Atlas } from './atlas'
 import type { Shift } from './closeUp'
 import { BACKDROP, type Backdrop } from './backdrop'
-import { Eggs, Lives, onShell, PIN_R, type Attention, type EggPose, type Shelf } from './eggs'
+import { Eggs, FOOT, Lives, onHead, onShell, PIN_R, type Attention, type EggPose, type Shelf } from './eggs'
 import type { EggModel } from './eggModel'
 import type { AimFeed, HostFeed } from './feed'
 import { Hands, type HandModel, type Hold } from './hand'
@@ -25,10 +27,11 @@ import { FLY_S, REPLY_S, THINGS } from '../tricks'
 import { poseAct, poseFear, poseHabit, type Bit } from './acts'
 import { playFeed } from './feed'
 import { Flyers, GLASS_FLY, poseFlight, type Glass } from './flight'
+import { Helper } from './helpers'
 import { Light } from './light'
 import { COLOR, M, Marks, markUniforms, type Stand } from './marks'
 import { BEAD, pips, Props, type Frame } from './props'
-import { rideAt, SLAB, Table } from './table'
+import { liveMechanics, rideAt, SLAB, Table } from './table'
 import { toyTime } from './toy'
 
 /** What every scene draws with. */
@@ -65,6 +68,8 @@ const SHIELD_ART = 'images/snap/ui/icons/block'; JOKE_ART.push(SHIELD_ART)
 /** Where the shell cracks, one after the other (round from the nose in rad, height and size in egg radii, which crack): never over the eyes. */
 const CRACKS = [[0.95, 0.72, 0.3, 1], [-0.9, 1.0, 0.32, 2], [0.5, 0.45, 0.28, 3], [-0.55, 0.5, 0.34, 1], [1.15, 1.2, 0.34, 2], [-1.2, 0.62, 0.36, 3], [0.05, 0.36, 0.32, 2], [-1.15, 1.35, 0.3, 1], [0.75, 0.95, 0.4, 3]] as const
 export const SPECIAL_ART = [...PUDDLE, ...['warn-bomb', 'warn-glue', 'warn-orbit', 'fuse-spark'].map(FX), ...['bomb', 'glue', 'orbit'].map((n) => `images/snap/units/${n}.webp`)]
+/** The rack as a hat: its size on an egg of radius 1. */
+const HAT = 0.47
 const BADGE = new Set(['bomb', 'freezer', 'light', 'magnet', 'shard', 'splitter'])
 
 export class Diorama {
@@ -83,6 +88,7 @@ export class Diorama {
   private floor: Marks; private mid: Marks; private over: Marks
   private table: Table; private props = new Props(); private air = new Airship(); private eggs: Eggs; private lives = new Lives(); private light: Light; private hands: Hands; private holds: Hold[] = []
   /** Where the big egg's middle is on the stage (css px), for its close-up. */ hostAt: { x: number; y: number } | null = null; private hatchery = new Hatchery(); private last = 0; private hostHop = 0; private show: Show | null = null
+  private helper = new Helper(); /** The line-up as it was set: which egg is which. */ private lineup = new Map<number, number>(); /** Where a hat sits on the big egg. */ private head: Place | null = null;
   private flyers = new Flyers(); private fear: { k: number; x: number; z: number; dx: number; dz: number } | null = null; private danced = false; private tiptoe = 0; private matchOf: unknown = null; /** Where a piece stands on the stage (css px), for the close-up. */ watched: { id: number; at: { x: number; y: number } | null } = { id: -1, at: null }
   private bits(list: readonly Bit[], x: number, y: number, z: number, r: number, f: Frame, layer = this.mid): void { for (const b of list) if (b.alpha > 0.01) layer.art(f.atlas.get(b.art), x + b.x * r, y + b.y * r, z + b.z * r, b.w * r, b.rot, b.alpha, true) }
   constructor(private o: Studio, small = false) {
@@ -92,7 +98,7 @@ export class Diorama {
     const n = small ? 0.5 : 1; this.under = new Marks(2, false, lite); this.floor = new Marks(420 * n, false, lite); this.mid = new Marks(420 * n, false, lite); this.mid.mesh.renderOrder = 20; this.over = new Marks(200 * n, true, lite)
     this.eggs = new Eggs(this.scene, lite); this.hands = new Hands(this.scene, o.calm, small ? 0.45 : 1.2, lite)
     this.under.mesh.renderOrder = 4; this.under.mesh.layers.enable(BACKDROP)
-    this.scene.add(this.table.mesh, this.table.occluder, this.under.mesh, this.props.mesh, this.air.group, this.floor.mesh, this.mid.mesh, this.over.mesh)
+    this.scene.add(this.table.mesh, this.table.occluder, this.under.mesh, this.props.mesh, this.helper.mesh, this.air.group, this.floor.mesh, this.mid.mesh, this.over.mesh)
     this.cam.matrixAutoUpdate = false; this.cam.position.set(0, Math.sin(ELEVATION), Math.cos(ELEVATION)); this.cam.updateMatrix()
   }
   /** The picture's size (css px) and where the board's own px start in it. */
@@ -110,7 +116,7 @@ export class Diorama {
   pose(skins: { skin: string; side: Puck['owner'] }[]): void {
     this.eggs.begin(); for (const s of skins) { const m = this.o.shelf.model(s.skin, s.side); if (m) for (const alpha of [1, 0.5]) this.eggs.add(m, { ...this.still(0, 0, 0, 0.4), alpha }) } this.eggs.end()
     if (this.o.hand) this.hands.set(this.o.hand)
-    this.table.mesh.visible = this.props.mesh.visible = true
+    this.table.mesh.visible = this.props.mesh.visible = true; if (playFeed.setup) this.helper.build(playFeed.setup.kind)
   }
 
   private aimCamera(zoom: number, shift?: Shift | null): void {
@@ -132,7 +138,9 @@ export class Diorama {
     this.aimCamera(show.zoom, show.shift)
     for (const m of [this.floor, this.mid, this.over]) m.begin()
     this.eggs.begin()
-    this.props.update(w, f, flip); const still = this.lite ? { ...this.props.still, pop: 1 } : this.props.still // (weak devices: the walls stand at once, every step of their rise is a new picture)
+    if (this.matchOf !== w) this.lineup = new Map(w.pucks.filter((p) => p.owner === 'npc').map((p, i) => [p.id, i]))
+    const mo = this.setup = this.moment(f, flip), hide = !!mo && !mo.again && !wallsUp(mo.kind, mo); f.bare = hide && !this.lite
+    this.props.update(w, f, flip); const still = this.lite ? { ...this.props.still, pop: 1 } : f.bare ? { ...this.props.still, pop: -0.02 } : this.props.still // (weak devices: the walls stand at once, every step of their rise is a new picture)
     if (this.table.update(s, now, show.world, flip, still)) this.light.dirty = true
     this.under.begin(); this.under.add(M.boxShadow, 0.12, -SLAB + 0.004, 0.1, H + 0.95, H + 0.95, 0, '#120803', 0.8, 0.55, 0.4); this.under.end()
     if (this.matchOf !== w) { this.matchOf = w; this.flyers.fresh(); this.tiptoe = 0 }
@@ -146,7 +154,7 @@ export class Diorama {
     this.fx(s.vfx, f, 1)
     this.air.update(s, f, flip)
     if (this.air.pilot) { const m = this.o.shelf.model(s.pilotSkin ?? 'classic', 'player'), a = this.air.pilot; if (m) this.eggs.add(m, { ...this.still(a.x, a.y, a.z, a.r), mouth: 'happy' }) }
-    this.host(f)
+    this.host(f); this.help(w, f)
     for (const q of show.sprites ?? []) this.over.sprite(this.o.atlas.get(q.path), q.x, q.y, q.z, q.w, q.h, q.rot, q.alpha)
     this.o.atlas.flush(); this.eggs.end(); for (const m of [this.floor, this.mid, this.over]) m.end()
     this.light.cast(this.o.renderer, this.scene)
@@ -161,6 +169,27 @@ export class Diorama {
     this.table.cull(this.cam); this.table.hurry(!!show.turning); this.o.renderer.render(this.scene, this.cam); this.table.hurry(false)
   }
 
+  private setup: (Moment & { kind: SetupKind; again: boolean }) | null = null
+  /** Where the setting of the table is (setup.ts), or null: nothing of it is left to show. */
+  private moment(f: Frame, flip: boolean): typeof this.setup {
+    const q = playFeed.setup; if (!q || flip || !this.show!.host) return null
+    const t = f.calm ? 99 : f.now - q.at, v = this.view!, per = scaleAt(v, v.units / 2, v.units / 4); return { kind: q.kind, again: q.again, t: q.again && q.kind === 'rack' ? 99 : t, cut: f.calm ? null : q.cut, off: Math.max(6.6, this.W / 2 / per + 3) }
+  }
+  /** The helper itself: it brings the line-up; the rack stays as a hat until the shell under it bursts; and the next one's shadow. */
+  private help(w: World, f: Frame): void {
+    const m = this.setup, fin = this.show!.host?.finale, ft = fin ? f.now - fin.at - FINALE.burst : -1, next = playFeed.nextSetup
+    if (next && !fin && w.time > 3) this.helper.build(next)
+    if (fin && next && ft + FINALE.burst > FINALE.shadow && this.head) { const u = Math.min(1, (ft + FINALE.burst - FINALE.shadow) / 0.35), k = u * u * (3 - 2 * u), r = this.head.s / HAT, room = this.W / 2 / scaleAt(this.home!, this.home!.units / 2, 0) - r * 1.05, away = this.head.x > -1 ? Math.min(r * 2.35, room) : r * 2.35; this.helper.show(next, [{ x: this.head.x + away + (1 - k) * 4, y: -SLAB + r * (1.5 + (f.calm ? 0 : 0.05 * Math.sin(f.now * 3))), z: this.head.z + 0.2, rx: next === 'pins' ? 0.5 : 0.9, ry: 0, rz: next === 'rack' ? 0.3 : -0.08, s: r * 0.36 }, null, null], 1); return }
+    if (!m || (m.again && m.kind !== 'rack')) { this.helper.hide(); return }
+    if (fin && ft >= 0) { // it flies off the bursting shell
+      const h = this.head; if (!h || ft > 0.9 || m.kind !== 'rack') { this.helper.hide(); return }
+      this.helper.show('rack', [{ ...h, x: h.x + ft * 3, y: h.y + 5 * ft - 7 * ft * ft, rx: ft * 5, rz: ft * 9 }, null, null]); return
+    }
+    const walls = m.kind === 'box' && m.t < SETUP_S ? ((liveMechanics(w).find((q) => q.id === 'walls')?.params.segments as number[][] | undefined) ?? []).map(([ax, ay, bx, by]) => ({ x: f.X((ax! + bx!) / 2, 0), z: f.Z(0, (ay! + by!) / 2), ry: -Math.atan2(by! - ay!, bx! - ax!) })) : []
+    this.helper.show(m.kind, helperParts(m.kind, m, this.head, walls))
+    if (!m.again && m.t < 1.3) for (const [x, z, at, size] of PUFFS[m.kind]) { const u = (m.t - at) / 0.4; if (u > 0 && u < 1 && (m.cut === null || at < m.cut)) this.mid.sprite(this.o.atlas.get(FX('dust')), x, 0.12 + u * 0.3, z, size * (0.6 + u), size * (0.5 + u * 0.7), x, (1 - u) * 0.9) }
+  }
+
   /** A special's emblem on its enamel pin. */
   private pin(layer: Marks, f: Frame, kind: string, x: number, y: number, z: number, r: number, rot: number, alpha: number, stand: Stand): void {
     layer.art(f.atlas.get(FX('pin')), x, y, z, r, rot, alpha, stand); if (ENAMEL[kind]) layer.add(M.dot, x, y, z, r * 0.79, 0, rot, ENAMEL[kind]!, alpha, 0, 0, 0, 0, stand)
@@ -173,6 +202,7 @@ export class Diorama {
     const c = this.cam.position, az = this.lives.pin(p.id, o.yaw, Math.atan2(c.x - o.x, c.z - o.z), dt), k = R * PIN_R, at = onShell(m, o, az, 0.13), back = onShell(m, o, az, 0.07)
     this.mid.art(uv, back.x, back.y - R * 0.05, back.z, k * 1.05, o.roll, 0.38 * a, az, '#2b1a10'); this.mid.art(uv, back.x, back.y, back.z, k, o.roll, a, az, '#a07038') // its shade on the shell, its thickness
     this.pin(this.mid, f, kind, at.x, at.y, at.z, k, o.roll, a, az); return at
+
   }
 
   private still(x: number, y: number, z: number, r: number): EggPose { return { x, y, z, r, yaw: 0, pitch: 0, roll: 0, tall: 1, swayX: 0, swayZ: 0, blink: 0, mouth: 'smile', brow: 0, lookX: 0, lookY: 0, tint: null, alpha: 1, glint: 0 } }
@@ -196,6 +226,12 @@ export class Diorama {
     let x = f.X(p.x, p.y), z = f.Z(p.x, p.y); const r = p.radius, tall = m.top > 1.5, { now, atlas } = f
     const late = this.hands.onItsWay(p.id, now); if (late) { x = late.x + (x - late.x) * late.k; z = late.z + (z - late.z) * late.k } // it leaves when the nail meets it
     const o = this.lives.pose(p, x, z, now, att, f.calm); let ground = 1
+    const su = this.setup, nth = su && su.t < 1.4 && !ghost && p.owner === 'npc' && !p.falling && Math.hypot(p.vx, p.vy) < 0.05 ? this.lineup.get(p.id) : undefined
+    if (su && nth !== undefined) { // the helper still has it
+      if (su.again) { const k = eggPop(su.t, nth); o.r *= k; ground = Math.min(1, k) } else {
+        const q = eggShift(su.kind, su, nth, x, z, FOOT * r); if (q) { x += q.x; z += q.z; o.x += q.x; o.y += q.y; o.z += q.z; o.pitch += q.pitch; o.roll += q.roll; o.tall *= q.tall; o.r *= q.size; ground = Math.min(1, q.size); if (q.scared) { o.mouth = 'oh'; o.brow = -0.3 } }
+      }
+    }
     if (!ghost) this.play(p, o, m, s, f, x, z)
     const dim = ghost ? undefined : s.ghost?.dim; if (ghost) o.alpha = ghost.alpha; else if (dim !== undefined && s.ghost!.movedAt?.has(p.id) && s.ghost!.t >= s.ghost!.movedAt.get(p.id)!) o.alpha = dim
     if (!tall) { o.tall = 1; o.roll *= 0.25; o.pitch *= 0.25 }
@@ -219,7 +255,7 @@ export class Diorama {
     if (p.falling && !p.holed && !p.blasted && p.fallT > 0.12) this.floor.add(M.shadow, x + r * 0.22, -SLAB + 0.005, z + r * 0.16, r * 1.3, r * 1.1, 0, '#1c0f08', 0.5 * o.alpha * Math.min(1, o.r / r), 0.35)
     // its trade, or the special it was flicked with (goo needs no pin: the puddle says it)
     const kind = ghost || p.holed ? null : p.unit && BADGE.has(p.unit) ? p.unit : p.special !== 'normal' && !isAnchored(p) ? p.special : null, pinned = kind && o.r > 0.02 ? this.wear(m, p, o, f, kind, this.dt) : null
-    if (p.falling || ghost) return
+    if (p.falling || ghost || (su && nth !== undefined && !su.again && su.t < SETUP_S && su.cut === null)) return // (nor a ring where it does not stand yet)
     const speed = Math.hypot(p.vx, p.vy)
     if (p.trail > 0 && speed > 2 && !(late && late.k < 0.5)) { const a = f.A(Math.atan2(p.vy, p.vx)), L = Math.min(0.9, speed * 0.05); this.floor.sprite(atlas.get(FX('trail')), x - Math.cos(a) * L, 0.03, z - Math.sin(a) * L, r + L, r * 0.95, a + Math.PI, Math.min(1, speed / 9) * 0.85, false) }
     if (isAnchored(p)) { // its goo: it runs out as the piece sticks, then lies there
@@ -389,7 +425,7 @@ export class Diorama {
   }
   private host(f: Frame): void {
     const h = this.show!.host, v = this.home!; this.hostAt = null; if (!h || h.box.w < 30) return
-    const m = this.o.shelf.model(h.skin, 'npc'); if (!m) return
+    const m = this.o.shelf.model(h.skin, 'npc'); if (!m) { this.head = null; return }
     const H = v.units / 2, wide = h.box.left + h.box.w < this.W * 0.42, foot = unproject(v, h.box.left + h.box.w / 2 - this.origin.x, h.box.top + h.box.h - this.origin.y, -SLAB); let x = foot.x - H, z = foot.y - H
     const per = scaleAt(v, foot.x, foot.y, -SLAB); let r = (Math.min(h.box.h * (wide ? 0.94 : 0.92), h.box.w * 1.1) / per) * 0.36; if (!wide) { x = 0; z = -(H + 0.62 + r * 0.95) } else {
       // between the board and the screen's own edge: as large as that room, whole
@@ -413,6 +449,7 @@ export class Diorama {
     const mid = project(v, x + H, z + H, -SLAB + r * 1.35); this.hostAt = { x: mid.x + this.origin.x, y: mid.y + this.origin.y }
     if (o.alpha > 0.9) this.bits(bits, o.x, o.y, o.z, r, f)
     const n = fin ? CRACKS.length : Math.min(CRACKS.length - 1, Math.round(h.cracks * CRACKS.length)); if (o.alpha > 0.9 && m.top > 1.5) for (let i = 0; i < n; i++) { const [az, y, w, k] = CRACKS[i]!, q = onShell(m, o, o.yaw + az, 0.02, y); this.mid.art(f.atlas.get(FX(`joke-crack-${k}`)), q.x, q.y, q.z, r * w * (fin ? 1.25 : 1), o.roll + i, 0.95, o.yaw + az) }
+    if (!fin) { const q = onHead(o, m.top * 0.87); this.head = { x: q.x, y: q.y, z: q.z, rx: o.pitch, ry: 0.35, rz: -o.roll - 0.12, s: r * HAT } }
     this.eggs.add(m, o); this.floor.add(M.shadow, o.x + r * 0.25, -SLAB + 0.004, z + r * 0.12, r * 1.5, r * 1.15, 0, '#120803', 0.6 * o.alpha * (1 - Math.min(0.6, (o.y + SLAB) / r)), 0.3)
   }
   /** The shell bursts, something hatches, dances along (badly), and runs; then the next one's shadow comes. */
@@ -431,5 +468,5 @@ export class Diorama {
     const m = q.next ? this.o.shelf.model(q.next, 'npc') : null
     if (m && t > FINALE.shadow) { const k = Math.min(1, (t - FINALE.shadow) / 0.35), e = k * k * (3 - 2 * k); this.eggs.add(m, { ...this.still(x + (x < -1 ? -1 : 1) * (1 - e) * r * 2.6, -SLAB, z - r * 0.25, r), tint: [0.07, 0.035, 0.05, 1], alpha: e, mouth: 'flat', brow: 0.4, roll: calm ? 0 : 0.05 * Math.sin(f.now * 3) }) }
   }
-  dispose(): void { this.eggs.dispose(); this.hands.dispose(); this.table.dispose(); this.props.dispose(); this.air.dispose(); this.light.dispose(); for (const m of [this.under, this.floor, this.mid, this.over]) m.dispose() }
+  dispose(): void { this.eggs.dispose(); this.hands.dispose(); this.table.dispose(); this.props.dispose(); this.helper.dispose(); this.air.dispose(); this.light.dispose(); for (const m of [this.under, this.floor, this.mid, this.over]) m.dispose() }
 }

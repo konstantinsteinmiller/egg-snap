@@ -16,6 +16,7 @@ import { WALL_THICKNESS } from '../mechanics/walls'
 import { FRAME_UNITS } from '../physics'
 import type { World } from '../sim/world'
 import type { Atlas } from './atlas'
+import { cartonStrip } from './helpers'
 import { Kit, mergeToy, shade } from './kit'
 import { MOVING } from './light'
 import { COLOR, M, type Marks } from './marks'
@@ -30,6 +31,8 @@ export interface Frame {
   /** Board units → world; a board angle as the marks take it. */
   X: (u: number, v: number) => number; Z: (u: number, v: number) => number; A: (a: number) => number
   calm: boolean
+  /** The stage's walls are not there yet: their halves are still in the air (setup.ts). */
+  bare?: boolean
   /** On the table, seen from the camera: to its right, and towards it (unit). */
   rx: number; rz: number; tx: number; tz: number
 }
@@ -69,13 +72,17 @@ const burst = (f: Frame, path: string, x: number, z: number, k: number, n: numbe
 
 const BUILD: Record<string, (m: LiveMechanic, b: Build) => Update | null> = {
   walls(m, b) {
-    const T = (m.params.thickness as number | undefined) ?? WALL_THICKNESS, segs = list<number[]>(m, 'segments')
-    for (const [ax, ay, bx, by] of segs) {
+    const T = (m.params.thickness as number | undefined) ?? WALL_THICKNESS, segs = list<number[]>(m, 'segments'), carton = m.params.look === 'carton'
+    if (carton) segs.forEach(([ax, ay, bx, by], i) => { // the torn halves of stage 3's egg box
+      const t = -Math.atan2(by! - ay!, bx! - ax!), c = Math.cos(t), s = Math.sin(t), X = (ax! + bx!) / 2 - b.U / 2, Z = (ay! + by!) / 2 - b.U / 2
+      cartonStrip(b.still, Math.hypot(bx! - ax!, by! - ay!), i % 2 ? -1 : 1, (at, turn) => ({ at: [X + at[0] * c + at[2] * s, at[1], Z - at[0] * s + at[2] * c], turn: [0, t, turn?.[2] ?? 0] }))
+    })
+    else for (const [ax, ay, bx, by] of segs) {
       const L = Math.hypot(bx! - ax!, by! - ay!), t = -Math.atan2(by! - ay!, bx! - ax!), at = (y: number): [number, number, number] => [(ax! + bx!) / 2 - b.U / 2, y, (ay! + by!) / 2 - b.U / 2]
       b.still.box(L, 0.36, T * 0.86, 0.07, grain(WOOD, shade(WOOD, 0.86)), { at: at(0.18), turn: [0, t, 0], gloss: 0.4 }).box(L + 0.02, 0.07, T, 0.03, WOOD_HI, { at: at(0.375), turn: [0, t, 0], gloss: 0.5, foot: 0.9 })
       for (const [x, y] of [[ax!, ay!], [bx!, by!]] as const) b.still.turned([[0, 0], [T / 2, 0], [T / 2, 0.42], [T * 0.4, 0.47], [0, 0.48]], shade(WOOD, 0.8), { at: [x - b.U / 2, 0, y - b.U / 2], gloss: 0.4 }).turned([[0, 0.47], [0.07, 0.47], [0.055, 0.52], [0, 0.54]], BRASS, { at: [x - b.U / 2, 0, y - b.U / 2], gloss: 0.8, metal: 0.8, foot: 1 }, 14)
     }
-    return (_m, f) => { for (const [ax, ay, bx, by] of segs) { const x = (ax! + bx!) / 2, y = (ay! + by!) / 2; f.floor.add(M.boxShadow, f.X(x, y) + 0.09, 0.012, f.Z(x, y) + 0.07, Math.hypot(bx! - ax!, by! - ay!) / 2 + 0.26, T / 2 + 0.16, f.A(Math.atan2(by! - ay!, bx! - ax!)), '#1c0f08', 0.42, 0.14, 0.1) } }
+    return (_m, f) => { if (!f.bare) for (const [ax, ay, bx, by] of segs) { const x = (ax! + bx!) / 2, y = (ay! + by!) / 2; f.floor.add(M.boxShadow, f.X(x, y) + 0.09, 0.012, f.Z(x, y) + 0.07, Math.hypot(bx! - ax!, by! - ay!) / 2 + 0.26, T / 2 + 0.16, f.A(Math.atan2(by! - ay!, bx! - ax!)), '#1c0f08', 0.42, 0.14, 0.1) } }
   },
   bumpers(m, b) {
     const R = (m.params.radius as number | undefined) ?? BUMPER_RADIUS, posts = list<number[]>(m, 'posts')

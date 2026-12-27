@@ -207,6 +207,11 @@ export class SnapAnalytics {
     if (this.att) this.send('egg_multi', sl(this.att.order), n >= 4 ? 'n4+' : `n${n}`)
   }
 
+  /** The helper that sets the table on a stage's first visit (roadmap #13): watched to its end, or cut short by a shot. */
+  setup (how: 'seen' | 'cut'): void {
+    if (this.att) this.send('setup', sl(this.att.order), how)
+  }
+
   matchEnd (e: MatchEnd): void {
     const a = this.att
     if (!a) return

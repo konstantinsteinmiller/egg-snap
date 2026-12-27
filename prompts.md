@@ -207,3 +207,5 @@ pasted image.)
 - 03:27 /btw what is the estimated time left?
 - 03:48 do #13 with an opus xHigh subagent and start him with higher priority than the current task, but finish the current immediate task to not loose information or your task list.
 - 04:12 /btw what is the estimated time left?
+- 04:59 commit this and push, then build the three helpers. 2. do as recommended. yes commit comedy work
+- 05:00 write the comedy implementations to #19 on roadmap.md

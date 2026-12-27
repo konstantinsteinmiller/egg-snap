@@ -148,6 +148,9 @@ varying vec2 vUv2;
 varying vec4 vTint; varying vec2 vFx;
 #endif
 uniform float uOpacity;
+#ifdef RIG
+uniform float uDark; // 1: only its shadow is to be seen
+#endif
 #ifdef SKIN
 varying float vFade;
 #endif
@@ -237,6 +240,9 @@ void main() {
 #ifdef PUCK
   col = mix(col, vec3(1.0, 0.97, 0.88), vFx.y);
 #endif
+#ifdef RIG
+  col = mix(col, vec3(0.07, 0.035, 0.05), uDark);
+#endif
   gl_FragColor = vec4(min(col, 1.0) , 1.0) * a;
 }
 `
@@ -278,7 +284,7 @@ export const toyMaterial = (o: ToyOptions = {}): ShaderMaterial => {
   return new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, defines,
     uniforms: {
-      ...sunUniforms, ...(o.world ?? {}), uBones: { value: o.rig ?? o.skin ?? [] }, uTime: toyTime, uMap: { value: o.map ?? null }, uOpacity: { value: o.opacity ?? 1 },
+      ...sunUniforms, ...(o.world ?? {}), uBones: { value: o.rig ?? o.skin ?? [] }, uTime: toyTime, uMap: { value: o.map ?? null }, uOpacity: { value: o.opacity ?? 1 }, uDark: { value: 0 },
       uPiv: { value: o.pivots ?? Array.from({ length: 8 }, () => new Vector3()) }
     },
     side: o.double ? DoubleSide : FrontSide,

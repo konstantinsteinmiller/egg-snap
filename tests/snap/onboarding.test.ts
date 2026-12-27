@@ -206,7 +206,7 @@ describe('the looser egg of stages 2-4 (#rec-9, #Event-Analysis, measured 22 Dec
   }, 600_000)
 
   it('the floor: a fumbler still loses stages 3-4 at least half the time against the looser egg', () => {
-    for (const id of ['w1-3', 'w1-4']) expect(firstTry(id, fumbler, true, 12), id).toBeLessThanOrEqual(0.5)
+    for (const id of ['w1-3', 'w1-4']) expect(firstTry(id, fumbler, true, 24), id).toBeLessThanOrEqual(0.5) // (12 seeds swing by 25 points)
     // Stage 2 is the Bomb Pucks' stage since 22 Dec 2026 (#rec-20): no board bomb, spread pucks, a looser egg. Its
     // floor is looser (30 seeds: fumbler 57 %; bots fire no specials), still short of a sure thing.
     expect(firstTry('w1-2', fumbler, true, 12)).toBeLessThanOrEqual(0.75)

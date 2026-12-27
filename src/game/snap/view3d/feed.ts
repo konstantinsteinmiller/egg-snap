@@ -7,6 +7,7 @@ import type { AimView } from '../engine'
 import type { BlobEmotion } from '../blob'
 import type { Act } from '../comedy'
 import type { Habit } from '../rivals'
+import type { SetupKind } from '../setup'
 import type { Reply } from '../tricks'
 
 export interface AimFeed {
@@ -50,10 +51,14 @@ export interface PlayFeed {
   room: number; secret: string | null
   /** Counts the pulls: every pull deals the fears anew. */
   pulls: number
+  /** The helper that sets this stage's table (setup.ts): since when (s; Infinity: not yet), when a shot ended it (s after that), or `again`: a later visit, the eggs only pop up. */
+  setup: { kind: SetupKind; at: number; cut: number | null; again: boolean } | null
+  /** The helper of the next stage, if that one is new: its shadow comes with the next rival's. */
+  nextSetup: SetupKind | null
   /** An egg met a thing on the table, or the glass. */
   onHit: ((what: Reply | 'glass', thing: string | null, owner: 'player' | 'npc') => void) | null
 }
-export const playFeed: PlayFeed = { dance: null, tiptoe: false, room: 0, secret: null, pulls: 0, onHit: null }
+export const playFeed: PlayFeed = { dance: null, tiptoe: false, room: 0, secret: null, pulls: 0, setup: null, nextSetup: null, onHit: null }
 
 /** The "New!" card's demo: where it is drawn, what it shows and how far it is. */
 export interface DemoFeed { canvas: HTMLCanvasElement; idea: string; /** Ms into this pass. */ ms: number; boardSkin: string; skins: { player: string; npc: string } }

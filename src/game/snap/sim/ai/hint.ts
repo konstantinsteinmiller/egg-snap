@@ -15,6 +15,7 @@ import type { Rng } from '../rng'
 import { playout } from '../playout'
 import type { Playout } from '../playout'
 import type { World } from '../world'
+import { launchable } from '../world'
 import { candidateShots, evaluateCandidate } from './planner'
 import type { Candidate, Evaluated } from './planner'
 import { MAX_LAUNCH_SPEED } from '../../physics'
@@ -36,6 +37,10 @@ export interface HintJob {
   side: PuckOwner
   todo: Candidate[]
   done: Evaluated[]
+  /** Only shots of this puck. */
+  puckId?: number
+  /** The finer fan has been added (or was not needed). */
+  wide?: boolean
 }
 
 /** Playouts tried at the end to find a shot that touches an enemy. */
@@ -46,11 +51,31 @@ export const beginHint = (world: World, side: PuckOwner, seed = 0x41a7, puckId?:
   const rng: Rng = createRng(seed)
   const all = candidateShots(world, side, rng)
   const own = puckId === undefined ? all : all.filter((c) => c.puckId === puckId)
-  return { world, side, todo: own.length ? own : all, done: [] }
+  return { world, side, todo: own.length ? own : all, done: [], puckId: own.length ? puckId : undefined }
+}
+
+/** Reaches an enemy and loses nobody. */
+const good = (e: Evaluated): boolean => !!e.foeHits && e.ownLost === 0
+
+/** The planner's few aims per line can all miss a gap between two walls, or only find trades (stage 3's two rows,
+ *  27 Dec 2026: on 3 of 10 boards the hand showed a shot that touches nobody, with some 40 good ones there). Then every
+ *  puck tries a fan round its nearest enemy; the first good shot ends the search. */
+const FAN_DEG = [0, 24, -24, 16, -16, 8, -8], FAN_POWER = 0.85 // (wide ones first: it is the straight lanes that are shut)
+const fan = ({ world, side, puckId }: HintJob): Candidate[] => {
+  const foes = world.pucks.filter((q) => q.alive && !q.falling && q.owner !== side)
+  const mine = launchable(world, side).filter((p) => puckId === undefined || p.id === puckId)
+  if (!foes.length) return []
+  const aims = mine.map((p) => { const e = foes.reduce((a, b) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a)); return { p, a: Math.atan2(e.y - p.y, e.x - p.x) } })
+  return FAN_DEG.flatMap((deg) => aims.map(({ p, a }) => ({ puckId: p.id, angle: a + deg * Math.PI / 180, power: FAN_POWER, key: `fan${p.id}` })))
 }
 
 export const workHint = (job: HintJob, n = 2): void => {
-  for (let i = 0; i < n && job.todo.length; i++) job.done.push(evaluateCandidate(job.world, job.side, job.todo.shift()!))
+  for (let i = 0; i < n && job.todo.length; i++) {
+    const e = evaluateCandidate(job.world, job.side, job.todo.shift()!)
+    job.done.push(e)
+    if (job.wide && good(e)) job.todo = []
+  }
+  if (!job.todo.length && !job.wide) { job.wide = true; if (!job.done.some(good)) job.todo = fan(job) }
 }
 
 export const hintPending = (job: HintJob): boolean => job.todo.length > 0
@@ -58,7 +83,10 @@ export const hintPending = (job: HintJob): boolean => job.todo.length > 0
 export const finishHint = (job: HintJob): HintPlan | null => {
   while (job.todo.length) workHint(job, 8)
   const safe = job.done.filter((e) => e.ownLost === 0)
-  const pool = (safe.length ? safe : job.done).slice().sort((a, b) => b.score - a.score || a.power - b.power)
+  // Shots that reach an enemy first: by score alone the quiet ones can fill every place that is tried below (stage 3
+  // since its two rows, 27 Dec 2026: on 3 of 10 boards the hand showed a shot that touches nobody).
+  const reach = (e: Evaluated): number => (e.foeHits ? 1 : 0)
+  const pool = (safe.length ? safe : job.done).slice().sort((a, b) => reach(b) - reach(a) || b.score - a.score || a.power - b.power)
   let fallback: HintPlan | null = null
   // A blocked opening (crates, Clank's arm, #worlds-2/6): no safe shot reaches
   // an enemy, so the hint shows the move that opens a lane, a crate hit.

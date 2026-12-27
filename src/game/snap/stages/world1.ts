@@ -50,7 +50,10 @@ export const shortFuse: StageDef = {
   stars: { pucksLeft: 2, shots: 3 }
 }
 
-/** Stage 3 "The Divider": two walls block the straight lanes; bank around them. */
+/** Stage 3 "The Divider": two walls block the straight lanes; bank around them. Ten eggs stand as in an egg box, two
+ *  rows of five close to the far edge, the front middle one a bomb; the walls are the box's torn halves (roadmap #13:
+ *  it was the third stage in a row with the same back row of six). 60 bot matches against the egg as tuned: a fumbler wins 30 %, a rough aimer
+ *  35 % (25 and 40 % before); without the bomb 13 and 28 %: a tight block protects itself. */
 export const theDivider: StageDef = {
   id: 'w1-3',
   world: 1,
@@ -58,17 +61,23 @@ export const theDivider: StageDef = {
   units: 8,
   formation: {
     player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), ...row([2.9, 5.1], 6.2)],
-    npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), ...row([2.9, 5.1], 1.8)]
+    npc: [...row([2.1, 3.05, 4, 4.95, 5.9], 0.45), ...row([2.1, 3.05], 1.35), { x: 4, y: 1.35, unit: 'bomb' }, ...row([4.95, 5.9], 1.35)]
   },
   // Each wall turns by its own −10° to 23° every match (owner 22 Dec 2026: two level bars were dull).
-  mechanics: [{ id: 'walls', params: { segments: [[1.2, 4, 3.1, 4], [4.9, 4, 6.8, 4]] }, turn: { key: 'segments', minDeg: -10, maxDeg: 23 } }],
+  mechanics: [{ id: 'walls', params: { segments: [[1.2, 4, 3.1, 4], [4.9, 4, 6.8, 4]], look: 'carton' }, turn: { key: 'segments', minDeg: -10, maxDeg: 23 } }],
   ai: { level: 2, profile: 'planner' },
   opener: 'player',
   newIdea: 'w1_3',
   stars: { pucksLeft: 5, shots: 3 }
 }
 
-/** Stage 4 "Pinball Corner": rubber bumpers throw pucks back faster. */
+/** Nine in a diamond on its side, touching each other, as a rack leaves them. */
+const RACK: UnitSpawn[] = [1, 2, 3, 2, 1].flatMap((n, i) => Array.from({ length: n }, (_, k) => ({ x: 4 + (i - 2) * 0.75, y: 1.54 + (k - (n - 1) / 2) * 0.84 })))
+
+/** Stage 4 "Pinball Corner": rubber bumpers throw pucks back faster. The break shot (roadmap #13): nine eggs as a rack
+ *  leaves them. Measured (scripts/balance/helper-lineups.mjs, 24 matches each): the mindless full-power shot at the
+ *  nearest piece wins 13 %. With the diamond's tip to the player and a bomb at the far one it won 88 % (and still 42 %
+ *  without the bomb): from stage 3 on that habit has to lose. */
 export const pinballCorner: StageDef = {
   id: 'w1-4',
   world: 1,
@@ -76,10 +85,10 @@ export const pinballCorner: StageDef = {
   units: 8,
   formation: {
     player: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), { x: 2.9, y: 6.2 }, { x: 5.1, y: 6.2 }, { x: 0.55, y: 5.9, unit: 'bomb' }],
-    npc: [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 0.7), { x: 2.9, y: 1.8 }, { x: 5.1, y: 1.8 }, { x: 7.45, y: 2.1, unit: 'bomb' }]
+    npc: RACK
   },
   // Posts sit in the straight lanes: a full-power shot straight up comes back faster.
-  // Stage 2's bomb comes back, one per side (owner 2026-12-20). The centre post
+  // Stage 2's bomb comes back, since 27 Dec 2026 only the player's: one in the rack let any hard shot win. The centre post
   // in front of the egg's lines is gone (owner 21 Dec 2026): four posts.
   mechanics: [{ id: 'bumpers', params: { posts: [[2.9, 4], [5.1, 4], [1.2, 3.4], [6.8, 3.4]] }, scatter: { key: 'posts', amount: 0.25 } }],
   ai: { level: 2, profile: 'planner' },

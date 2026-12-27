@@ -48,7 +48,7 @@ export const SNAP_CUES = [
 ] as const
 
 /** The comedy's sounds (owner 27 Dec 2026, scripts/sfx/snap/comedy.mjs). */
-export const SNAP_COMEDY_SFX = ['snore', 'bubble', 'gulp', 'boing', 'plop', 'ding', 'puff', 'squeak', 'drumroll', 'phew', 'slam', 'shield', 'parry', 'shell', 'whistle', 'arrive'] as const
+export const SNAP_COMEDY_SFX = ['snore', 'bubble', 'gulp', 'boing', 'plop', 'ding', 'puff', 'squeak', 'drumroll', 'phew', 'slam', 'shield', 'parry', 'shell', 'whistle', 'arrive', 'whirr', 'carton', 'rip', 'rattle'] as const
 
 /** Sounds decoded in the background once the first screen is up (#base-118: Snap's set only). */
 export const SNAP_SFX: readonly string[] = [

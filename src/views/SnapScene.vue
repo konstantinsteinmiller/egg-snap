@@ -618,7 +618,9 @@ watch(phase, (now, before) => {
 // ─── The comedy and the playful rules (owner 27 Dec 2026) ────────────────────
 const comedy = useSnapComedy({
   engine, playSound, shake: (how) => triggerShake(how), table: () => table3d.view(),
-  active: () => !versus.value && !online.value, getMisc: (k) => snap.getMisc(k), setMisc: (k, v) => snap.setMisc(k, v)
+  active: () => !versus.value && !online.value, onSetup: (how) => campaignStats()?.setup(how),
+  fresh: (id) => { try { const idea = getStage(id).newIdea; return !!idea && !snap.seenIdeas.value.includes(idea) } catch { return false } },
+  getMisc: (k) => snap.getMisc(k), setMisc: (k, v) => snap.setMisc(k, v)
 })
 const { trick } = comedy
 /** The block arrives with stage 3, the fists with stage 2: one new thing at a time. */
@@ -726,11 +728,12 @@ const buildMatch = (autoStart: boolean): void => {
     npcSpecials: (() => { try { return mirrorSpecials(getStage(currentStage.value), (id) => snap.specialCount(id)) } catch { return undefined } })(),
     // The player need not wait for the last piece to stop, nor for the banner (owner 27 Dec 2026).
     headStart: true,
-    quickStart: !!relief.ghostShow?.loaded,
+    // Nor on a stage's first visit (owner 27 Dec 2026, roadmap #13): the helper that sets the table holds nobody up.
+    quickStart: !!relief.ghostShow?.loaded || (firstTry && index >= 3),
     autoStart: false
   })
   const s0 = snap.state.value
-  comedy.seat(currentStage.value, snap.equippedPuckSkin.value, { sleeping: clearedNow.value === 0 && s0.wins + s0.losses + s0.draws === 0, bomb: !!relief.ghostShow?.loaded })
+  comedy.seat(currentStage.value, snap.equippedPuckSkin.value, { sleeping: clearedNow.value === 0 && s0.wins + s0.losses + s0.draws === 0, bomb: !!relief.ghostShow?.loaded, first: firstTry, quiet: !autoStart })
   // The second match ever brings a free Bomb Puck to try (#base-47).
   // Only ever raised here: a second build of the same match must not lower it.
   // Stage 2 until it is won (owner 27 Dec 2026): the bomb is on the first shot already, a fresh one on every try.
@@ -1677,7 +1680,7 @@ watch(phase, (p) => { if (p === 'tap_to_start') table3d.view()?.goHome(true); el
  *  is won: until then the pull is what there is to learn (0.3.1's fit test), and fingers do not turn the table at all. */
 const orbitLearnt = ref(false)
 const orbitTouch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false)
-const showOrbitTip = computed(() => view3dOn.value && !dare.value && !finaleOn.value && inMatch.value && clearedNow.value >= ONBOARDING_STAGES && !snap.orbitSeen.value && !showIdea.value && !ghostShow.value && !airstrikeOn.value && !isDragging.value)
+const showOrbitTip = computed(() => view3dOn.value && !dare.value && !engine.blockNow.value && !finaleOn.value && inMatch.value && clearedNow.value >= ONBOARDING_STAGES && !snap.orbitSeen.value && !showIdea.value && !ghostShow.value && !airstrikeOn.value && !isDragging.value)
 watch(walked, (w) => { if (w > Math.PI / 3 && !orbitLearnt.value) orbitLearnt.value = true })
 watch([orbitLearnt, orbiting], ([l, o]) => { if (l && !o && !snap.orbitSeen.value) window.setTimeout(() => snap.markOrbitSeen(), 520) })
 

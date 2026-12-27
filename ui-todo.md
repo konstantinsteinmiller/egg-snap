@@ -150,6 +150,7 @@ Sheets: `scripts/art/jobs/snap-comedy.mjs` → `art-sheets/painted/snap-comedy/`
 | CO-05 | Signs "Tap now!", the dare, "Trick shot!" (SnapPlayCalls) | the kit's cream tip plate, dark ink | wired; the dare's short fuse is drawn in CSS, to paint with CO-04 |
 | CO-06 | The album (SnapAlbum) and its button on the stage map | FModal frame, tip plates as places | wired |
 | CO-07 | The block's ring on the floor (3D: `M.guard` in `view3d/marks.ts`, 2D: `boardRenderer.ts`) | shader / canvas mark, with the painted shield over the piece on the 3D table | wired |
+| CO-09 | The helpers that set the table on the first visit of stages 2-4 (roadmap #13): pin machine, egg box with its torn halves as the walls, rack that ends up as a hat | modelled in code: `src/game/snap/view3d/helpers.ts`, moved by `src/game/snap/setup.ts` | wired; the flat 2D board shows no helper and keeps the painted wood walls |
 | CO-08 | Rivals without a flat painting: granny, gym egg, baby egg | `images/snap/pucks/egg-{granny,gym,baby}-npc.webp` (2D board only; the world's egg stands in) | to paint, low priority |
 
 ## Playtest UI audit (2026-12-21, blind first-time playtest)
