@@ -209,3 +209,4 @@ pasted image.)
 - 04:12 /btw what is the estimated time left?
 - 04:59 commit this and push, then build the three helpers. 2. do as recommended. yes commit comedy work
 - 05:00 write the comedy implementations to #19 on roadmap.md
+- 06:29 commit and push the helpers and the roadmap entry. the crack decals on the big egg look super weird and do not fit[Image #3]. why is the enemy big egg so close the to players side of the board?[Image #4]

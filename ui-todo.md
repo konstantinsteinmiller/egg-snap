@@ -144,7 +144,7 @@ Sheets: `scripts/art/jobs/snap-comedy.mjs` → `art-sheets/painted/snap-comedy/`
 | id | what | targets | status |
 |---|---|---|---|
 | CO-01 | The thirty hatchlings, one per stage (finale, result card, album) | `images/snap/hatch/01..30.webp` | painted, cut and wired |
-| CO-02 | Joke bits: snore bubble, sweat, three shell shards, three cracks, note, egg-white splat (yolk and sneeze flame are spares) | `images/snap/el/fx/joke-*.webp` | painted, cut and wired |
+| CO-02 | Joke bits: snore bubble, sweat, three shell shards, note, egg-white splat (yolk and sneeze flame are spares) | `images/snap/el/fx/joke-*.webp` | painted, cut and wired; the three painted cracks are gone (27 Dec 2026, they hung before the egg like stickers): `view3d/cracks.ts` draws them on the shell |
 | CO-03 | Icons: fists on the table, shield, album, trick shot, dare, not hatched yet | `images/snap/ui/icons/{slam,block,album,trick,dare,unknown}.webp` | painted, cut and wired |
 | CO-04 | The fists' button (SnapSlamButton): brick square button, painted rays when full | kit parts | wired; its rage bar is drawn in CSS, to paint: a dark groove with an ember fill |
 | CO-05 | Signs "Tap now!", the dare, "Trick shot!" (SnapPlayCalls) | the kit's cream tip plate, dark ink | wired; the dare's short fuse is drawn in CSS, to paint with CO-04 |

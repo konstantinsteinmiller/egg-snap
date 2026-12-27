@@ -23,6 +23,7 @@ import useSnapEngine, {
   setOnBlast, setOnBump, setOnCrate, setOnMachine, setOnFrost, setOnCandy, setOnLab, setOnMasters, setOnSpecial, setOnWall, setOnFall, setOnFinalKill, setOnEggMulti, setOnBossDown, setOnAirstrike, setOnFirstKnock, slowMotion, punchCamera, setVfxLite, setOnImpact, setOnLaunch, setOnMaxPower, setOnRefused, setPausedProbe, __forceResult, __match, BOARD_MARGIN, BOARD_UNITS
 } from '@/game/snap/engine'
 import { snapLayout } from '@/game/snap/layout'
+import { hostBox, hostSpot } from '@/game/snap/view/hostSpot'
 import { view3dComing, view3dOn } from '@/game/snap/view3d/feed'
 import { useTable3d } from '@/use/useTable3d'
 import { wants3d } from '@/use/wants3d'
@@ -221,7 +222,10 @@ const H = ref(0)
 const landscape = computed(() => W.value > H.value * 1.05)
 
 /** Board canvas box (stage px) and the opponent egg box beside or above it. */
-const layout = computed(() => snapLayout(W.value, H.value, CLEAN_FEED))
+const layout = computed(() => {
+  const L = snapLayout(W.value, H.value, CLEAN_FEED)
+  return view3dOn.value && landscape.value && L.egg.w > 30 ? { ...L, egg: hostBox(hostSpot(W.value, H.value, L, CLEAN_FEED ? [] : undefined)) } : L
+})
 const cellPx = computed(() => layout.value.side / (BOARD_UNITS + BOARD_MARGIN * 2))
 /** Board units → stage px, through the engine's own view (flat or tilted). */
 const unitToStage = (ux: number, uy: number): { x: number; y: number } => {

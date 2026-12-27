@@ -3,6 +3,7 @@
 // and frame come from the 2D board's own picture (baked into one texture) laid
 // over a modelled, raised frame; real pits where it has holes, real edges where
 // a ring has fallen away; the stage's fixed elements (walls, rails, rims) too.
+import { SLAB } from './slab'
 import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DynamicDrawUsage, Frustum, IcosahedronGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, Path, Shape, ShaderMaterial, ShapeGeometry, Vector2, Vector3, Vector4, type Camera } from 'three'
 import { getBoardSkin } from '../cosmetics'
 import { FRAME_UNITS } from '../physics'
@@ -20,7 +21,7 @@ import { loadEgg } from './eggModel'
 import { toyMaterial } from './toy'
 
 /** How thick the board is, and how far the texture reaches past the squares. */
-export const SLAB = 0.42
+export { SLAB }
 const REACH = 1
 const ONLY_BOARD: ReadonlySet<BoardLayerId> = new Set(BOARD_LAYERS.filter((l) => l !== 'board'))
 const NO_FX = createVfx()

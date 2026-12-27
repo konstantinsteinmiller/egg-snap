@@ -5,6 +5,7 @@
 import { LinearSRGBColorSpace, WebGLRenderer } from 'three'
 import type { BoardScene } from '../render/boardRenderer'
 import type { BoardRect, PuckOwner } from '../types'
+import { boardBox, reachOf } from '../view/hostSpot'
 import { ELEVATION, PITCH_MAX, PITCH_MIN, tiltedProjection, type BoardProjection } from '../view/projection'
 import { Atlas } from './atlas'
 import { Backdrop } from './backdrop'
@@ -92,10 +93,9 @@ export class View3d {
     this.sharpen(); this.renderer.setSize(this.W, this.H, false); this.lay()
     this.main.frame(this.W, this.H, { x: board.left, y: board.top })
     // the box the board fills, in the engine's px: seen low over the table it is wide and short
-    const wide = W > H * 1.05, s = board.side, w = wide ? Math.min(s * 1.62, W * 0.7) : W - 6
-    this.box = { left: (s - w) / 2, top: wide ? s * 0.12 : s * 0.06, width: w, height: s * (wide ? 0.86 : 0.9) }
+    this.box = boardBox(W, H, board.side)
   }
-  private get reach(): number { return this.W > this.H * 1.05 ? 1.45 : 1.75 }
+  private get reach(): number { return reachOf(this.W, this.H) }
   /** The engine asks for this: board units ↔ its own canvas px. */
   readonly projection = (units: number, _rect: BoardRect): BoardProjection => { this.units = units; return tiltedProjection(this.main.sit(units, this.box, { yaw: this.yaw, pitch: this.pitch, reach: this.reach })) }
 

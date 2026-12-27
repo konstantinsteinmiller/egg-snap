@@ -32,6 +32,15 @@ export const FOOT = 0.93
 
 const E = new Euler(), Q = new Quaternion(), Q2 = new Quaternion(), P = new Vector3(), S = new Vector3(), M1 = new Matrix4(), V = new Vector3()
 
+/** Where a posed egg stands, how it leans and stretches. */
+export const placeOf = (m: EggModel, p: EggPose, out: Matrix4): Matrix4 => {
+  const w = 1 / Math.sqrt(Math.max(0.3, p.tall)), foot = m.top > 1.5 ? FOOT * p.r * p.tall : 0
+  Q.setFromEuler(E.set(p.pitch, 0, -p.roll)) // upright on its foot, like a chess piece, whoever looks from where
+  Q.multiply(Q2.setFromAxisAngle(V.set(0, 1, 0), p.yaw)); S.set(p.r * w, p.r * p.tall, p.r * w)
+  P.set(0, -foot, 0).applyQuaternion(Q); P.x += p.x; P.y += p.y + foot; P.z += p.z
+  return out.compose(P, Q, S)
+}
+
 class Batch {
   readonly mesh: InstancedMesh
   readonly pre: InstancedMesh | null = null
@@ -55,13 +64,7 @@ class Batch {
   begin(): void { this.n = 0 }
   add(p: EggPose): void {
     if (this.n >= CAP) return
-    const i = this.n++, w = 1 / Math.sqrt(Math.max(0.3, p.tall))
-    Q.setFromEuler(E.set(p.pitch, 0, -p.roll)) // upright on its foot, like a chess piece, whoever looks from where
-    Q.multiply(Q2.setFromAxisAngle(V.set(0, 1, 0), p.yaw))
-    const foot = this.model.top > 1.5 ? FOOT * p.r * p.tall : 0
-    S.set(p.r * w, p.r * p.tall, p.r * w)
-    P.set(0, -foot, 0).applyQuaternion(Q); P.x += p.x; P.y += p.y + foot; P.z += p.z
-    this.mesh.setMatrixAt(i, M1.compose(P, Q, S))
+    const i = this.n++; this.mesh.setMatrixAt(i, placeOf(this.model, p, M1))
     const [sw, fa, ti, fx] = this.a as [InstancedBufferAttribute, InstancedBufferAttribute, InstancedBufferAttribute, InstancedBufferAttribute]
     sw.setXYZW(i, 0, 0, p.swayX, p.swayZ)
     fa.setXYZW(i, p.blink, MOUTH[p.mouth], p.brow, p.lookX)
