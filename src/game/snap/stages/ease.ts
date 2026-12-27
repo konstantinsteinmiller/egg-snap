@@ -10,6 +10,10 @@
 // about the follower's rate + 30 points. Each stage's slack below puts the follower at ~65-80 % and the fumbler at
 // ~25-65 %; world 2's first board is its easiest. Numbers per stage: follower / fumbler at the chosen slack.
 //
+// 27 Dec 2026: the egg minds walls and crates (sim/ai/planner.ts `mindWalls`) and lives longer on boards with solids.
+// 20 seeds with PLAY=1, follower before → after: Ice Wall 85 → 40, Magnet stage 4 75 → 35, Mirror Match 70 → 20, the
+// Grandmaster 85 → 35; their slack went up (30 seeds, the numbers at the stages). The others kept theirs (±10 points).
+//
 // The loss run (rubberBand.ts) adds its own slack ON TOP of this one (`bandOver`): an eased stage still loosens with
 // every loss in a row.
 
@@ -29,7 +33,7 @@ export const STAGE_EASE: Readonly<Record<string, NpcHandicap>> = Object.freeze({
   'w3-2': h(0.3, 0.85), //  75 / 20
   'w3-3': h(0.45, 0.9), //  65 / 35
   'w3-4': h(0.3, 0.85), //  70 / 35
-  'w3-5': h(0.25, 0.8), //  70-80 / 75-95
+  'w3-5': h(0.55, 0.9), //  63 / 83
   // World 4: candy
   'w4-1': h(0.3, 0.85), //  70 / 25
   'w4-2': h(0.3, 0.85), //  80 / 20
@@ -40,14 +44,14 @@ export const STAGE_EASE: Readonly<Record<string, NpcHandicap>> = Object.freeze({
   'w5-1': h(0.35, 0.85), // 65-80 / 25-65
   'w5-2': h(0.4, 0.9), //   60-80 / 45-60
   'w5-3': h(0.35, 0.9), //  50-95 / 20-35
-  'w5-4': h(0.2, 0.7), //   75 / 70
+  'w5-4': h(0.5, 0.9), //   70 / 73
   'w5-5': h(0.35, 0.9), //  65-85 / 55-65 (Dr. Ohm)
   // World 6: the Grandmaster's hall
   'w6-1': h(0.45, 0.9), //  65 / 35
   'w6-2': h(0.25, 0.8), //  75-95 / 25-45
   'w6-3': h(0.5, 0.9), //   55 / 20
-  'w6-4': h(0.35, 0.9), //  60-90 / 60-85 (the Mirror Match)
-  'w6-5': h(0.3, 0.85) //   80 / 65 (the Grandmaster)
+  'w6-4': h(0.5, 0.9), //   67 / 67 (the Mirror Match)
+  'w6-5': h(0.4, 0.9) //   83 / 57 (the Grandmaster)
 })
 
 /** The egg's slack on a campaign stage for everyone (null: as tuned, stages 1-5 and the remixes). */

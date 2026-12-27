@@ -1481,7 +1481,7 @@ const sidePuckUnits = (side: PuckOwner): { x: number; y: number; r: number }[] =
  *  puck explains it): the puck under the point, its special or unit kind,
  *  and its centre and radius in canvas css px. Null for an empty spot or a
  *  plain puck. */
-export interface PuckInfo { id: number; kind: string; owner: PuckOwner; px: number; py: number; r: number }
+export interface PuckInfo { id: number; kind: string; skin: string; owner: PuckOwner; px: number; py: number; r: number }
 const puckInfoAt = (ux: number, uy: number): PuckInfo | null => {
   if (!match) return null
   let best: { p: Puck; d: number } | null = null
@@ -1495,7 +1495,7 @@ const puckInfoAt = (ux: number, uy: number): PuckInfo | null => {
   const kind = p.special && p.special !== 'normal' ? p.special : p.unit && p.unit !== 'normal' ? p.unit : null
   if (!kind) return null
   const c = boardToPixel(p.x, p.y)
-  return { id: p.id, kind, owner: p.owner, px: c.x, py: c.y, r: p.radius * cellAt(p.x, p.y) }
+  return { id: p.id, kind, skin: p.skin, owner: p.owner, px: c.x, py: c.y, r: p.radius * cellAt(p.x, p.y) }
 }
 
 /** Board rect inside the canvas, in CSS px (for DOM overlays). */

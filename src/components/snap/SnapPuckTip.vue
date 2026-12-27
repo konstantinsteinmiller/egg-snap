@@ -9,11 +9,15 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { shippedSrc } from '@/use/useArtOverrides'
+import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import { snapUiUrl } from '@/game/snap/uiArt'
+import { SPECIAL_PUCK_MAP, specialText } from '@/game/snap/cosmetics'
 
 const props = defineProps<{
   /** Special or unit id: bomb, glue, orbit, light, freezer, splitter, … */
   kind: string
+  /** The skin it wears, for its picture. */
+  skin?: string
   /** The puck's centre in the stage, css px, and its radius. */
   x: number
   y: number
@@ -23,10 +27,9 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 
-const SPECIALS = new Set(['bomb', 'glue', 'orbit'])
-const base = computed(() => (SPECIALS.has(props.kind) ? `snap.special.${props.kind}` : `snap.unit.${props.kind}`))
+const base = computed(() => (props.kind in SPECIAL_PUCK_MAP ? specialText(props.kind) : `snap.unit.${props.kind}`))
 const arrow = snapUiUrl('tip-arrow')
-const icon = computed(() => shippedSrc(`images/snap/units/${props.kind}.webp`))
+const pictured = computed(() => !!shippedSrc(`images/snap/units3d/${props.kind}.webp`))
 // An egg piece stands upright: its picture reaches ~1.7 radii above the
 // puck's centre (boardRenderer), so the plate clears that, not the rim.
 const headroom = computed(() => props.r * 1.75)
@@ -46,7 +49,8 @@ const style = computed(() => ({
   div.puck-tip(:class="{ 'is-below': below }" :style="style" role="tooltip" @pointerdown.stop)
     span.puck-tip__arrow(:style="arrow ? { backgroundImage: arrow } : undefined" aria-hidden="true")
     div.puck-tip__body
-      img.puck-tip__icon(v-if="icon" :src="icon" alt="" draggable="false")
+      span.puck-tip__icon(v-if="pictured")
+        SnapSpecialIcon(:id="kind" :skin="skin")
       div.puck-tip__text
         strong.puck-tip__name {{ t(`${base}.name`) }}
         span.puck-tip__desc {{ t(`${base}.desc`) }}
@@ -92,9 +96,8 @@ $ink: #2b1a10
   gap: 0.55em
 .puck-tip__icon
   flex: none
-  width: 2.3em
-  height: 2.3em
-  object-fit: contain
+  width: 3em
+  height: 3em
   pointer-events: none
 .puck-tip__text
   display: flex

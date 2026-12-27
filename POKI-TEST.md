@@ -58,9 +58,9 @@ Labels by play order (`S01` = world 1, stage 1). Every label starts with a lette
 | phase | S30 | p2 · p3 | the Grandmaster began his 2nd / 3rd phase (#worlds-30) |
 | difficulty | set | easy · normal · hard | the player moved the difficulty switch in Options (roadmap #6) |
 | diff_result | easy · normal · hard | win · lose · draw | match end, by the difficulty the match was played on (roadmap #6) |
-| setup | S02 · S03 · S04 | seen · cut | first visit: the helper that sets the table (pin machine, egg box, rack) was watched to its end, or a shot cut it short |
+| setup | S01–S30 | seen · cut | first visit only: the helper that sets the table was watched to its end, or a shot cut it short |
 | egg_multi | S03 | n2 · n3 · n4+ | the egg's shot took 2+ own pucks ("Ouch ×N"), sent once per shot |
-| special | S03 | bomb · glue · orbit | a special launched |
+| special | S03 | bomb · glue · orbit · freezer · magnet · splitter | a special launched |
 | idle | S03 | turn | 10 s of the player's turn without a press |
 | abandon | S03 | map | a map pick left a running match |
 | leave / leave_as | S03 / idle·active | place / S03 | tab hidden |

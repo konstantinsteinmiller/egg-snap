@@ -400,35 +400,37 @@ def boss_baby(e):
 
 # ── what the enemy's eggs put on for another round (src/game/snap/looks.ts): they fit the plain egg and ride on its pose ──
 @egg_def('extra-bow')
-def x_bow(e): bow(e, 0.86, '#2f86d8', 1.25); y = front(0.24, 0.86)[1] - 0.12; e.skin('dots', pair(U(ball((0.17, y, 0.88), 0.035), ball((0.33, y + 0.03, 0.84), 0.035))), '#fff4dc', 120, 0.016, gloss=0.5)
+def x_bow(e): Y = front(0, 0.76)[1] - 0.13; bow(e, 0.76, '#2f86d8', 1.15, y=Y); y = Y - 0.075; e.skin('dots', pair(U(ball((0.17, y, 0.78), 0.035), ball((0.31, y - 0.005, 0.74), 0.035))), '#fff4dc', 120, 0.016, gloss=0.5)
 @egg_def('extra-tache')
 def x_tache(e):
-    y = front(0, 1.3)[1] - 0.05; e.skin('tache', pair(SU(0.05, ell((0.12, y, 1.29), (0.15, 0.08, 0.075)), tube([(0.2, y, 1.28, 0.07), (0.38, y + 0.05, 1.22, 0.055), (0.52, y + 0.1, 1.34, 0.022)], 0.03))), '#6a3a1a', 520, 0.024, gloss=0.35)
+    y = front(0, 1.19)[1] - 0.05; e.skin('tache', pair(SU(0.05, ell((0.11, y, 1.18), (0.14, 0.08, 0.062)), tube([(0.18, y, 1.175, 0.06), (0.36, y + 0.05, 1.1, 0.05), (0.53, y + 0.12, 1.2, 0.022)], 0.03))), '#6a3a1a', 520, 0.024, gloss=0.35)
 @egg_def('extra-shades')
 def x_shades(e):
     y = front(0.33, 1.54)[1] - 0.1; e.skin('rims', U(pair(at(torus((0, 0, 0), 0.27, 0.035), (0.34, y, 1.53), (90, 0, 18))), tube([(-0.09, y - 0.07, 1.57, 0.03), (0.09, y - 0.07, 1.57, 0.03)]), pair(tube([(0.59, y + 0.1, 1.55, 0.028), (0.93, -0.1, 1.58, 0.028)]))), '#ff8a2c', 720, 0.022, gloss=0.8)
 @egg_def('extra-medal')
 def x_medal(e):
-    y = front(0, 0.66)[1]; e.skin('ribbon', cord(lambda P: P[:, 2] - 1.02 + 0.42 * np.clip(-P[:, 1], 0, 1) ** 1.5, 0.05, 0.03, egg, 1.0), '#2f86d8', 620, 0.03, gloss=0.3); e.solid('disc', at(cone((0, 0, -0.04), 0.19, 0.19, 0.08, 0.025), (0, y - 0.07, 0.56), (84, 0, 0)), '#ffc93a', 260, 0.024, **GOLD); e.solid('star', at(slab(star(5, 0.12, 0.055), 0.03), (0, y - 0.13, 0.56)), '#fff0b8', 140, 0.016, **GOLD)
+    y = front(0, 0.66)[1]; e.skin('ribbon', cord(lambda P: P[:, 2] - 1.02 + 0.42 * np.clip(-P[:, 1], 0, 1) ** 1.5, 0.055, 0.08, egg, 1.5), '#2f86d8', 620, 0.03, gloss=0.3); e.solid('disc', at(cone((0, 0, -0.04), 0.19, 0.19, 0.08, 0.025), (0, y - 0.13, 0.56), (84, 0, 0)), '#ffc93a', 260, 0.024, **GOLD); e.solid('star', at(slab(star(5, 0.12, 0.055), 0.03), (0, y - 0.19, 0.56)), '#fff0b8', 140, 0.016, **GOLD)
 @egg_def('extra-lei')
 def x_lei(e):
-    z = lambda a: 0.98 - 0.2 * np.cos(a); pts = [(a, z(a)) for a in np.arange(12) * 2 * np.pi / 12]; col = ['#ff6f9c', '#ffd34d', '#fff4dc']; out = [[], [], []]
+    z = lambda a: 0.92 - 0.2 * np.cos(a); pts = [(a, z(a)) for a in np.arange(12) * 2 * np.pi / 12]; col = ['#ff6f9c', '#ffd34d', '#fff4dc']; out = [[], [], []]
     for i, (a, zz) in enumerate(pts):
         d = np.array([np.sin(a), -np.cos(a), 0]); r = 2.0
         for _ in range(40): r -= np.clip(egg(np.array([[d[0] * r, d[1] * r, zz]]))[0], -0.2, 0.2) * 0.9
-        c = d * (r + 0.05) + [0, 0, zz]; out[i % 3].append(at(U(*[ell((0.1 * np.cos(t), 0, 0.1 * np.sin(t)), (0.085, 0.05, 0.085)) for t in np.arange(5) * 1.2566], ball((0, -0.03, 0), 0.055)), c, (0, 0, np.degrees(a))))
+        c = d * (r + 0.11) + [0, 0, zz]; out[i % 3].append(at(U(*[ell((0.1 * np.cos(t), 0, 0.1 * np.sin(t)), (0.085, 0.05, 0.085)) for t in np.arange(5) * 1.2566], ball((0, -0.03, 0), 0.055)), c, (0, 0, np.degrees(a))))
+    e.solid('string', cord(lambda P: P[:, 2] - 0.92 + 0.2 * np.clip(-P[:, 1] / np.maximum(np.hypot(P[:, 0], P[:, 1]), 0.2), -1, 1), 0.045, 0.06, egg, 1.4), '#4f9a4a', 420, 0.03)
     for i in range(3): (e.skin if i == 0 else e.solid)('fl%d' % i, U(*out[i]), col[i], 640, 0.026, gloss=0.3)
 @egg_def('extra-scarf')
 def x_scarf(e):
-    st = lambda P: np.where((np.floor((az(P) + P[:, 2] * 0.5) / 0.32) % 2 == 0)[:, None], C('#3f9a6a'), C('#fff0cc')); e.skin('scarf', cord(lambda P: P[:, 2] - 0.92 + 0.1 * np.clip(-P[:, 1], 0, 1), 0.13, 0.05), st, 900, 0.036, gloss=0.1)
-    y = front(0.3, 0.6)[1] - 0.08; e.solid('tail', at(box((0, 0, 0), (0.13, 0.05, 0.28), 0.04), (0.34, y, 0.56), (-10, -6, 18)), over('#3f9a6a', '#fff0cc', lambda P: ((P[:, 2] > 0.36) & (P[:, 2] < 0.44)) * 1.0), 260, 0.028, gloss=0.1, sway=lambda P: (0.8 - P[:, 2]) * 0.8)
+    st = lambda P: np.where((np.floor((az(P) + P[:, 2] * 0.5) / 0.32) % 2 == 0)[:, None], C('#3f9a6a'), C('#fff0cc')); e.skin('scarf', cord(lambda P: P[:, 2] - 0.86 + 0.1 * np.clip(-P[:, 1], 0, 1), 0.15, 0.06), st, 900, 0.036, gloss=0.1)
+    e.solid('tail', wrap(lambda P: np.maximum(poly2([(0.24, 0.8), (0.46, 0.8), (0.56, 0.24), (0.26, 0.2)])(P[:, [0, 2]]), P[:, 1]), 0.03, 0.17, 0.05), over('#3f9a6a', '#fff0cc', lambda P: ((P[:, 2] > 0.36) & (P[:, 2] < 0.46)) * 1.0), 300, 0.028, gloss=0.1, sway=lambda P: (0.7 - P[:, 2]) * 0.8)
 @egg_def('extra-tie')
 def x_tie(e):
-    y = lambda z: front(0, z)[1] - 0.05; f = U(at(slab([(-0.09, 0.07), (0.09, 0.07), (0.055, -0.08), (-0.055, -0.08)], 0.05, 0.02), (0, y(0.92), 0.92), (6, 0, 0)), at(slab([(-0.06, 0.26), (0.06, 0.26), (0.13, -0.14), (0, -0.28), (-0.13, -0.14)], 0.035, 0.02), (0, y(0.58) + 0.02, 0.58), (-18, 0, 0)))
-    e.skin('tie', f, over('#d8392e', '#ffd34d', lambda P: (np.sin((P[:, 2] + P[:, 0] * 0.8) * 34) > 0.72) * 1.0), 420, 0.022, gloss=0.4); e.solid('collar', cord(lambda P: P[:, 2] - 0.98 + 0.05 * np.clip(-P[:, 1], 0, 1), 0.045, 0.02), '#fff8ea', 420, 0.028, gloss=0.2)
+    # (it lies on the round belly, thinner than a coat, so that one closes over its tip)
+    on = lambda pts, a, b: wrap(lambda P: np.maximum(poly2(pts)(P[:, [0, 2]]), P[:, 1]), a, b, 0.03); f = U(on([(-0.1, 0.9), (0.1, 0.9), (0.06, 0.72), (-0.06, 0.72)], -0.02, 0.12), on([(-0.055, 0.76), (0.055, 0.76), (0.15, 0.36), (0, 0.2), (-0.15, 0.36)], -0.02, 0.055))
+    e.skin('tie', f, over('#d8392e', '#ffd34d', lambda P: (np.sin((P[:, 2] + P[:, 0] * 0.8) * 34) > 0.72) * 1.0), 520, 0.022, gloss=0.4); e.solid('collar', cord(lambda P: P[:, 2] - 0.9 + 0.05 * np.clip(-P[:, 1], 0, 1), 0.045, 0.01), '#fff8ea', 420, 0.028, gloss=0.2)
 @egg_def('extra-plaster')
 def x_plaster(e):
-    for i, t in enumerate((38, -52)): e.decal('strip%d' % i, rings2([(0.21 * np.sign(np.cos(a)) * min(1, abs(np.cos(a)) * 1.25), 0.065 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 22, endpoint=False)], 3), 0.62, 1.12, over('#f2bd8c', '#fbe3c4', lambda P: np.hypot(P[:, 0] - 0.62, P[:, 2] - 1.12) < 0.07), 0.03 + 0.02 * i, 0.012, egg, turn=t, gloss=0.2, occlude=False)
+    for i, t in enumerate((38, -52)): e.decal('strip%d' % i, rings2([(0.18 * np.sign(np.cos(a)) * min(1, abs(np.cos(a)) * 1.25), 0.058 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 22, endpoint=False)], 3), 0.64, 1.15, over('#f2bd8c', '#fbe3c4', lambda P: np.hypot(P[:, 0] - 0.64, P[:, 2] - 1.15) < 0.07), 0.03 + 0.02 * i, 0.012, egg, turn=t, gloss=0.2, occlude=False)
     e.skin('pin', wrap(lambda P: np.hypot(P[:, 0] + 0.62, P[:, 2] - 1.14) + 9 * (P[:, 1] > 0) - 0.001, 0, 0.01), '#fff4dc', 40, 0.03) if False else e.solid('freckles', U(*[ball((x, front(x, z)[1], z), 0.028) for x, z in ((-0.6, 1.2), (-0.7, 1.12), (-0.56, 1.08))]), '#c9604a', 90, 0.014, gloss=0.2)
 
 # ── the special units: the piece keeps its body and costume up to the neck, and wears one of these for a head ──────────

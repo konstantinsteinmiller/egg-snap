@@ -18,6 +18,11 @@
 //      a glue puck that rolls off after its hit
 //   6. a first-timer's stage 1 (`handicap.throwing`, game/snap/onboarding.ts): the
 //      egg throws the match, its own pucks off by recoils, never a player's
+//   7. walls (owner 27 Dec 2026, "not fully charging against walls to get bounced
+//      off into death"): no style picks a shot that comes back off a solid and
+//      kills its shooter, a bomb wasted on one costs, and the shot as it will
+//      really be fired, aim error and all, is played once more: if it would
+//      die like that, it goes softer, or it aims once more (`mindWalls`)
 //
 // Work is spread over the think pause: `work` evaluates a few candidates per
 // fixed step; `decide` finishes whatever is left, so the result does not
@@ -25,6 +30,7 @@
 
 import { MAX_LAUNCH_SPEED } from '../../physics'
 import type { PuckOwner } from '../../types'
+import { castShot } from '../aim'
 import { createRng, triNoise } from '../rng'
 import { spentBomb } from '../explosion'
 import type { Rng } from '../rng'
@@ -62,6 +68,8 @@ export interface Candidate {
 /** A special is spent only when it beats the best plain shot by more than
  *  this (a bomb that takes one more puck: +10). */
 export const SPECIAL_COST = 5
+/** A bomb that goes off at a wall or a crate and takes nobody. */
+const WASTED_BOMB = 6
 /** The best plain candidates re-tried with each special in stock. */
 const SPECIAL_TRIES = 6
 /** What an anchored glue blocker in the foe's half is worth (a kill: 10). */
@@ -80,10 +88,22 @@ export interface Evaluated extends Candidate {
   ownAfterFoe?: boolean
   /** The shooter itself left the board (or blew up). */
   shooterLost?: boolean
+  /** The first thing it meets is a wall, a crate, a bumper… */
+  solid?: boolean
 }
 
 /** The chance an Easy egg with glue in stock tries the roll-off glue shot. */
 export const GLUE_DROP_TRY = 0.5
+
+/** Elements a shot goes through: their edge ends the guide line, not the shot. */
+const SOFT = new Set(['wind', 'portals'])
+/** Does this shot meet a wall, a crate, a bumper… before any piece? */
+export const solidFirst = (world: World, p: World['pucks'][number], angle: number, power: number): boolean => {
+  if (!world.mechanics.some((m) => m.def.castRay && !m.def.fallsInto && !SOFT.has(m.def.id))) return false
+  return castShot(world, p, Math.cos(angle), Math.sin(angle), power, SOFT).end === 'element'
+}
+/** Came back off a solid and killed its shooter, and took no more than that along. */
+const wallDeath = (e: Evaluated): boolean => !!e.solid && !!e.shooterLost && e.theirLost <= e.ownLost
 
 const other = (side: PuckOwner): PuckOwner => (side === 'npc' ? 'player' : 'npc')
 const slot = (x: number, y: number): string => `${Math.round(x * 2)},${Math.round(y * 2)}`
@@ -190,7 +210,7 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
   const foesBefore = livingOnBoard(w, foeSide).length
   const p = w.pucks.find((q) => q.id === c.puckId)
   if (!p) return { ...c, score: -Infinity, theirLost: 0, ownLost: 0 }
-  const speed = c.power * MAX_LAUNCH_SPEED
+  const speed = c.power * MAX_LAUNCH_SPEED, solid = solidFirst(w, p, c.angle, c.power)
   // Who the shot sets moving, and when (the difficulty styles read it).
   const watch = w.pucks.filter((q) => q !== p && q.alive && !q.falling)
   const firstMove = new Map<number, number>()
@@ -218,6 +238,7 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
   const theirLost = foesBefore - foesAfter.length
   const ownLost = mineBefore - mineAfter.length - spentBomb(p)
   let score = theirLost * 10 - ownLost * 14 - (c.special ? SPECIAL_COST : 0)
+  if (solid && theirLost === 0 && !p.alive && !p.falling) score -= WASTED_BOMB
   if (foesAfter.length === 0 && mineAfter.length > 0) score += 1000
   if (mineAfter.length === 0) score -= 1000
   // Leave the enemy near an edge, keep own pucks off the rim.
@@ -226,7 +247,7 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
   // A glue puck that rests in the foe's half is an anchored blocker for the
   // rest of the match (#worlds-7): it cannot be knocked off and shuts lanes.
   if (c.special === 'glue' && p.alive && !p.falling && (side === 'npc' ? p.y > w.units / 2 : p.y < w.units / 2)) score += GLUE_HOLD
-  return { ...c, score, theirLost, ownLost, foeHits, ownHits, ownAfterFoe: ownHits > 0 && foeHits > 0 && firstOwn >= firstFoe, shooterLost: !p.alive || p.falling }
+  return { ...c, score, theirLost, ownLost, foeHits, ownHits, ownAfterFoe: ownHits > 0 && foeHits > 0 && firstOwn >= firstFoe, shooterLost: !p.alive || p.falling, solid }
 }
 
 /** The plan without execution noise: index of the chosen candidate. */
@@ -248,7 +269,7 @@ export const choosePlan = (
   // the match away (a shot that loses the egg's last puck is never picked).
   const st = opts.style
   if (st) {
-    const viable = (e: Evaluated): boolean => e.score > -900
+    const viable = (e: Evaluated): boolean => e.score > -900 && !wallDeath(e)
     if (st.bombOne) {
       const one = evaluated.filter((e) => e.special !== 'bomb' || (e.foeHits ?? 0) <= 1)
       if (one.length) evaluated = one
@@ -275,7 +296,7 @@ export const choosePlan = (
   // (measured: a straight-shot player won 10 % → 4 %).
   const fp = opts.handicap?.fullPower ?? 0
   if (fp > 0 && rng() < fp) {
-    const full = evaluated.filter((e) => e.power >= 0.999 && (!opts.swingIds || opts.swingIds.has(e.puckId)))
+    const full = evaluated.filter((e) => e.power >= 0.999 && !wallDeath(e) && (!opts.swingIds || opts.swingIds.has(e.puckId)))
     if (full.length) evaluated = full
   }
   // Never a self-kill on purpose while a shot without one exists.
@@ -320,16 +341,41 @@ export const executePlan = (plan: Candidate, level: number, rng: Rng, noise = tr
   return { puckId: plan.puckId, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, ...(plan.special ? { special: plan.special } : {}) }
 }
 
+/** The softer tries of a shot that would come back off a wall and kill its shooter (shares of its power). */
+const SOFTER = [0.8, 0.64, 0.5, 0.38, 0.28]
+/** How often it aims anew where no force helps. */
+const RE_AIMS = 4
+/** The shot as it will be fired: one that would bounce off a wall, a crate, a bumper… to its death (or waste its bomb
+ *  there) goes softer, by as little as it takes to stay on the board; where no force helps, it aims `again` (just as
+ *  roughly: a loosened egg stays one). A trade that pays stays. */
+export const mindWalls = (world: World, side: PuckOwner, shot: Shot, again?: () => Shot): Shot => drain(minding(world, side, shot, again))
+/** The same in steps, one playout each (`plannerBrain` spreads them over the think pause). */
+function* minding(world: World, side: PuckOwner, shot: Shot, again?: () => Shot): Generator<void, Shot> {
+  const p = world.pucks.find((q) => q.id === shot.puckId), special = shot.special ? { special: shot.special } : {}
+  if (!p) return shot
+  const deadly = function* (s: Shot, k = 1): Generator<void, boolean> {
+    const power = (Math.hypot(s.vx, s.vy) / MAX_LAUNCH_SPEED) * k, angle = Math.atan2(s.vy, s.vx); if (power <= 0 || !solidFirst(world, p, angle, power)) return false
+    const e = evaluateCandidate(world, side, { puckId: p.id, angle, power, key: '', ...special }); yield; return wallDeath(e)
+  }
+  if (!(yield* deadly(shot))) return shot
+  if (p.unit !== 'bomb' && shot.special !== 'bomb') for (const k of SOFTER) if (!(yield* deadly(shot, k))) return { ...shot, vx: shot.vx * k, vy: shot.vy * k }
+  for (let i = 0; again && i < RE_AIMS; i++) { const s = again(); if (!(yield* deadly(s))) return s }
+  return shot
+}
+const drain = <T>(g: Generator<void, T>): T => { for (;;) { const r = g.next(); if (r.done) return r.value } }
+
 /** The gap a near miss leaves (cells). */
 export const MISS_GAP = 0.1
 /** A shot that hits none of the foe's pieces, sent close past the one it came nearest to (`handicap.nearMiss`); any other shot as it is. */
-export const nearMiss = (world: World, side: PuckOwner, shot: Shot): Shot => {
+export const nearMiss = (world: World, side: PuckOwner, shot: Shot): Shot => drain(missing(world, side, shot))
+function* missing(world: World, side: PuckOwner, shot: Shot): Generator<void, Shot> {
   const p = world.pucks.find((q) => q.id === shot.puckId), v = Math.hypot(shot.vx, shot.vy); if (!p || shot.special || v < 1) return shot
   const angle = Math.atan2(shot.vy, shot.vx), test = (a: number, power: number): Evaluated => evaluateCandidate(world, side, { puckId: p.id, angle: a, power, key: '' })
-  if ((test(angle, v / MAX_LAUNCH_SPEED).foeHits ?? 0) > 0) return shot
+  const straight = test(angle, v / MAX_LAUNCH_SPEED); yield
+  if ((straight.foeHits ?? 0) > 0) return shot
   const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a)), power = Math.max(0.55, v / MAX_LAUNCH_SPEED)
   const ways = livingOnBoard(world, other(side)).map((q) => { const d = Math.hypot(q.x - p.x, q.y - p.y), at = Math.atan2(q.y - p.y, q.x - p.x), off = turn(angle - at); return { a: at + (off < 0 ? -1 : 1) * Math.asin(Math.min(1, (p.radius + q.radius + MISS_GAP) / d)), off: Math.abs(off) } }).sort((a, b) => a.off - b.off)
-  for (const w of ways.slice(0, 3)) { const t = test(w.a, power); if ((t.foeHits ?? 0) === 0 && t.ownLost <= 1) return { ...shot, vx: Math.cos(w.a) * power * MAX_LAUNCH_SPEED, vy: Math.sin(w.a) * power * MAX_LAUNCH_SPEED } }
+  for (const w of ways.slice(0, 3)) { const t = test(w.a, power); yield; if ((t.foeHits ?? 0) === 0 && t.ownLost <= 1) return { ...shot, vx: Math.cos(w.a) * power * MAX_LAUNCH_SPEED, vy: Math.sin(w.a) * power * MAX_LAUNCH_SPEED } }
   return shot
 }
 
@@ -355,7 +401,7 @@ export const planShot = (world: World, side: PuckOwner, level: number, rng: Rng,
   const evaluated = candidateShots(world, side, rng).map((c) => evaluateCandidate(world, side, c))
   for (const c of specialCandidates(world, side, evaluated)) evaluated.push(evaluateCandidate(world, side, c))
   const plan = choosePlan(evaluated, level, rng, { scoreNoise: opts.noise !== false })
-  return plan ? executePlan(plan, level, rng, opts.noise !== false) : null
+  return plan ? mindWalls(world, side, executePlan(plan, level, rng, opts.noise !== false), () => executePlan(plan, level, rng)) : null
 }
 
 // The NPC's previous opener, across matches (variety, not persistence).
@@ -364,34 +410,34 @@ export const __resetOpenerMemory = (): void => { lastOpenerKey = null }
 export const __lastOpenerKey = (): string | null => lastOpenerKey
 
 export const plannerBrain = (handicap?: NpcHandicap, style?: NpcStyle): Brain => {
-  let queue: { world: World; cands: Candidate[]; done: Evaluated[]; side: PuckOwner } | null = null
+  let job: { world: World; side: PuckOwner; steps: Generator<void, Shot | null>; shot?: Shot | null } | null = null
   let shotsTaken = 0
+  /** The whole decision, one playout a step: every candidate, the specials, then the shot it settles on, played as it will be fired. */
+  function* think(world: World, side: PuckOwner, level: number, cands: Candidate[]): Generator<void, Shot | null> {
+    const done: Evaluated[] = []
+    for (const c of cands) { done.push(evaluateCandidate(world, side, c)); yield }
+    for (const c of specialCandidates(world, side, done, style)) { done.push(evaluateCandidate(world, side, c)); yield }
+    const opener = shotsTaken === 0
+    const swingIds = handicap ? new Set(world.pucks.filter((p) => p.owner === side && (unitType(p.unit).launch ?? 1) >= 1).map((p) => p.id)) : undefined
+    const plan = choosePlan(done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null, handicap, swingIds, style, ownCount: livingOnBoard(world, side).length, foeCount: livingOnBoard(world, other(side)).length })
+    if (!plan) return null
+    if (opener) lastOpenerKey = plan.key
+    shotsTaken++
+    // The throwing egg's "accident" is planned to the millimetre: no aim noise, or it hits the player after all.
+    if (handicap?.throwing) return executePlan(plan, level, world.rng, false)
+    const aim = (): Shot => executePlan(plan, level, world.rng, true, handicap, style), shot = aim()
+    return yield* minding(world, side, handicap?.nearMiss ? yield* missing(world, side, shot) : shot, aim)
+  }
+  const step = (): void => { if (!job || job.shot !== undefined) return; const r = job.steps.next(); if (r.done) job.shot = r.value }
   return {
-    begin(world, side) {
-      queue = { world, cands: candidateShots(world, side, world.rng, { ownLines: !!handicap?.throwing }), done: [], side }
-    },
-    work() {
-      if (!queue) return
-      for (let i = 0; i < CANDIDATES_PER_STEP && queue.cands.length; i++) {
-        queue.done.push(evaluateCandidate(queue.world, queue.side, queue.cands.shift()!))
-      }
-    },
+    begin(world, side, level) { job = { world, side, steps: think(world, side, level, candidateShots(world, side, world.rng, { ownLines: !!handicap?.throwing })) } },
+    work() { for (let i = 0; i < CANDIDATES_PER_STEP; i++) step() },
+    ready: () => !job || job.shot !== undefined,
     decide(world, side, level) {
-      if (!queue || queue.world !== world || queue.side !== side) this.begin(world, side, level)
-      const q = queue!
-      while (q.cands.length) q.done.push(evaluateCandidate(world, side, q.cands.shift()!))
-      for (const c of specialCandidates(world, side, q.done, style)) q.done.push(evaluateCandidate(world, side, c))
-      queue = null
-      const opener = shotsTaken === 0
-      const swingIds = handicap ? new Set(world.pucks.filter((p) => p.owner === side && (unitType(p.unit).launch ?? 1) >= 1).map((p) => p.id)) : undefined
-      const plan = choosePlan(q.done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null, handicap, swingIds, style, ownCount: livingOnBoard(world, side).length, foeCount: livingOnBoard(world, other(side)).length })
-      if (!plan) return null
-      if (opener) lastOpenerKey = plan.key
-      shotsTaken++
-      // The throwing egg's "accident" is planned to the millimetre: no aim noise, or it hits the player after all.
-      if (handicap?.throwing) return executePlan(plan, level, world.rng, false)
-      const shot = executePlan(plan, level, world.rng, true, handicap, style)
-      return handicap?.nearMiss ? nearMiss(world, side, shot) : shot
+      if (!job || job.world !== world || job.side !== side) this.begin(world, side, level)
+      while (job!.shot === undefined) step()
+      const shot = job!.shot!; job = null
+      return shot
     }
   }
 }

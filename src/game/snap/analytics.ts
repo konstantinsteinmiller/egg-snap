@@ -39,7 +39,7 @@
 export type Emit = (category: string, what: string, action: string) => void
 export type Place = 'match' | 'result' | 'map'
 export type Result = 'win' | 'lose' | 'draw'
-export type Special = 'bomb' | 'glue' | 'orbit' | 'airstrike'
+export type Special = 'bomb' | 'glue' | 'orbit' | 'freezer' | 'magnet' | 'splitter' | 'airstrike'
 export type Multi = 'double' | 'triple' | 'mega'
 
 export const sl = (order: number): string => `S${String(Math.max(0, order | 0)).padStart(2, '0')}`

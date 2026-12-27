@@ -3,14 +3,15 @@
 // safe shot exists, its openers vary and never repeat back to back, and its
 // work is spread over the think pause.
 import { beforeEach, describe, expect, it } from 'vitest'
-import { classicStage } from '@/game/snap/stages'
+import { MAX_LAUNCH_SPEED } from '@/game/snap/physics'
+import { classicStage, getStage } from '@/game/snap/stages'
 import type { StageDef, UnitSpawn } from '@/game/snap/stages'
 import { createRng } from '@/game/snap/sim/rng'
 import type { Rng } from '@/game/snap/sim/rng'
 import { createWorld } from '@/game/snap/sim/world'
 import { FIXED_DT, NPC_THINK_S, SnapMatch } from '@/game/snap/sim/match'
 import {
-  CANDIDATES_PER_STEP, __lastOpenerKey, __resetOpenerMemory, candidateShots, choosePlan, evaluateCandidate, plannerBrain
+  CANDIDATES_PER_STEP, __lastOpenerKey, __resetOpenerMemory, candidateShots, choosePlan, evaluateCandidate, mindWalls, plannerBrain, solidFirst
 } from '@/game/snap/sim/ai/planner'
 
 const randomFormation = (rng: Rng, n: number, taken: UnitSpawn[]): UnitSpawn[] => {
@@ -76,5 +77,25 @@ describe('planner NPC', () => {
     const w = createWorld(classicStage(8), { rng: createRng(1) })
     const n = candidateShots(w, 'npc', createRng(1)).length
     expect(n).toBeLessThanOrEqual(Math.floor(NPC_THINK_S / FIXED_DT) * CANDIDATES_PER_STEP)
+  })
+})
+
+// Owner 27 Dec 2026: "not fully charging against walls to get bounced off into death".
+describe('the egg and its walls', () => {
+  // 16 matches a stage, before → after: shots that died off a solid 15-28 % → 6-8 % (w1-3, w1-4, w2-1), 18 % → 2 % (w3-5)
+  const walled = ['w1-3', 'w2-1', 'w2-3', 'w3-5', 'w6-4']
+  it('fires a shot that would come back off a solid and kill it softer: it stays on the board', () => {
+    let deadly = 0, saved = 0
+    for (const id of walled) { const w = createWorld(getStage(id), { rng: createRng(3) }); for (const p of w.pucks.filter((q) => q.owner === 'npc' && q.unit !== 'bomb')) for (let a = 0.3; a < 2.9; a += 0.26) {
+      if (!solidFirst(w, p, a, 1)) continue
+      const shot = { puckId: p.id, vx: Math.cos(a) * MAX_LAUNCH_SPEED, vy: Math.sin(a) * MAX_LAUNCH_SPEED }, look = (s: { vx: number; vy: number }) => evaluateCandidate(w, 'npc', { puckId: p.id, angle: Math.atan2(s.vy, s.vx), power: Math.hypot(s.vx, s.vy) / MAX_LAUNCH_SPEED, key: '' })
+      const e = look(shot), got = mindWalls(w, 'npc', shot)
+      if (e.shooterLost && e.theirLost <= e.ownLost) { deadly++; const now = look(got); if (!now.shooterLost || now.theirLost > now.ownLost) saved++ } else expect(got).toBe(shot)
+    } }
+    expect(deadly).toBeGreaterThan(10); expect(saved / deadly).toBeGreaterThan(0.7) // 74 %; the rest stand too near the edge and aim again (RE_AIMS)
+  })
+  it('leaves a board without solids exactly as it was', () => {
+    const w = createWorld(getStage('w1-1'), { rng: createRng(1) }), p = w.pucks.find((q) => q.owner === 'npc')!, shot = { puckId: p.id, vx: 0, vy: -MAX_LAUNCH_SPEED }
+    expect(solidFirst(w, p, -1.57, 1)).toBe(false); expect(mindWalls(w, 'npc', shot)).toBe(shot)
   })
 })

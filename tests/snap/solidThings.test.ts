@@ -2,10 +2,11 @@
 // pull shows, and the eggs that break open on the floor. And the rival's eggs look a little different every round.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { PUCK_SKINS } from '@/game/snap/cosmetics'
 import { DANCES, danceOf, dancePose } from '@/game/snap/dances'
-import { EXTRAS, lookOf, PLAIN, roomFor } from '@/game/snap/looks'
+import { EXTRAS, FITS, hostWears, lookOf, PLAIN, roomFor, wearOf } from '@/game/snap/looks'
 import { HATCH_STAGES, hatchModel } from '@/game/snap/rivals'
 import { createRng } from '@/game/snap/sim/rng'
 import { FRAME_UNITS } from '@/game/snap/physics'
@@ -43,7 +44,9 @@ describe('the hatchlings dance', () => {
 describe('the rival\'s eggs, round after round', () => {
   it('are plain in the very first match, and never the same twice in a row after it', () => {
     expect(lookOf(0)).toBe(PLAIN)
-    for (let n = 1; n < 80; n++) { const a = lookOf(n), b = lookOf(n + 1); expect(a.hue, `${n}`).not.toBe(b.hue); expect(a.wear[0]).not.toBe(b.wear[0]); expect(a.wear[0]).not.toBe(a.wear[1]); expect(a.host).not.toBe(b.host); expect(Math.abs(a.hue)).toBeLessThan(0.6) }
+    for (let n = 1; n < 80; n++) { const a = lookOf(n), b = lookOf(n + 1); expect(a.hue, `${n}`).not.toBe(b.hue); expect(Math.abs(a.hue)).toBeLessThan(0.6)
+      for (const s of Object.keys(FITS)) { const x = wearOf(a, s), y = wearOf(b, s); expect(x[0]).not.toBe(y[0]); expect(x[0]).not.toBe(x[1]); expect(hostWears(a, s)).not.toBe(hostWears(b, s)); for (const e of [...x, hostWears(a, s)]) if (e) expect(FITS[s]).toContain(e) } }
+    for (const s of Object.keys(FITS)) { expect(wearOf(PLAIN, s)).toEqual([null, null]); expect(hostWears(PLAIN, s)).toBeNull() }
   })
   it('dresses the big egg only where its costume leaves room', () => { expect(PUCK_SKINS.map((s) => s.id).filter(roomFor)).toEqual([]); expect(roomFor('egg-w1')).toBe(true) })
 })
@@ -70,17 +73,32 @@ describe('an egg that breaks open', () => {
   const puck = (id: number) => ({ id, skin: 'egg-w1', radius: 0.35 }), H = 4, dice = (seed: number): (() => number) => createRng(seed)
   const settle = (b: Broken, s = 5): void => { for (let i = 0; i < s * 60; i++) b.step(1 / 60) }
   const pose = (m: Mess, i: 0 | 1, sunk = 0): { o: EggPose; at: [number, number] } => { const o = {} as EggPose; return { o, at: poseHalf(m, m.halves[i], sunk, o) } }
+  /** Which way a half's top points: 1 up, 0 to the side, -1 down. */
+  const axis = (m: Mess, i: 0 | 1): number => new Vector3(0, 1, 0).applyQuaternion(m.halves[i].q).y
+  it('settles like a thing with weight: every rocking is smaller than the one before, and it does not take long', () => {
+    for (let s = 1; s < 25; s++) {
+      const b = new Broken(), m = b.add(puck(1), 0, 0, 0, -4.1, H, 0, -2, s % 3 ? 2.4 : 3.1, dice(s)), turn = [0, 0], tips: number[][] = [[], []]; let rest = 0, e0 = Infinity
+      for (let f = 0; f < 60 * 6; f++) {
+        b.step(1 / 60); if (!m.still) rest = f / 60
+        for (const i of [0, 1] as const) { const h = m.halves[i], e = 0.5 * (h.vx ** 2 + h.vy ** 2 + h.vz ** 2) + 11 * h.y + 0.5 * 0.34 * 0.35 * 0.35 * h.w.lengthSq(); tips[i]!.push(axis(m, i)); if (i === 1 && f > 20) { expect(e, `${s}: nothing gives it new speed`).toBeLessThan(e0 + 0.12); e0 = Math.min(e0, e) } turn[i]! += h.w.length() / 60 }
+      }
+      expect(rest, `${s}`).toBeLessThan(3)
+      for (const i of [0, 1] as const) { // swings after the first bounce: count how often it changes its mind
+        const v = tips[i]!.slice(45); let flips = 0, last = 0; for (let k = 1; k < v.length; k++) { const d = v[k]! - v[k - 1]!; if (Math.abs(d) < 4e-3) continue; if (last && Math.sign(d) !== last) flips++; last = Math.sign(d) } expect(flips, `${s}/${i}`).toBeLessThan(10)
+      }
+    }
+  })
   it('never lies the same way twice', () => {
     const lies = Array.from({ length: 40 }, (_, i) => { const b = new Broken(), m = b.add(puck(1), 0, 0, 0, -4.1, H, 0, -2, 2.4, dice(i + 1)); settle(b); return { m, low: pose(m, 0), cap: pose(m, 1) } })
     const spread = (v: number[]): number => Math.max(...v) - Math.min(...v)
     expect(spread(lies.map((l) => l.m.cut))).toBeGreaterThan(0.25); expect(spread(lies.map((l) => l.m.wide))).toBeGreaterThan(0.4)
     for (const k of ['low', 'cap'] as const) { expect(spread(lies.map((l) => l[k].at[0]))).toBeGreaterThan(1); expect(spread(lies.map((l) => l[k].at[1]))).toBeGreaterThan(0.3) }
-    const caps = lies.map((l) => l.m.halves[1].lean); expect(caps.some((v) => Math.abs(v) < 0.3)).toBe(true); expect(caps.some((v) => v > 1.4 && v < 2.4)).toBe(true); expect(caps.some((v) => v > 2.5)).toBe(true)
+    const caps = lies.map((l) => axis(l.m, 1)); expect(caps.some((v) => v > 0.8), 'on its rim, like a bell').toBe(true); expect(caps.some((v) => Math.abs(v) < 0.65), 'on its side').toBe(true); expect(spread(lies.map((l) => l.low.o.yaw))).toBeGreaterThan(3); expect(lies.every((l) => axis(l.m, 0) > 0.3), 'the lower half stands on its round foot, more or less').toBe(true)
   })
   it('comes to rest on the table, off the board\'s frame, its halves beside each other', () => {
     for (let s = 1; s < 30; s++) {
       const b = new Broken(), m = b.add(puck(1), 0, 0, s % 2 ? 4.2 : 0.4, s % 2 ? 1 : 4.2, H, s % 2 ? 3 : 0, s % 2 ? 0 : 3, 2.4, dice(s)); settle(b, 8); expect(m.still, `${s} ${JSON.stringify(m)}`).toBe(true)
-      const at = ([0, 1] as const).map((i) => pose(m, i)); for (const h of m.halves) { expect(h.air).toBe(0); expect(Math.abs(h.lean - h.rest)).toBeLessThan(0.05) }
+      const at = ([0, 1] as const).map((i) => pose(m, i)); for (const h of m.halves) { expect(h.air).toBeLessThan(0.01); let low = Infinity; for (let k = 0; k < h.skin.length; k += 3) low = Math.min(low, h.y + new Vector3(h.skin[k]!, h.skin[k + 1]!, h.skin[k + 2]!).multiplyScalar(m.r).applyQuaternion(h.q).y); expect(Math.abs(low), `${s} on the table`).toBeLessThan(0.02) }
       for (const { o, at: [x, z] } of at) { expect(Number.isFinite(o.pitch + o.roll + o.yaw + o.y)).toBe(true); expect(Math.max(Math.abs(x), Math.abs(z)) - m.r, `${s}`).toBeGreaterThan(H + FRAME_UNITS - 0.03) }
       expect(Math.hypot(at[0]!.at[0] - at[1]!.at[0], at[0]!.at[1] - at[1]!.at[1]), `${s}`).toBeGreaterThan(1.7 * m.r)
     }
@@ -89,6 +107,15 @@ describe('an egg that breaks open', () => {
     for (let s = 1; s < 8; s++) {
       const b = new Broken(), d = dice(s), all = [0, 1, 2, 3].map((i) => { const m = b.add(puck(i), 0, 0, 4.2, 0.3 * i, H, 2, 0, 2.4, d); settle(b, 1); return m }); settle(b, 8)
       const spots = all.flatMap((m) => ([0, 1] as const).map((i) => pose(m, i).at)); for (let i = 0; i < spots.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(spots[i]![0] - spots[j]![0], spots[i]![1] - spots[j]![1]), `${s}`).toBeGreaterThan(0.35 * 1.25)
+    }
+  })
+  it('the big egg bursts where it stands: both halves lie still beside what hatched, off the board, within three seconds', () => {
+    for (let s = 1; s < 25; s++) for (const [x, z, to] of [[-6.4, -2, -1], [0, -6.2, 1]] as const) {
+      const b = new Broken(), r = 1.3; b.keep = { x, z: z + r * 0.45, r: r * 0.62 }; const m = b.burst({ id: -1, skin: 'egg-w1', radius: r }, 0, 0, x, z, H, to, 2.8, dice(s)); let rest = 0
+      for (let f = 0; f < 60 * 6; f++) { b.step(1 / 60); if (!m.still) rest = f / 60 }
+      expect(rest, `${s}`).toBeLessThan(3.4); const at = ([0, 1] as const).map((i) => pose(m, i).at)
+      for (const [bx, bz] of at) { expect(Math.hypot(bx - x, bz - z - r * 0.45), `${s} makes room`).toBeGreaterThan(r * 1.25); expect(Math.max(Math.abs(bx), Math.abs(bz)), `${s} off the board`).toBeGreaterThan(H + 0.9) }
+      expect(Math.hypot(at[0]![0] - at[1]![0], at[0]![1] - at[1]![1]), `${s} apart`).toBeGreaterThan(r * 1.45); let on = false; b.each(60, () => { on = true }); expect(on).toBe(true)
     }
   })
   it('sinks into the table after ten seconds and leaves nothing behind, and does not break again', () => {
@@ -100,7 +127,7 @@ describe('an egg that breaks open', () => {
     const b = new Broken(); for (let i = 0; i < MAX + 3; i++) b.add(puck(i), 0, i * 0.01, -4 + i * 0.7, -4.1, H, 0, 0, 2.4, dice(i + 1)); const ids: number[] = []; b.each(2, (m) => ids.push(m.id)); expect(ids).toEqual([3, 4, 5, 6, 7, 8, 9, 10])
   })
   it('lies there at once with reduced motion, and spills all it has', () => {
-    const b = new Broken(), m = b.add(puck(1), 0, 0, 0, -4.1, H, 0, 0, 2.4, dice(5)); b.step(1 / 60, true); expect(m.still).toBe(true); expect(m.halves[1].air).toBe(0); expect(run(m, 0)).toBe(0); expect(run(m, 4)).toBeGreaterThan(0.99); expect(LAND).toBeLessThan(1)
+    const b = new Broken(), m = b.add(puck(1), 0, 0, 0, -4.1, H, 0, 0, 2.4, dice(5)); b.step(1 / 60, true); expect(m.still).toBe(true); expect(m.halves[1].air).toBeLessThan(0.01); expect(run(m, 0)).toBe(0); expect(run(m, 4)).toBeGreaterThan(0.99); expect(LAND).toBeLessThan(1)
   })
 })
 

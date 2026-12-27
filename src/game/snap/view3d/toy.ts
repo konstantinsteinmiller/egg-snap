@@ -75,6 +75,9 @@ varying vec3 vCol; varying float vAo; varying vec3 vN; varying vec3 vW; varying 
 #ifdef RIG
 uniform mat4 uBones[RIG];
 #endif
+#ifdef LIMBS
+uniform mat4 uBones[LIMBS]; attribute vec4 aLimb; // a hatchling's skeleton (limbs.ts): two bones a point
+#endif
 #ifdef SKIN
 uniform mat4 uBones[SKIN]; attribute vec4 aBone; attribute vec4 aWeight; varying float vFade; uniform float uShPass;
 #endif
@@ -117,6 +120,9 @@ void main() {
   if (abs(vCut) > 9.0 && part > 0.5 && part < 19.5) p = vec3(0.0, 0.9, 0.0); // a broken shell has no face
 #endif
   vTint = iTint; vFx = iFx.xy;
+#endif
+#ifdef LIMBS
+  { mat4 k = uBones[int(aLimb.x + 0.5)] * (1.0 - aLimb.z / 255.0) + uBones[int(aLimb.y + 0.5)] * (aLimb.z / 255.0); p = (k * vec4(p, 1.0)).xyz; n = mat3(k) * n; }
 #endif
 #if defined(USE_INSTANCING)
   mat4 m = modelMatrix * instanceMatrix;
@@ -302,6 +308,8 @@ export interface ToyOptions {
   rig?: Matrix4[]
   /** A skin over bones: up to four matrices per point (`aBone`, `aWeight`). */
   skin?: Matrix4[]
+  /** An egg model with a skeleton: its bones (`aLimb`, limbs.ts). */
+  limbs?: Matrix4[]
   /** The table, the board and the room in one draw: the uniforms it needs besides. */
   world?: Record<string, IUniform>
   /** Weak phones: one look at the shadows, plainer wood. */
@@ -323,13 +331,14 @@ export const toyMaterial = (o: ToyOptions = {}): ShaderMaterial => {
   if (o.front) defines.FRONT = o.front.toFixed(2)
   if (o.rig) defines.RIG = String(o.rig.length)
   if (o.skin) defines.SKIN = String(o.skin.length)
+  if (o.limbs) defines.LIMBS = String(o.limbs.length)
   if (o.world) Object.assign(defines, { WORLD: '', ROOM_X: ROOM_X.toFixed(1), WIN_Z: SUN_WINDOW.z.toFixed(1), WIN_HALF: SUN_WINDOW.half.toFixed(1), WIN_LO: SUN_WINDOW.lo.toFixed(1), WIN_HI: SUN_WINDOW.hi.toFixed(1) })
   if (o.lite) defines.LITE = ''
   if (o.quick) defines.QUICK = ''
   return new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, defines,
     uniforms: {
-      ...sunUniforms, ...(o.world ?? {}), uBones: { value: o.rig ?? o.skin ?? [] }, uTime: toyTime, uMap: { value: o.map ?? null }, uOpacity: { value: o.opacity ?? 1 },
+      ...sunUniforms, ...(o.world ?? {}), uBones: { value: o.rig ?? o.skin ?? o.limbs ?? [] }, uTime: toyTime, uMap: { value: o.map ?? null }, uOpacity: { value: o.opacity ?? 1 },
       uPiv: { value: o.pivots ?? Array.from({ length: 8 }, () => new Vector3()) }
     },
     side: o.double || o.cut ? DoubleSide : FrontSide,

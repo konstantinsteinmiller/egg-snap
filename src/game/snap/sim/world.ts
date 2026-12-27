@@ -7,7 +7,8 @@
 // Coordinates are BOARD UNITS (board = [0, units]², 1 unit = 1 cell).
 
 import type { Puck, PuckOwner, SpecialPuckType } from '../types'
-import { FRICTION_K, FRAME_UNITS, applyFriction, isCenterOffBoard, resolveCollision } from '../physics'
+import { FRICTION_K, FRAME_UNITS, STOP_SPEED, applyFriction, isCenterOffBoard, resolveCollision } from '../physics'
+import { dragPiece } from './drag'
 import type { NpcSpecialId, StageDef } from '../stages/types'
 import { canLaunch, unitType } from '../stages/units'
 import { ctxOf, getMechanic } from './mechanics'
@@ -410,6 +411,9 @@ export const standFast = (w: World, shot: Puck, mine: Puck, perfect: boolean): n
   return impact
 }
 
+/** A piece flicked as a Jawbreaker: it breaks at the first hard hit of its own shot. */
+const bursts = (w: World, p: Puck): boolean => p.special === 'splitter' && p.id === w.shot?.puckId
+
 /** One fixed physics step. */
 export const stepWorld = (w: World, dt: number): void => {
   w.time += dt
@@ -482,6 +486,9 @@ export const stepWorld = (w: World, dt: number): void => {
   }
 
   for (const m of w.mechanics) m.def.onStep?.(ctxOf(w, m), dt)
+  // the player's Magnet Puck takes the other side along while it moves (sim/drag.ts)
+  const tow = w.shot ? pucks.find((p) => p.id === w.shot!.puckId && p.special === 'magnet' && p.alive && !p.falling) : undefined
+  if (tow && Math.hypot(tow.vx, tow.vy) > STOP_SPEED) for (const q of pucks) if (q.owner !== tow.owner && q.alive && !q.falling && canLaunch(q)) dragPiece(tow, q, dt, 1, true)
 
   let splits: Puck[] | null = null
   for (let i = 0; i < pucks.length; i++) {
@@ -504,6 +511,8 @@ export const stepWorld = (w: World, dt: number): void => {
       if (impact >= FREEZE_MIN) {
         if (unitType(a.unit).freezes) freeze(w, b)
         if (unitType(b.unit).freezes) freeze(w, a)
+        // the player's Frost Puck: its own shot, and only the other side
+        if (a.owner !== b.owner && w.shot) { if (a.special === 'freezer' && a.id === w.shot.puckId) freeze(w, b); if (b.special === 'freezer' && b.id === w.shot.puckId) freeze(w, a) }
       }
       if (impact >= HARD_HIT_MIN) {
         // Struck, not striking: the shot's own puck keeps its grip.
@@ -513,8 +522,8 @@ export const stepWorld = (w: World, dt: number): void => {
         }
       }
       if (impact >= SPLIT_MIN) {
-        if (unitType(a.unit).splits) (splits ??= []).push(a)
-        if (unitType(b.unit).splits) (splits ??= []).push(b)
+        if (unitType(a.unit).splits || bursts(w, a)) (splits ??= []).push(a)
+        if (unitType(b.unit).splits || bursts(w, b)) (splits ??= []).push(b)
       }
       for (const m of w.mechanics) m.def.onCollision?.(ctxOf(w, m), a, b, impact)
       const shot = w.shot

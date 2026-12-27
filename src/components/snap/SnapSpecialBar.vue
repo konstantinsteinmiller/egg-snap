@@ -16,9 +16,10 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SnapSpecialIcon from '@/components/snap/SnapSpecialIcon.vue'
 import type { SpecialPuckType } from '@/game/snap/types'
+import { specialText } from '@/game/snap/cosmetics'
 
 type SpecialId = Exclude<SpecialPuckType, 'normal'>
-const ORDER: SpecialId[] = ['bomb', 'glue', 'orbit']
+const ORDER: SpecialId[] = ['bomb', 'glue', 'orbit', 'freezer', 'magnet', 'splitter']
 
 const props = defineProps<{
   counts: Record<string, number>
@@ -55,7 +56,7 @@ const press = (id: SpecialId): void => {
       type="button"
       :class="{ 'is-armed': armed === id, 'is-off': !enabled, 'is-try': tryId === id && armed !== id }"
       :aria-pressed="armed === id"
-      :aria-label="t(`snap.special.${id}.name`)"
+      :aria-label="t(`${specialText(id)}.name`)"
       :data-special="id"
       @click="press(id)"
       @pointerenter="$event.pointerType === 'mouse' && emit('hover', id)"
@@ -83,6 +84,12 @@ const press = (id: SpecialId): void => {
 .special-bar
   display: flex
   gap: 0.45rem
+  justify-content: flex-end
+  // a phone held upright: four in a row, the rest above them (it would run over the settings button)
+  @media (max-width: 480px)
+    flex-wrap: wrap-reverse
+    row-gap: 0.6rem
+    max-width: 14.7rem
   pointer-events: auto
 .special-btn
   // The kit's painted round disc (special-ring from ui-todo UI-01 when it

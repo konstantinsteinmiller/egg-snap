@@ -28,7 +28,7 @@ import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import { vFitText } from '@/directives/fitText'
 import useSnapState from '@/use/useSnapState'
 import useSounds from '@/use/useSound'
-import { PUCK_SKINS, BOARD_SKINS, SPECIAL_PUCKS, EGG_SKINS, shopBoardSkins, shopEggSkins, shopPuckSkins, type PuckSkin, type BoardSkin, type SpecialPuck } from '@/game/snap/cosmetics'
+import { PUCK_SKINS, BOARD_SKINS, SPECIAL_PUCKS, specialText, EGG_SKINS, shopBoardSkins, shopEggSkins, shopPuckSkins, type PuckSkin, type BoardSkin, type SpecialPuck } from '@/game/snap/cosmetics'
 import { isRewardedReady, showRewardedAd } from '@/use/useAds'
 import { adGraceOver } from '@/use/useAdGrace'
 import { noteExternalInterstitial } from '@/use/useBreakInterstitial'
@@ -266,8 +266,8 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
             span.special-row__icon
               SnapSpecialIcon(:id="r.id")
             span.special-row__text
-              span.special-row__name.game-text {{ t(`snap.special.${r.id}.name`) }}
-              span.special-row__desc {{ t(`snap.special.${r.id}.desc`) }}
+              span.special-row__name.game-text {{ t(`${specialText(r.id)}.name`) }}
+              span.special-row__desc {{ t(`${specialText(r.id)}.desc`) }}
               span.special-row__have {{ t('snap.specials.have', { n: r.have }) }}
             span.special-row__buy(:style="{ '--chip': chipArt, '--gem': gemArt, '--tip': tipArt, '--chip-clear': chipArt ? 'transparent' : undefined, '--gem-clear': gemArt ? 'transparent' : undefined, '--tip-clear': tipArt ? 'transparent' : undefined }")
               span.special-row__packline(@click.stop)
@@ -281,7 +281,7 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
                 ) ?
               Transition(name="tip-pop")
                 span.special-row__tip(v-if="helpId === r.key" role="tooltip" @pointerdown.stop @click.stop)
-                  | {{ t(r.id === 'airstrike' ? 'snap.airstrike.packHelp' : 'snap.specials.packHelp', { n: r.s.pack, name: t(`snap.special.${r.id}.name`) }) }}
+                  | {{ t(r.id === 'airstrike' ? 'snap.airstrike.packHelp' : 'snap.specials.packHelp', { n: r.s.pack, name: t(`${specialText(r.id)}.name`) }) }}
               span.special-row__buttons(@click.stop)
                 FButton(size="sm" tone="gold" :is-disabled="coins < r.s.price" @click="buySpecial(r.s)")
                   span.price-row
@@ -535,8 +535,8 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
     animation: deny 0.4s ease
 .special-row__icon
   flex: none
-  width: 3rem
-  height: 3rem
+  width: 4.2rem
+  height: 4.2rem
 .special-row__text
   flex: 1
   min-width: 0
@@ -657,6 +657,25 @@ const puckOf = (id: string): PuckSkin => PUCK_SKINS.find((p) => p.id === id) ?? 
     transform: translateX(-4px)
   40%, 80%
     transform: translateX(4px)
+// a phone held upright: the words get the width, the price line sits under them (it was one word a line)
+@media (max-width: 480px)
+  .special-row, .special-row.is-painted
+    flex-wrap: wrap
+    gap: 0.35rem 0.6rem
+    padding: 0.5rem 1.5rem 0.6rem 1.3rem
+  .special-row__icon
+    width: 3.9rem
+    height: 3.9rem
+  .special-row__buy
+    flex: 1 0 100%
+    flex-direction: row
+    justify-content: space-between
+  .special-row__tip
+    right: 0.7rem
+    top: 0.5rem
+    transform: none
+    &::after
+      display: none
 @media (min-width: 640px)
   .shop-card__swatch, .shop-card__checker
     width: 3.5rem

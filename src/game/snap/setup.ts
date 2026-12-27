@@ -1,26 +1,41 @@
-// Who sets the table (roadmap #13, owner 27 Dec 2026): on the first visit of stages 2, 3 and 4 a helper brings the new
-// line-up while the new rival lands on its chair: a pin machine, an egg box turned over like a cake tin (its torn
-// halves are the stage's walls), a billiard rack that ends up as the rival's hat.
+// Who sets the table (roadmap #13; owner 27 Dec 2026: on every stage, every visit and every new round, for everybody):
+// a helper brings the rival's line-up while the rival lands on its chair, or thumps the table if it sits there already.
+// Every stage has its own. The first three are here: a pin machine, an egg box turned over like a cake tin (its torn
+// halves are the stage's walls), a billiard rack that ends up as the rival's hat; the others are in setupMoves.ts.
 //
 // Pure pictures: in the rules the pieces stand in their places from the first moment, so the player can pull at once.
 // The rules it keeps: over after SETUP_S; one thump (the rival's) shakes the eggs out; a shot ends it within CUT_S;
-// after a loss the eggs only pop up (POP_S); it comes from the side, never from above and never over the player's own.
+// it comes from the side, never from above and never over the player's own. With reduced motion there is none.
 // DOM-free and three-free. Places are board cells from the board's middle (x right, z to the player, y up), times are s.
-export type SetupKind = 'pins' | 'box' | 'rack'
-export const SETUPS: Readonly<Record<string, SetupKind>> = Object.freeze({ 'w1-2': 'pins', 'w1-3': 'box', 'w1-4': 'rack' })
-export const setupOf = (stageId: string): SetupKind | null => SETUPS[stageId] ?? null
-export const SETUP_S = 0.85, CUT_S = 0.15, POP_S = 0.35
-/** The rival's landing (half of `ACT_S.arrive`, comedy.ts): everything lets go on it. */
-export const THUMP_S = 0.425
+import { END, MOVES, T, type Ctx, type Cue, type MoveKind, type Puff, type Spot } from './setupMoves'
+
+export type { Spot } from './setupMoves'
+type OldKind = 'pins' | 'box' | 'rack'
+export type SetupKind = OldKind | MoveKind
+export const SETUPS: Readonly<Record<string, SetupKind>> = Object.freeze({
+  'w1-1': 'quilt', 'w1-2': 'pins', 'w1-3': 'box', 'w1-4': 'rack', 'w1-5': 'plank',
+  'w2-1': 'crate', 'w2-2': 'holes', 'w2-3': 'geese', 'w2-4': 'trolley', 'w2-5': 'claws',
+  'w3-1': 'stones', 'w3-2': 'snow', 'w3-3': 'floe', 'w3-4': 'ship', 'w3-5': 'whirl',
+  'w4-1': 'gum', 'w4-2': 'cloche', 'w4-3': 'portal', 'w4-4': 'balloons', 'w4-5': 'mould',
+  'w5-1': 'magnet', 'w5-2': 'springs', 'w5-3': 'hat', 'w5-4': 'ufo', 'w5-5': 'capsule',
+  'w6-1': 'curtain', 'w6-2': 'coffin', 'w6-3': 'bats', 'w6-4': 'mirror', 'w6-5': 'gloves'
+})
+/** Remix boards take them in turn: those that suit any line-up on any table. */
+export const REMIX_KINDS: readonly MoveKind[] = Object.freeze(['crate', 'balloons', 'capsule', 'stones', 'magnet', 'holes', 'springs', 'geese', 'cloche', 'ufo', 'gum', 'whirl', 'claws', 'bats', 'portal', 'hat'])
+export const setupOf = (stageId: string): SetupKind | null => { const n = /^remix-(\d+)$/.exec(stageId); return SETUPS[stageId] ?? (n ? REMIX_KINDS[(Number(n[1]) * 7) % REMIX_KINDS.length]! : null) }
+export const SETUP_S = END, CUT_S = 0.15, POP_S = 0.35
+/** The rival's landing (half of `ACT_S.arrive` and of `ACT_S.thump`, comedy.ts): everything lets go on it. */
+export const THUMP_S = T
+const isOld = (k: SetupKind): k is OldKind => k === 'pins' || k === 'box' || k === 'rack'
 /** The one pin that holds on (its place in the line-up: the right end of the back row). */
 export const LAST_PIN = 3
 
 /** Where things are: middle of the line-up per kind (z), as the stages in stages/world1.ts place it. */
-export const SETUP_Z: Readonly<Record<SetupKind, number>> = Object.freeze({ pins: -1.94, box: -3.1, rack: -2.46 })
+export const SETUP_Z: Readonly<Record<OldKind, number>> = Object.freeze({ pins: -1.94, box: -3.1, rack: -2.46 })
 /** The box, upside down on the board: its middle this high. */
 const BOX_REST = 0.48, BOX_TEAR = 0.62, BOX_LAND = 0.8, RACK_FLY = 0.45, RACK_Y = 0.02
 
-export interface Place { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number }
+export interface Place { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number; /** Its own stretch along x and y, on top of `s`. */ sx?: number; sy?: number }
 const place = (x: number, y: number, z: number, o: Partial<Place> = {}): Place => ({ x, y, z, rx: 0, ry: 0, rz: 0, s: 1, ...o })
 /** What one egg does besides standing there. `size` 0: it is not to be seen. */
 export interface Shift { x: number; y: number; z: number; pitch: number; roll: number; tall: number; size: number; scared: boolean }
@@ -52,12 +67,15 @@ const boxAt = (t: number, off: number, head: Place | null): Place => {
 const rackX = (t: number, off: number): number => off * (1 - out(at(t, 0, 0.28))), rackLow = (t: number): number => 0.62 * (1 - io(at(t, 0.14, 0.28)))
 const rackRattle = (t: number): number => (t > 0.28 && t < 0.43 ? 0.2 * sin((t - 0.28) * 84) * (1 - at(t, 0.28, 0.43) * 0.4) : 0)
 
-/** Egg `i` of the line-up, standing at (x, z). `foot`: the middle of its round foot (it turns about that). Null: it just stands. */
-export const eggShift = (kind: SetupKind, m: Moment, i: number, x: number, z: number, foot = 0): Shift | null => {
-  const t = held(m), k = snap(m); if (k >= 1 || t >= 1.4) return null
+const ctx = (m: Moment, line: readonly Spot[], head: Place | null = null): Ctx => ({ t: held(m), off: m.off, line, head })
+/** Egg `i` of the line-up `line`. `foot`: the middle of its round foot (it turns about that). Null: it just stands. */
+export const eggShift = (kind: SetupKind, m: Moment, i: number, line: readonly Spot[], foot = 0): Shift | null => {
+  const t = held(m), k = snap(m), e = line[i]; if (!e || k >= 1 || t >= 1.4) return null
+  const { x, z } = e
   const o: Shift = { x: 0, y: 0, z: 0, pitch: 0, roll: 0, tall: 1, size: 1, scared: false }, odd = i % 2 ? 1 : -1; void x
   if (t <= 0) return { ...o, size: 0 }
-  if (kind === 'pins') {
+  if (!isOld(kind)) MOVES[kind].egg(ctx(m, line), i, o)
+  else if (kind === 'pins') {
     const late = i === LAST_PIN, rel = late ? 0.66 : THUMP_S + 0.005 + i * 0.004, hang = Math.max(0, pinY(t) - HANG)
     if (t < rel) { o.x = pinX(t, m.off); o.y = hang; o.scared = late && t > 0.45; o.roll = o.scared ? 0.35 * sin(t * 42) : 0.12 * (1 - out(at(t, 0, 0.25))) + 0.05 * sin(t * 20 + i) }
     else if (late) { const u = at(t, rel, 0.82); o.x = pinX(rel, m.off) * (1 - u); o.y = 0.3 * (1 - u) + 0.75 * sin(u * PI); o.roll = -0.5 * sin(u * PI) + 0.12 * ring(t, 0.82, 7, 30); if (t > 0.82) o.tall = 1 - 0.3 * exp(-(t - 0.82) * 14); o.scared = t < 1.05 }
@@ -78,12 +96,13 @@ export const eggShift = (kind: SetupKind, m: Moment, i: number, x: number, z: nu
 /** After a loss (or any later visit): they only pop up, one after the other. */
 export const eggPop = (t: number, i: number): number => { const k = at(t, i * 0.01, POP_S - 0.1 + i * 0.01); return k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2 }
 
-/** The helper's parts: 0 the machine, the box or the rack; 1 and 2 the torn halves on their way to the walls. Null: not to be seen. */
-export type Parts = [Place | null, Place | null, Place | null]
+/** The helper's parts, as many as its model has (view3d/helpers.ts); box: 1 and 2 are the torn halves on their way to the walls. Null: not to be seen. */
+export type Parts = (Place | null)[]
 /** `head`: the rack as a hat on the rival's head; `walls`: the middles of the stage's walls and how they lie. */
-export const helperParts = (kind: SetupKind, m: Moment, head: Place | null, walls: readonly { x: number; z: number; ry: number }[] = []): Parts => {
+export const helperParts = (kind: SetupKind, m: Moment, head: Place | null, line: readonly Spot[] = [], walls: readonly { x: number; z: number; ry: number }[] = []): Parts => {
   const t = held(m), gone = snap(m), none: Parts = [null, null, null]; if (m.t <= 0) return none
   const swept = (p: Place): Place | null => (gone >= 1 ? null : gone > 0 ? { ...p, x: p.x + (m.off + 4) * inn(gone), y: p.y + 1.6 * gone } : p)
+  if (!isOld(kind)) return gone >= 1 || t >= SETUP_S ? [] : MOVES[kind].parts(ctx(m, line, head)).map((p) => p && swept(p))
   if (kind === 'pins') return t >= SETUP_S ? none : [swept(place(pinX(t, m.off), pinY(t), SETUP_Z.pins, { rz: 0.03 * ring(t, THUMP_S) })), null, null]
   if (kind === 'box') {
     if (t < BOX_TEAR) return [swept(boxAt(t, m.off, head)), null, null]
@@ -101,14 +120,16 @@ export const helperParts = (kind: SetupKind, m: Moment, head: Place | null, wall
 /** The box's halves are the stage's walls: until they land none stand there. */
 export const wallsUp = (kind: SetupKind, m: Moment): boolean => kind !== 'box' || m.cut !== null || m.t >= BOX_LAND
 /** Little clouds: where, since when (s) and how big. */
-export const PUFFS: Readonly<Record<SetupKind, readonly (readonly [x: number, z: number, at: number, size: number])[]>> = Object.freeze({
+const PUFFS: Readonly<Record<OldKind, readonly Puff[]>> = Object.freeze({
   pins: [[-1.44, -3.2, 0.49, 0.4], [1.44, -3.2, 0.82, 0.45], [0, -0.7, 0.49, 0.4], [-0.6, -1.9, 0.49, 0.35], [0.7, -2, 0.49, 0.35]],
   box: [[-2.2, -2.3, 0.28, 0.6], [0, -2.1, 0.28, 0.5], [2.2, -2.3, 0.28, 0.6], [-1.85, 0.15, 0.8, 0.6], [1.85, 0.15, 0.8, 0.6]],
   rack: [[-1.6, -1.7, 0.3, 0.4], [1.6, -1.7, 0.3, 0.4], [0, -0.9, 0.36, 0.45]]
 })
 /** What one hears: which sound (public/audio/sfx/snap), when, how loud. */
-export const CUES: Readonly<Record<SetupKind, readonly (readonly [name: string, at: number, volume: number, rate?: number])[]>> = Object.freeze({
+const CUES: Readonly<Record<OldKind, readonly Cue[]>> = Object.freeze({
   pins: [['snap/whirr', 0, 0.05], ['snap/clack', 0.49, 0.07, 0.85], ['snap/squeak', 0.6, 0.025, 1.7], ['snap/plop', 0.8, 0.05]],
   box: [['snap/whistle', 0, 0.03, 1.4], ['snap/carton', 0.27, 0.08], ['snap/rip', 0.6, 0.06], ['snap/carton', 0.79, 0.05, 1.3]],
   rack: [['snap/rattle', 0.02, 0.06], ['snap/whistle', 0.47, 0.03, 1.3], ['snap/clack', 0.85, 0.07, 0.7]]
 })
+export const puffsOf = (kind: SetupKind, line: readonly Spot[]): readonly Puff[] => (isOld(kind) ? PUFFS[kind] : MOVES[kind].puffs(line))
+export const cuesOf = (kind: SetupKind): readonly Cue[] => (isOld(kind) ? CUES[kind] : MOVES[kind].cues)

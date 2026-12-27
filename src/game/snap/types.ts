@@ -19,7 +19,7 @@ export type PuckOwner = 'player' | 'npc'
  *   • orbit  — after first impact, curves in a small ellipse, sweeping pucks.
  * A special is put on the shot puck at launch (#base-43..46) and stays on it.
  */
-export type SpecialPuckType = 'normal' | 'glue' | 'bomb' | 'orbit'
+export type SpecialPuckType = 'normal' | 'glue' | 'bomb' | 'orbit' | 'freezer' | 'magnet' | 'splitter'
 
 export interface Puck {
   id: number

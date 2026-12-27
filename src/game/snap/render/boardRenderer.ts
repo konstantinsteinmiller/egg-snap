@@ -67,7 +67,7 @@ export interface BoardScene {
 
 /** Each special's colour (shop swatch, ring, selector). */
 export const SPECIAL_COLOR: Record<Exclude<SpecialPuckType, 'normal'>, string> = {
-  glue: '#7cd66b', bomb: '#ff7a3c', orbit: '#6bb8ff'
+  glue: '#7cd66b', bomb: '#ff7a3c', orbit: '#6bb8ff', freezer: '#8fe3ff', magnet: '#ff5d6c', splitter: '#ffb84d'
 }
 
 type Layer = (ctx: CanvasRenderingContext2D, s: BoardScene) => void
@@ -681,7 +681,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   if (special === 'bomb') primeBombFx()
   const mark = paintedMark(p.unit === 'bomb' || special === 'bomb' ? 'bomb'
     : p.unit === 'light' || p.unit === 'freezer' || p.unit === 'splitter' || p.unit === 'shard' || p.unit === 'magnet' ? p.unit
-      : p.unit && p.unit !== 'normal' ? null : special === 'glue' ? 'glue' : special === 'orbit' ? 'orbit' : null)
+      : p.unit && p.unit !== 'normal' ? null : special === 'normal' ? null : special)
   if (mark) {
     const bombMark = p.unit === 'bomb' || special === 'bomb'
     let k = bombMark ? 1.3 : p.unit === 'shard' ? 1.05 : 1.2
@@ -691,9 +691,9 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     if (egg) k *= bombMark ? 0.7 : 0.6
     ctx.save()
     ctx.translate(bx, by)
-    if (p.unit === 'freezer') ctx.rotate(s.time * 0.6)
-    else if (p.unit === 'splitter' || special === 'orbit') ctx.rotate(p.spin + (special === 'orbit' && (p.orbitT ?? 0) > 0 ? s.time * 6 : 0))
-    else if (p.unit === 'magnet' && (p.vx !== 0 || p.vy !== 0)) ctx.rotate(Math.sin(s.time * 30) * 0.12)
+    if (p.unit === 'freezer' || special === 'freezer') ctx.rotate(s.time * 0.6)
+    else if (p.unit === 'splitter' || special === 'splitter' || special === 'orbit') ctx.rotate(p.spin + (special === 'orbit' && (p.orbitT ?? 0) > 0 ? s.time * 6 : 0))
+    else if ((p.unit === 'magnet' || special === 'magnet') && (p.vx !== 0 || p.vy !== 0)) ctx.rotate(Math.sin(s.time * 30) * 0.12)
     const w = r * k
     const h = (w * mark.naturalHeight) / mark.naturalWidth
     ctx.drawImage(mark, -w / 2, -h / 2 + (p.unit === 'bomb' || special === 'bomb' ? r * 0.06 : 0), w, h)
@@ -727,6 +727,9 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   else if (p.unit === 'magnet') drawMagnetMark(ctx, r, s.time, p.vx !== 0 || p.vy !== 0)
   else if (p.unit === 'ohm') drawDrOhm(ctx, r, s.time, p.vx !== 0 || p.vy !== 0)
   else if (special === 'glue') drawGlueMark(ctx, r)
+  else if (special === 'freezer') drawFreezerMark(ctx, r, s.time)
+  else if (special === 'magnet') drawMagnetMark(ctx, r, s.time, p.vx !== 0 || p.vy !== 0)
+  else if (special === 'splitter') drawJawbreakerMark(ctx, r, p.id)
   else if (special === 'orbit') drawOrbitMark(ctx, r, s.time, (p.orbitT ?? 0) > 0)
   if (p.blasted && p.fallT < 0.35) {
     ctx.fillStyle = `rgba(255,240,200,${0.8 * (1 - p.fallT / 0.35)})`

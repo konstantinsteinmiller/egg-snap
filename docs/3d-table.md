@@ -20,7 +20,7 @@ the lightest 3D step: measured, it is quicker there than the 2D board (`wants3d.
 | Small solid things (smoke, crumbs, stars, notes, the parts of every sign), one instanced draw per kind | `view3d/toys.ts`, `bits.ts` |
 | The aim, the strength ring, danger and target rings, built from them; the strength's colour | `view3d/gizmo.ts`, `snap/strength.ts` |
 | See-through things: egg white and yolk, goo, the snore bubble, ice | `view3d/gel.ts` |
-| A rival's egg that breaks open beside the board | `view3d/broken.ts` |
+| An egg, the rival's or the player's, that breaks open beside the board | `view3d/broken.ts` |
 | The Air Strike: airship, basket, pilot, bomb | `view3d/airship.ts` |
 | How the rival's eggs look this round | `snap/looks.ts` |
 | One egg turning on a DOM canvas (the gift screen) | `view3d/pedestal.ts` |
@@ -50,7 +50,7 @@ the lightest 3D step: measured, it is quicker there than the 2D board (`wants3d.
 - **Everything on the table is solid:** what hatches, the airship, smoke, crumbs, stars, notes, and all the signs of a pull.
   Signs wear an ink line and glow a little, so a shadow never hides their colour. Flat stay the paintings of hits, belts,
   portals and frost on the ground, the splat on the glass and the shield over a block.
-- **A rival's egg that falls off** breaks in two on the table (`broken.ts`). It is a small simulation, not a film: height of the
+- **An egg that falls off** (either side's) breaks in two on the table (`broken.ts`). It is a small simulation, not a film: height of the
   break, throw, spin, how each half comes to lie (on its side, on its rim, upside down), size of the puddle and whether
   the yolk holds are thrown anew each time; shells bounce, rock, push each other aside and stay off the frame. After 10 s
   they sink into the table, the fluid soaks away and nothing is left to draw. At most 8 lie there, the oldest sinks first.
@@ -109,6 +109,11 @@ A mark's rim is the real reach: it takes the same number the rule uses (`tests/s
 - Hatchlings, extras, specials' heads and the airship are in `tools/blender/hatchlings.py`; `eggs.mjs hatch|extra|head|air` builds a
   group, `--lo` its light twins. After changing a hatchling: `node tools/blender/hatch-art.mjs --port <vite port>` renders its
   picture for the result card and the album.
+- After changing any `egg-*`, `head-*` or `air-*` model: `node tools/blender/unit-art.mjs --port <vite port>` renders the special units'
+  pictures (`public/images/snap/units3d`): bodies cut at the neck and heads in one frame, stacked by `SnapSpecialIcon.vue`.
+- Does something stick into a hat, a collar or an eye? `blender -b --factory-startup --python tools/blender/clash.py -- [ids] [--pairs]`
+  measures it (`--pairs`: every rival with every extra). What each rival may wear is the table `FITS` in `src/game/snap/looks.ts`.
+  To look at it: `tools/blender/egg-sheet.html?ids=egg-w1,egg-w1+extra-shades&w=300` (`&lo=1`: the light models).
 - The things on the six tables: `node tools/blender/props.mjs [1 2 …]` (definitions in `tools/blender/props.py`), to
   `public/models/table/`, sources to `art-3d/table/`. Keep the opponent's spots free: (−7, 0) and, on upright phones, (0, 6.5).
 - Contact sheets, with `npx vite --port 5391` running: `node tools/blender/sheet.mjs <out.png> "ids=egg-w1,egg-w2&cols=8" --port 5391` for eggs,

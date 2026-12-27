@@ -9,7 +9,7 @@ import { BLAST_S, type HitKind, type Vfx } from '../render/vfx'
 import { blastRadius, isLiveBomb } from '../sim/explosion'
 import type { World } from '../sim/world'
 import type { Puck } from '../types'
-import { eggPop, eggShift, helperParts, PUFFS, SETUP_S, wallsUp, type Moment, type Place, type SetupKind } from '../setup'
+import { eggPop, eggShift, helperParts, puffsOf, SETUP_S, wallsUp, type Moment, type Place, type SetupKind, type Spot } from '../setup'
 import { HOST_BOX } from '../view/hostSpot'
 import { ELEVATION, fitCamera, project, scaleAt, unproject, WAIST, type Camera, type Seat } from '../view/projection'
 import { AIR_MODELS, Airship } from './airship'
@@ -26,8 +26,11 @@ import { arcs, arrow, ARROW, beads, danger, gauge, pointer, target } from './giz
 import { Hands, type HandModel, type Hold } from './hand'
 import { HATCHES, Hatchery, hatchPose } from './hatch'
 import { FINALE } from '../comedy'
+import { POP_S } from '../hatchMoves'
+import { HATCH_SIZE, finalePose } from '../hatchShow'
+import { Skeleton } from './limbs'
 import { danceOf, dancePose, type Flair } from '../dances'
-import { roomFor } from '../looks'
+import { hostWears, wearOf } from '../looks'
 import { strengthColor } from '../strength'
 import { SLAM_AIR_S, TEETER_S } from '../sim/play'
 import { FLY_S, REPLY_S, THINGS } from '../tricks'
@@ -55,7 +58,7 @@ export type Tier = 'high' | 'mid' | 'low'
 /** What a scene shows this frame besides the match. */
 export interface Show { /** The view is turning: no use for a picture of what stands still. */ turning?: boolean; /** The close-up of the big egg (closeUp.ts). */ shift?: Shift | null; zoom: number; flip: boolean; world: number; aims: ReadonlyMap<symbol, AimFeed>; host: HostFeed | null; /** Only the card's little table: a picture held over the board (the hand, a special on its way). */ sprites?: { path: string; x: number; y: number; z: number; w: number; h: number; rot: number; alpha: number }[] }
 interface Box { left: number; top: number; width: number; height: number }
-const SPECIAL = { glue: COLOR.glue, bomb: COLOR.bomb, orbit: COLOR.orbit } as const
+const SPECIAL = { glue: COLOR.glue, bomb: COLOR.bomb, orbit: COLOR.orbit, freezer: COLOR.frost, magnet: '#ff5d6c', splitter: '#ffb84d' } as const
 /** Every hit wears its own painting (ui-todo FX-06/07), early and late; `band`: where its ring sits, as a share of the picture. */
 const HIT: Record<HitKind, { early: string; late?: string; band: number; tint?: string }> = {
   puck: { early: 'images/snap/el/impact-ring.webp', late: 'images/snap/el/impact-ring-2.webp', band: 0.58, tint: '#ffe08a' }, frost: { early: FX('frost-ring'), late: FX('frost-ring-2'), band: 0.62 },
@@ -99,7 +102,7 @@ export class Diorama {
   private table: Table; private props = new Props(); private air = new Airship(); private eggs: Eggs; private lives = new Lives(); private light: Light; private hands: Hands; private holds: Hold[] = []
   /** Where the big egg's middle is on the stage (css px), for its close-up. */ hostAt: { x: number; y: number } | null = null; private hatchery = new Hatchery(); private last = 0; private hostHop = 0; private show: Show | null = null
   private toys: Toys; private gel: Gel; private broken = new Broken(); private headed = new Map<number, { kind: string; at: number }>()
-  private helper = new Helper(); /** The line-up as it was set: which egg is which. */ private lineup = new Map<number, number>(); /** Where a hat sits on the big egg. */ private head: Place | null = null;
+  private helper = new Helper(); /** The line-up as it was set: which egg is which. */ private lineup = new Map<number, number>(); /** … and where, on the table. */ private line: Spot[] = []; /** Where a hat sits on the big egg. */ private head: Place | null = null;
   private flyers = new Flyers(); private fear: { k: number; x: number; z: number; dx: number; dz: number } | null = null; private danced = false; private tiptoe = 0; private matchOf: unknown = null; /** Where a piece stands on the stage (css px), for the close-up. */ watched: { id: number; at: { x: number; y: number } | null } = { id: -1, at: null }
   private get seen(): Seen { const v = this.view!; return { yaw: v.yaw, pitch: v.pitch, now: this.last } }
   private bits(list: readonly Bit[], x: number, y: number, z: number, r: number, f: Frame): void { const v = this.seen; for (const b of list) if (b.alpha > 0.01 && !putBit(this.toys, this.gel, b, x + b.x * r, y + b.y * r, z + b.z * r, b.w * r, v)) this.mid.art(f.atlas.get(b.art), x + b.x * r, y + b.y * r, z + b.z * r, b.w * r, b.rot, b.alpha, true) }
@@ -126,10 +129,10 @@ export class Diorama {
   get baked(): boolean { return this.table.baked }
   /** Every material this scene uses, ready to compile: a piece of each model, solid and seen through. */
   pose(skins: { skin: string; side: Puck['owner'] }[]): void {
-    this.eggs.begin(); for (const s of skins) { const m = this.o.shelf.model(s.skin, s.side); if (m) for (const alpha of [1, 0.5]) { this.eggs.add(m, { ...this.still(0, 0, 0, 0.4), alpha }); this.eggs.add(m, { ...this.still(0, 0, 0, 0.4), alpha, cut: LOWER }) } } this.eggs.end()
+    this.eggs.begin(); for (const s of skins) { const m = this.o.shelf.model(s.skin, s.side); if (m) for (const alpha of [1, 0.5]) { this.eggs.add(m, { ...this.still(0, 0, 0, 0.4), alpha }); this.eggs.add(m, { ...this.still(0, 0, 0, 0.4), alpha, cut: LOWER }) } if (m?.rig) this.eggs.add(m, this.still(0, 0, 0, 0.4), this.skeleton(m)!.bones) } this.eggs.end()
     this.toys.warm(); this.gel.warm()
     if (this.o.hand) this.hands.set(this.o.hand)
-    this.table.mesh.visible = this.props.mesh.visible = true; if (playFeed.setup) this.helper.build(playFeed.setup.kind)
+    this.table.mesh.visible = this.props.mesh.visible = true;
   }
 
   private aimCamera(zoom: number, shift?: Shift | null): void {
@@ -151,7 +154,7 @@ export class Diorama {
     this.aimCamera(show.zoom, show.shift)
     for (const m of [this.floor, this.mid, this.over]) m.begin()
     this.eggs.begin(); this.toys.begin(); this.gel.begin()
-    if (this.matchOf !== w) this.lineup = new Map(w.pucks.filter((p) => p.owner === 'npc').map((p, i) => [p.id, i]))
+    if (this.matchOf !== w) { const theirs = w.pucks.filter((p) => p.owner === 'npc'); this.lineup = new Map(theirs.map((p, i) => [p.id, i])); this.line = theirs.map((p) => ({ x: f.X(p.x, p.y), z: f.Z(p.x, p.y), r: p.radius })) }
     const mo = this.setup = this.moment(f, flip), hide = !!mo && !mo.again && !wallsUp(mo.kind, mo); f.bare = hide && !this.lite
     this.props.update(w, f, flip); const still = this.lite ? { ...this.props.still, pop: 1 } : f.bare ? { ...this.props.still, pop: -0.02 } : this.props.still // (weak devices: the walls stand at once, every step of their rise is a new picture)
     if (this.table.update(s, now, show.world, flip, still)) this.light.dirty = true
@@ -190,14 +193,15 @@ export class Diorama {
   /** The helper itself: it brings the line-up; the rack stays as a hat until the shell under it bursts. */
   private help(w: World, f: Frame): void {
     const m = this.setup, fin = this.show!.host?.finale, ft = fin ? f.now - fin.at - FINALE.burst : -1
+    if (m && !m.again) this.helper.build(m.kind, this.line) // (its model stands ready before it comes)
     if (!m || (m.again && m.kind !== 'rack')) { this.helper.hide(); return }
     if (fin && ft >= 0) { // it flies off the bursting shell
       const h = this.head; if (!h || ft > 0.9 || m.kind !== 'rack') { this.helper.hide(); return }
-      this.helper.show('rack', [{ ...h, x: h.x + ft * 3, y: h.y + 5 * ft - 7 * ft * ft, rx: ft * 5, rz: ft * 9 }, null, null]); return
+      this.helper.show('rack', this.line, [{ ...h, x: h.x + ft * 3, y: h.y + 5 * ft - 7 * ft * ft, rx: ft * 5, rz: ft * 9 }, null, null]); return
     }
     const walls = m.kind === 'box' && m.t < SETUP_S ? ((liveMechanics(w).find((q) => q.id === 'walls')?.params.segments as number[][] | undefined) ?? []).map(([ax, ay, bx, by]) => ({ x: f.X((ax! + bx!) / 2, 0), z: f.Z(0, (ay! + by!) / 2), ry: -Math.atan2(by! - ay!, bx! - ax!) })) : []
-    this.helper.show(m.kind, helperParts(m.kind, m, this.head, walls))
-    if (!m.again && m.t < 1.3) for (const [x, z, at, size] of PUFFS[m.kind]) { const u = (m.t - at) / 0.4; if (u > 0 && u < 1 && (m.cut === null || at < m.cut)) this.toys.add('puff', x, 0.12 + u * 0.3, z, size * (0.45 + 0.5 * u) * Math.min(1, (1 - u) * 2.5), '#e9d3ae', x, u) }
+    this.helper.show(m.kind, this.line, helperParts(m.kind, m, this.head, this.line, walls))
+    if (!m.again && m.t < 1.3) for (const [x, z, at, size] of puffsOf(m.kind, this.line)) { const u = (m.t - at) / 0.4; if (u > 0 && u < 1 && (m.cut === null || at < m.cut)) this.toys.add('puff', x, 0.12 + u * 0.3, z, size * (0.45 + 0.5 * u) * Math.min(1, (1 - u) * 2.5), '#e9d3ae', x, u) }
   }
 
   /** A special's emblem on its enamel pin. */
@@ -235,13 +239,13 @@ export class Diorama {
     const su = this.setup, nth = su && su.t < 1.4 && !ghost && p.owner === 'npc' && !p.falling && Math.hypot(p.vx, p.vy) < 0.05 ? this.lineup.get(p.id) : undefined
     if (su && nth !== undefined) { // the helper still has it
       if (su.again) { const k = eggPop(su.t, nth); o.r *= k; ground = Math.min(1, k) } else {
-        const q = eggShift(su.kind, su, nth, x, z, FOOT * r); if (q) { x += q.x; z += q.z; o.x += q.x; o.y += q.y; o.z += q.z; o.pitch += q.pitch; o.roll += q.roll; o.tall *= q.tall; o.r *= q.size; ground = Math.min(1, q.size); if (q.scared) { o.mouth = 'oh'; o.brow = -0.3 } }
+        const q = eggShift(su.kind, su, nth, this.line, FOOT * r); if (q) { x += q.x; z += q.z; o.x += q.x; o.y += q.y; o.z += q.z; o.pitch += q.pitch; o.roll += q.roll; o.tall *= q.tall; o.r *= q.size; ground = Math.min(1, q.size); if (q.scared) { o.mouth = 'oh'; o.brow = -0.3 } }
       }
     }
     if (!ghost) this.play(p, o, m, s, f, x, z)
-    const look = p.owner === 'npc' && tall ? playFeed.look : null, wears = look && roomFor(p.skin) ? look.wear[(this.lineup.get(p.id) ?? p.id) % 2]! : null; if (look) o.hue = look.hue
+    const look = p.owner === 'npc' && tall ? playFeed.look : null, wears = look ? wearOf(look, p.skin)[(this.lineup.get(p.id) ?? p.id) % 2]! : null; if (look) o.hue = look.hue
     if (!p.falling || ghost) { /* it stands */ } else if (this.broken.has(p.id)) return
-    else if (p.owner === 'npc' && tall && !inside && !p.holed && !p.blasted && p.fallT >= LAND && !this.flyers.has(p.id)) { const g = this.show!.flip ? -1 : 1; this.broken.add(p, look?.hue ?? 0, now, x, z, s.units / 2, p.vx * g, p.vy * g, m.top); playFeed.onBreak?.(); return }
+    else if (tall && !inside && !p.holed && !p.blasted && p.fallT >= LAND && !this.flyers.has(p.id)) { const g = this.show!.flip ? -1 : 1; this.broken.add(p, look?.hue ?? 0, now, x, z, s.units / 2, p.vx * g, p.vy * g, m.top); playFeed.onBreak?.(); return }
     const dim = ghost ? undefined : s.ghost?.dim; if (ghost) o.alpha = ghost.alpha; else if (dim !== undefined && s.ghost!.movedAt?.has(p.id) && s.ghost!.t >= s.ghost!.movedAt.get(p.id)!) o.alpha = dim
     if (!tall) { o.tall = 1; o.roll *= 0.25; o.pitch *= 0.25 }
     const ride = rideAt(x, z, s.units); if (!p.falling) o.y += ride
@@ -402,7 +406,7 @@ export class Diorama {
     if (kind === 'none' || f.calm) return; const k = (t * 0.9 + id * 0.37) % 1, side = id % 2 ? 1 : -1
     this.bits([{ art: FX(kind === 'notes' ? 'joke-note' : kind === 'sparks' ? 'spark' : kind === 'puff' ? 'pop-puff' : 'dust'), x: side * (0.8 + k * 0.7), y: kind === 'dust' ? 0.2 + k * 0.4 : 1.2 + k * 1.3, z: 0.3, w: kind === 'sparks' ? 0.3 : 0.38, rot: side * k, alpha: Math.min(1, 5 * k, 2 * (1 - k)) * (kind === 'puff' ? 0.6 : 1) }], x, y, z, r, f)
   }
-  /** The rival's eggs that broke on the table (broken.ts): both halves, the white and the yolk. */
+  /** The eggs that broke on the table, the rival's and the player's (broken.ts): both halves, the white and the yolk. */
   private messes(f: Frame): void {
     const y = -SLAB; this.broken.step(this.dt, f.calm); this.broken.each(f.now, (q, t, sunk) => {
       const m = this.o.shelf.model(q.skin, 'npc'); if (!m) return
@@ -423,9 +427,9 @@ export class Diorama {
     this.flyers.each(f.now, (q, t) => {
       const m = this.o.shelf.model(q.skin, q.owner); if (!m) return
       const o = this.still(q.x, 0, q.z, q.r), bits = poseFlight(q, t, o, glass, f.calm)
-      const look = q.owner === 'npc' && m.top > 1.5 ? playFeed.look : null; if (look) o.hue = look.hue
+      const tall = m.top > 1.5, hue = q.owner === 'npc' && tall ? playFeed.look.hue : 0; o.hue = hue
       // one that met something hard breaks before it
-      if (look && q.to && t > FLY_S + 0.14 && ['ding', 'clang', 'crumble'].includes(q.to.reply) && !this.broken.has(q.id)) { const bx = q.to.x, bz = q.to.z + q.to.r + q.r * 1.3, H = v.units / 2 + 0.32 + q.r; if (Math.abs(bx) > H || Math.abs(bz) > H) { this.broken.add({ id: q.id, skin: q.skin, radius: q.r }, look.hue, f.now, bx, bz, 0, 0, 0, m.top); playFeed.onBreak?.() } }
+      if (tall && !HATCHES[q.skin] && q.to && t > FLY_S + 0.14 && ['ding', 'clang', 'crumble'].includes(q.to.reply) && !this.broken.has(q.id)) { const bx = q.to.x, bz = q.to.z + q.to.r + q.r * 1.3, H = v.units / 2 + 0.32 + q.r; if (Math.abs(bx) > H || Math.abs(bz) > H) { this.broken.add({ id: q.id, skin: q.skin, radius: q.r }, hue, f.now, bx, bz, 0, 0, 0, m.top); playFeed.onBreak?.() } }
       if (o.r > 0.005 && !this.broken.has(q.id)) this.eggs.add(m, o)
       this.bits(bits, 0, 0, 0, 1, f)
       if (!q.landed && t >= (q.to ? FLY_S : GLASS_FLY)) { q.landed = true; playFeed.onHit?.(q.to ? q.to.reply : 'glass', q.to?.id ?? null, q.owner) }
@@ -473,7 +477,7 @@ export class Diorama {
       const [snot, rest] = [bits.filter((b) => b.art.includes('bubble')), bits.filter((b) => !b.art.includes('bubble'))]; this.bits(rest, o.x, o.y, o.z, r, f)
       if (m.top > 1.5 && act && (act.kind === 'nap' || act.kind === 'wake')) this.snore(m, o, snot[0], now - act.at, act.kind === 'wake', f)
     }
-    if (m.top > 1.5) { o.hue = h.boss ? 0 : playFeed.look.hue; const xm = roomFor(h.skin) && playFeed.look.host && !this.setup ? this.o.shelf.model(playFeed.look.host, 'npc') : null; if (xm) this.eggs.add(xm, o) }
+    if (m.top > 1.5) { o.hue = h.boss ? 0 : playFeed.look.hue; const wears = this.setup ? null : hostWears(playFeed.look, h.skin), xm = wears ? this.o.shelf.model(wears, 'npc') : null; if (xm) this.eggs.add(xm, o) }
     if (!fin) { const q = onHead(o, m.top * 0.87); this.head = { x: q.x, y: q.y, z: q.z, rx: o.pitch, ry: 0.35, rz: -o.roll - 0.12, s: r * HAT } }
     this.eggs.add(m, o); this.floor.add(M.shadow, o.x + r * 0.25, -SLAB + 0.004, z + r * 0.12, r * 1.5, r * 1.15, 0, '#120803', 0.6 * o.alpha * (1 - Math.min(0.6, (o.y + SLAB) / r)), 0.3)
   }
@@ -488,28 +492,32 @@ export class Diorama {
   /** The shell bursts in two, what was in it climbs out, dances as only it can (dances.ts), and runs. */
   private finale(q: NonNullable<HostFeed['finale']>, t: number, x: number, z: number, r: number, f: Frame, m: EggModel): void {
     const s = t - FINALE.burst, calm = f.calm, T = this.toys, y0 = -SLAB, to = x < -1 ? -1 : 1, look = playFeed.look, shadow = (px: number, pz: number, k: number): void => this.floor.add(M.shadow, px + r * 0.2, y0 + 0.004, pz + r * 0.1, r * 1.35, r * 1.05, 0, '#120803', 0.55 * k, 0.3)
-    if (m.top > 1.5) { // both halves fall behind it and stay
-      const u = calm ? 1 : ease((s - 0.22) / 0.55), g = calm ? 1 : Math.min(1, s / 0.75), rock = calm ? 0 : Math.exp(-Math.max(0, s - 0.7) * 3) * Math.sin(Math.max(0, s - 0.7) * 8) * 0.25, base = { ...this.still(x, y0, z, r), hue: q.hatch && /boss/.test(m.id) ? 0 : look.hue }
-      const low: EggPose = { ...base, cut: LOWER, x: x + to * r * 1.35 * u, y: y0 + 4 * u * (1 - u) * r * 0.45, z: z - r * 0.85 * u, roll: to * (1.05 * u + rock), pitch: -0.2 * u, tall: 1 - 0.25 * Math.exp(-s * 12), yaw: Math.PI * u }
-      const top: EggPose = { ...base, cut: UPPER, x: x + to * r * 0.3 * g, y: y0 + 4 * g * (1 - g) * r * 3.4 + r * 0.14 * g + (1 - g) * 0.02, z: z - r * 2.35 * g, roll: -to * (g * 1.9 + rock), pitch: calm ? 0 : -(1 - g) * g * 6 }
-      this.eggs.add(m, low); this.eggs.add(m, top); shadow(low.x, low.z, 1 - 0.5 * 4 * u * (1 - u)); if (g > 0.5) shadow(top.x, top.z, g)
+    if (m.top > 1.5) { // both halves are thrown aside, tumble and stay (broken.ts)
+      const hue = q.hatch && /boss/.test(m.id) ? 0 : look.hue, B = this.shell; if (this.shellOf !== q.at) { this.shellOf = q.at; B.clear(); B.keep = { x, z: z + r * 0.45, r: r * HATCH_SIZE }; B.burst({ id: -1, skin: m.id, radius: r }, hue, f.now, x, z, this.home!.units / 2, to, m.top); this.shellAt = f.now }
+      B.step(f.now - this.shellAt, calm); this.shellAt = f.now
+      B.each(f.now, (e) => { for (const h of e.halves) { const o: EggPose = { ...this.still(x, y0, z, r), hue }, [bx, bz] = poseHalf(e, h, 0, o); this.eggs.add(m, o); shadow(bx, bz, 1 / (1 + h.air * 1.4)) } })
     }
     if (!calm) {
       if (s < 0.5) for (let i = 0; i < 10; i++) { const a = i * 0.628, d = r * (0.7 + 2.4 * s); T.add('puff', x + Math.cos(a) * d, y0 + r * (0.9 + 0.5 * Math.sin(i * 2.1) + s), z + Math.sin(a) * d * 0.7 + r * 0.2, r * (0.42 + 0.1 * (i % 3)) * Math.min(1, (0.5 - s) * 3.4), i % 2 ? '#fffaf0' : '#f3e2c4', a, s * 3) }
       if (s < 0.8) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.2, d = r * 3 * s; star(T, x + Math.cos(a) * d, y0 + r * 1.6 + Math.sin(a) * d * 0.8 + r * 1.4 * s - r * 3 * s * s, z + r * 0.6, r * 0.17 * Math.min(1, (0.8 - s) * 3), '#ffd23f', this.seen, s * 6 + i) }
     }
     crumbs(T, x, y0 + r * 1.3, z + r * 0.2, r, calm ? 9 : s, y0, 16, 1.3)
-    const h = q.hatch ? this.o.shelf.model(q.hatch, 'npc') : null; if (!h || (!calm && t > FINALE.run + 0.75)) return // (reduced motion: it comes out and stays)
-    const dance = danceOf(q.hatch!), u = calm ? 1 : Math.min(1, s / 0.48), side = HATCH_YAW[q.hatch!] ?? 0, o: EggPose = { ...this.still(x, y0, z + r * 0.3 * u, r * (0.5 + 0.46 * ease(u))), mouth: 'happy', flap: 0, yaw: side }
-    if (u < 1) { o.y += r * (0.35 * (1 - u) + 1.7 * 4 * u * (1 - u)); o.yaw += (1 - ease(u)) * -Math.PI * 2; o.tall = 1 + 0.25 * Math.cos(u * Math.PI); o.flap = 0.9; o.mouth = 'oh' } // out it comes
-    else o.tall = calm ? 1 : 1 - 0.28 * Math.exp(-(s - 0.48) * 13)
-    const d = dancePose(dance, t - FINALE.dance, 0, calm, FINALE.run - FINALE.dance), run = Math.max(0, (t - FINALE.run) / 0.65)
-    if (d && !calm) {
-      const b = (t - FINALE.dance) * dance.tempo; o.x += d.x * r; o.y += d.y * r; o.z += d.z * r; o.yaw += d.yaw; o.roll = d.roll; o.pitch = d.pitch; o.tall *= d.tall; o.r *= d.size; o.blink = d.blink; o.mouth = d.mouth === 'happy' && Math.floor(b * 2) % 2 ? 'oh' : d.mouth
-      o.flap = 0.95 * Math.sin(b * Math.PI * 2); o.swayX = 0.7 * Math.sin(b * Math.PI); this.flair(dance.flair, t, 1, o.x, y0, o.z, r, f); this.flair(dance.flair, t + 0.55, 2, o.x, y0, o.z, r, f)
-    }
-    if (run > 0 && !calm) { o.x += to * run * run * r * 8; o.yaw = to * 1.15 * Math.min(1, run * 5); o.y += r * 0.3 * Math.abs(Math.sin(run * 15)); o.roll = to * 0.2 + 0.12 * Math.sin(run * 30); o.flap = 0.95 * Math.sin(run * 40); o.mouth = 'oh'; const c = (run * 5) % 1; T.add('puff', o.x - to * r * (0.8 + c), y0 + 0.12 + c * 0.2, o.z, r * (0.2 + 0.25 * c) * Math.min(1, (1 - c) * 3), '#e9d3ae', c, c) }
-    this.eggs.add(h, o); shadow(o.x, o.z, (1 - Math.min(0.6, (o.y - y0) / r / 2)) * (o.r / r) * o.alpha)
+    const h = q.hatch ? this.o.shelf.model(q.hatch, 'npc') : null; if (!h || (!calm && t > FINALE.end + 0.6)) return // (reduced motion: it comes out and stays)
+    // on its own feet (limbs.ts): it pops out, dances and runs
+    const sk = this.skeleton(h); if (!sk) return
+    const p = finalePose(q.hatch!, t, to, sk.leg, calm)!, R = r * HATCH_SIZE, away = Math.max(0, t - FINALE.run), u = calm ? 1 : Math.min(1, s / 0.45), X0 = x, Z0 = z + r * 0.45 * u, n = p.now, turn = (HATCH_YAW[q.hatch!] ?? 0) * (1 - Math.min(1, away * 6))
+    sk.pose(n, p.late); const o: EggPose = { ...this.still(X0, y0, Z0, R * (0.75 + 0.25 * ease(u))), yaw: turn, blink: n.blink, mouth: n.oh > 0.5 ? 'oh' : 'happy' }; this.eggs.add(h, o, sk.bones)
+    const px = X0 + (n.x * Math.cos(turn) + n.z * Math.sin(turn)) * R, pz = Z0 + (n.z * Math.cos(turn) - n.x * Math.sin(turn)) * R, high = Math.max(0, n.y) / 2; this.floor.add(M.shadow, px + R * 0.2, y0 + 0.004, pz + R * 0.1, R * (1.2 + 0.3 * high), R * (0.95 + 0.25 * high), 0, '#120803', 0.6 * (1 - Math.min(0.65, high)), 0.3); if (calm) return
+    if (t > FINALE.dance && !away) { const kind = danceOf(q.hatch!).flair; this.flair(kind, t, 1, px, y0, pz, R * 1.15, f); this.flair(kind, t + 0.55, 2, px, y0, pz, R * 1.15, f) }
+    const land = t - FINALE.burst - POP_S; if (land > 0 && land < 0.4) for (let i = 0; i < 8; i++) { const a = i * 0.785, d = R * (0.8 + land * 4); T.add('puff', X0 + Math.cos(a) * d, y0 + 0.08 + land * 0.3, Z0 + Math.sin(a) * d * 0.8, R * 0.3 * (1 - land / 0.4), '#e9d3ae', a, land * 3) }
+    // dust where its feet were
+    if (away > 0.12) for (let i = 0; i < 5; i++) { const at = Math.floor(t * 11) / 11 - i / 11, age = t - at, k = age / 0.42; if (at < FINALE.run + 0.12 || k >= 1) continue; const w = finalePose(q.hatch!, at, to, sk.leg)!.now; T.add('puff', X0 + w.x * R - to * R * 0.4, y0 + 0.08 + k * 0.22, Z0 + w.z * R + (i % 2 ? 0.12 : -0.12) * R, R * (0.2 + 0.34 * k) * Math.min(1, (1 - k) * 2.6), '#e9d3ae', at * 7, k) }
   }
+  /** Its bones and its shader are ready before the shell bursts. */
+  prime(skin: string): void { const m = this.o.shelf.model(skin, 'npc'), k = m && this.skeleton(m); if (m && k) this.eggs.prime(m, k.bones) }
+  /** The two halves of the big egg, once it burst. */
+  private shell = new Broken(); private shellOf = -1; private shellAt = 0
+  private skeletons = new Map<EggModel, Skeleton>()
+  private skeleton(m: EggModel): Skeleton | null { let k = this.skeletons.get(m); if (!k && m.rig) this.skeletons.set(m, (k = new Skeleton(m.rig))); return k ?? null }
   dispose(): void { this.eggs.dispose(); this.hands.dispose(); this.table.dispose(); this.props.dispose(); this.helper.dispose(); this.toys.dispose(); this.gel.dispose(); this.light.dispose(); for (const m of [this.under, this.floor, this.mid, this.over]) m.dispose() }
 }

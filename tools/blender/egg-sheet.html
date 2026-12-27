@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>egg sheet</title><body style="margin:0;background:#5d7a94"><canvas id="c"></canvas>
+<script type="module">
+// Every egg from several sides, to look for things that run into each other (glasses, hats, hair):
+// serve the project with Vite and open /tools/blender/egg-sheet.html?ids=egg-robot,egg-w1&w=300[&lo=1][&yaw=0,45,90][&el=0.15]; an egg and what it wears: ids=egg-w1+extra-shades
+import * as T from 'three'
+import { loadEgg } from '/src/game/snap/view3d/eggModel.ts'
+import { toyMaterial } from '/src/game/snap/view3d/toy.ts'
+const q = new URLSearchParams(location.search), ids = q.get('ids').split(','), yaws = (q.get('yaw') ?? '0,42,90').split(',').map(Number), w = Number(q.get('w') ?? 300), h = Math.round(w * 1.12), cols = Number(q.get('cols') ?? 2), dir = q.get('lo') ? 'lo' : 'eggs', el = Number(q.get('el') ?? 0.12), n = yaws.length
+const c = document.getElementById('c'), r = new T.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = T.LinearSRGBColorSpace; r.setSize(w * n * cols, h * Math.ceil(ids.length / cols)); r.setScissorTest(true); r.setClearColor('#7d9bb5', 1)
+const cam = new T.PerspectiveCamera(20, w / h, 0.1, 100), H = r.domElement.height
+const load = (id) => loadEgg(id, `/models/${dir}/${id}.egg`, `/models/eggs/${id}.webp`)
+for (const [i, both] of ids.entries()) {
+  const s = new T.Scene(); let m; for (const id of both.split(' ').reverse()) { m = await load(id)
+  const mesh = new T.InstancedMesh(m.geometry, toyMaterial({ map: m.map, puck: true, pivots: m.pivots }), 1); mesh.setMatrixAt(0, new T.Matrix4()); mesh.frustumCulled = false
+  const at = (k, v) => m.geometry.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(v), 4)); at('iSway', [0, 0, 0, 0]); at('iFace', [0, 11, 0, 0]); at('iTint', [1, 1, 1, 0]); at('iFx', [1, 0, 0, m.brows ? 1 : 0])
+  s.add(mesh) } await new Promise((d) => setTimeout(d, 25)); const top = Math.max(2.4, m.top), dist = 3.4 * Math.max(top, m.wide * 2)
+  for (const [k, y] of yaws.entries()) { const a = (y * Math.PI) / 180, e = el; cam.position.set(Math.sin(a) * Math.cos(e) * dist, top / 2 + Math.sin(e) * dist, Math.cos(a) * Math.cos(e) * dist); cam.lookAt(0, top / 2, 0); const X = ((i % cols) * n + k) * w, Y = H - (Math.floor(i / cols) + 1) * h; r.setViewport(X, Y, w, h); r.setScissor(X, Y, w, h); r.render(s, cam) }
+}
+document.title = 'ready'
+</script>

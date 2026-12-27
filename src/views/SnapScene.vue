@@ -48,7 +48,7 @@ import { isBreakAdDue, noteExternalInterstitial, playCountdownInterstitial, tick
 import { adProviderName, isRewardedReady, showRewardedAd } from '@/use/useAds'
 import { flushSaveNow } from '@/use/useSaveStatus'
 import SnapWheel from '@/components/snap/SnapWheel.vue'
-import { firstLandingExtra, landingValue, respinOffered, wheelDue, type WheelPrize } from '@/game/snap/wheel'
+import { firstLandingExtra, landingValue, respinOffered, soldOutTier, wheelDue, type WheelPrize } from '@/game/snap/wheel'
 import useSkinSlots from '@/use/useSkinSlots'
 import { bandOver, stageEase } from '@/game/snap/stages/ease'
 import { TRACK_KEY, TRACK_SLOT, TRACK_WINS, stepTrack } from '@/game/snap/winTrack'
@@ -94,6 +94,7 @@ import SnapPlayCalls from '@/components/snap/SnapPlayCalls.vue'
 import { useSnapComedy } from '@/use/useSnapComedy'
 import { DARE_WAIT_S, dareDue } from '@/game/snap/comedy'
 import { hostPlay, playFeed } from '@/game/snap/view3d/feed'
+import { hostWears, wearOf } from '@/game/snap/looks'
 import { hatchArt, hatchModel } from '@/game/snap/rivals'
 import { dareBoard } from '@/game/snap/stages/dare'
 import { realTicks } from '@/utils/realTicks'
@@ -732,8 +733,8 @@ const buildMatch = (autoStart: boolean): void => {
     npcSpecials: (() => { try { return mirrorSpecials(getStage(currentStage.value), (id) => snap.specialCount(id)) } catch { return undefined } })(),
     // The player need not wait for the last piece to stop, nor for the banner (owner 27 Dec 2026).
     headStart: true,
-    // Nor on a stage's first visit (owner 27 Dec 2026, roadmap #13): the helper that sets the table holds nobody up.
-    quickStart: !!relief.ghostShow?.loaded || (firstTry && index >= 3),
+    // Nor for the helper that sets the table (owner 27 Dec 2026, roadmap #13): it holds nobody up.
+    quickStart: !!relief.ghostShow?.loaded || index === 0 || index >= 3,
     autoStart: false
   })
   const s0 = snap.state.value
@@ -767,6 +768,7 @@ const beginMatch = (): void => {
     return
   }
   engine.startMatch()
+  comedy.begin()
   maybeShowGoal()
 }
 const onIdeaDone = (): void => {
@@ -774,7 +776,7 @@ const onIdeaDone = (): void => {
   if (!idea) return
   snap.markIdeaSeen(idea)
   showIdea.value = null
-  if (phase.value === 'tap_to_start') { engine.startMatch(); maybeShowGoal() }
+  if (phase.value === 'tap_to_start') { engine.startMatch(); comedy.begin(); maybeShowGoal() }
 }
 
 // The goal banner: once per new player, at their first match.
@@ -960,15 +962,12 @@ const wheelNormal = ref<string | null>(null)
 const wheelRare = ref<string | null>(null)
 /** The skins a fresh wheel shows: one unowned normal egg skin and one rare one. */
 const skinSlotsApi = useSkinSlots()
-const dealWheelSkins = (): void => {
+const wheelSkinFor = (tier: 'normal' | 'rare'): string | null => {
   const owned = new Set(snap.ownedPuckSkins.value)
-  const pick = (ids: string[]): string | null => {
-    const free = ids.filter((id) => !owned.has(id))
-    return free.length ? free[Math.floor(Math.random() * free.length)]! : null
-  }
-  wheelNormal.value = pick(skinSlotsApi.pools.normal)
-  wheelRare.value = pick(skinSlotsApi.pools.rare)
+  const free = skinSlotsApi.pools[tier].filter((id) => !owned.has(id))
+  return free.length ? free[Math.floor(Math.random() * free.length)]! : null
 }
+const dealWheelSkins = (): void => { wheelNormal.value = wheelSkinFor('normal'); wheelRare.value = wheelSkinFor('rare') }
 const wheelRespin = computed(() => respinOffered({
   provider: adProviderName,
   host: typeof location !== 'undefined' ? location.hostname : '',
@@ -993,8 +992,10 @@ const onWheelLanded = (prize: WheelPrize, respin: boolean): void => {
   // Coins fly to the badge on every landing (owner 22 Dec 2026), the respin's
   // too; the first carries the win's own coins with it.
   if (paid > 0 || !respin) { wheelCoinsFlown = true; void nextTick(() => fireCoinExplosion(wheelRef.value?.resultEl ?? null)) }
-  // the respin's wheel shows other skins: the one just won is owned now
-  dealWheelSkins()
+  // Only a skin that was just won leaves the wheel, and only its own slice changes, on the respin.
+  const won = soldOutTier(prize)
+  if (won === 'normal') wheelNormal.value = wheelSkinFor('normal')
+  else if (won === 'rare') wheelRare.value = wheelSkinFor('rare')
 }
 const playWheelAd = async (): Promise<boolean> => {
   await flushSaveNow()
@@ -1416,7 +1417,7 @@ const seatColors = computed<[string, string]>(() => online.value
 /** The puck skin on each seat, for the painted pucks in the counter. */
 const seatSkins = computed<[string, string]>(() => online.value
   ? [online.value.hostSkin, online.value.guestSkin]
-  : [snap.equippedPuckSkin.value, 'classic'])
+  : [snap.equippedPuckSkin.value, versus.value ? 'classic' : eggPuckSkin(stageId.value, isBossMatch.value, stageWorld.value)]) // (the rival's own eggs, as they stand on the table)
 /** The painted hourglass in the online turn clock's socket (UIP-14). */
 const hourglassArt = runeIconSrc('hourglass')
 /** The painted puck on each seat ([bottom, top]): the 2-player round result's plates. */
@@ -1588,7 +1589,7 @@ const inputEl = ref<HTMLElement | null>(null)
 // A tap (press and release without a pull) on a special puck, either side's,
 // explains it. It closes 4 s after a touch, 5 s after a click, on any press
 // outside it, or when a pull starts.
-interface PuckTipState { id: number; kind: string; x: number; y: number; r: number; w: number }
+interface PuckTipState { id: number; kind: string; skin: string; x: number; y: number; r: number; w: number }
 const puckTip = ref<PuckTipState | null>(null)
 let puckTipTimer: ReturnType<typeof setTimeout> | null = null
 let tapStart: { cx: number; cy: number; t: number; closed: number } | null = null
@@ -1617,7 +1618,7 @@ const openPuckTipAt = (e: PointerEvent, closedId: number): void => {
   if (!cr || !sr) return
   const ox = cr.left - sr.left + bleed.value
   const oy = cr.top - sr.top + bleed.value
-  puckTip.value = { id: info.id, kind: info.kind, x: ox + info.px, y: oy + info.py, r: info.r, w: sr.width }
+  puckTip.value = { id: info.id, kind: info.kind, skin: info.skin, x: ox + info.px, y: oy + info.py, r: info.r, w: sr.width }
   puckTipTimer = setTimeout(closePuckTip, e.pointerType === 'touch' ? 4000 : 5000)
   window.addEventListener('pointerdown', onTipOutside, true)
 }
@@ -1883,7 +1884,7 @@ const raiseTable = async (): Promise<void> => {
 const tableSkins = (): { skin: string; side: PuckOwner }[] => {
   const w = __match()?.world
   const host = hostPlay.skin ?? `${isBossMatch.value ? 'eggboss' : 'egg'}-w${Math.max(1, stageWorld.value || 1)}`
-  return [...(w?.pucks ?? []).map((p) => ({ skin: p.skin, side: p.owner })), { skin: seatSkins.value[0], side: 'player' as const }, { skin: host, side: 'npc' as const }, ...playFeed.look.wear.flatMap((x) => (x ? [{ skin: x, side: 'npc' as const }] : []))]
+  return [...(w?.pucks ?? []).map((p) => ({ skin: p.skin, side: p.owner })), { skin: seatSkins.value[0], side: 'player' as const }, { skin: host, side: 'npc' as const }, ...[...new Set([...(w?.pucks ?? []).flatMap((p) => wearOf(playFeed.look, p.skin)), hostWears(playFeed.look, host)])].flatMap((x) => (x ? [{ skin: x, side: 'npc' as const }] : []))]
 }
 watch([stageId, () => seatSkins.value[0]], () => { if (view3dOn.value) void nextTick(() => table3d.want(tableSkins())) })
 /** Once a shot is out: what will hatch, for the finale, and who comes next. */
@@ -2202,7 +2203,7 @@ onBeforeUnmount(() => {
       @pointerleave="onPointerLeave"
     )
 
-    SnapPuckTip(v-if="puckTip" :key="puckTip.id" :kind="puckTip.kind" :x="puckTip.x" :y="puckTip.y" :r="puckTip.r" :stage-w="puckTip.w")
+    SnapPuckTip(v-if="puckTip" :key="puckTip.id" :kind="puckTip.kind" :skin="puckTip.skin" :x="puckTip.x" :y="puckTip.y" :r="puckTip.r" :stage-w="puckTip.w")
 
     //- The Air Strike's airship flies over everything on the table, edge to edge of the screen.
     canvas.snap-air(ref="airRef" :class="{ 'is-parked': view3dOn }" aria-hidden="true" data-rec-layer)
@@ -2227,7 +2228,7 @@ onBeforeUnmount(() => {
             circle(cx="26.5" cy="16" r="1.8" fill="#e5484d")
         //- The egg announces the special it is about to fire (#worlds-7).
         div.npc-special(v-if="npcArmed" :key="npcArmed.puckId" role="status" :aria-label="t(`snap.special.${npcArmed.special}.name`)")
-          SnapSpecialIcon.npc-special__icon(:id="npcArmed.special")
+          SnapSpecialIcon.npc-special__icon(:id="npcArmed.special" :skin="eggPuckSkin(stageId, isBossMatch, stageWorld)")
           span.npc-special__name.game-text {{ t(`snap.special.${npcArmed.special}.name`) }}
         //- The egg says it in a painted speech bubble (UIA-11, 21 Dec 2026: the
         //- paper plate sat on its belly): beside its head on a portrait screen,
@@ -2649,8 +2650,8 @@ onBeforeUnmount(() => {
   pointer-events: none
   animation: npc-special-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both, npc-special-pulse 0.55s ease-in-out 0.35s infinite alternate
 .npc-special__icon
-  width: 1.9rem
-  height: 1.9rem
+  width: 2.4rem
+  height: 2.4rem
 .npc-special__name
   color: #fff
   font-size: 0.95rem

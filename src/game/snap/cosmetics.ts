@@ -314,6 +314,34 @@ export const SPECIAL_PUCKS: SpecialPuck[] = [
     color: '#6bb8ff',
     glyph: '🌀'
   },
+  // Owner 27 Dec 2026: the board's own trades, for the player too. Named like the units (`specialText`).
+  {
+    id: 'freezer',
+    name: 'Frost Puck',
+    price: 180,
+    pack: 3,
+    desc: 'Freezes the enemy pucks it hits: they sit out the next turn.',
+    color: '#8fe3ff',
+    glyph: '❄'
+  },
+  {
+    id: 'magnet',
+    name: 'Magnet Puck',
+    price: 210,
+    pack: 3,
+    desc: 'While it moves it drags nearby enemy pucks along.',
+    color: '#ff5d6c',
+    glyph: '🧲'
+  },
+  {
+    id: 'splitter',
+    name: 'Jawbreaker',
+    price: 220,
+    pack: 3,
+    desc: 'A hard hit breaks it into two small shards of yours.',
+    color: '#ffb84d',
+    glyph: '🍬'
+  },
   {
     // Owner 22 Dec 2026 (#Event-Analysis): stage 1 brings one for free.
     id: 'airstrike',
@@ -325,6 +353,9 @@ export const SPECIAL_PUCKS: SpecialPuck[] = [
     glyph: '✈'
   }
 ]
+
+/** Where a special's name and line are: the three it shares with the board's units speak with the units' words. */
+export const specialText = (id: string): string => (['freezer', 'magnet', 'splitter'].includes(id) ? `snap.unit.${id}` : `snap.special.${id}`)
 
 export const SPECIAL_PUCK_MAP: Record<string, SpecialPuck> = Object.fromEntries(
   SPECIAL_PUCKS.map(s => [s.id, s])

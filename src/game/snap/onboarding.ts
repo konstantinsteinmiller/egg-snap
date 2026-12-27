@@ -47,8 +47,10 @@ export const SOFT_EGG: Readonly<Record<string, NpcHandicap>> = Object.freeze({
   // Stage 2 is ten pins against a bow of five, the first shot loaded with a bomb (owner 27 Dec 2026). With both bombs
   // and this slack, 60 seeds (scripts/balance/stage2-lineups.mjs): follower 90 %, rough aimer 90 %, fumbler 68 %
   'w1-2': { aimError: 0.45, fullPower: 0.9 },
-  'w1-3': { aimError: 0.16, fullPower: 0.8 },
-  'w1-4': { aimError: 0.28, fullPower: 0.8 },
+  // Stages 3 and 4 again with an egg that minds its walls (27 Dec 2026), 40 seeds, follower / fumbler:
+  // stage 3 55 / 43 % (was 45 / 45), stage 4 70 / 48 % (was 70 / 40)
+  'w1-3': { aimError: 0.3, fullPower: 0.8 },
+  'w1-4': { aimError: 0.42, fullPower: 0.6 },
   // Big Yolk (#rec-16): a 0.2.2 playtester lost its first try after a clean 4-min run and left. 0.2 → 0.5 aim
   // slack, 40 seeds: lesson follower 10 → 48 %, fumbler 5 → 15 % (scripts/balance/boss-first-try.mjs)
   'w1-5': { aimError: 0.5, fullPower: 0.9 }

@@ -218,3 +218,16 @@ pasted image.)
 - 15:13 remove the next enemy silhouette effect, its super aweful, looks too buggy.
 - 15:50 the cracked eggs should sink into the ground after 10 seconds and the fluid dispeares to free up resources[Image #10]. make the cracked egg part fall differently on the table each time, so it does not look the same all the time and look like an organic event, not a scripted one.
 - 15:53 can you show the 3d version of the egg skin on the gift skin screen too please[Image #11]
+- 16:12 commit this and push
+- 16:12 what are the helpers you mentioned?
+- 16:13 use the placement helpers for each stage please, for all players
+- 16:14 play the placement helpers on each visit and each round replay please
+- 16:20 the skin on the fortune wheel is replaced right after the wheel settles, this is buggy, even if the skin was not picked(I understand the change if the skin was rewarded and the player respins the wheel, but not if the reward is a coin rewrad)
+- 16:20 the top half of the egg now wobbles unanturally and not like a physics object before setteling[Image #12], make it better please, keep the slight randomness of the egg shells positions and rotations.
+- 16:20 the hatched things out of the defeated egg should be ~35% smaller and have proper animated walk cycles and rigs for the dance animations, most of them look very low-effort, do a full animation and rigging pass to make the dances look epic and not cheap.
+- 16:20 the glasses clip into the hat],, analyse such inconsistencies for
+    all egg designs and fix them.
+- 16:57 sorry, continue the interrupted task
+- 16:59 update those 2d images with the 3d versions of the special units and add the other new special units like the freeze egg[Image #13].
+- 17:02 the AI is playing super stupidly around crates and walls, let it play a bit smarter by not fully charging against walls to get bounced off into death.
+- 17:05 let the player eggs also crack open and spill, otherwise it feels inconsistent and weird

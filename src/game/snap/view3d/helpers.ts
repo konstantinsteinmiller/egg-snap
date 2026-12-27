@@ -1,7 +1,9 @@
-// The helpers that set the table (setup.ts says how they move): three models out of the kit's own shapes, one draw
-// call for the one that is there, none when there is none.
+// The helpers that set the table (setup.ts says how they move): models out of the kit's own shapes, the first three
+// here, the others in helperModels.ts. One draw call for the one that is there, none when there is none.
 import { CylinderGeometry, Euler, ExtrudeGeometry, LatheGeometry, Matrix4, Mesh, Path, Quaternion, Shape, SphereGeometry, Vector2, Vector3, type BufferGeometry, type ShaderMaterial } from 'three'
-import { SETUP_Z, type Parts, type Place, type SetupKind } from '../setup'
+import { SETUP_Z, type Parts, type Place, type SetupKind, type Spot } from '../setup'
+import type { MoveKind } from '../setupMoves'
+import { MODELS } from './helperModels'
 import { Kit, mergeToy, type PartLook } from './kit'
 import { MOVING } from './light'
 import { toyMaterial } from './toy'
@@ -28,7 +30,7 @@ export const cartonStrip = (k: Kit, L: number, side: number, place: (at: [number
   for (let i = 0; i < 4; i++) k.box(0.1, 0.11 + 0.05 * (i % 2), 0.07 + i * 0.03, 0, PULP_LO, look([side * (L / 2 + 0.01), 0.1 + i * 0.12, -0.02], 0.5, [0, 0, 0.5 + i]))
 }
 
-const BUILD: Record<SetupKind, () => Kit[]> = {
+const BUILD: Record<Exclude<SetupKind, MoveKind>, () => Kit[]> = {
   // a triangle plate, a brass knob over every egg and a cup under it, on a striped arm that comes from the right
   pins: () => {
     const k = new Kit(), T: [number, number][] = [[-2.02, -1.84], [2.02, -1.84], [0, 1.83]], pins = [4, 3, 2, 1].flatMap((n, i) => Array.from({ length: n }, (_, j) => [(j - (n - 1) / 2) * 0.96, -3.2 + i * 0.84 - SETUP_Z.pins] as const)), zoom = (z: number): number => (z + 0.6) * 0.86 - 0.6
@@ -59,17 +61,24 @@ const BUILD: Record<SetupKind, () => Kit[]> = {
 }
 
 /** As many as the props' rig (props.ts): the same shader then serves both. */
-const BONES = 40, GONE = new Matrix4().makeScale(0, 0, 0), P = new Vector3(), Q = new Quaternion(), S = new Vector3(), E = new Euler()
+export const BONES = 40
+/** So many finished helpers are kept: this stage's and the ones before it. */
+const KEEP = 3, GONE = new Matrix4().makeScale(0, 0, 0), P = new Vector3(), Q = new Quaternion(), S = new Vector3(), E = new Euler()
 export class Helper {
-  private bones = Array.from({ length: BONES }, () => new Matrix4()); private mat: ShaderMaterial = toyMaterial({ rig: this.bones }); private made = new Map<SetupKind, BufferGeometry>()
+  private bones = Array.from({ length: BONES }, () => new Matrix4()); private mat: ShaderMaterial = toyMaterial({ rig: this.bones }); private made = new Map<string, BufferGeometry>()
   readonly mesh = new Mesh<BufferGeometry, ShaderMaterial>(undefined, this.mat)
   constructor() { this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 8; this.mesh.layers.enable(MOVING) }
-  /** Built once, before it is needed: a model takes a few milliseconds. */
-  build(kind: SetupKind): BufferGeometry { let g = this.made.get(kind); if (!g) this.made.set(kind, (g = mergeToy(BUILD[kind]().map((k) => k.build()), true))); return g }
-  show(kind: SetupKind, parts: Parts): void {
+  /** Built once for a line-up, before it is needed: a model takes a few milliseconds. A part used many times is one model. */
+  build(kind: SetupKind, line: readonly Spot[]): BufferGeometry {
+    const key = kind in MODELS ? kind + line.map((e) => [e.x, e.z, e.r].map((v) => v.toFixed(2))).join() : kind, has = this.made.get(key); if (has) return has
+    const kits = kind in MODELS ? MODELS[kind as MoveKind](line) : BUILD[kind as keyof typeof BUILD](), once = new Map<Kit, BufferGeometry>(); for (const k of kits) if (!once.has(k)) once.set(k, k.build())
+    if (this.made.size >= KEEP) { const [old, geo] = this.made.entries().next().value!; if (geo !== this.mesh.geometry) { geo.dispose(); this.made.delete(old) } }
+    const g = mergeToy(kits.map((k) => once.get(k)!), true); this.made.set(key, g); return g
+  }
+  show(kind: SetupKind, line: readonly Spot[], parts: Parts): void {
     this.mesh.visible = parts.some((p) => p && p.s > 0.01); if (!this.mesh.visible) return
-    this.mesh.geometry = this.build(kind);
-    parts.forEach((p: Place | null, i) => { if (p) this.bones[i]!.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.rx, p.ry, p.rz)), S.setScalar(p.s)); else this.bones[i]!.copy(GONE) })
+    this.mesh.geometry = this.build(kind, line)
+    for (let i = 0; i < BONES; i++) { const p: Place | null | undefined = parts[i]; if (p) this.bones[i]!.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.rx, p.ry, p.rz)), S.set(p.s * (p.sx ?? 1), p.s * (p.sy ?? 1), p.s)); else this.bones[i]!.copy(GONE) }
   }
   hide(): void { this.mesh.visible = false }
   dispose(): void { for (const g of this.made.values()) g.dispose(); this.mat.dispose() }

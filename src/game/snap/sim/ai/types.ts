@@ -41,5 +41,7 @@ export interface NpcHandicap {
 export interface Brain {
   begin: (world: World, side: PuckOwner, level: number) => void
   work: (world: World) => void
+  /** Has it made up its mind? Until then the match gives it a little longer than the think pause. */
+  ready?: () => boolean
   decide: (world: World, side: PuckOwner, level: number) => Shot | null
 }

@@ -3,6 +3,7 @@
 // (#base-48) and the multi-kill bonus (#base-41). Real DOM events through
 // @vue/test-utils.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { existsSync } from 'node:fs'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -164,8 +165,9 @@ describe('shop Specials tab (#base-48)', () => {
   it('lists the specials with what they do; a buy adds a pack of three for its price', async () => {
     const { snap, w } = await openSpecials()
     const rows = [...document.body.querySelectorAll<HTMLElement>('.special-row')]
-    // the three special pucks, then the Air Strike (owner 22 Dec 2026)
-    expect(rows.map((r) => r.dataset.special)).toEqual(['glue', 'bomb', 'orbit', 'airstrike'])
+    // the special pucks (Frost, Magnet and Jawbreaker since 27 Dec 2026), then the Air Strike
+    expect(rows.map((r) => r.dataset.special)).toEqual(['glue', 'bomb', 'orbit', 'freezer', 'magnet', 'splitter', 'airstrike'])
+    expect(rows[3]!.textContent).toContain('Frost Puck')
     expect(rows[1]!.textContent).toContain('Bomb Puck')
     expect(rows[1]!.textContent).toContain('Blows up at its first hit')
     const bomb = SPECIAL_PUCKS.find((s) => s.id === 'bomb')!
@@ -181,6 +183,15 @@ describe('shop Specials tab (#base-48)', () => {
     expect(snap.specialCount('bomb')).toBe(3)
     expect(rows[1]!.classList.contains('is-denied')).toBe(true)
     w.unmount()
+  })
+
+  it('pictures the 3D units: the body of the player\'s own egg with the special\'s head on it, a round skin keeps its emblem', async () => {
+    vi.doMock('@/use/useArtOverrides', async (orig) => ({ ...(await orig<typeof import('@/use/useArtOverrides')>()), shippedSrc: (p: string) => (existsSync(`public/${p}`) ? `/${p}` : null) }))
+    const { default: Icon } = await import('@/components/snap/SnapSpecialIcon.vue'), srcs = (id: string, skin?: string): string[] => mount(Icon, { props: { id, ...(skin ? { skin } : {}) } }).findAll('img').map((i) => i.attributes('src')!)
+    for (const id of ['glue', 'bomb', 'orbit', 'freezer', 'magnet', 'splitter', 'light', 'shard']) expect(srcs(id, 'egg-wizard')).toEqual(['/images/snap/units3d/body/egg-wizard.webp', `/images/snap/units3d/${id}.webp`])
+    expect(srcs('bomb')[0]).toContain('body/egg-knight'); expect(srcs('airstrike')).toEqual(['/images/snap/units3d/airstrike.webp'])
+    expect(srcs('freezer', 'neon')).toEqual(['/images/snap/pucks/neon-player.webp', '/images/snap/units/freezer.webp'])
+    vi.doUnmock('@/use/useArtOverrides')
   })
 
   it('the first purchase comes early: a coloured puck within one stage-1 win, a pack within about two', () => {

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { DAILY_SKIN_DAYS, PASS_SKIN_TIERS, SLOT_COINS, dealSkinSlots, skinPools, type SkinPools } from '@/game/snap/skinSlots'
-import { buildWheel, firstLandingExtra, landingValue, pickSegment, respinOffered, wheelDue } from '@/game/snap/wheel'
+import { buildWheel, firstLandingExtra, landingValue, pickSegment, respinOffered, soldOutTier, wheelDue } from '@/game/snap/wheel'
 import { BP_TOTAL_STAGES } from '@/use/useBattlePass'
 import { createRng } from '@/game/snap/sim/rng'
 
@@ -120,6 +120,20 @@ describe('the lucky wheel', () => {
     expect(scene).toMatch(/offerUsed\.value = wheel/)
     expect(scene).toMatch(/const paid = respin \? v\.coins : firstLandingExtra\(prize, wheelBase\.value\)/)
     expect(scene).toMatch(/playWheelAd = async \(\): Promise<boolean> => \{\s+await flushSaveNow\(\)/)
+  })
+})
+
+describe('the wheel keeps its face (owner 27 Dec 2026)', () => {
+  it('only the slice whose skin was just won needs another one', () => {
+    expect(soldOutTier({ kind: 'coins', mult: 5 })).toBeNull()
+    expect(soldOutTier({ kind: 'skin', tier: 'normal', skin: null })).toBeNull()
+    expect(soldOutTier({ kind: 'skin', tier: 'normal', skin: 'egg-frog' })).toBe('normal')
+    expect(soldOutTier({ kind: 'skin', tier: 'rare', skin: 'egg-unicorn' })).toBe('rare')
+  })
+  it('nothing on it changes after it settled: a new face only comes with the respin', () => {
+    const wheel = read('src/components/snap/SnapWheel.vue'), scene = read('src/views/SnapScene.vue')
+    expect(wheel).toMatch(/if \(!spinning\.value && !landings\.value\.length\) segments\.value/)
+    expect(scene.slice(scene.indexOf('const onWheelLanded'), scene.indexOf('const playWheelAd'))).not.toMatch(/dealWheelSkins/)
   })
 })
 

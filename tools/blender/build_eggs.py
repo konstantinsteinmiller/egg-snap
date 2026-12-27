@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import bpy
 import egglib as L
-import eggs, hatchlings   # (hatchlings add theirs to eggs.EGGS)
+import eggs, hatchlings, hatchrig   # (hatchlings add theirs to eggs.EGGS)
 
 args = sys.argv[sys.argv.index('--') + 1:]
 out = args[args.index('--out') + 1]; ids = [a for i, a in enumerate(args) if a in eggs.EGGS] or list(eggs.EGGS)
@@ -31,12 +31,12 @@ def split_seam(p):
     return F, ix, uu
 
 def export(e, path):
-    rows = max(1, len(e.rows)); P, N, Cc, M, T, F = [], [], [], [], [], []; n = 0
+    rows = max(1, len(e.rows)); P, N, Cc, M, T, F, B = [], [], [], [], [], [], []; n = 0; rig = hatchrig.weigh(e.id, e.parts) if e.id in hatchrig.R else None
     for p in e.parts:
         f, ix = p['F'], np.arange(len(p['V'])); uv = np.full((len(ix), 2), -1.0)
         if p['row'] is not None:
             f, ix, u = split_seam(p); uv = np.column_stack([u, (p['row'] + np.clip(p['V'][ix, 2] / L.TEX_Z, 0.004, 0.996)) / rows])
-        V = p['V'][ix]; F.append(f + n); n += len(V); P.append(V); N.append(p['N'][ix]); Cc.append(np.column_stack([p['col'][ix], p['ao'][ix]])); T.append(uv)
+        V = p['V'][ix]; F.append(f + n); n += len(V); P.append(V); N.append(p['N'][ix]); B.append(p['bones'][ix]) if rig else None; Cc.append(np.column_stack([p['col'][ix], p['ao'][ix]])); T.append(uv)
         g = 128 + 127 * p['glow'] if p['glow'] else 127 * p['gloss']; M.append(np.column_stack([np.full(len(V), g), np.full(len(V), 255 * p['metal']), 255 * p['sway'][ix], np.full(len(V), p['pid'])]))
     P, N, Cc, M, T, F = [np.vstack(a) for a in (P, N, Cc, M, T, F)]
     P = P[:, [0, 2, 1]] * [1, 1, -1]; N = N[:, [0, 2, 1]] * [1, 1, -1]   # Blender's Z up -> three's Y up, looking along +Z
@@ -44,9 +44,9 @@ def export(e, path):
     # planes of like values deflate far better than whole vertices
     uv = np.where(T < 0, 65535, np.round(np.clip(T / [2, 1], 0, 1) * 65000)).astype('<u2')
     order = F.astype('<u2') if n < 65536 else None
-    raw = b''.join([i16.T.tobytes(), np.round(N * 127).astype('i1').T.tobytes(), np.round(np.clip(Cc, 0, 1) * 255).astype('u1').T.tobytes(), np.round(np.clip(M, 0, 255)).astype('u1').T.tobytes(), uv.T.tobytes(), order.tobytes()])
+    raw = b''.join([i16.T.tobytes(), np.round(N * 127).astype('i1').T.tobytes(), np.round(np.clip(Cc, 0, 1) * 255).astype('u1').T.tobytes(), np.round(np.clip(M, 0, 255)).astype('u1').T.tobytes(), uv.T.tobytes(), order.tobytes()] + ([np.vstack(B).astype('u1').T.tobytes()] if rig else []))   # (a hatchling's bones: first, second, share of the second, nothing)
     piv = {k: [v[0], v[2], -v[1]] for k, v in e.meta['pivots'].items()}
-    head = json.dumps(dict(v=n, f=len(F), scale=s, rows=len(e.rows), brow=e.meta['browIdle'], pivots=piv, top=float(P[:, 1].max()), wide=float(np.abs(P[:, 0]).max())), separators=(',', ':')).encode()
+    head = json.dumps(dict(v=n, f=len(F), scale=s, rows=len(e.rows), brow=e.meta['browIdle'], pivots=piv, top=float(P[:, 1].max()), wide=float(np.abs(P[:, 0]).max()), **({'rig': rig} if rig else {})), separators=(',', ':')).encode()
     open(path, 'wb').write(struct.pack('<I', len(head)) + head + zlib.compress(raw, 9)); return n, len(F), os.path.getsize(path)
 
 def save_png(a, path):

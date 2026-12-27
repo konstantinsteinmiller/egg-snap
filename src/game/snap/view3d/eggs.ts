@@ -52,7 +52,7 @@ class Batch {
   readonly pre: InstancedMesh | null = null
   private n = 0
   private a: InstancedBufferAttribute[]
-  constructor(readonly model: EggModel, ghost: boolean, lite: boolean, cut = false) {
+  constructor(readonly model: EggModel, ghost: boolean, lite: boolean, cut = false, limbs?: Matrix4[]) {
     const g = new BufferGeometry()
     for (const [k, v] of Object.entries(model.geometry.attributes)) g.setAttribute(k, v)
     g.setIndex(model.geometry.index)
@@ -60,10 +60,10 @@ class Batch {
     const mk = (mat: ShaderMaterial, order: number): InstancedMesh => {
       const m = new InstancedMesh(g, mat, CAP); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.count = 0; return m
     }
-    this.mesh = mk(toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: ghost, lite, cut }), ghost ? 31 : 10); if (!ghost) this.mesh.layers.enable(MOVING)
+    this.mesh = mk(toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: ghost, lite, cut, limbs }), ghost ? 31 : 10); if (!ghost) this.mesh.layers.enable(MOVING)
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage)
     if (ghost) { // its own depth first, so only its outside shows through
-      const mat = toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: true, lite, cut }); mat.colorWrite = false
+      const mat = toyMaterial({ map: model.map, puck: true, pivots: model.pivots, transparent: true, lite, cut, limbs }); mat.colorWrite = false
       this.pre = mk(mat, 30); this.pre.instanceMatrix = this.mesh.instanceMatrix
     }
   }
@@ -157,12 +157,18 @@ export class Eggs {
   private ghost = new Map<string, Batch>()
   constructor(private scene: Scene, private lite = false) {}
   begin(): void { for (const b of this.solid.values()) b.begin(); for (const b of this.ghost.values()) b.begin() }
-  add(m: EggModel, pose: EggPose): void {
-    const see = pose.alpha < 0.995, cut = !!pose.cut || pose.flap !== undefined, set = see ? this.ghost : this.solid, key = cut ? `${m.id}|cut` : m.id
-    let b = set.get(key)
-    if (!b) { b = new Batch(m, see, this.lite, cut); set.set(key, b); if (b.pre) this.scene.add(b.pre); this.scene.add(b.mesh) }
-    b.add(pose)
+  /** `limbs`: its skeleton as it is posed (one of each model at a time). */
+  add(m: EggModel, pose: EggPose, limbs?: Matrix4[]): void {
+    const see = pose.alpha < 0.995, cut = !limbs && (!!pose.cut || pose.flap !== undefined), set = see ? this.ghost : this.solid, key = limbs ? `${m.id}|limbs` : cut ? `${m.id}|cut` : m.id
+    this.batch(m, set, key, see, cut, limbs).add(pose)
   }
+  private batch(m: EggModel, set: Map<string, Batch>, key: string, see: boolean, cut: boolean, limbs?: Matrix4[]): Batch {
+    let b = set.get(key)
+    if (!b) { b = new Batch(m, see, this.lite, cut, limbs); set.set(key, b); if (b.pre) this.scene.add(b.pre); this.scene.add(b.mesh) }
+    return b
+  }
+  /** Its mesh is in the scene, hidden, so that its shader can be built before it is shown. */
+  prime(m: EggModel, limbs: Matrix4[]): void { const key = `${m.id}|limbs`; if (!this.solid.has(key)) this.batch(m, this.solid, key, false, false, limbs).end() }
   end(): void { for (const b of this.solid.values()) b.end(); for (const b of this.ghost.values()) b.end() }
   dispose(): void {
     for (const b of [...this.solid.values(), ...this.ghost.values()]) { (b.mesh.material as ShaderMaterial).dispose(); b.mesh.dispose(); (b.pre?.material as ShaderMaterial | undefined)?.dispose() }

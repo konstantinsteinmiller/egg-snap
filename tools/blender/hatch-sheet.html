@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>hatch sheet</title><body style="margin:0;background:#5d7a94"><canvas id="c"></canvas>
+<script type="module">
+// The hatchlings' dances on one sheet, to look at after a change: one row each, from the shell to the run.
+// Serve the project with Vite and open /tools/blender/hatch-sheet.html?ids=01,02&n=16[&from=0.35&to=4][&lo=1]
+import * as T from 'three'
+import { loadEgg } from '/src/game/snap/view3d/eggModel.ts'
+import { toyMaterial } from '/src/game/snap/view3d/toy.ts'
+import { Skeleton } from '/src/game/snap/view3d/limbs.ts'
+import { finalePose } from '/src/game/snap/hatchShow.ts'
+const q = new URLSearchParams(location.search), ids = (q.get('ids') ?? Array.from({ length: 30 }, (_, i) => String(i + 1).padStart(2, '0')).join()).split(','), n = Number(q.get('n') ?? 16), from = Number(q.get('from') ?? 0.4), to = Number(q.get('to') ?? 3.9), cw = Number(q.get('w') ?? 116), ch = Math.round(cw * 1.25), dir = q.get('lo') ? 'lo' : 'eggs'
+const r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = T.LinearSRGBColorSpace; r.setSize(cw * n, ch * ids.length); r.setScissorTest(true); r.setClearColor('#7d9bb5', 1)
+const cam = new T.PerspectiveCamera(20, cw / ch, 0.1, 100), el = 0.42; cam.position.set(0, 1.5 + Math.sin(el) * 14, Math.cos(el) * 14); cam.lookAt(0, 1.55, 0)
+const floor = new T.Mesh(new T.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#8d6a48' })), spot = new T.Mesh(new T.CircleGeometry(0.9, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#6b4d33' })); spot.position.y = 0.004
+for (const [row, id] of ids.entries()) {
+  const name = `hatch-${id}`, m = await loadEgg(name, `/models/${dir}/${name}.egg`, `/models/eggs/${name}.webp`), sk = new Skeleton(m.rig)
+  const mesh = new T.InstancedMesh(m.geometry, toyMaterial({ map: m.map, puck: true, pivots: m.pivots, limbs: sk.bones }), 1); mesh.setMatrixAt(0, new T.Matrix4()); mesh.frustumCulled = false
+  const at = (k, v) => { const a = new T.InstancedBufferAttribute(new Float32Array(v), 4); m.geometry.setAttribute(k, a); return a }; at('iSway', [0, 0, 0, 0]); const face = at('iFace', [0, 11, 0, 0]); at('iTint', [1, 1, 1, 0]); at('iFx', [1, 0, 0, m.brows ? 1 : 0])
+  const s = new T.Scene(); s.add(mesh, floor, spot); await new Promise((d) => setTimeout(d, 30))
+  for (let i = 0; i < n; i++) {
+    const t = from + ((to - from) * i) / (n - 1), p = finalePose(name, t, 1, sk.leg); if (!p) continue
+    sk.pose(p.now, p.late); face.setXYZW(0, p.now.blink, p.now.oh > 0.5 ? 13 : 11, 0, 0); face.needsUpdate = true; mesh.position.x = spot.position.x = 0; mesh.updateMatrixWorld()
+    const x = p.now.x; cam.position.x = x > 0.8 ? x - 0.4 : 0; spot.position.x = cam.position.x; cam.updateMatrixWorld()
+    r.setViewport(i * cw, (ids.length - 1 - row) * ch, cw, ch); r.setScissor(i * cw, (ids.length - 1 - row) * ch, cw, ch); r.render(s, cam)
+  }
+}
+document.title = 'ready'
+</script>

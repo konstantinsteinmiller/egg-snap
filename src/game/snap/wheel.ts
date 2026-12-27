@@ -63,6 +63,9 @@ export const landingValue = (prize: WheelPrize, base: number): { coins: number; 
   return { coins: base + SLOT_COINS[prize.tier], skin: null }
 }
 
+/** Which skin slice needs another skin after this landing: the one whose skin was just won. After coins the wheel stays as it is. */
+export const soldOutTier = (prize: WheelPrize): 'normal' | 'rare' | null => (prize.kind === 'skin' && prize.skin ? prize.tier : null)
+
 /** The first landing's coins on top of the win's own (already paid when the match ended). */
 export const firstLandingExtra = (prize: WheelPrize, base: number): number =>
   Math.max(0, landingValue(prize, base).coins - base)

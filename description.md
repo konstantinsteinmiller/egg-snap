@@ -27,7 +27,7 @@ Okay, this one is way too satisfying. You pull back, aim and SNAP: your puck roc
 
 - **Mouse:** press on your puck, drag back, release to shoot. Let go on the puck again to cancel.
 - **Touch:** same thing with your finger.
-- **Special pucks:** tap a bomb, glue or orbit puck in the corner before your shot.
+- **Special pucks:** tap a bomb, glue, orbit, frost, magnet or jawbreaker puck in the corner before your shot.
 - **What does that puck do?** Tap any special puck on the board and it tells you.
 - **Menus:** Tab and the arrow keys move around, Enter or Space picks, Esc closes.
 
@@ -48,7 +48,7 @@ the first minute does not deliver).
 
 **Mechanics to name in the form:** pull-back-and-release flick shots,
 turn-based duel, knock-off-the-board elimination, one new board mechanic per
-stage, boss fights every fifth stage, special pucks (bomb, glue, orbit), stars
+stage, boss fights every fifth stage, special pucks (bomb, glue, orbit, frost, magnet, jawbreaker), stars
 per stage, local 2 players.
 
 - arcade, board, skill, physics, cute

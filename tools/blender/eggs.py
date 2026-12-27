@@ -52,16 +52,16 @@ def brim_hat(e, z, c): pass
 # ── the campaign's eggs ──────────────────────────────────────────────────────
 @egg_def('egg-w1')
 def w1(e):
-    body(e, blush(shell('#5a5a60', 0.28, False), '#c96a58', 0.6, 1.17)); e.face(brows=0, brow_c='#1d1d22', halo='#8a8a90')
-    cap = wrap(above(1.86), -0.02, 0.09); stripes = lambda P: (np.floor((az(P) + np.pi / 6) / (np.pi / 3)) % 2 == 0).astype(float)
-    e.skin('cap', cap, over('#d8392e', '#fbf0d8', stripes), 700); e.solid('band', cord(lambda P: P[:, 2] - 1.86, 0.045, 0.05), '#a82a22', 300, 0.03)
-    e.solid('peak', wrap(lambda P: np.maximum(np.abs(P[:, 2] - 1.83 + 0.05 * -P[:, 1]) - 0.03, np.abs(az(P)) - 0.75), 0, 0.3, 0.03), '#d8392e', 220, 0.03)
+    body(e, blush(shell('#5a5a60', 0.28, False), '#c96a58', 0.6, 1.17)); e.face(brows=0, brow_c='#1d1d22', halo='#8a8a90', bh=1.2)
+    cap = wrap(above(1.99), -0.02, 0.09); stripes = lambda P: (np.floor((az(P) + np.pi / 6) / (np.pi / 3)) % 2 == 0).astype(float)
+    e.skin('cap', cap, over('#d8392e', '#fbf0d8', stripes), 700); e.solid('band', cord(lambda P: P[:, 2] - 1.99, 0.045, 0.05), '#a82a22', 300, 0.03)
+    e.solid('peak', wrap(lambda P: np.maximum(np.abs(P[:, 2] - 1.98 + 0.05 * -P[:, 1]) - 0.03, np.abs(az(P)) - 0.75), 0, 0.3, 0.03), '#d8392e', 220, 0.03)
     e.solid('stem', U(cone((0, 0, 2.42), 0.05, 0.04, 0.22), ball((0, 0, 2.7), 0.07)), '#f1b53a', 140, 0.025, **GOLD)
     e.solid('blades', U(at(ellipsoid((0.36, 0, 0), (0.36, 0.12, 0.03)), (0, 0, 2.66), (18, 0, 20)), at(ellipsoid((-0.36, 0, 0), (0.36, 0.12, 0.03)), (0, 0, 2.66), (-18, 0, 20))), '#bfe3dc', 260, 0.022, gloss=0.8, pid=20)
     e.pivot(20, (0, 0, 2.66)); bow(e, 0.72, '#dc3b30', 1.15)
 @egg_def('egg-w2')
 def w2(e):
-    body(e, shell('#a3978c', 0.2, False)); e.face(brows=16, brow_c='#3a2a20'); hard_hat(e, 1.84)
+    body(e, shell('#a3978c', 0.2, False)); e.face(brows=16, brow_c='#3a2a20', bh=1.2); hard_hat(e, 1.99)
     overall = lambda P: np.minimum(P[:, 2] - 0.66, np.maximum(np.maximum(np.abs(P[:, 0]) - 0.42, P[:, 2] - 0.86), P[:, 1]))
     strap = lambda P: np.abs(np.abs(az(P)) - 0.62 - 0.35 * np.clip(P[:, 2] - 0.8, 0, 1)) - 0.09
     denim = over('#3f6aa6', '#2c4f82', line(lambda P: np.maximum(np.abs(P[:, 0]) - 0.24, np.abs(P[:, 2] - 0.62) - 0.12), 0.012))
@@ -75,7 +75,7 @@ def hard_hat(e, z, c='#ffc21c', r=(0, 0, 0)):
     e.solid('brim', brim, C(c) * 0.93, 520, 0.03, gloss=0.8)
 @egg_def('egg-w3')
 def w3(e):
-    body(e, shell('#cfeaf4', 0.12, c='#ef9a98', z=1.18)); e.face(z=1.45, mz=1.06); beanie(e, 1.72); scarf(e, 0.84)
+    body(e, shell('#cfeaf4', 0.12, c='#ef9a98', z=1.18)); e.face(z=1.5, mz=1.13); beanie(e, 1.99); scarf(e, 0.76)
 def beanie(e, z, c='#2f9c8c', fold='#46b8a4', pom='#f6fbff'):
     knit = lambda P: 0.012 * np.cos(az(P) * 30)
     e.solid('beanie', lambda P: wrap(above(z), -0.02, 0.12)(P) - knit(P), over(c, C(c) * 0.86, line(lambda P: ((P[:, 2] * 5) % 1) - 0.5, 0.12, 0.08)), 900, gloss=0.12)
@@ -108,16 +108,16 @@ def goggles(e, z, lens='#8fe0ea', brass='#c8913a', strap='#6a4526', dx=0.33, r=0
 def at_mask(m, pos, M): pos = np.array(pos, float); return lambda P: m((P - pos) @ M)
 @egg_def('egg-w5')
 def w5(e):
-    body(e, shell('#fbf0dc')); e.face(z=1.42, mz=1.0, brows=0); goggles(e, 1.95, r=0.22, dx=0.3)
+    body(e, shell('#fbf0dc')); e.face(z=1.45, mz=1.08); goggles(e, 2.04, r=0.21, dx=0.29)
     coat = lambda P: np.maximum(P[:, 2] - 0.78 - 0.34 * sstep(0.0, 0.9, np.abs(P[:, 0])) * (P[:, 1] < 0.0) - 0.34 * (P[:, 1] >= 0), -(np.maximum(np.abs(P[:, 0]) - 0.75 * (P[:, 2] - 0.45), P[:, 1])))
     e.skin('coat', wrap(coat, -0.02, 0.07), over('#fbfaf4', '#c9cdc9', line(lambda P: np.where(P[:, 2] < 0.45, P[:, 0], 9), 0.012)), 1100, gloss=0.2)
     lap = mirror(lambda P: wrap(lambda Q: np.maximum(np.abs(Q[:, 0] - 0.75 * (Q[:, 2] - 0.38) - 0.07) - 0.1, np.maximum(Q[:, 1], np.abs(Q[:, 2] - 0.82) - 0.36)), 0.04, 0.13, 0.03)(P))
     e.solid('lapels', lap, '#ffffff', 420, 0.03, gloss=0.2); e.decal('b1', disc2(0.05, 0.05, 10, 1), 0.13, 0.36, '#8a8f8c', 0.08, 0.02)
 @egg_def('egg-w6')
 def w6(e):
-    body(e, shell('#8d5a8a', 0.22, c='#c8708a')); e.face(brows=0, brow_c='#3a1a3a')
-    e.solid('beret', at(SU(0.12, ellipsoid((0.02, 0, 0.14), (0.95, 0.85, 0.22)), ellipsoid((-0.28, 0, 0.1), (0.72, 0.72, 0.2))), (0, 0.05, 2.08), (0, 12, 0)), over('#8f2447', '#7a1c3a', lambda P: sstep(0.3, -0.5, P[:, 0])), 700, gloss=0.15)
-    e.solid('berband', cord(lambda P: P[:, 2] - 1.95 + 0.12 * P[:, 0], 0.06, 0.03), '#6a1732', 300, 0.03); e.solid('stalk', tube([(0.05, 0.05, 2.3, 0.05), (0.1, 0.03, 2.52, 0.04)]), '#6a1732', 60, 0.02)
+    body(e, shell('#8d5a8a', 0.22, c='#c8708a')); e.face(brows=0, brow_c='#3a1a3a', bh=1.15)
+    e.solid('beret', at(SU(0.12, ellipsoid((0.02, 0, 0.14), (0.95, 0.85, 0.22)), ellipsoid((-0.28, 0, 0.1), (0.72, 0.72, 0.2))), (0, 0.04, 2.05), (0, 12, 0)), over('#8f2447', '#7a1c3a', lambda P: sstep(0.3, -0.5, P[:, 0])), 700, gloss=0.15)
+    e.solid('berband', cord(lambda P: P[:, 2] - 2.03 + 0.2 * P[:, 0], 0.07, 0.03), '#6a1732', 300, 0.03); e.solid('stalk', tube([(0.05, 0.05, 2.3, 0.05), (0.1, 0.03, 2.52, 0.04)]), '#6a1732', 60, 0.02)
     rib = lambda P: np.maximum(np.abs(P[:, 2] - 0.62 - 0.55 * np.abs(P[:, 0])) - 0.07, np.where(P[:, 1] < 0.2, -1, 0.1)); medal(e, rib, '#2f57a8')
 def medal(e, rib, c, z=0.52, star_=False):
     e.solid('ribbon', wrap(rib, -0.02, 0.05, 0.03), c, 460, 0.03, gloss=0.3)
@@ -134,20 +134,20 @@ def cape(e, c, inner=None, z=1.02, w=1.0, flare=0.36, tris=900, open_=0.55, fur=
         e.solid('collar', lumps(wrap(lambda P: np.abs(P[:, 2] - z - 0.02 - 0.16 * sstep(0, -0.9, P[:, 1]) * -1.4) - 0.14, -0.02, 0.2, 0.1), 0.014, 20), dots(fur), 1000, 0.035, gloss=0.1)
 @egg_def('eggboss-w1')
 def b1(e):
-    body(e, shell('#ffc12e', 0.16, False), 0.8); e.face(brows=16, brow_c='#7a4a10'); crown(e, 2.06, 0.58, 0.56, 7); cape(e, '#c4202a', fur='#fffaf0'); clasp(e)
+    body(e, shell('#ffc12e', 0.16, False), 0.8); e.face(brows=16, brow_c='#7a4a10', mz=1.14); crown(e, 2.06, 0.58, 0.56, 7); cape(e, '#c4202a', fur='#fffaf0'); clasp(e)
 def clasp(e, z=0.8): 
     y = front(0, z)[1]; e.solid('clasp', ellipsoid((0, y - 0.12, z), (0.12, 0.08, 0.12)), '#f5b931', 140, 0.025, **GOLD)
 @egg_def('eggboss-w2')
 def b2(e):
     plates = lambda P: np.minimum(np.abs(np.abs(az(P)) - 0.62), np.minimum(np.abs(P[:, 2] - 1.05) + 0.0, np.abs(np.abs(az(P)) - 2.0)))
     riv = lambda P: ln(np.column_stack([((az(P) / 0.31 + 0.0) % 1 - 0.5) * 0.31, ((P[:, 2] - 0.95) % 2.0) - 0.0]))
-    body(e, over(over(shell('#8f979e', 0.25, False), '#4c545c', line(plates, 0.014)), '#c4ccd2', lambda P: 1 - sstep(0.02, 0.035, riv(P))), 0.75, metal=0.55); e.face(brows=24, z=1.42, mz=0.98); hard_hat(e, 1.84); crown(e, 0, 0.27, 0.3, 5, '#a9b2ba', None, (0, 0, 2.5), pearls=False)
+    body(e, over(over(shell('#8f979e', 0.25, False), '#4c545c', line(plates, 0.014)), '#c4ccd2', lambda P: 1 - sstep(0.02, 0.035, riv(P))), 0.75, metal=0.55); e.face(brows=24, z=1.42, mz=0.98, bh=1.3); hard_hat(e, 1.97); crown(e, 0, 0.27, 0.3, 5, '#a9b2ba', None, (0, 0, 2.5), pearls=False)
     e.solid('chain', lambda P: np.hypot(P[:, 2] - 0.7 + 0.12 * sstep(0.7, 0, np.abs(P[:, 0])) * (P[:, 1] < 0), egg(P) - 0.05) - 0.055 - 0.028 * np.cos(az(P) * 26), '#59626a', 900, 0.03, gloss=0.7, metal=0.8)
     y = front(0, 0.6)[1]; gear = lambda P: smax(np.hypot(P[:, 0], P[:, 1]) - 0.2 - 0.035 * np.clip(np.cos(np.arctan2(P[:, 1], P[:, 0]) * 8) * 3, -1, 1), np.abs(P[:, 2]) - 0.05, 0.02)
     e.solid('gear', at(lambda P: np.maximum(gear(P), 0.075 - np.hypot(P[:, 0], P[:, 1])), (0, y - 0.1, 0.58), (96, 0, 0)), '#c8913a', 520, 0.02, **GOLD)
 @egg_def('eggboss-w3')
 def b3(e):
-    body(e, shell('#bfe6f6', 0.14, c='#e8a0b4'), 0.8); e.face(z=1.45, brows=12, brow_c='#6a98b8'); 
+    body(e, shell('#bfe6f6', 0.14, c='#e8a0b4'), 0.8); e.face(z=1.48, mz=1.1, brows=12, brow_c='#6a98b8'); 
     def ice(P):
         q = np.column_stack([np.hypot(P[:, 0], P[:, 1]), np.arctan2(P[:, 1], P[:, 0]) + np.pi / 2, P[:, 2]]); n = 9; i = np.round(q[:, 1] / (2 * np.pi) * n) % n; a = q[:, 1] - np.round(q[:, 1] / (2 * np.pi) * n) * 2 * np.pi / n
         h = np.choose(i.astype(int), [0.72, 0.5, 0.34, 0.42, 0.3, 0.3, 0.42, 0.34, 0.5]); x, y = q[:, 0] * np.sin(a), q[:, 0] * np.cos(a) - 0.6 - 0.16 * P[:, 2]; w = 0.12 * np.clip((h + 0.05 - P[:, 2]) / 0.26, 0, 1)
@@ -162,7 +162,7 @@ def b4(e):
     e.face(brows=14, brow_c='#8a2a08'); crown(e, 0, 0.32, 0.4, 5, '#ff9ac4', '#d8346a', (0, 0, 2.28), (0, 6, 0))
 @egg_def('eggboss-w5')
 def b5(e):
-    body(e, shell('#fbf0dc')); e.face(z=1.42, mouth=True, kind='dot', r=0.001, brows=-10, brow_c='#ffffff'); goggles(e, 1.42, '#28c0ae', r=0.25, dx=0.34)
+    body(e, shell('#fbf0dc')); e.face(z=1.42, mouth=True, kind='dot', r=0.001, brows=-10, brow_c='#ffffff', mz=0.98); goggles(e, 1.42, '#28c0ae', r=0.25, dx=0.34)
     for s in (-1, 1): fluff(e, 'hair%d' % s, [(s * 0.98, 0.1, 1.55), (s * 1.18, 0.12, 1.75), (s * 1.3, 0.1, 1.52), (s * 1.1, 0.08, 1.98), (s * 0.86, 0.15, 1.84), (s * 1.22, 0.1, 1.28), (s * 1.0, 0.12, 1.24)], 0.2, '#f4f4f2', 0.06, 0.03, 700, sway=lambda P: np.abs(P[:, 0]) - 0.8)
     crown(e, 0, 0.27, 0.34, 6, '#c9703a', None, (0, 0, 2.3), pearls=False)
 @egg_def('eggboss-w6')
@@ -265,7 +265,7 @@ def dragon(e):
     hood(e, '#2f9a80', (0, 1.4, 0.62, 0.46), 0.11, over(grad_z('#1f7a68', '#45b898', 0, 2.1), '#1c6a5a', lambda P: 0.7 * line(sc, 0.012, 0.012)(P) * (P[:, 2] < 0.95)), '#278a72', gloss=0.5); spikes(e, '#ea6a2c', 6, -0.1, 2.3, 0.21)
     e.solid('horns', mirror(tube([(0.5, -0.05, 2.12, 0.14), (0.68, -0.08, 2.32, 0.11), (0.66, -0.12, 2.56, 0.03)])), over('#f4dfb4', '#cda874', line(lambda P: ((P[:, 2] * 9) % 1) - 0.5, 0.1, 0.05)), 340, 0.03, gloss=0.5); e.solid('frills', mirror(U(at(cone((0, 0, 0), 0.1, 0.01, 0.26), (0.95, 0, 1.6), (0, 70, 0)), at(cone((0, 0, 0), 0.09, 0.01, 0.22), (1.0, 0, 1.36), (0, 86, 0)))), '#ea6a2c', 240, 0.028)
     wing = slab([(0, 0), (0.18, 0.46), (0.72, 0.4), (0.6, 0.2), (0.66, -0.02), (0.44, 0.02), (0.36, -0.2), (0.2, -0.06)], 0.035); e.solid('wings', mirror(at(wing, (0.9, 0.38, 1.0), (0, 0, 24))), over('#f0935a', '#2f9a80', lambda P: sstep(1.36, 1.42, P[:, 2] + 0.1 * np.abs(P[:, 0]))), 560, 0.028, gloss=0.4, sway=lambda P: (np.abs(P[:, 0]) - 0.95) * 1.3)
-    e.face(z=1.5, dx=0.28, r=0.17, mz=1.17, brows=6, brow_c='#6a3a1a'); teeth(e, 1.2, 0.1)
+    e.face(z=1.46, dx=0.28, r=0.17, mz=1.17, brows=6, brow_c='#6a3a1a', bh=1.15); teeth(e, 1.2, 0.1)
 @egg_def('egg-easter')
 def easter(e):
     z = lambda P: P[:, 2]; band = lambda a, b: (lambda P: np.maximum(a - z(P), z(P) - b)); p = flat('#fdeea4')
@@ -276,15 +276,15 @@ def easter(e):
     body(e, blush(p, x=0.56, z=1.1), 0.75); e.face(z=1.42, r=0.19, dx=0.33, mz=1.06, brows=0, brow_c='#9a7ab8')
 @egg_def('egg-eggtastic')
 def eggtastic(e):
-    body(e, grad_z('#e89a12', '#ffd84e', 0.1, 1.9), 0.95, metal=0.12); hol = lambda P: np.hypot(np.abs(P[:, 0]) - 0.33, (P[:, 2] - 1.55) * 1.15) - 0.19; m = lambda P: np.maximum(np.abs(P[:, 2] - 1.55 - 0.03 * np.cos(P[:, 0] * 6)) - 0.24 + 0.1 * (P[:, 1] > 0), -np.maximum(hol(P), P[:, 1]))
+    body(e, grad_z('#e89a12', '#ffd84e', 0.1, 1.9), 0.95, metal=0.12); hol = lambda P: np.hypot(np.abs(P[:, 0]) - 0.33, P[:, 2] - 1.55) - 0.205; m = lambda P: np.maximum(np.abs(P[:, 2] - 1.55 - 0.03 * np.cos(P[:, 0] * 6)) - 0.24 + 0.1 * sstep(-0.35, 0.5, P[:, 1]), -np.maximum(hol(P), P[:, 1]))
     e.skin('mask', wrap(m, -0.02, 0.05, 0.03), '#2a5aa8', 900, gloss=0.4); e.face(z=1.55, dx=0.33, r=0.17, mz=1.18); cape(e, '#d42a30', z=1.18, open_=0.72, flare=0.5, bottom=0.06); e.decal('star', rings2(star(5, 0.25, 0.115), 3), 0, 0.72, '#fff6dc', 0.03, 0.05, gloss=0.6)
     e.solid('knots', mirror(tube([(0.62, -0.78, 1.16, 0.1), (0.86, -0.5, 1.16, 0.12)], 0.05)), '#d42a30', 160)
 @egg_def('egg-elf')
 def elf(e):
-    body(e, shell(z=1.14)); e.face(z=1.42, r=0.2, mz=1.02); e.solid('cuff', wrap(lambda P: np.maximum(1.68 - P[:, 2], P[:, 2] - 1.9 - zig(8, 0.13)(P)), -0.02, 0.13, 0.03), '#d8332c', 900, 0.03, gloss=0.2)
-    e.solid('hat', tube([(0, 0, 1.92, 0.74), (0.02, 0, 2.2, 0.55), (0.18, 0, 2.52, 0.36), (0.52, 0, 2.66, 0.2), (0.86, 0, 2.42, 0.08)], 0.08), over('#3f9a44', '#2c7a34', lambda P: sstep(0.35, -0.6, P[:, 0])), 760, gloss=0.2, sway=lambda P: P[:, 0] * 1.1); e.solid('bell', ball((0.9, 0, 2.3), 0.12), over('#f4b93a', '#8a5a14', line(lambda P: P[:, 2] - 2.28, 0.014)), 140, 0.03, sway=lambda P: P[:, 0] * 0 + 0.95, **GOLD)
+    body(e, shell(z=1.14)); e.face(z=1.42, r=0.2, mz=1.05); e.solid('cuff', wrap(lambda P: np.maximum(1.68 - P[:, 2], P[:, 2] - 1.9 - zig(8, 0.13)(P)), -0.02, 0.13, 0.03), '#d8332c', 900, 0.03, gloss=0.2)
+    e.solid('hat', tube([(0, 0, 1.9, 0.84), (0.02, 0, 2.2, 0.6), (0.18, 0, 2.52, 0.36), (0.52, 0, 2.66, 0.2), (0.86, 0, 2.42, 0.08)], 0.08), over('#3f9a44', '#2c7a34', lambda P: sstep(0.35, -0.6, P[:, 0])), 760, gloss=0.2, sway=lambda P: P[:, 0] * 1.1); e.solid('bell', ball((0.9, 0, 2.3), 0.12), over('#f4b93a', '#8a5a14', line(lambda P: P[:, 2] - 2.28, 0.014)), 140, 0.03, sway=lambda P: P[:, 0] * 0 + 0.95, **GOLD)
     e.solid('ears', mirror(at(ellipsoid((0.16, 0, 0), (0.28, 0.07, 0.13)), (0.86, -0.05, 1.42), (0, -28, 14))), over(CREAM, '#f2ae9a', lambda P: 0.8 * (1 - sstep(0.02, 0.08, np.abs(P[:, 2] - 1.42 - 0.5 * (np.abs(P[:, 0]) - 0.86))))), 260, 0.03)
-    e.solid('ruff', wrap(lambda P: np.maximum(P[:, 2] - 0.86, 0.68 - zig(11, 0.12)(P) - P[:, 2]), 0.0, 0.12, 0.03), '#3f9a44', 900, 0.03, gloss=0.2); e.solid('cane', lambda P: np.hypot(P[:, 2] - 0.88, egg(P) - 0.07) - 0.07, over('#fff6ea', '#d8332c', lambda P: sstep(-0.1, 0.1, np.sin(az(P) * 14 + P[:, 2] * 24))), 700, 0.028, gloss=0.6)
+    e.solid('ruff', wrap(lambda P: np.maximum(P[:, 2] - 0.74, 0.56 - zig(11, 0.12)(P) - P[:, 2]), 0.0, 0.12, 0.03), '#3f9a44', 900, 0.03, gloss=0.2); e.solid('cane', lambda P: np.hypot(P[:, 2] - 0.76, egg(P) - 0.07) - 0.07, over('#fff6ea', '#d8332c', lambda P: sstep(-0.1, 0.1, np.sin(az(P) * 14 + P[:, 2] * 24))), 700, 0.028, gloss=0.6)
 @egg_def('egg-frog')
 def frog(e):
     body(e, blush(shell('#fbd7a4', 0.06, False), '#f09a7a', 0.5, 1.12)); belly = oval(0, 0.36, 0.52, 0.4); eyes = mirror(ball((0.5, -0.12, 2.18), 0.29)); f = SU(0.1, off(egg, 0.11), eyes)
@@ -296,7 +296,7 @@ def galactic(e):
     rng = np.random.default_rng(7); st = [(rng.uniform(-3.1, 3.1), rng.uniform(0.15, 2.3), rng.uniform(0.008, 0.02), 1) for _ in range(60)]
     neb = lambda P: 0.5 + 0.5 * np.sin(P[:, 0] * 3 + 2 * np.sin(P[:, 2] * 2.4)) * np.sin(P[:, 2] * 3 + P[:, 1] * 2); p = lambda P: C('#161c44') + (C('#4a3a98') - C('#161c44')) * neb(P)[:, None] * 0.75; p = over(p, '#3f7ab8', lambda P: 0.6 * np.exp(-((P[:, 2] - 0.62 - 0.4 * P[:, 0]) / 0.1) ** 2) * np.exp(-((P[:, 0] - 0.4) / 0.3) ** 2) * (P[:, 1] < 0))
     body(e, blush(spots(p, '#fdfbe8', st, 0.01), '#e87a9a', 0.58, 1.12, a=0.6), 0.95); e.face(z=1.42, r=0.21, iris='#2a4a9a', ink='#0c1230', white='#dff0ff', mouth=False); e.mouths(1.0, 1.0, '#ffd9e4')
-    e.solid('rim', cord(lambda P: P[:, 2] - 0.98, 0.075, 0.07), '#c4cfe0', 460, 0.032, gloss=0.8, metal=0.6); e.solid('back', wrap(lambda P: np.maximum(1.0 - P[:, 2], 0.25 - P[:, 1]), 0.09, 0.14, 0.02), '#8fb4d8', 420, gloss=1); arch = lambda P: np.maximum(np.hypot(egg(P) - 0.13, P[:, 1] - 0.12) - 0.035, 1.0 - P[:, 2]); e.solid('arch', arch, '#dcecf8', 320, 0.026, gloss=1)
+    e.solid('rim', cord(lambda P: P[:, 2] - 0.72, 0.075, 0.07), '#c4cfe0', 460, 0.032, gloss=0.8, metal=0.6); e.solid('back', wrap(lambda P: np.maximum(0.74 - P[:, 2], 0.25 - P[:, 1]), 0.09, 0.14, 0.02), '#8fb4d8', 420, gloss=1); arch = lambda P: np.maximum(np.hypot(egg(P) - 0.13, P[:, 1] - 0.12) - 0.035, 0.74 - P[:, 2]); e.solid('arch', arch, '#dcecf8', 320, 0.026, gloss=1)
     e.solid('aerial', U(cone((0, 0.05, 2.5), 0.12, 0.09, 0.09), cone((0, 0.05, 2.56), 0.03, 0.03, 0.24)), '#c4cfe0', 200, 0.022, gloss=0.8, metal=0.6); e.solid('bulb', ball((0, 0.05, 2.88), 0.095), '#6ff2e6', 110, 0.026, gloss=1, glow=0.7)
 @egg_def('egg-halloween')
 def halloween(e):
@@ -308,7 +308,7 @@ def halloween(e):
     H_ = lambda f: at(f, (0.1, 0, 2.14), (0, 14, 0)); e.solid('hat', H_(tube([(0, 0, 0, 0.52), (0, 0, 0.4, 0.34), (0.1, 0, 0.72, 0.16), (0.36, 0, 0.84, 0.05)], 0.06)), '#33292f', 600, gloss=0.2, sway=lambda P: (P[:, 2] - 2.5) * 0.9); e.solid('brim', H_(lambda P: smax(np.hypot(P[:, 0], P[:, 1]) - 0.9, np.abs(P[:, 2] - 0.1 * np.sin(P[:, 0] * 3)) - 0.035, 0.03)), '#33292f', 520, gloss=0.2); e.solid('hb', H_(lambda P: smax(np.abs(np.hypot(P[:, 0], P[:, 1]) - 0.5 + 0.35 * P[:, 2]) - 0.05, np.abs(P[:, 2] - 0.14) - 0.07, 0.02)), '#ee7a1c', 360, 0.03)
 @egg_def('egg-king')
 def king(e):
-    body(e, shell(z=1.18)); e.face(brows=0, r=0.2, dx=0.33); crown(e, 0, 0.44, 0.5, 7, pos=(0, 0, 2.18)); cape(e, '#b81f26', fur='#fffaf0'); clasp(e)
+    body(e, shell(z=1.18)); e.face(brows=0, r=0.2, dx=0.33, mz=1.16); crown(e, 0, 0.44, 0.5, 7, pos=(0, 0, 2.18)); cape(e, '#b81f26', fur='#fffaf0'); clasp(e)
 @egg_def('egg-kitten')
 def kitten(e):
     a = spots(shell('#fff6e8', 0.08, False), '#e09a58', [(-1.0, 1.95, 0.52, 1), (-0.55, 0.5, 0.16, 1), (-1.6, 0.7, 0.4, 1), (2.6, 1.4, 0.5, 1)], 0.03); a = spots(a, '#8a6242', [(0.62, 1.98, 0.38, 1), (1.25, 0.62, 0.36, 1), (0.42, 0.95 - 0.3, 0.09, 1), (-2.4, 1.2, 0.4, 1)], 0.03); body(e, blush(a, z=1.34, r=0.1), 0.4)
@@ -317,7 +317,7 @@ def kitten(e):
     e.solid('whisk', mirror(U(*[tube([(0.66, -0.62, 1.42 + d * 0.5, 0.014), (1.0, -0.62, 1.44 + d, 0.012), (1.24, -0.52, 1.42 + d * 1.6, 0.007)]) for d in (-0.1, 0.0, 0.1)])), '#6a4a34', 320, 0.014, sway=lambda P: (np.abs(P[:, 0]) - 0.8) * 1.2); e.solid('tail', tube([(0.3, 0.9, 0.3, 0.12), (0.9, 1.0, 0.5, 0.12), (1.05, 0.8, 0.95, 0.12), (0.9, 0.75, 1.2, 0.1)], 0.03), over('#e09a58', '#8a6242', lambda P: sstep(0.8, 0.9, P[:, 2])), 300, sway=lambda P: P[:, 2] * 0.8)
 @egg_def('egg-knight')
 def knight(e):
-    st = dict(gloss=0.8, metal=0.75); body(e, shell()); e.face(z=1.4, dx=0.24, r=0.095, kind='dot', mz=1.18, ms=0.6); o = lambda P: np.maximum(np.maximum(np.abs(P[:, 0]) - 0.56, np.abs(P[:, 2] - 1.36) - 0.26), P[:, 1])
+    st = dict(gloss=0.8, metal=0.75); body(e, shell()); e.face(z=1.4, dx=0.24, r=0.095, kind='dot', mz=1.22, ms=0.6); o = lambda P: np.maximum(np.maximum(np.abs(P[:, 0]) - 0.56, np.abs(P[:, 2] - 1.36) - 0.26), P[:, 1])
     e.skin('helm', wrap(lambda P: np.maximum(0.84 - P[:, 2], -o(P)), -0.02, 0.14, 0.05), over('#aab3bd', '#6c7680', line(lambda P: np.minimum(np.abs(P[:, 2] - 1.0), np.abs(np.abs(az(P)) - 1.5)), 0.014)), 1500, **st)
     sl = lambda P: np.maximum(np.abs((P[:, 0] * 6.5) % 1 - 0.5) - 0.17, np.abs(P[:, 2] - 1.86) - 0.09) / 6.5; e.skin('visor', wrap(lambda P: np.maximum(np.abs(P[:, 2] - 1.82) - 0.24, P[:, 1] - 0.1), 0.1, 0.23, 0.06), over(over('#b9c2cb', '#7e8892', line(lambda P: np.abs(P[:, 2] - 1.82) - 0.19, 0.012)), '#1f2328', inside(sl, 0.006)), 800, **st); e.solid('pivots', mirror(ball((0.98, 0.02, 1.7), 0.1)), '#e8edf2', 140, 0.026, **st)
     e.solid('plume', lumps(tube([(0, 0.05, 2.5, 0.07), (-0.1, 0.0, 2.8, 0.17), (-0.45, 0.02, 2.92, 0.2), (-0.8, 0.05, 2.66, 0.13), (-0.92, 0.05, 2.42, 0.04)], 0.06), 0.03, 15), over('#5a9ae0', '#a8d0ff', lambda P: sstep(-0.3, 0.7, np.sin(P[:, 0] * 18 + P[:, 2] * 10))), 520, gloss=0.15, sway=lambda P: (P[:, 2] - 2.4) * 1.2 + np.abs(P[:, 0]) * 0.4)
@@ -330,7 +330,7 @@ def mummy(e):
     e.solid('loose', tube([(0.62, -0.72, 1.5, 0.14), (0.75, -0.8, 1.05, 0.15), (0.78, -0.82, 0.6, 0.15), (0.92, -0.86, 0.2, 0.13)], 0, (1, 3.5)), over('#f4e8ca', '#c8ae80', line(lambda P: ((P[:, 0] - 0.1 * P[:, 2]) * 7 % 1) - 0.5, 0.07, 0.05)), 360, 0.028, gloss=0.1, sway=lambda P: 1.3 - P[:, 2])
 @egg_def('egg-ninja')
 def ninja(e):
-    sl = lambda P: np.maximum(np.abs(P[:, 2] - 1.5) - 0.2 + 0.05 * np.abs(P[:, 0]), np.maximum(np.abs(P[:, 0]) - 0.66, P[:, 1])); body(e, over(grad_z('#22252c', '#474c58', 0, 2.2), '#f6c89a', inside(sl, 0.015)), 0.35); e.face(z=1.5, dx=0.29, r=0.115, kind='dot', brows=22, mouth=False)
+    sl = lambda P: np.maximum(np.abs(P[:, 2] - 1.5) - 0.2 + 0.05 * np.abs(P[:, 0]), np.maximum(np.abs(P[:, 0]) - 0.66, P[:, 1])); body(e, over(grad_z('#22252c', '#474c58', 0, 2.2), '#f6c89a', inside(sl, 0.015)), 0.35); e.face(z=1.5, dx=0.29, r=0.115, kind='dot', brows=22, mouth=False, bh=1.25)
     e.solid('band', wrap(lambda P: np.abs(P[:, 2] - 1.86) - 0.13, -0.02, 0.08, 0.05), '#33589a', 700, gloss=0.25); e.solid('mask', wrap(lambda P: np.abs(P[:, 2] - 1.12) - 0.2, -0.02, 0.09, 0.07), over('#33589a', '#24427a', line(lambda P: np.minimum(np.abs(P[:, 2] - 1.08 + 0.06 * np.cos(P[:, 0] * 3)), np.abs(P[:, 2] - 1.2 - 0.05 * P[:, 0])), 0.012)), 800, gloss=0.25)
     e.solid('tails', U(tube([(0.7, 0.35, 1.88, 0.07), (1.05, 0.4, 2.02, 0.13), (1.45, 0.35, 1.92, 0.12)], 0, (1, 2.6)), tube([(0.7, 0.35, 1.82, 0.07), (1.05, 0.42, 1.72, 0.13), (1.4, 0.36, 1.5, 0.12)], 0, (1, 2.6))), '#33589a', 420, gloss=0.25, sway=lambda P: (P[:, 0] - 0.7) * 1.4); e.solid('knot', ball((0.76, 0.32, 1.86), 0.12), '#3f68b0', 110); arms(e, over('#2b2f38', '#33589a', lambda P: 1 - sstep(0.76, 0.8, P[:, 2])), '#f6c89a')
 @egg_def('egg-panda')
@@ -377,7 +377,7 @@ def rockstar(e):
     e.decal('bolt', rings2([(0.02, 0.2), (0.14, 0.2), (0.06, 0.05), (0.15, 0.05), (-0.06, -0.22), (0.0, -0.03), (-0.1, -0.03)], 3), 0.45, 0.72, '#f5bd32', 0.02, 0.02, gloss=0.6)
 @egg_def('egg-santa')
 def santa(e):
-    suit = over('#fbd3b0', '#c8262a', lambda P: 1 - sstep(0.86, 0.88, P[:, 2] - 0.25 * (P[:, 1] > 0))); belt = over(suit, '#3a2418', inside(lambda P: np.abs(P[:, 2] - 0.28) - 0.09, 0.01)); body(e, blush(belt, '#ee7a68', 0.56, 1.4, 0.12)); e.face(z=1.58, dx=0.3, r=0.13, kind='dot', brows=-6, brow_c='#ffffff', mouth=False)
+    suit = over('#fbd3b0', '#c8262a', lambda P: 1 - sstep(0.86, 0.88, P[:, 2] - 0.25 * sstep(-0.7, 0.3, P[:, 1]))); belt = over(suit, '#3a2418', inside(lambda P: np.abs(P[:, 2] - 0.28) - 0.09, 0.01)); body(e, blush(belt, '#ee7a68', 0.56, 1.4, 0.12)); e.face(z=1.58, dx=0.3, r=0.13, kind='dot', brows=-6, brow_c='#ffffff', mouth=False)
     fluff(e, 'beard', [(0.62 * np.sin(a), front(0.6 * np.sin(a), 1.18 - 0.22 * np.cos(a))[1] - 0.04, 1.2 - 0.36 * np.cos(a)) for a in np.linspace(-1.75, 1.75, 11)] + [(x, front(x, z)[1] - 0.06, z) for x, z in [(-0.3, 0.98), (0, 0.9), (0.3, 0.98), (-0.16, 0.68), (0.16, 0.68), (0, 0.55)]], 0.22, '#ffffff', 0.08, 0.02, 1300)
     y = front(0, 1.3)[1]; e.solid('tache', mirror(tube([(0.03, y - 0.14, 1.32, 0.1), (0.2, y - 0.13, 1.28, 0.1), (0.42, y + 0.0, 1.36, 0.03)], 0.04)), '#ffffff', 260, 0.03, gloss=0.1); e.solid('nose', ball((0, y - 0.13, 1.42), 0.1), '#f29a84', 110, 0.026, gloss=0.6); e.decal('mth', disc2(0.1, 0.07, 14, 2), 0, 1.15, '#b8382e', 0.21, 0.01)
     fluff(e, 'cuff', [(0.76 * np.sin(a), -0.76 * np.cos(a), 1.88) for a in np.linspace(0, 2 * np.pi, 19)[:-1]], 0.17, '#ffffff', 0.08, 0.02, 1000); e.solid('hat', tube([(0, 0, 1.95, 0.7), (0.05, 0, 2.3, 0.5), (0.35, 0, 2.58, 0.3), (0.8, 0, 2.42, 0.16), (1.02, -0.05, 2.0, 0.08)], 0.08), over('#d42a2c', '#a81c20', lambda P: sstep(0.3, -0.6, P[:, 0])), 760, gloss=0.15, sway=lambda P: P[:, 0] * 1.0); fluff(e, 'pom', [(1.04, -0.05, 1.86)], 0.18, '#ffffff', tris=220, sway=lambda P: P[:, 0] * 0 + 0.95)
@@ -403,9 +403,9 @@ def unicorn(e):
 @egg_def('egg-vampire')
 def vampire(e):
     wid = lambda P: P[:, 2] - 1.86 - 0.16 * np.abs(P[:, 0]) + 0.3 * np.clip(0.26 - np.abs(P[:, 0]), 0, 1) - 0.0; body(e, shell('#d9c8ec', 0.12, c='#e88aa4', z=1.16)); e.face(z=1.5, r=0.19, dx=0.33, brows=24, mz=1.06); teeth(e, 1.03, 0.09, 2, 0.05)
-    e.solid('hair', wrap(lambda P: np.where(P[:, 1] < 0.1, -wid(P), 1.5 - P[:, 2]), -0.02, 0.07, 0.03), over('#221c26', '#4a4254', lambda P: 0.7 * sstep(0.7, 1, np.sin(az(P) * 9))), 900, 0.032, gloss=0.8)
+    e.solid('hair', wrap(lambda P: P[:, 2] * 0 - wid(P) - (1.86 + 0.16 * np.abs(P[:, 0]) - 1.5) * sstep(-0.35, 0.45, P[:, 1]), -0.02, 0.07, 0.03), over('#221c26', '#4a4254', lambda P: 0.7 * sstep(0.7, 1, np.sin(az(P) * 9))), 900, 0.032, gloss=0.8)
     col = lambda t0, t1: lambda P: smax(np.abs(np.hypot(P[:, 0], P[:, 1]) - 0.98 - 0.55 * np.clip(P[:, 2] - 0.86, 0, 1)) - 0.035 + t0, np.maximum(np.maximum(0.8 - P[:, 2], P[:, 2] - 1.12 - 0.42 * sstep(0.35, 1.0, np.abs(np.sin(az(P))))), -(np.maximum(np.abs(P[:, 0]) - 0.62, P[:, 1]))), 0.03); e.solid('collar', col(0, 0), over('#c42430', '#241e28', lambda P: sstep(0.99, 1.0, np.hypot(P[:, 0], P[:, 1]) - 0.55 * np.clip(P[:, 2] - 0.86, 0, 1))), 900, 0.03, gloss=0.35)
-    cape(e, over('#241e28', '#b81f2a', lambda P: (egg(P) < 0.05 + 0.3 * sstep(1, 0.1, P[:, 2])) * (P[:, 1] < 0.0) * 1.0), z=0.95, open_=0.68, flare=0.4, bottom=0.05); bow(e, 0.84, '#241e28', 0.7)
+    cape(e, over('#241e28', '#b81f2a', lambda P: (egg(P) < 0.05 + 0.3 * sstep(1, 0.1, P[:, 2])) * (P[:, 1] < 0.0) * 1.0), z=0.95, open_=0.68, flare=0.4, bottom=0.05); bow(e, 0.8, '#241e28', 0.7)
 @egg_def('egg-viking')
 def viking(e):
     st = dict(gloss=0.7, metal=0.7); body(e, shell('#f8d9b4')); e.face(z=1.52, dx=0.28, r=0.12, kind='dot', brows=0, brow_c='#c8601e', mouth=False); dome = wrap(above(1.76), -0.02, 0.12); e.solid('helm', dome, '#8b939a', 700, **st); e.solid('ridge', U(lambda P: smax(np.abs(P[:, 0]) - 0.09, smax(egg(P) - 0.17, 1.74 - P[:, 2], 0.03), 0.03), wrap(lambda P: np.abs(P[:, 2] - 1.78) - 0.1, 0, 0.17, 0.04)), '#6c747c', 900, 0.032, **st)
@@ -415,7 +415,7 @@ def viking(e):
 @egg_def('egg-wizard')
 def wizard(e):
     body(e, shell()); e.face(z=1.42, dx=0.27, r=0.11, kind='dot', brows=-4, brow_c='#ffffff', mouth=False); y = lambda x, z: front(x, z)[1]; fluff(e, 'beard', [(x, y(x, z) - 0.05, z) for x, z in [(-0.36, 1.12), (-0.18, 1.0), (0, 0.96), (0.18, 1.0), (0.36, 1.12), (-0.12, 0.76), (0.12, 0.76), (0, 0.56)]], 0.17, '#ffffff', 0.07, 0.02, 800); e.solid('tache', mirror(tube([(0.02, y(0, 1.2) - 0.15, 1.22, 0.075), (0.18, y(0.18, 1.2) - 0.13, 1.17, 0.075), (0.36, y(0.36, 1.2) - 0.06, 1.23, 0.02)], 0.03)), '#ffffff', 200, 0.028); e.decal('mth', disc2(0.07, 0.05, 12, 2), 0, 1.07, '#b8483c', 0.18, 0.01)
-    hat = lambda P: tube([(0, 0, 1.92, 0.7), (0, 0, 2.3, 0.46), (0.08, 0, 2.72, 0.26), (0.34, 0, 2.98, 0.14), (0.66, 0, 2.86, 0.04)], 0.06)(P); blue = grad_z('#26348a', '#5468d0', 1.7, 2.9); e.solid('hat', hat, blue, 800, gloss=0.2, sway=lambda P: (P[:, 2] - 2.4) * 0.9); e.solid('brim', lambda P: smax(np.hypot(P[:, 0], P[:, 1]) - 1.24, np.maximum(np.abs(P[:, 2] - 1.78 - 0.09 * np.sin(az(P) * 2 + 0.5) * np.hypot(P[:, 0], P[:, 1])) - 0.035, 0.6 - np.hypot(P[:, 0], P[:, 1])), 0.03), '#3a4cb0', 760, gloss=0.2)
+    hat = lambda P: tube([(0, 0, 1.86, 0.86), (0, 0, 2.3, 0.5), (0.08, 0, 2.72, 0.26), (0.34, 0, 2.98, 0.14), (0.66, 0, 2.86, 0.04)], 0.06)(P); blue = grad_z('#26348a', '#5468d0', 1.7, 2.9); e.solid('hat', hat, blue, 800, gloss=0.2, sway=lambda P: (P[:, 2] - 2.4) * 0.9); e.solid('brim', lambda P: smax(np.hypot(P[:, 0], P[:, 1]) - 1.24, np.maximum(np.abs(P[:, 2] - 1.78 - 0.09 * np.sin(az(P) * 2 + 0.5) * np.clip(np.hypot(P[:, 0], P[:, 1]) - 0.75, 0, 1) * 2) - 0.035, 0.6 - np.hypot(P[:, 0], P[:, 1])), 0.03), '#3a4cb0', 760, gloss=0.2)
     st = lambda s: rings2(star(5, s, s * 0.45), 2); hb = lambda P: hat(P)
     for x, z, s in [(-0.3, 2.12, 0.12), (0.18, 2.36, 0.1), (-0.02, 2.66, 0.07), (0.42, 2.06, 0.07)]: e.decal('st%d' % int(z * 100), st(s), x, z, '#ffd04a', 0.012, 0.015, hb, gloss=0.7, sway=lambda P: (P[:, 2] - 2.4) * 0.9)
     a = np.linspace(0.9, 5.4, 12); moon = [(0.13 * np.cos(t), 0.13 * np.sin(t)) for t in a] + [(0.05 + 0.085 * np.cos(t), 0.085 * np.sin(t)) for t in a[::-1]]; e.decal('moon', rings2(moon, 1), 0.06, 2.08, '#ffd04a', 0.014, 0.01, hb, gloss=0.7)
@@ -438,7 +438,7 @@ def star_mask(R=0.105, rows=((0.2, 5, 0.0), (0.46, 8, 0.4), (0.74, 9, 0.0), (1.0
 def foil_paint():
     crease = lambda P: 0.55 * sstep(0.35, 1, np.abs(np.sin(az(P) * 7 + 2.4 * np.sin(P[:, 2] * 5)) * np.cos(P[:, 2] * 9 + az(P) * 3)))
     return over(over(grad_z(FOIL_D, FOIL, 0, 0.9), '#a765ae', crease), STAR, star_mask())
-def foil_cup(e, z=0.98):
+def foil_cup(e, z=0.83):
     rim = zig(7, 0.09, 0.2); r2 = wavy(3, 0.07, 0.7); top = lambda P: rim(P) + r2(P)
     e.skin('foil', lumps(wrap(below(z, top), -0.02, 0.085, 0.02), 0.012, 9), foil_paint(), 1050, gloss=0.85, metal=0.45)
     e.solid('lining', wrap(lambda P: np.abs(P[:, 2] - z - top(P)) - 0.045, 0.02, 0.15, 0.03), over('#dfe3ea', '#a9b0bd', lambda P: sstep(0.3, 0.9, np.sin(az(P) * 23))), 380, 0.03, gloss=0.9, metal=0.6)
@@ -471,7 +471,7 @@ def tock(e):
 @egg_def('egg-granny')
 def granny(e):
     """Knits while she aims: a white bun, round glasses, a shawl, two needles and a sock on the way."""
-    body(e, blush(shell('#6a5f6e', 0.24, False), '#cf7f74', 0.58, 1.2)); e.face(z=1.5, dx=0.31, r=0.15, brows=0, brow_c='#e9e4dc', mz=1.12, halo='#9a90a0')
+    body(e, blush(shell('#6a5f6e', 0.24, False), '#cf7f74', 0.58, 1.2)); e.face(z=1.5, dx=0.31, r=0.15, brows=0, brow_c='#e9e4dc', mz=1.12, halo='#9a90a0', bh=2.1)
     hair = lambda c: over(c, '#c9c2b8', lambda P: sstep(0.35, 0.9, np.sin(az(P) * 15)) * 0.7)
     e.skin('hair', lumps(wrap(lambda P: (2.02 - 1.0 * np.clip(1 - np.clip(-P[:, 1], 0, 1) * 1.25, 0, 1) + 0.03 * np.sin(az(P) * 11) - P[:, 2]) * 0.7, -0.02, 0.09, 0.07), 0.022, 8), hair('#f0ebe2'), 1000, gloss=0.25)
     e.solid('bun', lumps(SU(0.05, ball((0, 0.22, 2.56), 0.27), at(torus((0, 0, 0), 0.2, 0.07), (0, 0.18, 2.42), (18, 0, 0))), 0.02, 13), hair('#f0ebe2'), 420, 0.035, gloss=0.25, sway=lambda P: (P[:, 2] - 2.4) * 0.6)
@@ -493,11 +493,11 @@ def gym(e):
 @egg_def('egg-baby')
 def baby(e):
     """Cries until you shoot: a frilly bonnet, a bib, a dummy on a ribbon."""
-    body(e, blush(shell('#626a78', 0.22, False), '#e08a84', 0.56, 1.16, 0.16)); e.face(z=1.45, dx=0.32, r=0.22, brows=0, brow_c='#2a2d36', mz=1.06, halo='#98a0b0')
+    body(e, blush(shell('#626a78', 0.22, False), '#e08a84', 0.56, 1.16, 0.16)); e.face(z=1.42, dx=0.32, r=0.22, brows=0, brow_c='#2a2d36', bh=1.2, mz=1.06, halo='#98a0b0')
     o = oval(0, 1.36, 0.8, 0.62); f = lambda P: smax(smax(egg(P) - 0.1, -np.maximum(o(P), -(egg(P) + 0.05)), 0.06), 0.92 + 0.35 * np.clip(-P[:, 1], 0, 1) - P[:, 2], 0.05)
     e.skin('bonnet', f, spots('#f2e8d4', '#8fc4d8', [(a, z, 0.09, 1) for z, a0 in ((1.3, 0.3), (1.75, 0.0), (2.15, 0.3)) for a in np.arange(0, 6.2, 0.75) + a0], 0.02), 1500, gloss=0.15)
     e.solid('frill', lumps(cord(o, 0.1, 0.1), 0.0, 1), over('#ffffff', '#cfdce6', lambda P: sstep(0.0, 0.8, np.sin(np.arctan2(P[:, 2] - 1.36, P[:, 0]) * 22))), 900, 0.035, gloss=0.1)
     e.solid('curl', tube([(0.0, -0.62, 2.06, 0.05), (0.1, -0.78, 1.98, 0.05), (0.14, -0.82, 1.84, 0.045), (0.03, -0.86, 1.78, 0.035)], 0.02), '#d99a3a', 160, 0.022, gloss=0.4)
-    y = front(0, 0.6)[1]; e.skin('bib', wrap(lambda P: np.maximum(np.hypot(P[:, 0] / 0.56, (P[:, 2] - 0.6) / 0.38) - 1, P[:, 1]) * 0.4, 0.0, 0.09, 0.03), over('#fff6e4', '#f0b43a', lambda P: (np.hypot(P[:, 0], P[:, 2] - 0.6) < 0.16) * 1.0), 520, gloss=0.15)
+    y = front(0, 0.6)[1]; e.skin('bib', wrap(lambda P: np.maximum(np.hypot(P[:, 0] / 0.56, (P[:, 2] - 0.55) / 0.32) - 1, P[:, 1]) * 0.4, 0.0, 0.09, 0.03), over('#fff6e4', '#f0b43a', lambda P: (np.hypot(P[:, 0], P[:, 2] - 0.55) < 0.15) * 1.0), 520, gloss=0.15)
     e.solid('ribbon', tube([(0.42, y + 0.02, 0.86, 0.028), (0.66, y + 0.02, 0.62, 0.028), (0.72, y - 0.02, 0.4, 0.028)]), '#5aa9c8', 160, 0.02); e.solid('dummy', U(ellipsoid((0.72, y - 0.1, 0.32), (0.17, 0.05, 0.12)), at(torus((0, 0, 0), 0.09, 0.026), (0.72, y - 0.16, 0.26), (90, 0, 0))), '#f0b43a', 280, 0.022, gloss=0.8)
     arms(e, '#626a78', '#737b8a', -0.04)

@@ -40,7 +40,8 @@ const { t } = useI18n()
 const { playSound } = useSounds()
 
 const segments = ref(buildWheel(props.normalSkin, props.rareSkin))
-watch(() => [props.normalSkin, props.rareSkin], () => { if (!spinning.value) segments.value = buildWheel(props.normalSkin, props.rareSkin) })
+// once it has turned, the face stays as it landed; only a respin brings a new one (owner 27 Dec 2026)
+watch(() => [props.normalSkin, props.rareSkin], () => { if (!spinning.value && !landings.value.length) segments.value = buildWheel(props.normalSkin, props.rareSkin) })
 
 // ─── Painted parts (snap-roulette) ───────────────────────────────────────────
 const art = {
@@ -232,7 +233,7 @@ const onRespin = async (): Promise<void> => {
   offerRespin.value = false
   const ok = await props.playAd()
   if (!ok) return
-  // a fresh wheel: the skin just won is owned, so it is not on it again
+  // a fresh wheel: a skin just won is owned, so another stands in its slice; every other slice stays as it was
   segments.value = buildWheel(props.normalSkin, props.rareSkin)
   requestAnimationFrame(() => { drawFace(); setTimeout(() => spin(true), 350) })
 }

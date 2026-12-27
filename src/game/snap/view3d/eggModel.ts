@@ -2,6 +2,7 @@
 // quantised planes, deflated; the painted unwrap beside it.
 import { BufferAttribute, BufferGeometry, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Texture, Vector3 } from 'three'
 import { bytes } from './files'
+import type { Rig } from './limbs'
 
 export interface EggModel {
   id: string
@@ -15,8 +16,10 @@ export interface EggModel {
   /** Height and half width in egg radii. */
   top: number
   wide: number
+  /** A hatchling's skeleton (limbs.ts); its points carry `aLimb`: first bone, second bone, the second's share. */
+  rig?: Rig
 }
-interface Head { v: number; f: number; scale: number; rows: number; brow: number; pivots: Record<string, number[]>; top: number; wide: number }
+interface Head { v: number; f: number; scale: number; rows: number; brow: number; pivots: Record<string, number[]>; top: number; wide: number; rig?: Rig }
 
 export const inflate = async (bytes: Uint8Array): Promise<Uint8Array> => {
   if (typeof DecompressionStream !== 'undefined') {
@@ -28,7 +31,7 @@ export const inflate = async (bytes: Uint8Array): Promise<Uint8Array> => {
 }
 
 /** The file's bytes → plain arrays (also read by the model tests). */
-export const parseEgg = async (buf: ArrayBuffer): Promise<{ head: Head; pos: Float32Array; nor: Int8Array; col: Uint8Array; mat: Uint8Array; uv: Float32Array; index: Uint16Array }> => {
+export const parseEgg = async (buf: ArrayBuffer): Promise<{ head: Head; pos: Float32Array; nor: Int8Array; col: Uint8Array; mat: Uint8Array; uv: Float32Array; index: Uint16Array; limb: Uint8Array | null }> => {
   const n = new DataView(buf).getUint32(0, true)
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Head
   const raw = await inflate(new Uint8Array(buf, 4 + n))
@@ -45,7 +48,7 @@ export const parseEgg = async (buf: ArrayBuffer): Promise<{ head: Head; pos: Flo
   const mat = weave(new Uint8Array(take(v * 4)), new Uint8Array(v * 4), 4)
   const q = new Uint16Array(take(v * 4)); const uv = new Float32Array(v * 2)
   for (let i = 0; i < v; i++) { uv[i * 2] = q[i] === 65535 ? 0 : (q[i]! / 65000) * 2; uv[i * 2 + 1] = q[v + i] === 65535 ? -1 : q[v + i]! / 65000 }
-  return { head, pos, nor, col, mat, uv, index: new Uint16Array(take(head.f * 6)) }
+  const index = new Uint16Array(take(head.f * 6)); return { head, pos, nor, col, mat, uv, index, limb: head.rig ? weave(new Uint8Array(take(v * 4)), new Uint8Array(v * 4), 4) : null }
 }
 
 export const loadEgg = async (id: string, url: string, mapUrl: string | null): Promise<EggModel> => {
@@ -59,6 +62,7 @@ export const loadEgg = async (id: string, url: string, mapUrl: string | null): P
   g.setAttribute('aCol', new BufferAttribute(data.col, 4, true))
   g.setAttribute('aMat', new BufferAttribute(data.mat, 4, true))
   g.setAttribute('aUv', new BufferAttribute(data.uv, 2))
+  if (data.limb) g.setAttribute('aLimb', new BufferAttribute(data.limb, 4))
   g.setIndex(new BufferAttribute(data.index, 1))
   let map: Texture | null = null
   if (img) {
@@ -67,5 +71,5 @@ export const loadEgg = async (id: string, url: string, mapUrl: string | null): P
   }
   const pivots = Array.from({ length: 8 }, () => new Vector3())
   for (const [k, p] of Object.entries(data.head.pivots)) { const i = Number(k); const slot = i === 6 || i === 7 ? i - 1 : i; if (slot < 8) pivots[slot]!.fromArray(p) }
-  return { id, geometry: g, map, pivots, brows: data.head.brow === 1, hasBrows: '3' in data.head.pivots, top: data.head.top, wide: data.head.wide }
+  return { id, geometry: g, map, pivots, brows: data.head.brow === 1, hasBrows: '3' in data.head.pivots, top: data.head.top, wide: data.head.wide, rig: data.head.rig }
 }

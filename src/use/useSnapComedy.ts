@@ -5,7 +5,7 @@
  */
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { isGamePaused } from '@/use/useGamePause'
-import { CUES, SETUP_S, setupOf } from '@/game/snap/setup'
+import { cuesOf, SETUP_S, setupOf, THUMP_S } from '@/game/snap/setup'
 import { setOnPlay, type PlayWhat } from '@/game/snap/engine'
 import type useSnapEngine from '@/game/snap/engine'
 import { Comedy, FINALE, type ActKind } from '@/game/snap/comedy'
@@ -66,15 +66,18 @@ export const useSnapComedy = (h: ComedyHost) => {
     }
     frame = requestAnimationFrame(look)
   }
-  /** The player shoots: the helper is gone at once, every egg in its place. */
+  /** What `begin` has to start; a shot came before it could; and whether this is the stage's first visit (for the numbers). */
+  let pending: (() => void) | null = null, skipped = false, firstVisit = false
+  /** Somebody shoots: the helper is gone at once, every egg in its place. */
   const endSetup = (): void => {
     const q = playFeed.setup; if (!q) return
+    skipped = true
     if (q.at === Infinity) { q.at = -99; q.again = true; return } // it had not even begun: no show over a rolling shot
     if (q.again || !setting.length) return
-    for (const t of setting) clearTimeout(t); setting = []; q.cut = Math.max(0, now() - q.at); h.onSetup('cut')
+    for (const t of setting) clearTimeout(t); setting = []; q.cut = Math.max(0, now() - q.at); if (firstVisit) h.onSetup('cut')
   }
   /** A match is set up: who sits there now. `sleeping`: the very first match, and it has not noticed you. */
-  const seat = (stageId: string, playerSkin: string, o: { sleeping?: boolean; bomb?: boolean; /** Its first visit. */ first?: boolean; /** Only laid out: a menu lies over it, the match starts later. */ quiet?: boolean } = {}): void => {
+  const seat = (stageId: string, playerSkin: string, o: { sleeping?: boolean; bomb?: boolean; /** Its first visit. */ first?: boolean; /** Only laid out: the loading screen or a menu lies over it, `begin` comes later. */ quiet?: boolean } = {}): void => {
     cancel(); playFeed.setup = null; daring = false; stage.stop(); hostPlay.finale = null; playFeed.dance = null; playFeed.tiptoe = false; gasped = false; id = stageId
     let world = 0, index = 0; try { ({ world, index } = getStage(stageId)) } catch { /* no campaign stage */ }
     if (!h.active()) { playFeed.look = PLAIN; hostPlay.skin = null; playFeed.room = 0; playFeed.secret = null; return }
@@ -82,18 +85,20 @@ export const useSnapComedy = (h: ComedyHost) => {
     // the first match ever is played against the plain eggs, every one after it against others
     playFeed.look = o.sleeping ? PLAIN : lookOf(1 + (Math.max(1, world) - 1) * 10 + index * 2 + rounds++)
     playFeed.room = world; playFeed.secret = h.getMisc(trickKey(stageId)) > 0 ? null : secretOf(world, index)
-    const kind = setupOf(stageId), comes = !o.sleeping && sat !== r.skin && sat !== ''; if (o.sleeping) stage.play('nap', now())
-    // Laid out under a menu, or the page's first picture: nobody comes in, nothing is brought.
-    if (o.quiet || sat === '') { if (sat === '') sat = r.skin; if (kind) playFeed.setup = { kind, at: -99, cut: null, again: true }; if (o.bomb && !o.quiet) gulp(1.35); return }
-    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, brings = comes && !!o.first && !calm && view3dOn.value; if (kind) playFeed.setup = { kind, at: Infinity, cut: null, again: !brings }
-    sat = r.skin
-    whenSeen(() => {
-      const t = now(), q = playFeed.setup, begins = q?.at === Infinity; if (begins) q!.at = t
-      if (comes) { act('arrive', ['snap/arrive', 0.05]); later(0.42, () => h.shake('small')) }
+    const kind = setupOf(stageId), comes = !o.sleeping && sat !== r.skin && sat !== '', shown = sat !== ''; if (o.sleeping) stage.play('nap', now()); sat = r.skin
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, brings = !!kind && !calm
+    // The helper sets the table every time: `begin` starts it. Until then the table waits without them; only where a menu
+    // was opened over a match that is over do they stand there already.
+    if (kind) playFeed.setup = { kind, at: brings && !(o.quiet && shown) ? Infinity : -99, cut: null, again: !brings }
+    pending = () => whenSeen(() => {
+      const t = now(), q = playFeed.setup, begins = brings && !!q && !skipped && view3dOn.value; if (q && begins) q.at = t; else if (q?.at === Infinity) { q.at = -99; q.again = true }
+      if (comes) { act('arrive', ['snap/arrive', 0.05]); later(0.42, () => h.shake('small')) } else if (begins && !o.sleeping && act('thump')) { later(THUMP_S, () => { playSound('snap/slam', 0.035, 0.8); h.shake('small') }) }
       if (o.bomb) gulp(1.35)
-      if (brings && kind && begins) { for (const [name, s, volume, rate] of CUES[kind]) setting.push(window.setTimeout(() => playSound(name, volume, rate), s * 1000)); setting.push(window.setTimeout(() => { setting = []; h.onSetup('seen') }, SETUP_S * 1000)) }
-    })
+      if (begins && kind) { for (const [name, s, volume, rate] of cuesOf(kind)) setting.push(window.setTimeout(() => playSound(name, volume, rate), s * 1000)); setting.push(window.setTimeout(() => { setting = []; if (o.first) h.onSetup('seen') }, SETUP_S * 1000)) }
+    }); skipped = false; firstVisit = !!o.first
   }
+  /** The match laid out by `seat` starts: the rival comes in or thumps the table, and its helper sets it. */
+  const begin = (): void => { const f = pending; pending = null; f?.() }
   /** The player touched something: it was awake all the time. */
   const touch = (): void => { if (stage.at(now())?.kind === 'nap') { act('wake', ['snap/bubble', 0.07]); later(0.35, () => playSound('snap/whistle', 0.04)) } }
   watch(engine.isDragging, (d) => { if (d) { playFeed.pulls++; touch() } })
@@ -109,7 +114,7 @@ export const useSnapComedy = (h: ComedyHost) => {
     if (idle !== null) { clearTimeout(idle); idle = null }
     playFeed.tiptoe = false
     if (p === 'player_launched') { gasped = false; endSetup() }
-    if (p === 'npc_launched') mine = engine.livePucks.value.player
+    if (p === 'npc_launched') { mine = engine.livePucks.value.player; endSetup() }
     if (!h.active() || p === 'game_over' || daring) return
     if (before === 'npc_launched') { const hit = engine.livePucks.value.player < mine; if (hit) act('smug'); else if (act('shrug')) playSound('snap/whistle', 0.03) }
     if (before === 'player_launched' && engine.shotKills.value === 0) act('smug')
@@ -160,9 +165,9 @@ export const useSnapComedy = (h: ComedyHost) => {
   const dare = (on: boolean): void => { hostPlay.finale = null; daring = on; stage.stop(); if (on) stage.play('point', now()) }
   /** Who comes after this stage: fetched while the match is on, so that the next stage has its rival at once. */
   const nextSkin = (stageId: string, playerSkin: string): string | null => { const n = stageAfter(stageId); return n ? rivalFor(n.id, n.world, n.index % 5 === 0, playerSkin).skin : null }
-  const cancel = (): void => { clear(); for (const t of setting) clearTimeout(t); setting = []; stopWaiting?.(); stopWaiting = null; ending = null }
+  const cancel = (): void => { clear(); pending = null; for (const t of setting) clearTimeout(t); setting = []; stopWaiting?.(); stopWaiting = null; ending = null }
   const running = (): boolean => ending !== null
 
   onBeforeUnmount(() => { cancel(); if (idle !== null) clearTimeout(idle); setOnPlay(null); playFeed.onHit = playFeed.onBreak = null; playFeed.look = PLAIN; playFeed.dance = null; playFeed.setup = null; playFeed.room = 0; hostPlay.act = () => null; hostPlay.skin = null; hostPlay.finale = null })
-  return { seat, touch, finale, skip, dare, nextSkin, cancel, running, trick }
+  return { seat, begin, touch, finale, skip, dare, nextSkin, cancel, running, trick }
 }

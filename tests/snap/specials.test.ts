@@ -1,12 +1,16 @@
 // @vitest-environment node
 // Special pucks in the sim (#base-44..46): a special is put on the shot puck
 // at launch, lasts that one shot, and does what its shop card says.
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { PUCK_SKINS, SPECIAL_PUCKS, specialText } from '@/game/snap/cosmetics'
+import en from '@/i18n/locales/en'
 import { classicStage } from '@/game/snap/stages'
 import type { StageDef } from '@/game/snap/stages'
 import { createRng } from '@/game/snap/sim/rng'
 import { anyMoving, createWorld, launchPuck, livingOnBoard, stepWorld, ORBIT_TIME } from '@/game/snap/sim/world'
 import type { World } from '@/game/snap/sim/world'
+import type { SpecialPuckType } from '@/game/snap/types'
 import { playout } from '@/game/snap/sim/playout'
 import { isAnchored } from '@/game/snap/physics'
 import { spentBomb } from '@/game/snap/sim/explosion'
@@ -22,7 +26,7 @@ const settle = (w: World, max = 8): void => {
   }
 }
 
-const shoot = (w: World, id: number, vx: number, vy: number, special?: 'bomb' | 'glue' | 'orbit'): void => {
+const shoot = (w: World, id: number, vx: number, vy: number, special?: SpecialPuckType): void => {
   launchPuck(w, w.pucks.find((p) => p.id === id)!, vx, vy, 'player', special)
 }
 
@@ -173,5 +177,30 @@ describe('Orbit Puck (#base-46)', () => {
     settle(w)
     expect(p.orbitT).toBeUndefined()
     expect(p.x).toBeCloseTo(1, 6)
+  })
+})
+
+// Owner 27 Dec 2026: "add the other new special units like the freeze egg". The board's trades, in the player's hand.
+describe('Frost, Magnet and Jawbreaker as the player\'s specials', () => {
+  it('Frost freezes the enemy piece its shot hits for one turn, never an own one, and only with its own shot', () => {
+    const w = createWorld(stageWith([{ x: 4, y: 7 }, { x: 4.1, y: 5.6 }], [{ x: 4.1, y: 3.6 }]), { rng: createRng(1) }), [me, own] = livingOnBoard(w, 'player'), foe = livingOnBoard(w, 'npc')[0]!
+    shoot(w, me!.id, 0, -6, 'freezer'); settle(w); expect(own!.frozen ?? 0).toBe(0)
+    const w2 = createWorld(stageWith([{ x: 4, y: 6 }], [{ x: 4, y: 4 }, { x: 1, y: 1 }]), { rng: createRng(1) }), hit = livingOnBoard(w2, 'npc')[0]!
+    shoot(w2, livingOnBoard(w2, 'player')[0]!.id, 0, -7, 'freezer'); settle(w2); expect(hit.alive && !hit.falling).toBe(true); expect(hit.frozen).toBe(1); expect(livingOnBoard(w2, 'npc')[1]!.frozen ?? 0).toBe(0); expect(foe.frozen ?? 0).toBe(0)
+  })
+  it('Magnet drags enemy pieces it passes along, leaves own ones alone, and never holds one back', () => {
+    const board = stageWith([{ x: 4, y: 7 }, { x: 3.0, y: 4.5 }], [{ x: 5.0, y: 4.5 }]), y = (sp?: SpecialPuckType): number[] => { const w = createWorld(board, { rng: createRng(1) }), [me, own] = livingOnBoard(w, 'player'), foe = livingOnBoard(w, 'npc')[0]; shoot(w, me!.id, 0, -14, sp); settle(w); return [own!.y, foe!.y] }
+    expect(y()).toEqual([4.5, 4.5]); const got = y('magnet'); expect(got[0]).toBe(4.5); expect(got[1]).toBeLessThan(2.5)
+    const straight = (sp?: SpecialPuckType): number => { const w = createWorld(stageWith([{ x: 4, y: 7 }], [{ x: 4, y: 5.4 }, { x: 1, y: 1 }]), { rng: createRng(1) }), foeP = livingOnBoard(w, 'npc')[0]!; shoot(w, livingOnBoard(w, 'player')[0]!.id, 0, -9, sp); settle(w); return foeP.y }
+    expect(straight('magnet')).toBeLessThanOrEqual(straight() + 0.05)
+  })
+  it('Jawbreaker breaks into two shards of the player\'s at a hard hit, not at a soft one, and that is no loss', () => {
+    const run = (v: number): World => { const w = createWorld(stageWith([{ x: 4, y: 6 }], [{ x: 4, y: 4.6 }]), { rng: createRng(1) }); shoot(w, livingOnBoard(w, 'player')[0]!.id, 0, -v, 'splitter'); settle(w); return w }
+    const hard = run(20), soft = run(6); expect(hard.pucks.filter((p) => p.owner === 'player' && p.unit === 'shard')).toHaveLength(2); expect(soft.pucks.filter((p) => p.unit === 'shard')).toHaveLength(0)
+    const p = playout(createWorld(stageWith([{ x: 4, y: 6 }], [{ x: 4, y: 4.6 }]), { rng: createRng(1) }), 'player', 1, 0, -20, { special: 'splitter' }); expect(p.ownLost).toBeLessThanOrEqual(1)
+  })
+  it('each is on sale with a price, a colour, words in English and pictures of a head and of every egg\'s body', () => {
+    for (const s of SPECIAL_PUCKS) { const words = specialText(s.id).split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], en) as { name: string; desc: string }; expect(words.name.length, s.id).toBeGreaterThan(2); expect(words.desc.length, s.id).toBeGreaterThan(10); expect(s.price).toBeGreaterThan(99); expect(existsSync(`public/images/snap/units3d/${s.id}.webp`), s.id).toBe(true) }
+    for (const s of PUCK_SKINS) if (s.id.startsWith('egg')) expect(existsSync(`public/images/snap/units3d/body/${s.id}.webp`), s.id).toBe(true)
   })
 })

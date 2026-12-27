@@ -233,12 +233,22 @@ def strip2(pts, w, seg=3):
     for i in range(len(q) - 1):
         for j in range(seg - 1): a = i * seg + j; F += [(a, a + 1, a + seg), (a + 1, a + seg + 1, a + seg)]
     return np.array(V), np.array(F), np.array(K)
+def shoot(V, body):
+    """From the front onto the body. What goes past it (a brow over a low forehead) stays level with its neighbours instead of flying off behind."""
+    W = V.copy()
+    for step in range(16):
+        V = W.copy(); V[:, 2] -= 0.04 * step
+        for _ in range(60): V[:, 1] += np.clip(body(V), -0.4, 0.4) * 0.9
+        ok = np.abs(body(V)) < 0.03
+        if ok.any(): break
+    if not ok.all():
+        at = np.flatnonzero(ok); d = ((W[~ok][:, None, [0, 2]] - W[at][None][:, :, [0, 2]]) ** 2).sum(2); V[~ok] = np.column_stack([W[~ok][:, 0], V[at[d.argmin(1)], 1], W[~ok][:, 2]])
+    return V
 def lay(shape, x=0.0, z=0.0, lift=0.02, dome=0.02, body=egg, scale=1.0, turn=0.0, sink=0.03):
     """The 2D shape projected from the front onto the body, `lift` over it, domed."""
     p, F, K = shape; c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn)); p = p @ np.array([[c, s], [-s, c]]) * scale
     V = np.column_stack([p[:, 0] + x, np.full(len(p), -3.0), p[:, 1] + z])
-    for _ in range(60): V[:, 1] += np.clip(body(V), -0.4, 0.4) * 0.9
-    g = gradient(body, V, 0.02); g /= ln(g)[:, None]
+    V = shoot(V, body); g = gradient(body, V, 0.02); g /= ln(g)[:, None]
     V = V + g * (np.where(K > 1, -sink, lift + dome * (1 - np.minimum(K, 1) ** 2)))[:, None]
     fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
     F = np.where((fn * g[F].mean(1)).sum(1)[:, None] < 0, F[:, ::-1], F)
@@ -248,9 +258,7 @@ def lay(shape, x=0.0, z=0.0, lift=0.02, dome=0.02, body=egg, scale=1.0, turn=0.0
     N /= np.maximum(ln(N), 1e-12)[:, None]
     return V, F, N
 def front(x, z, body=egg):
-    V = np.array([[x, -3.0, z]]); 
-    for _ in range(60): V[:, 1] += np.clip(body(V), -0.4, 0.4) * 0.9
-    return V[0]
+    return shoot(np.array([[x, -3.0, z]], float), body)[0]
 
 # ── the egg being built ──────────────────────────────────────────────────────
 PID = dict(none=0, eyeL=1, eyeR=2, browL=3, browR=4, irisL=6, irisR=7, smile=10, happy=11, sad=12, oh=13, flat=14)
@@ -272,7 +280,8 @@ class Egg:
     def pivot(self, pid, p): self.meta['pivots'][str(pid)] = [float(v) for v in p]
 
     # The face: eyes, brows and five mouths (the game shows one), all on the shell.
-    def face(self, z=1.52, dx=0.34, r=0.235, kind='big', ink='#2b1a10', white='#fff6e2', iris='#3a2114', mouth=True, mz=None, ms=1.0, brows=None, brow_c=None, body=egg, look=(0, 0), lids=None, halo=None, only=(-1, 1), my=0.0):
+    def face(self, z=1.52, dx=0.34, r=0.235, kind='big', ink='#2b1a10', white='#fff6e2', iris='#3a2114', mouth=True, mz=None, ms=1.0, brows=None, brow_c=None, body=egg, look=(0, 0), lids=None, halo=None, only=(-1, 1), my=0.0, bh=None):
+        # bh: how high the brows sit over the eyes (in r); lower under a hat, so it does not swallow them
         for s in only:
             L = 'L' if s < 0 else 'R'; x = s * dx; piv = front(x, z, body); self.pivot(PID['eye' + L], piv); self.pivot(PID['iris' + L], piv)
             if kind == 'big':
@@ -285,7 +294,7 @@ class Egg:
             self.decal('iris' + L, disc2(q * (0.86 if kind == 'dot' else 1), q, 20, 3), ix, iz, over(iris, ink, lambda P, ix=ix, iz=iz, q=q: 1 - sstep(q * 0.45, q * 0.62, np.hypot(P[:, 0] - ix, P[:, 2] - iz))), b + 0.012, 0.03, body, gloss=0.95, pid=pid, occlude=False)
             self.decal('spark' + L, disc2(q * 0.3, q * 0.34, 10, 1), ix - q * 0.3, iz + q * 0.42, '#ffffff', b + 0.05, 0.006, body, gloss=0.2, glow=1, pid=pid, occlude=False)
             self.decal('glint' + L, disc2(q * 0.13, q * 0.13, 8, 1), ix + q * 0.36, iz - q * 0.36, '#ffffff', b + 0.046, 0.004, body, gloss=0.2, glow=1, pid=pid, occlude=False)
-            bw = r * (0.95 if kind == 'big' else 1.3); bz = z + r * (1.42 if kind == 'big' else 2.0)
+            bw = r * (0.95 if kind == 'big' else 1.3); bz = z + r * (bh or (1.42 if kind == 'big' else 2.0))
             self.decal('brow' + L, strip2([(-bw * 0.8, -0.02), (0, 0.045), (bw * 0.8, -0.02)], [0.024, 0.042, 0.024]), x, bz, brow_c or ink, 0.03, 0.03, body, turn=0 if brows is None else -s * brows, pid=PID['brow' + L], occlude=False)
             self.pivot(PID['brow' + L], front(x, bz, body))
         if brows is not None: self.meta['browIdle'] = 1

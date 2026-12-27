@@ -28,6 +28,7 @@
 import { drawRound, elementArt } from '../render/elementArt'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
+import { dragPiece } from '../sim/drag'
 import { rayCircle } from '../sim/geom'
 import { emitEvent } from '../sim/world'
 import { touch } from '../sim/explosion'
@@ -67,12 +68,7 @@ export const MAGNET_CATCH = 0.95
 export const MAGNET_GRIP = 9
 export const MAGNET_STICK = 0.12
 export const MAGNET_BOUNCE = 0.95
-/** A moving magnet unit's reach (from its centre); how fast a neighbour's
- *  velocity is matched to the magnet's (1/s) and pulled toward it (units/s²),
- *  both at contact and fading to nothing at the reach. */
-export const DRAG_FIELD = 1.7
-export const DRAG_MATCH = 7
-export const DRAG_PULL = 6
+export { DRAG_FIELD, DRAG_MATCH, DRAG_PULL } from '../sim/drag'
 
 const P = (params: Record<string, unknown>): MagnetParams => params as unknown as MagnetParams
 const posts = (params: Record<string, unknown>): MagnetPost[] => P(params).posts ?? []
@@ -139,28 +135,7 @@ const onStep = (ctx: MechanicContext<MagnetState>, dt: number): void => {
     if (Math.hypot(m.vx, m.vy) <= STOP_SPEED) continue
     for (const q of w.pucks) {
       if (q === m || !q.alive || q.falling || q.id === w.shot?.puckId) continue
-      const dx = m.x - q.x
-      const dy = m.y - q.y
-      const d = Math.hypot(dx, dy)
-      const R = m.radius + q.radius
-      if (d >= DRAG_FIELD || d < 1e-9) continue
-      const k = Math.min(1, (DRAG_FIELD - d) / (DRAG_FIELD - R)) * dt
-      const ux = dx / d
-      const uy = dy / d
-      // Attracting: tether to the magnet's motion. Flipped (Dr. Ohm): shove away.
-      let ax: number, ay: number
-      if (ctx.state.sign > 0) {
-        ax = ((m.vx - q.vx) * DRAG_MATCH + ux * DRAG_PULL) * k
-        ay = ((m.vy - q.vy) * DRAG_MATCH + uy * DRAG_PULL) * k
-      } else {
-        ax = -ux * (DRAG_MATCH * 2 + DRAG_PULL) * k
-        ay = -uy * (DRAG_MATCH * 2 + DRAG_PULL) * k
-      }
-      q.vx += ax
-      q.vy += ay
-      m.vx -= ax * (q.mass / m.mass)
-      m.vy -= ay * (q.mass / m.mass)
-      q.trail = Math.max(q.trail, 0.4)
+      dragPiece(m, q, dt, ctx.state.sign)
     }
   }
 }

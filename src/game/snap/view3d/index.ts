@@ -131,7 +131,7 @@ export class View3d {
     await files; m.pose(skins); await rest; await build()
   }
   /** The pictures of hits and specials: once the board is up, so that they never hold up its own. */
-  warm(): void { for (const n of ['head-bomb', 'head-glue', 'head-orbit', ...AIR_MODELS]) this.studio.shelf.model(n, 'player'); for (const n of [...JOKE_ART, ...PLAY_ART, ...SPECIAL_ART]) this.studio.atlas.get(n) }
+  warm(): void { for (const n of ['head-bomb', 'head-glue', 'head-orbit', 'head-freezer', 'head-magnet', 'head-splitter', ...AIR_MODELS]) this.studio.shelf.model(n, 'player'); for (const n of [...JOKE_ART, ...PLAY_ART, ...SPECIAL_ART]) this.studio.atlas.get(n) }
 
   render(s: BoardScene, now: number, zoom: number, flip: boolean, world: number): void {
     if (this.lost) return
@@ -169,7 +169,11 @@ export class View3d {
   /** How often what stands still was drawn anew (tests, the perf ledger). */
   get repaints(): number { return this.backdrop?.painted ?? 0 }
   /** Warm the models a match will show. */
-  want(skins: Wear[]): void { for (const s of skins) this.studio.shelf.model(s.skin, s.side) }
+  want(skins: Wear[]): void {
+    for (const s of skins) this.studio.shelf.model(s.skin, s.side)
+    const out = skins.filter((s) => s.skin.startsWith('hatch-')); if (!out.length) return
+    void Promise.all(this.studio.shelf.pending).then(() => { for (const s of out) this.main.prime(s.skin); return this.renderer.compileAsync(this.main.scene, this.main.cam) }).catch(() => undefined)
+  }
   dispose(): void { hand3dOn.value = false; eggShow.draw = null; this.pedestal?.dispose(); this.canvas.removeEventListener('webglcontextlost', this.onLost); this.main.dispose(); this.little?.dispose(); this.backdrop?.dispose(); this.studio.shelf.dispose(); this.studio.hand?.geometry.dispose(); this.studio.atlas.texture.dispose(); this.renderer.dispose() }
 }
 export const createView3d = (canvas: HTMLCanvasElement, o: View3dOptions): View3d => new View3d(canvas, o)

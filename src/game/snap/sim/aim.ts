@@ -104,7 +104,7 @@ export const travelDistanceOver = (world: World, x: number, y: number, nx: numbe
   return limit
 }
 
-export const castShot = (world: World, p: Puck, nx: number, ny: number, power: number): ShotPath => {
+export const castShot = (world: World, p: Puck, nx: number, ny: number, power: number, /** Elements to look through (their ids). */ through?: ReadonlySet<string>): ShotPath => {
   let d = world.mechanics.some((m) => m.def.friction)
     ? travelDistanceOver(world, p.x, p.y, nx, ny, power, p.unit)
     : travelDistance(power, p.unit)
@@ -136,6 +136,7 @@ export const castShot = (world: World, p: Puck, nx: number, ny: number, power: n
   }
 
   for (const m of world.mechanics) {
+    if (through?.has(m.def.id)) continue
     const hit = m.def.castRay?.(ctxOf(world, m), p.x, p.y, nx, ny, p.radius)
     if (hit != null && hit >= 0 && hit < d) { d = hit; end = m.def.fallsInto ? 'edge' : 'element'; owner = undefined; hitId = undefined }
   }
