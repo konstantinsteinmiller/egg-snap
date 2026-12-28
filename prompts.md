@@ -235,3 +235,9 @@ pasted image.)
 - 19:20 the players special eggs and the enemies special eggs are looking too similar, especially if the bottom part is similar too, that is too hard to distinguish, we need a better differentiator [Image #14].
 - 19:29 let the turning wall turn in real-time and not only during turn switch.
 - 19:36 the sweat animation is having the droplet rotated incorreclty, make it realistic[Image #15].
+- 21:09 commit this and push
+- 21:21 yes, update the poki deploy tool
+- 22:01 the enemy should never be missing his shots with any kind of margin of error if the enemy is more than 2 units behind the player.
+- 22:02 and the aim error is minimal if enemy is 2 units behind the player. he should neve miss his target if 2+ units behind the player
+- 22:11 continue
+- 23:45 bring stages 6-30 back to old win rates, then commit and push

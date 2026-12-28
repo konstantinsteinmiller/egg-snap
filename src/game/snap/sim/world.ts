@@ -104,6 +104,8 @@ export interface World {
   blasts: PendingBlast[]
   /** Special pucks each side still carries (#worlds-7: the NPC's from the stage). */
   specials: Record<PuckOwner, Partial<Record<NpcSpecialId, number>>>
+  /** How many more pieces the player started with than the egg (Big Yolk's 8 against 4), else 0. */
+  playerSurplus?: number
   /** The playful rules of a campaign match (sim/play.ts), or none. */
   play?: PlayRules
   /** Sim time of the player's press against the egg's shot, and the shot's first hit on one of their pieces. */
@@ -226,6 +228,7 @@ export const createWorld = (stage: StageDef, opts: WorldOptions = {}): World => 
     record: true,
     blasts: [],
     specials: { player: {}, npc: { ...(opts.npcSpecials ?? stage.ai.specials ?? {}) } },
+    playerSurplus: Math.max(0, stage.formation.player.length - stage.formation.npc.length),
     ...(opts.play ? { play: opts.play } : {})
   }
   const playerSkin = opts.skins?.player ?? 'classic'
@@ -266,6 +269,7 @@ export const cloneWorld = (w: World, rng?: Rng): World => ({
   record: false,
   blasts: w.blasts.map((b) => ({ ...b })),
   specials: { player: { ...w.specials.player }, npc: { ...w.specials.npc } },
+  playerSurplus: w.playerSurplus,
   ...(w.play ? { play: { ...w.play, instant: true } } : {})
 })
 

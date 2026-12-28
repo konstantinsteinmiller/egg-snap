@@ -26,6 +26,8 @@ export const SETTLE_TIME = 0.18
 export const NPC_THINK_S = 0.7
 /** The most steps it may go on thinking after that (0.3 s). */
 const THINK_LATE_STEPS = 36
+/** The same on a board that stands still (0.5 s): an egg that must not miss looks further (sim/ai/planner.ts `seekShots`). */
+const THINK_MORE_STEPS = 60
 /** Turn banner time before control is handed over (s). */
 export const ANNOUNCE_S = 0.85
 /** The NPC shows the special it armed this long before it fires (#worlds-7). */
@@ -382,7 +384,7 @@ export class SnapMatch {
         // a board that never stands still (Clank's arm): the shot leaves on the dot, for it is planned for that moment
         const live = livePeriod(this.world) > 0, think = NPC_THINK_S + (live ? THINK_LATE_STEPS * FIXED_DT : 0)
         this.brain.begin(this.world, 'npc', this.npcLevel, { plain: think, special: think + TELEGRAPH_S })
-        this.later(() => { if (this.phase === 'npc_turn') this.npcTakeTurn(live ? THINK_LATE_STEPS : 0) }, think)
+        this.later(() => { if (this.phase === 'npc_turn') this.npcTakeTurn(live ? THINK_MORE_STEPS : 0) }, think)
       }
     }
     const quick = owner === 'player' && (this.shots.npc > 0 ? this.headStart : this.shots.player === 0 && this.quickStart)
@@ -401,7 +403,7 @@ export class SnapMatch {
 
   private npcTakeTurn(late = 0): void {
     // still thinking (many pieces, many walls): one playout a step goes on, or all that is left would stall this frame
-    if (late < THINK_LATE_STEPS && this.brain.ready?.() === false) { this.later(() => { if (this.phase === 'npc_turn') this.npcTakeTurn(late + 1) }, FIXED_DT); return }
+    if (late < THINK_MORE_STEPS && this.brain.ready?.() === false) { this.later(() => { if (this.phase === 'npc_turn') this.npcTakeTurn(late + 1) }, FIXED_DT); return }
     this.npcThinking = false
     const shot = this.brain.decide(this.world, 'npc', this.npcLevel)
     const p = shot ? this.world.pucks.find((q) => q.id === shot.puckId && q.alive && !q.falling) : null

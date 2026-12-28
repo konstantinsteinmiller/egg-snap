@@ -6,12 +6,13 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { MAX_LAUNCH_SPEED } from '@/game/snap/physics'
 import { classicStage, getStage } from '@/game/snap/stages'
 import type { StageDef, UnitSpawn } from '@/game/snap/stages'
+import { NPC_STYLES } from '@/game/snap/stages/difficulty'
 import { createRng } from '@/game/snap/sim/rng'
 import type { Rng } from '@/game/snap/sim/rng'
 import { createWorld } from '@/game/snap/sim/world'
 import { FIXED_DT, NPC_THINK_S, SnapMatch } from '@/game/snap/sim/match'
 import {
-  CANDIDATES_PER_STEP, __lastOpenerKey, __resetOpenerMemory, candidateShots, choosePlan, evaluateCandidate, mindWalls, plannerBrain, solidFirst
+  CANDIDATES_PER_STEP, NEVER_MISS_AT, SEEK_MAX, __lastOpenerKey, __resetOpenerMemory, behindBy, candidateShots, choosePlan, evaluateCandidate, mindWalls, plannerBrain, seekShots, solidFirst
 } from '@/game/snap/sim/ai/planner'
 
 const randomFormation = (rng: Rng, n: number, taken: UnitSpawn[]): UnitSpawn[] => {
@@ -97,5 +98,49 @@ describe('the egg and its walls', () => {
   it('leaves a board without solids exactly as it was', () => {
     const w = createWorld(getStage('w1-1'), { rng: createRng(1) }), p = w.pucks.find((q) => q.owner === 'npc')!, shot = { puckId: p.id, vx: 0, vy: -MAX_LAUNCH_SPEED }
     expect(solidFirst(w, p, -1.57, 1)).toBe(false); expect(mindWalls(w, 'npc', shot)).toBe(shot)
+  })
+})
+
+// Owner 27 Dec 2026: "never miss his target if 2+ units behind the player", a minimal error at two, none beyond.
+describe('an egg that has fallen behind never misses', () => {
+  const wild = { aimError: 0.85, fullPower: 0.95, nearMiss: true }
+  const board = (npc: number, player: number, seed: number) => {
+    const rng = createRng(seed), taken: UnitSpawn[] = []
+    const spots = (n: number, y0: number) => { const out: UnitSpawn[] = []; while (out.length < n) { const u = { x: 0.6 + rng() * 6.8, y: y0 + rng() * 2.4 }; if ([...taken, ...out].every((o) => Math.hypot(o.x - u.x, o.y - u.y) > 0.9)) out.push(u) } taken.push(...out); return out }
+    // equal at the start (what a stage gives the player is no arrears), then pieces of the egg's are gone
+    const w = createWorld({ ...classicStage(8), id: `behind-${seed}`, formation: { npc: spots(player, 0.5), player: spots(player, 5) } }, { rng })
+    w.pucks.filter((p) => p.owner === 'npc').slice(npc).forEach((p) => { p.alive = false })
+    return w
+  }
+  const hitRate = (npc: number, player: number, style = NPC_STYLES.easy) => {
+    let hits = 0; const n = 25
+    for (let seed = 1; seed <= n; seed++) {
+      const w = board(npc, player, seed), brain = plannerBrain(wild, style)
+      brain.begin(w, 'npc', 1); const s = brain.decide(w, 'npc', 1)!
+      if ((evaluateCandidate(w, 'npc', { puckId: s.puckId, angle: Math.atan2(s.vy, s.vx), power: Math.hypot(s.vx, s.vy) / MAX_LAUNCH_SPEED, key: '' }).foeHits ?? 0) > 0) hits++
+    }
+    return hits / n
+  }
+  it('from two behind on every shot hits, however loose the stage, the losing run and Easy make it', () => {
+    expect(NEVER_MISS_AT).toBe(2)
+    expect(hitRate(4, 6)).toBe(1)
+    expect(hitRate(2, 6)).toBe(1)
+    expect(hitRate(1, 4)).toBe(1)
+  })
+  it('one behind it still misses as loosely as it is told to', () => { expect(hitRate(5, 6)).toBeLessThan(0.9) })
+  it('a boss that starts with fewer pieces is not behind yet', () => {
+    const w = createWorld(getStage('w1-5'), { rng: createRng(1) })
+    expect(behindBy(w, 'npc')).toBe(0)
+    w.pucks.filter((p) => p.owner === 'npc' && p.unit !== 'boss').slice(0, 2).forEach((p) => { p.alive = false })
+    expect(behindBy(w, 'npc')).toBe(2)
+  })
+  it('on a turning arm\'s board a piece the arm pushes is no hit', () => {
+    const w = createWorld(getStage('w2-5'), { rng: createRng(1) }), hit = candidateShots(w, 'npc', createRng(1)).find((c) => (evaluateCandidate(w, 'npc', c).foeHits ?? 0) > 0)
+    expect(hit).toBeDefined()
+    // every piece said to move by itself from the start: none of them counts as hit
+    expect(evaluateCandidate(w, 'npc', hit!, new Map(w.pucks.map((q) => [q.id, 0]))).foeHits).toBe(0)
+  })
+  it('the wider search stays small enough for the think pause', () => {
+    for (const id of ['w2-1', 'w1-3', 'w3-5', 'w6-3']) expect(seekShots(createWorld(getStage(id), { rng: createRng(2) }), 'npc').length, id).toBeLessThanOrEqual(SEEK_MAX)
   })
 })

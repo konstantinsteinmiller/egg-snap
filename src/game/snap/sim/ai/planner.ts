@@ -23,6 +23,9 @@
 //      kills its shooter, a bomb wasted on one costs, and the shot as it will
 //      really be fired, aim error and all, is played once more: if it would
 //      die like that, it goes softer, or it aims once more (`mindWalls`)
+//   8. an egg that has fallen behind never misses (owner 27 Dec 2026, `behindBy`): from two pieces behind on it only
+//      picks shots that hit a player piece, whatever slack, difficulty or losing run says; at two its aim keeps a
+//      hair of error (`trembled`, never enough to miss the target), further behind it has none
 //
 // Work is spread over the think pause: `work` evaluates a few candidates per
 // fixed step; `decide` finishes whatever is left, so the result does not
@@ -34,7 +37,7 @@ import { castShot } from '../aim'
 import { createRng, triNoise } from '../rng'
 import { spentBomb } from '../explosion'
 import type { Rng } from '../rng'
-import { ahead, anyMoving, cloneWorld, launchPuck, launchable, livingOnBoard, nearestEdge, runTurnMotion, stepWorld } from '../world'
+import { ahead, anyMoving, cloneWorld, launchPuck, launchable, livePeriod, livingOnBoard, nearestEdge, runTurnMotion, stepWorld } from '../world'
 import type { World } from '../world'
 import type { Brain, NpcHandicap, Shot } from './types'
 import type { NpcSpecialId } from '../../stages/types'
@@ -81,6 +84,8 @@ export interface Evaluated extends Candidate {
   ownLost: number
   /** Foe pucks the shot set moving (hit directly, by a bounce or a blast). */
   foeHits?: number
+  /** The foe puck it set moving first. */
+  target?: number
   /** Own pucks, besides the shooter, the shot set moving. */
   ownHits?: number
   /** An own puck moved only after the first foe did: a bounce off a player
@@ -202,8 +207,17 @@ export const throwingPick = (evaluated: Evaluated[], ownCount: number, rng: Rng,
   return harmless.map((e) => ({ e, s: -e.ownLost * 20 + rng() * 2 })).sort((a, b) => b.s - a.s)[0]!.e
 }
 
-/** Play one candidate to rest on a copy of the world and score it. */
-export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): Evaluated => {
+/** When each piece starts to move if nobody shoots (step number): a turning arm pushes some along, and that is no hit. */
+export type Idle = ReadonlyMap<number, number>
+const idleMoves = (world: World): Idle | undefined => {
+  if (!livePeriod(world)) return undefined
+  const w = cloneWorld(world, createRng(0x5eed)), at = new Map<number, number>()
+  for (let i = 0; i < Math.round(MAX_SIM_S / DT); i++) { stepWorld(w, DT); for (const q of w.pucks) if (!at.has(q.id) && (q.vx !== 0 || q.vy !== 0 || !q.alive || q.falling)) at.set(q.id, i) }
+  return at
+}
+
+/** Play one candidate to rest on a copy of the world and score it. `idle`: pieces that move by themselves count as hit only when they move earlier. */
+export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate, idle?: Idle): Evaluated => {
   const w = cloneWorld(world, createRng(0x5eed))
   const foeSide = other(side)
   const mineBefore = livingOnBoard(w, side).length
@@ -227,10 +241,11 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
   let ownHits = 0
   let firstFoe = Infinity
   let firstOwn = Infinity
+  let target: number | undefined
   for (const q of watch) {
     const at = firstMove.get(q.id)
-    if (at === undefined) continue
-    if (q.owner === foeSide) { foeHits++; firstFoe = Math.min(firstFoe, at) } else { ownHits++; firstOwn = Math.min(firstOwn, at) }
+    if (at === undefined || at >= (idle?.get(q.id) ?? Infinity)) continue
+    if (q.owner === foeSide) { foeHits++; if (at < firstFoe) { firstFoe = at; target = q.id } } else { ownHits++; firstOwn = Math.min(firstOwn, at) }
   }
   runTurnMotion(w, side, DT)
   const mineAfter = livingOnBoard(w, side)
@@ -247,7 +262,7 @@ export const evaluateCandidate = (world: World, side: PuckOwner, c: Candidate): 
   // A glue puck that rests in the foe's half is an anchored blocker for the
   // rest of the match (#worlds-7): it cannot be knocked off and shuts lanes.
   if (c.special === 'glue' && p.alive && !p.falling && (side === 'npc' ? p.y > w.units / 2 : p.y < w.units / 2)) score += GLUE_HOLD
-  return { ...c, score, theirLost, ownLost, foeHits, ownHits, ownAfterFoe: ownHits > 0 && foeHits > 0 && firstOwn >= firstFoe, shooterLost: !p.alive || p.falling, solid }
+  return { ...c, score, theirLost, ownLost, foeHits, target, ownHits, ownAfterFoe: ownHits > 0 && foeHits > 0 && firstOwn >= firstFoe, shooterLost: !p.alive || p.falling, solid }
 }
 
 /** The plan without execution noise: index of the chosen candidate. */
@@ -379,6 +394,45 @@ function* missing(world: World, side: PuckOwner, shot: Shot): Generator<void, Sh
   return shot
 }
 
+/** From this many pieces behind the egg never misses; further behind its aim has no error at all. */
+export const NEVER_MISS_AT = 2
+/** How many pieces `side` has fallen behind in this match. What a stage gives the player from the start (Big Yolk's four
+ *  against eight) is no arrears: the boss would never miss from its first shot on. */
+export const behindBy = (world: World, side: PuckOwner): number =>
+  livingOnBoard(world, other(side)).length - livingOnBoard(world, side).length - (side === 'npc' ? world.playerSurplus ?? 0 : 0)
+/** A shot worth its name for such an egg: it hits a foe, does not die on a wall and does not throw the match. */
+const connects = (e: Evaluated): boolean => (e.foeHits ?? 0) > 0 && e.score > -900 && !wallDeath(e)
+
+const SEEK_OFFSETS = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8, 0.95, -0.95]
+const SEEK_POWERS = [0.7, 1, 0.45]
+/** The most playouts the wider search may cost: they are spread over the think pause like the others. */
+export const SEEK_MAX = 48
+/** Where the usual candidates hold no clean hit: every other line a piece can really travel (a ray says so, it costs next to
+ *  nothing), then a fan of full shots towards the foe's side (off a wall, past a crate). */
+export const seekShots = (world: World, side: PuckOwner): Candidate[] => {
+  const mine = launchable(world, side), foe = other(side), out: Candidate[] = []
+  const lines = mine.flatMap((P) => livingOnBoard(world, foe).map((E) => ({ P, E, d: Math.hypot(E.x - P.x, E.y - P.y) }))).sort((a, b) => a.d - b.d)
+  for (const off of SEEK_OFFSETS) for (const { P, E, d } of lines) {
+    const angle = Math.atan2(E.y - P.y, E.x - P.x) + off * Math.asin(Math.min(1, (P.radius + E.radius) / Math.max(d, 1e-6)))
+    const free = (power: number): boolean => { const c = castShot(world, P, Math.cos(angle), Math.sin(angle), power, SOFT); return c.end === 'puck' && c.owner === foe }
+    if (free(1)) for (const power of SEEK_POWERS) if (free(power)) out.push({ puckId: P.id, angle, power, key: `${slot(P.x, P.y)}>${slot(E.x, E.y)}` })
+  }
+  out.length = Math.min(out.length, SEEK_MAX / 2)
+  const dirs = Math.max(6, Math.floor((SEEK_MAX - out.length) / Math.max(1, mine.length))), to = side === 'npc' ? 1 : -1
+  for (let k = 0; k < dirs; k++) for (const P of mine) out.push({ puckId: P.id, angle: to * Math.PI * ((k + 0.5) / dirs), power: 1, key: `${slot(P.x, P.y)}>seek` })
+  return out.slice(0, SEEK_MAX)
+}
+
+/** The hair of error left at exactly two behind (rad, share of the power): at most 1 degree and 2 %. */
+const TREMBLE_RAD = 0.0087
+const TREMBLE_POWER = 0.01
+/** The plan with that hair of error, as long as it still hits the same piece and costs no more; else dead on. */
+const trembled = (world: World, side: PuckOwner, plan: Evaluated, rng: Rng, idle?: Idle): Candidate => {
+  const c: Candidate = { puckId: plan.puckId, angle: plan.angle + triNoise(rng) * TREMBLE_RAD, power: Math.min(1, plan.power * (1 + triNoise(rng) * TREMBLE_POWER)), key: plan.key, ...(plan.special ? { special: plan.special } : {}) }
+  const e = evaluateCandidate(world, side, c, idle)
+  return connects(e) && e.target === plan.target && e.ownLost <= plan.ownLost ? c : plan
+}
+
 /** The plain shots worth trying again with a special in stock (#worlds-7). */
 export const specialCandidates = (world: World, side: PuckOwner, done: Evaluated[], style?: NpcStyle): Candidate[] => {
   const stock = world.specials?.[side] ?? {}
@@ -416,9 +470,23 @@ export const plannerBrain = (handicap?: NpcHandicap, style?: NpcStyle): Brain =>
   /* `world`: the match's own (its dice, its count); `then`: the board as it will be when the shot leaves, `late` when one with a special does. */
   function* think(world: World, then: World, late: World, side: PuckOwner, level: number, cands: Candidate[]): Generator<void, Shot | null> {
     const done: Evaluated[] = []
-    for (const c of cands) { done.push(evaluateCandidate(then, side, c)); yield }
-    for (const c of specialCandidates(world, side, done, style)) { done.push(evaluateCandidate(late, side, c)); yield }
+    // Fallen behind: it never misses (the thrown stage 1 keeps its script).
+    const behind = behindBy(world, side), sure = behind >= NEVER_MISS_AT && !handicap?.throwing
+    const idle = sure ? idleMoves(then) : undefined, idleLate = sure && late !== then ? idleMoves(late) : idle
+    for (const c of cands) { done.push(evaluateCandidate(then, side, c, idle)); yield }
+    for (const c of specialCandidates(world, side, done, sure ? undefined : style)) { done.push(evaluateCandidate(late, side, c, idleLate)); yield }
     const opener = shotsTaken === 0
+    if (sure) {
+      const clean = (e: Evaluated): boolean => connects(e) && e.ownLost === 0
+      if (!done.some(clean)) for (const c of seekShots(then, side)) { const e = evaluateCandidate(then, side, c, idle); done.push(e); yield; if (clean(e)) break }
+      // (Walled in on all sides: then what stands in the way is the target.)
+      const hits = done.filter(connects), wall = hits.length ? hits : done.filter((e) => e.solid && e.ownLost === 0)
+      const best = choosePlan(wall.length ? wall : done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null })
+      if (!best) return null
+      if (opener) lastOpenerKey = best.key
+      shotsTaken++
+      return executePlan(behind > NEVER_MISS_AT || !hits.length ? best : trembled(best.special ? late : then, side, best, world.rng, best.special ? idleLate : idle), level, world.rng, false)
+    }
     const swingIds = handicap ? new Set(world.pucks.filter((p) => p.owner === side && (unitType(p.unit).launch ?? 1) >= 1).map((p) => p.id)) : undefined
     const plan = choosePlan(done, level, world.rng, { opener, avoidKey: opener ? lastOpenerKey : null, handicap, swingIds, style, ownCount: livingOnBoard(world, side).length, foeCount: livingOnBoard(world, other(side)).length })
     if (!plan) return null
