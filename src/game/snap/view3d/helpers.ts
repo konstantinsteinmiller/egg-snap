@@ -22,8 +22,8 @@ const poly = (pts: [number, number][], r: number): Shape => {
 }
 const slab = (k: Kit, pts: [number, number][], r: number, h: number, y: number, c: string, gloss: number): void => { k.add(new ExtrudeGeometry(poly(pts.map(([x, z]) => [x, -z]), r), { depth: h, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 6 }), c, { at: [0, y, 0], turn: [-Math.PI / 2, 0, 0], gloss, foot: 0.8 }) }
 
-/** Half of the torn egg box, on its edge: a stage's wall (props.ts), `L` long; `side` is the torn end. It stands within the wall's own thickness. */
-export const cartonStrip = (k: Kit, L: number, side: number, place: (at: [number, number, number], turn?: [number, number, number]) => PartLook): void => {
+/** Half of the torn egg box, `L` long; `side` is the torn end. */
+const cartonStrip = (k: Kit, L: number, side: number, place: (at: [number, number, number], turn?: [number, number, number]) => PartLook): void => {
   const look = (at: [number, number, number], foot = 0.45, turn?: [number, number, number]): PartLook => ({ ...place(at, turn), gloss: 0.08, foot }), n = Math.max(2, Math.round(L / 0.62))
   k.box(L, 0.5, 0.12, 0.05, PULP, look([0, 0.25, -0.05])).box(L, 0.09, 0.26, 0.04, PULP, look([0, 0.51, 0], 0.9))
   for (let i = 0; i < n; i++) k.add(new SphereGeometry(0.24, 16, 10), PULP, { ...look([(i - (n - 1) / 2) * (L / n), 0.25, 0]), scale: [1, 1, 0.62] })

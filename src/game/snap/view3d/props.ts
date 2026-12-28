@@ -1,26 +1,29 @@
 // The stage elements that stand up from the board, and the marks they wear.
 // Shapes are built once per stage from the mechanic's own params (what blocks a
 // piece is exactly what is drawn); each frame only moves them.
-import { BufferGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, type ShaderMaterial } from 'three'
+import { BufferGeometry, Euler, Group, Matrix4, Mesh, MeshBasicMaterial, Vector3, type ShaderMaterial } from 'three'
 import { ARM_THICKNESS, armLead } from '../mechanics/arm'
 import { BUMPER_RADIUS, BUMPER_SQUASH_S } from '../mechanics/bumpers'
 import { CRATE_BURST_S, CRATE_HP } from '../mechanics/crates'
 import { CONVEYOR_WIDTH } from '../mechanics/conveyor'
+import { CARD_K, wayOff, type GoalParams, type GoalState } from '../mechanics/goal'
 import { ICE_GROW_S, turnsToRegrow, type IceWallState } from '../mechanics/iceWall'
 import { MAGNET_CORE, MAGNET_FIELD, flipsNext, polarityOf } from '../mechanics/magnets'
 import { GATE_HALF, GATE_SLIDE_S, PLATE_RADIUS } from '../mechanics/plates'
 import { PORTAL_RADIUS } from '../mechanics/portals'
 import { kingOf, turnsToSpawn } from '../mechanics/spawner'
 import { RING_FALL_S, ringRects, turnsToFall, voidRects, type VoidRect, type VoidState } from '../mechanics/voids'
+import { birdAt, targetOf, type PigeonState } from '../mechanics/pigeon'
 import { WALL_THICKNESS } from '../mechanics/walls'
 import { FRAME_UNITS } from '../physics'
 import type { World } from '../sim/world'
 import type { Atlas } from './atlas'
-import { cartonStrip } from './helpers'
 import { Kit, mergeToy, shade } from './kit'
 import { MOVING } from './light'
 import { COLOR, M, type Marks } from './marks'
-import { liveMechanics, type LiveMechanic } from './table'
+import { bar, cog, COGS, friedEgg, golfFlag, MILL, millKits, NECK, netted, panHandle, pigeonKits, placeKit, WING, worthTwo } from './places'
+import { SLAB } from './slab'
+import { FRAME_UP, liveMechanics, type LiveMechanic } from './table'
 import { toyMaterial } from './toy'
 
 export interface Frame {
@@ -31,8 +34,6 @@ export interface Frame {
   /** Board units → world; a board angle as the marks take it. */
   X: (u: number, v: number) => number; Z: (u: number, v: number) => number; A: (a: number) => number
   calm: boolean
-  /** The stage's walls are not there yet: their halves are still in the air (setup.ts). */
-  bare?: boolean
   /** On the table, seen from the camera: to its right, and towards it (unit). */
   rx: number; rz: number; tx: number; tz: number
 }
@@ -72,17 +73,14 @@ const burst = (f: Frame, path: string, x: number, z: number, k: number, n: numbe
 
 const BUILD: Record<string, (m: LiveMechanic, b: Build) => Update | null> = {
   walls(m, b) {
-    const T = (m.params.thickness as number | undefined) ?? WALL_THICKNESS, segs = list<number[]>(m, 'segments'), carton = m.params.look === 'carton'
-    if (carton) segs.forEach(([ax, ay, bx, by], i) => { // the torn halves of stage 3's egg box
-      const t = -Math.atan2(by! - ay!, bx! - ax!), c = Math.cos(t), s = Math.sin(t), X = (ax! + bx!) / 2 - b.U / 2, Z = (ay! + by!) / 2 - b.U / 2
-      cartonStrip(b.still, Math.hypot(bx! - ax!, by! - ay!), i % 2 ? -1 : 1, (at, turn) => ({ at: [X + at[0] * c + at[2] * s, at[1], Z - at[0] * s + at[2] * c], turn: [0, t, turn?.[2] ?? 0] }))
-    })
-    else for (const [ax, ay, bx, by] of segs) {
+    const T = (m.params.thickness as number | undefined) ?? WALL_THICKNESS, segs = list<number[]>(m, 'segments')
+    for (const [ax, ay, bx, by] of segs) {
+      if (bar(b.still, m.params.look as string | undefined, [ax!, ay!, bx!, by!], b.U)) continue
       const L = Math.hypot(bx! - ax!, by! - ay!), t = -Math.atan2(by! - ay!, bx! - ax!), at = (y: number): [number, number, number] => [(ax! + bx!) / 2 - b.U / 2, y, (ay! + by!) / 2 - b.U / 2]
       b.still.box(L, 0.36, T * 0.86, 0.07, grain(WOOD, shade(WOOD, 0.86)), { at: at(0.18), turn: [0, t, 0], gloss: 0.4 }).box(L + 0.02, 0.07, T, 0.03, WOOD_HI, { at: at(0.375), turn: [0, t, 0], gloss: 0.5, foot: 0.9 })
       for (const [x, y] of [[ax!, ay!], [bx!, by!]] as const) b.still.turned([[0, 0], [T / 2, 0], [T / 2, 0.42], [T * 0.4, 0.47], [0, 0.48]], shade(WOOD, 0.8), { at: [x - b.U / 2, 0, y - b.U / 2], gloss: 0.4 }).turned([[0, 0.47], [0.07, 0.47], [0.055, 0.52], [0, 0.54]], BRASS, { at: [x - b.U / 2, 0, y - b.U / 2], gloss: 0.8, metal: 0.8, foot: 1 }, 14)
     }
-    return (_m, f) => { if (!f.bare) for (const [ax, ay, bx, by] of segs) { const x = (ax! + bx!) / 2, y = (ay! + by!) / 2; f.floor.add(M.boxShadow, f.X(x, y) + 0.09, 0.012, f.Z(x, y) + 0.07, Math.hypot(bx! - ax!, by! - ay!) / 2 + 0.26, T / 2 + 0.16, f.A(Math.atan2(by! - ay!, bx! - ax!)), '#1c0f08', 0.42, 0.14, 0.1) } }
+    return (_m, f) => { for (const [ax, ay, bx, by] of segs) { const x = (ax! + bx!) / 2, y = (ay! + by!) / 2; f.floor.add(M.boxShadow, f.X(x, y) + 0.09, 0.012, f.Z(x, y) + 0.07, Math.hypot(bx! - ax!, by! - ay!) / 2 + 0.26, T / 2 + 0.16, f.A(Math.atan2(by! - ay!, bx! - ax!)), '#1c0f08', 0.42, 0.14, 0.1) } }
   },
   bumpers(m, b) {
     const R = (m.params.radius as number | undefined) ?? BUMPER_RADIUS, posts = list<number[]>(m, 'posts')
@@ -93,7 +91,64 @@ const BUILD: Record<string, (m: LiveMechanic, b: Build) => Update | null> = {
       if (k >= 0 && k < 1.3) f.floor.art(f.atlas.get(EL('fx/hit-bump')), f.X(x!, y!), 0.02, f.Z(x!, y!), R * (1.35 + k * 1.1), i, 1 - k / 1.3)
     })
   },
-  holes: () => null,
+  // rails stand on the frame, at the board's edge, or on the squares where the edge is a gutter
+  rails(m, b) {
+    const segs = list<number[]>(m, 'segments'), foot = (q: number[]): number => ([q[0]!, q[1]!].some((v, i) => q[i] === q[i + 2] && (v < 0 || v > b.U)) ? FRAME_UP - 0.03 : 0)
+    for (const q of segs) bar(b.still, (m.params.look as string | undefined) ?? 'steel', q, b.U, foot(q))
+    return (_m, f) => { for (const q of segs) { const [ax, ay, bx, by] = q as [number, number, number, number], x = (ax + bx) / 2, y = (ay + by) / 2, h = foot(q); f.floor.add(M.boxShadow, f.X(x, y) + 0.07, h ? FRAME_UP + 0.012 : 0.012, f.Z(x, y) + 0.05, Math.hypot(bx - ax, by - ay) / 2 + 0.22, 0.24, f.A(Math.atan2(by - ay, bx - ax)), '#1c0f08', 0.36, 0.13, 0.1) } }
+  },
+  // the goal of the pitch: a net behind the mouth, "×2" over it; whoever is sent off sees the red card
+  goal(m, b) {
+    const { from, to } = m.params as unknown as GoalParams, x = (from + to) / 2 - b.U / 2, z = b.U / 2 + 0.17, H = 0.9; netted(b.still, x, (to - from) / 2 - 0.1, z, H, '#f7fbff', '#e8eef2'); b.still.box(0.06, 0.3, 0.06, 0.01, '#e8eef2', { at: [x, H + 0.18, -z], gloss: 0.6 })
+    const sign = b.mesh(worthTwo(), x, -z, H + 0.7), cards = [0, 1].map(() => b.mesh(new Kit().box(0.34, 0.48, 0.04, 0.03, '#e02b20', { gloss: 0.7, foot: 0.95 }).box(0.3, 0.44, 0.05, 0.02, '#ff4a3a', { gloss: 0.7, foot: 0.95 }), 0, 0))
+    return (mm, f) => {
+      const s = mm.state as GoalState, t = f.sim - s.scoredAt, k = t >= 0 && t < 1.2 ? Math.exp(-t * 3) * Math.abs(Math.sin(t * 9)) : 0, off = mm.world.pucks.filter((p) => p.sentOff && p.falling && p.fallT < CARD_K)
+      sign.scale.setScalar(1 + 0.6 * k); sign.position.y = H + 0.7 + 0.3 * k; sign.rotation.y = f.calm ? 0 : 0.12 * Math.sin(f.now * 1.3)
+      if (t >= 0 && t < 0.8) burst(f, 'images/snap/el/fx/bubble.webp', f.X(from + (to - from) / 2, 0), f.Z(0, -0.5), t / 0.8, 10, 1.1, 0.1)
+      cards.forEach((c, i) => { const p = off[i]; c.visible = !!p; if (!p) return; const u = pop(Math.min(1, p.fallT / 0.14)); c.position.set(p.x - b.U / 2 + 0.1, wayOff(p, b.U).h + p.radius * TALL_EGG + 0.42, p.y - b.U / 2 + 0.1); c.rotation.z = f.calm ? 0 : 0.14 * Math.sin(p.fallT * 30); c.scale.setScalar(Math.max(0.01, u)) })
+    }
+  },
+  // a mini golf hole: its flag, lifted out of the way of whatever rolls there; and the windmill, once
+  // a frying pan: its handle, oil that bubbles, and the egg it got
+  holes(m, b) {
+    if (m.params.look === 'cup') {
+      const cups = list<[number, number, number]>(m, 'holes'), LOW = -0.24, up = cups.map(() => 0), flags = cups.map(([x, y], i) => b.mesh(golfFlag(['#e2452e', '#ffc93c', '#3478c4', '#f0578f'][i % 4]!), x - b.U / 2, y - b.U / 2, LOW))
+      let sails: Mesh | null = null; if (m.world.place === 'golf') { const [t, s] = millKits(); b.mesh(t, MILL.x, MILL.z); sails = b.mesh(s, MILL.x, MILL.z + MILL.out + 0.05, MILL.hub) }
+      return (mm, f) => { cups.forEach(([x, y, r], i) => {
+        const near = mm.world.pucks.some((p) => p.alive && (p.holed ? p.falling : Math.hypot(p.vx, p.vy) > 0.4) && Math.hypot(p.x - x, p.y - y) < r + 1.1); up[i]! += ((near ? 1 : 0) - up[i]!) * (near ? 0.3 : 0.08)
+        const g = flags[i]!; g.position.y = LOW + 1.25 * up[i]!; g.rotation.y = f.calm ? 0.15 : 0.15 + 0.16 * Math.sin(f.now * 2.1 + i * 2); g.rotation.z = f.calm ? 0 : 0.02 * Math.sin(f.now * 2.7 + i)
+        f.floor.add(M.shadow, f.X(x, y) + 0.32, 0.012, f.Z(x, y) + r + 0.16, 0.26, 0.12, 0, '#0c2a26', 0.35 * (1 - 0.6 * up[i]!), 0.5)
+      }); if (sails) sails.rotation.z = f.calm ? 0.4 : -f.now * 0.9 }
+    }
+    if (m.params.look !== 'pan') return null
+    const pans = list<[number, number, number]>(m, 'holes'), done = pans.map(([x, y, r]) => { panHandle(b.still, x - b.U / 2, y - b.U / 2, r); return b.mesh(friedEgg(r * 0.9), x - b.U / 2, y - b.U / 2, -SLAB + 0.17) }), hot = pans.map(() => -9); let of: World | null = null
+    return (mm, f) => {
+      if (of !== mm.world) { of = mm.world; hot.fill(-9) }
+      pans.forEach(([x, y, r], i) => {
+        if (mm.world.pucks.some((p) => p.falling && p.holed && p.fallT > 0.45 && Math.hypot(p.x - x, p.y - y) < r + 0.3) && f.sim - hot[i]! > 1) hot[i] = f.sim
+        const t = f.sim - hot[i]!, egg = done[i]!, X = f.X(x, y), Z = f.Z(x, y); egg.visible = hot[i]! > -9; const k = Math.min(1, t / 0.25); egg.scale.set(0.3 + 0.7 * k, 1 + 0.5 * Math.sin(k * 3.1), 0.3 + 0.7 * k)
+        for (let j = 0; j < 6; j++) { const u = f.calm ? 0.5 : (f.now * (t < 2 ? 2.2 : 0.8) + j * 0.31) % 1, a = j * 2.4 + Math.floor(f.now * 0.8 + j * 0.31) * 1.7, q = r * (0.72 + 0.14 * Math.sin(j * 5)); f.floor.add(M.dot, X + Math.cos(a) * q, -SLAB + 0.18, Z + Math.sin(a) * q, 0.03 + 0.05 * u, 0, 0, '#ffe9a8', 0.75 * (1 - u)) }
+        if (t < 1.6 && !f.calm) burst(f, 'images/snap/el/fx/bubble.webp', X, Z, t / 1.6, 7, r, 0.08)
+      })
+    }
+  },
+  // the pigeon (mechanics/pigeon.ts says where it is), the mark round the egg it has its eye on, the turns that are left
+  pigeon(m, b) {
+    const [body, left, right, head] = pigeonKits().map((k) => b.mesh(k, 0, 0)) as [Mesh, Mesh, Mesh, Mesh], n = (m.params.every as number | undefined) ?? 3, at = new Matrix4(), part = new Matrix4(), SIZE = 1.15
+    return (mm, f) => {
+      const s = mm.state as PigeonState, d = birdAt(mm.world, s), q = targetOf(mm.world, s), t = f.now, bob = d.flap || f.calm ? 0 : Math.max(0, Math.sin(t * 5.2)) ** 6
+      const x = d.x - b.U / 2, z = d.y - b.U / 2, peck = !q || d.flap || f.calm ? 0 : Math.max(0, Math.sin(t * 1.7)) ** 10
+      at.makeRotationY(d.face > 0 ? 0 : Math.PI).setPosition(x, d.h, z); at.scale(new Vector3(SIZE, SIZE, SIZE))
+      const put = (o: Mesh, px: number, py: number, pz: number, rx: number, rz: number): void => { o.visible = !d.gone; part.makeRotationFromEuler(new Euler(rx, 0, rz)).setPosition(px, py, pz).premultiply(at).decompose(o.position, o.quaternion, o.scale) }
+      put(body, 0, 0, 0, 0, d.flap ? 0.2 : 0); for (const [o, k] of [[left, -1], [right, 1]] as const) put(o, WING.x, WING.y, WING.z * k, d.flap ? k * (0.5 + 1.1 * d.flap) : -k * 0.12, 0)
+      put(head, NECK.x + 0.05 * bob, NECK.y - 0.1 * peck, 0, 0, -0.9 * peck)
+      if (d.gone) return
+      const X = f.X(d.x, d.y), Z = f.Z(d.x, d.y), low = d.x > -0.33 ? 0.013 : -SLAB + 0.006; f.floor.add(M.shadow, X + 0.08, low, Z + 0.06, 0.36, 0.24, 0, '#1c0f08', 0.42 * Math.max(0.15, 1 - d.h * 0.5), 0.35)
+      const due = n - s.turns
+      if (q) f.floor.add(M.danger, f.X(q.x, q.y), 0.03, f.Z(q.x, q.y), q.radius * 1.65, 0, f.calm ? 0 : t * 0.5, COLOR.amber, 1, 0.5, 0, 0, 0)
+      if (!d.flap || q) pips(f, X, d.h + 1.02, Z, due, n, COLOR.amber)
+    }
+  },
   gum(m, b) {
     const drops = list<[number, number, number]>(m, 'drops')
     const jelly = drops.map(([x, y, r], i) => b.mesh(new Kit().turned([[0, 0], [r * 1.03, 0], [r * 1.05, 0.04], [r * 0.98, 0.085], [r * 0.8, 0.11], [r * 0.4, 0.12], [0, 0.12]], (px, py, pz) => (Math.sin(px * 31) * Math.sin(pz * 29) > 0.72 && py > 0.05 ? '#ffffff' : FLAVOUR[i % 4]!), { gloss: 0.95, foot: 0.72 }), x - b.U / 2, y - b.U / 2))
@@ -136,8 +191,10 @@ const BUILD: Record<string, (m: LiveMechanic, b: Build) => Update | null> = {
     const bands = Math.max(3, Math.round(L / 0.36)) | 1; for (let i = 0; i < bands; i++) k.box(L / bands, 0.22, T, 0, i % 2 ? '#3a2c22' : '#ffc21c', { at: [(single ? reach / 2 : 0) + (i + 0.5 - bands / 2) * (L / bands), 0.23, 0], gloss: 0.7, foot: 0.7 }); k.turned([[0, 0], [0.34, 0], [0.34, 0.1], [0.24, 0.14], [0.24, 0.38], [0.18, 0.44], [0, 0.46]], STEEL, { gloss: 0.8, metal: 0.7 }).turned([[0, 0.45], [0.1, 0.45], [0.08, 0.52], [0, 0.54]], '#e2452e', { gloss: 0.9, foot: 1 }, 16)
     for (const s of single ? [1] : [-1, 1]) k.turned([[0, 0.08], [T * 0.62, 0.1], [T * 0.66, 0.24], [T * 0.5, 0.38], [0, 0.4]], '#c9a13a', { at: [s * (reach - 0.02), 0, 0], gloss: 0.8, metal: 0.6 }, 18)
     const bar = b.mesh(k, px - b.U / 2, py - b.U / 2), lead = armLead(m.params)
+    // its two cog wheels beside the board turn with it, tooth into gap
+    const cogs = m.world.place === 'forge' ? COGS.map((c) => b.mesh(cog(c), c.x, c.z)) : [], [c0, c1] = COGS, th = Math.atan2(c1.z - c0.z, c1.x - c0.x)
     return (mm, f) => {
-      const s = mm.state as { angle: number }, x = f.X(px, py), z = f.Z(px, py); bar.rotation.y = -s.angle
+      const s = mm.state as { angle: number }, x = f.X(px, py), z = f.Z(px, py); bar.rotation.y = -s.angle; if (cogs.length) { cogs[0]!.rotation.y = -s.angle; cogs[1]!.rotation.y = -(th + Math.PI + Math.PI / c1.n - (c0.n / c1.n) * (s.angle - th)) }
       f.floor.add(M.boxShadow, x + (single ? Math.cos(f.A(s.angle)) * reach / 2 : 0) + 0.1, 0.012, z + (single ? Math.sin(f.A(s.angle)) * reach / 2 : 0) + 0.09, L / 2 + 0.2, T / 2 + 0.18, f.A(s.angle), '#1c0f08', 0.4, 0.15, 0.1)
       for (const h of single ? [0] : [0, Math.PI]) f.floor.add(M.fan, x, 0.018, z, reach, reach, f.A(s.angle + h), COLOR.ember, 0.9, lead, f.calm ? 0.6 : (f.now * 0.55) % 1, 0.36)
     }
@@ -206,6 +263,8 @@ const BUILD: Record<string, (m: LiveMechanic, b: Build) => Update | null> = {
   spawner: () => (mm, f) => { const k = kingOf(mm.world); if (!k) return; const every = (mm.params.every as number | undefined) ?? 3; pips(f, f.X(k.x, k.y), k.radius * 3.3, f.Z(k.x, k.y), turnsToSpawn(mm.state as { turns: number; minions: number[] }, mm.params), every, FLAVOUR[1], false, BEAD.gummy) }
 }
 
+/** An egg with what it wears is about this many radii tall. */
+const TALL_EGG = 2.6
 /** The most parts one stage moves by themselves. */
 const BONES = 40
 const PLAIN = new MeshBasicMaterial(), GONE = new Matrix4().makeScale(0, 0, 0), TURN = new Matrix4().makeRotationY(Math.PI), RISE = new Matrix4()
@@ -223,16 +282,16 @@ export class Props {
   private key = ''; private bornAt = 0
   constructor() { this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 8; this.mesh.layers.enable(MOVING) }
   update(w: World, f: Frame, flip = false): void {
-    const l = liveMechanics(w), key = l.map((m) => m.id).join() + JSON.stringify(l.map((m) => m.params))
-    if (w !== this.world && key !== this.key || key !== this.key) { this.bornAt = this.world === w ? f.now : -9; this.build(l, w.units); this.key = key }
+    const l = liveMechanics(w), key = (w.place ?? '') + l.map((m) => m.id).join() + JSON.stringify(l.map((m) => m.params))
+    if (w !== this.world && key !== this.key || key !== this.key) { this.bornAt = this.world === w ? f.now : -9; this.build(l, w.units, w.place); this.key = key }
     this.world = w
     const k = Math.max(0.01, pop(Math.min(1, (f.now - this.bornAt) / 0.5))); this.still.pop = k
     if (f.now - this.bornAt < 1.1) { const t = (f.now - this.bornAt) / 1.1, c = w.units / 2; f.floor.add(M.wave, f.X(c, c), 0.03, f.Z(c, c), 0.5 + t * c * 1.3, 0, t, COLOR.gold, 1 - t, 1.4) }
     l.forEach((m, i) => this.live[i]?.up(m, f))
     this.group.children.forEach((o, i) => { const b = this.bones[i]; if (!b) return; if (!o.visible) { b.copy(GONE); return } o.updateMatrix(); b.multiplyMatrices(RISE.makeScale(1, k, 1), o.matrix); if (flip) b.premultiply(TURN) })
   }
-  private build(l: LiveMechanic[], U: number): void {
-    this.clear(); const still = new Kit(); still.pop = true
+  private build(l: LiveMechanic[], U: number, place?: World['place']): void {
+    this.clear(); const still = new Kit(); still.pop = true; placeKit(still, place, U)
     const b: Build = { root: this.group, U, still, mesh: (k, x, z, y = 0) => { const o = new Mesh(k.build(), PLAIN); o.position.set(x, y, z); this.group.add(o); return o } }
     this.live = l.map((m) => ({ m: m.id, up: BUILD[m.id]?.(m, b) ?? ((): void => undefined) })); this.still.geometry = still.empty ? null : still.build(); this.still.version++
     const parts = this.group.children.slice(0, BONES).map((o) => (o as Mesh).geometry); this.mesh.visible = parts.length > 0; if (parts.length) { this.mesh.geometry.dispose(); this.mesh.geometry = mergeToy(parts, true) }

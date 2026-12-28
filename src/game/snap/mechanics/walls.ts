@@ -4,8 +4,9 @@
 // so a puck is always caught inside the wall's reach before its centre could
 // cross the wall's middle line (property-tested over random shots).
 import { drawBar, elementArt } from '../render/elementArt'
+import { BAR_LOOK, paintBar } from '../render/places'
 import { registerMechanic } from '../sim/mechanics'
-import type { MechanicContext } from '../sim/mechanics'
+import type { MechanicContext, MechanicDef } from '../sim/mechanics'
 import type { World } from '../sim/world'
 import { closestOnSegment, rayCapsule } from '../sim/geom'
 import { emitEvent } from '../sim/world'
@@ -87,8 +88,11 @@ const castRay = (ctx: MechanicContext, ox: number, oy: number, nx: number, ny: n
   return best
 }
 
-export const wallsMechanic = registerMechanic({
-  id: 'walls',
+/** Walls on the squares (`walls`), and rails along the board's edge (`rails`, owner 28 Dec 2026: "so some eggs would be
+ *  saved and bounce off the wall on the gamefield edges"): short bars on the frame, never all round and never the same on
+ *  both sides. The same rule; two elements, so that a stage may have both. `railAt` places one. */
+const bars = (id: string): MechanicDef => ({
+  id,
   onStep,
   castRay,
   overlaps(params, x, y, r) {
@@ -114,6 +118,8 @@ export const wallsMechanic = registerMechanic({
       g.beginPath()
       g.roundRect(-h + h * 0.35, -h + h * 0.7, len + h * 2, h * 2, h)
       g.fill()
+      const look = ctx.params.look as string | undefined
+      if (look && BAR_LOOK[look]) { paintBar(g, look, len, h); g.restore(); continue }
       // The painted toy-block wall (EL-01), caps kept, middle stretched.
       const art = elementArt('wall')
       if (art) {
@@ -148,3 +154,14 @@ export const wallsMechanic = registerMechanic({
     }
   }
 })
+
+export const wallsMechanic = registerMechanic(bars('walls'))
+export const railsMechanic = registerMechanic(bars('rails'))
+
+/** A rail stands on the frame, this far out from the squares. */
+export const RAIL_OUT = 0.17
+/** A rail along one side of a board of 8, from `a` to `b` (board units along that side): the rival's side is the top one. */
+export const railAt = (side: 'top' | 'bottom' | 'left' | 'right', a: number, b: number, units = 8): WallSegment => {
+  const o = side === 'top' || side === 'left' ? -RAIL_OUT : units + RAIL_OUT
+  return side === 'top' || side === 'bottom' ? [a, o, b, o] : [o, a, o, b]
+}

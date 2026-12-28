@@ -524,8 +524,13 @@ const multiCall = ref<{ kind: MultiKill; bonus: number; key: number } | null>(nu
 /** The egg's multi-kill callout ("Ouch ×N", re-evaluation 2). */
 const ouchCall = ref<{ n: number; key: number } | null>(null)
 /** World 6 (#worlds-28/30): "The board shrinks!" / "Phase N" on a ribbon. */
-const tableCall = ref<{ what: 'ring' | 'phase'; n: number; at: number } | null>(null)
+const tableCall = ref<{ what: 'ring' | 'phase' | 'goal'; n: number; at: number } | null>(null)
 let tableCallTimer: number | null = null
+const callTable = (what: 'ring' | 'phase' | 'goal', n: number): void => {
+  tableCall.value = { what, n, at: performance.now() }
+  if (tableCallTimer !== null) clearTimeout(tableCallTimer)
+  tableCallTimer = window.setTimeout(() => { tableCall.value = null }, 1900)
+}
 /** A ring just fell: the falls that follow in the same moment are the board's. */
 let ringFellAt = -1
 let ouchTimer: number | null = null
@@ -1982,7 +1987,13 @@ onMounted(() => {
     playSound('snap/crate', 0.03 + strength * 0.02)
     triggerShake('small')
   })
-  setOnMachine(() => playSound('snap/max-power', 0.025, 0.85))
+  setOnMachine((id) => {
+    if (id === 'pigeon-land') playSound('snap/squeak', 0.03, 1.5)
+    else if (id === 'pigeon-take') { playSound('snap/squeak', 0.045, 1.9); playSound('snap/flick', 0.05, 0.7) } else if (id === 'pigeon-leave') playSound('snap/flick', 0.03, 0.8)
+    else if (id === 'goal' || id === 'goal-double') { playSound('snap/whistle', 0.06, 1.5); haptic('merge'); if (id === 'goal-double') callTable('goal', 0) }
+    else if (id === 'goal-off') { playSound('snap/whistle', 0.04, 1.9); playSound('snap/squeak', 0.045, 1.6) }
+    else playSound('snap/max-power', 0.025, 0.85)
+  })
   // World 3 (#worlds-7..12). Reused cues until world 3 gets its own (#worlds-32).
   setOnFrost((what) => {
     if (what === 'frozen') playSound('snap/orbit', 0.03, 1.7)
@@ -2016,9 +2027,7 @@ onMounted(() => {
       triggerShake('small')
     }
     campaignStats()?.masters(what, n)
-    tableCall.value = { what, n, at: performance.now() }
-    if (tableCallTimer !== null) clearTimeout(tableCallTimer)
-    tableCallTimer = window.setTimeout(() => { tableCall.value = null }, 1900)
+    callTable(what, n)
   })
   setOnFall((owner) => {
     const byRing = performance.now() - ringFellAt < 120

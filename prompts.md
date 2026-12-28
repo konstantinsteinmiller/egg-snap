@@ -241,3 +241,16 @@ pasted image.)
 - 22:02 and the aim error is minimal if enemy is 2 units behind the player. he should neve miss his target if 2+ units behind the player
 - 22:11 continue
 - 23:45 bring stages 6-30 back to old win rates, then commit and push
+
+## 2026-12-28
+
+- 14:26 I would like the "Places and formations" feature to be implemented from file:///C:/Users/konst/Documents/__p/egg-snap/reports/places-10/index.html, start with stages 1-5 first and put the rest onto the #tables for later implementation as this heavily changes balance and games perception and I want to test stage 1-5 myself first. Also all stages should use the placement helpers reuse the placement helpers we already have for later stages and built at least 3 new ones, as they should bring in variety and fun moments, keep a memory to update the placers usage based on the line up we want to place, especially as we will have more complex formations later with the "line formation" update. Also the players formation should be also placed with a placer helper(a different one that fits the players formation, to avoid having the player play the same line formations all over again).
+- 14:36 do "Twelve lineups, ranked", so we have unique enemies and player formations, also the goal is to have the player be excited about the playing field each stage, currently only obstacles are placed in the middle between the 2 parties, which is kind frustrating for the boxs and ice walls and walls part, consider redesigning these stages with e.g. some walls on the outside of the board(not too many, not too symetric) so some eggs would be saved and bounce off the wall on the gamefield edges instead of a clear drop outside, just make it a breathing and entertaining game experience throughout the whole campaign, do stage 1-10 first, and put the rest of the stages on #lineups bullet point in roadmap.md. finish the interrupted task first
+- 15:28 continue the interrupted tasks
+    first
+- 16:15 /btw what is the estimated time left?
+- 16:30 paint the new drawings with art-desk and put on ui-todo.md and tick them off when done.
+- 16:43 what is missing for #tables and #lineups?
+- 16:45 do #tables for stages 6-10 too, so we are in line with the #lineups task, then I run a Player Fit Test on Poki.
+- 17:19 /btw what is the estimated time left?
+- 17:20 commit and push and run deploy-quick to Poki when done with all

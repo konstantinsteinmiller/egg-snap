@@ -83,6 +83,26 @@ the lightest 3D step: measured, it is quicker there than the 2D board (`wants3d.
 - **"NEW!" cards:** small boards played by the real rules from a script of shots. `tests/snap/demos.test.ts` checks that
   each still shows what its caption says. The flat board keeps the CSS demo.
 
+## Places, rails and helpers (stages 1-10, 28 Dec 2026)
+
+- **A place** (`StageDef.place`: bowling, kitchen, rink, bench, harbour, golf, pitch, checkout, forge; stage 1 and stages 11-30 keep the
+  chessboard) changes the floor inside the frame (`render/places.ts`, one
+  painting for the flat and the 3D board, baked with the frame) and what stands round it (`view3d/places.ts`: gutters, goals,
+  a tug, a windmill, a till). On a wide screen the rival sits at the board's left, down to z = 1: put nothing there.
+  A place always shows its own floor, also with a bought board skin; the frame stays the skin's.
+- **Looks:** `walls`, `rails`, `ice` and `holes` take a `look` (toast, butter, pan, fence, bumper, pin, boards, iron, steel, timber,
+  hoarding, divider, cup).
+  A look changes the picture only, never the rule.
+- **Rails** (`mechanics/walls.ts`, `railAt(side, from, to)`) stand at the board's edge and send eggs back. Few, never symmetric,
+  at least half of the edge open (`tests/snap/lineups.test.ts`; the rink is the exception, its boards leave the goals and two doors open).
+- **The pigeon** (`mechanics/pigeon.ts`, stage 5) takes one small egg of the rival's after every third shot of the player's.
+  Announced a whole turn ahead; never the boss, never the last egg. The match waits for its flight (`TAKE_S`).
+- **The goal** (`mechanics/goal.ts`, stage 8): an egg of the rival's that drops through the mouth in the top edge counts double.
+  Another one of its eggs, the nearest to the goal, is shown the red card when the shot is over and hops off (`sentOff`, `wayOff`).
+  Both are ordinary losses, so counters, win and stars need no rule of their own. A ribbon says it, the floor and a sign show ×2.
+- **Two helpers per stage** (`setup.ts`): `SETUPS` for the rival, from the right; `MINE` for the player, from the left. The
+  player's is the same machine turned by half round the board's middle. Taking hold of a piece ends its show at once.
+
 ## The language of the marks
 
 Shape carries the meaning, colour supports it. New elements follow this table.
@@ -99,6 +119,7 @@ Shape carries the meaning, colour supports it. New elements follow this table.
 | Refused shot | grey arrow with a cross | grey, ember |
 | It carries you this way | lane with **running arrows** | amber; white on fizz |
 | It turns this way next | fan, **sweeping line**, arrow head | ember |
+| The pigeon takes this one next | teeth pointing in, three beads over the bird | amber, beads ember |
 | Magnet pulls / pushes | arrows running **in / out** inside its real reach | red / blue |
 | Turns to go | row of beads | the element's colour, ember on the last turn |
 | A hit runs out | its painting: dust, frost, goo, arrows, a ring | what was hit |
@@ -138,4 +159,8 @@ brings nothing is taken back. The step is remembered on the device. `?tier=0` to
 - The room, the table and the board are one mesh and one draw. Things of the room out of view are left out of its index (`Table.cull`).
 - No thing in the room has more than 1,000 triangles (a test holds that); the whole room is about 6,000.
 - Light models: `node tools/blender/eggs.mjs --lo`, `props.mjs --lo`, `hand.mjs --lo`. Run them after every change to a full model.
+- Things on the board count too (28 Dec 2026): a fine round edge costs a box 300 triangles, one step of rounding 108. Edges of up to 0.02 units take one step
+  (`Kit.box`); stage 6 went from 190k to 145k triangles a frame on step 2. Stages 2-10 lie between 45k and 150k there, with 8 to 29 draw calls.
+- The idle hint on a board that never stands still (stage 10) is searched one playout every fourth step, with a rest after a fruitless search
+  (`LIVE_EVERY`, `LIVE_REST` in `engine.ts`). Without the pause the stage ran at 20 fps on a fast desktop.
 - Frame rates without the hardware: `tools/perf/table3d.mjs`.

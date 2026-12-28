@@ -1,9 +1,10 @@
-// Holes (#worlds-3, "Loose Screws"): screw holes in the middle of the board.
+// Holes (#worlds-3; since 28 Dec 2026 the cups of "Mini Golf"): pits in the middle of the board.
 // A puck whose centre crosses a hole's rim drops in, the same rule as the
 // board edge (more than half of it over the gap). Fast or slow, it is gone:
 // the hole is a second edge in the middle of the board, for both sides. The
 // aim preview ends at a hole like it ends at the edge.
 import { drawRound, elementArt } from '../render/elementArt'
+import { paintCup, paintPan } from '../render/places'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 import { rayCircle } from '../sim/geom'
@@ -14,6 +15,8 @@ export type Hole = [number, number, number]
 
 export interface HoleParams {
   holes: Hole[]
+  /** What it looks like: a pit in the wood (default), a frying pan, or a mini golf cup with its flag. */
+  look?: 'pan' | 'cup'
 }
 
 /** The hole's rim reads at this radius; a centre inside it drops in. */
@@ -62,6 +65,8 @@ export const holesMechanic = registerMechanic({
       const x = view.x + hx * view.cell
       const y = view.y + hy * view.cell
       const R = hr * view.cell
+      if (ctx.params.look === 'pan') { paintPan(g, x, y, R); continue }
+      if (ctx.params.look === 'cup') { paintCup(g, x, y, R); continue }
       // The painted hole (EL-01): a dark pit in a wooden collar; the pit is
       // ~62 % of the painting, so the painting is drawn so the pit matches r.
       // The round painting (owner 2026-12-20): a riveted collar, no plate;

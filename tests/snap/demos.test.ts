@@ -19,11 +19,11 @@ const SHOWS: Record<string, (r: ReturnType<typeof play>) => boolean> = {
   w1_1: ({ said }) => eggFalls(said),
   w1_2: ({ said }) => has(said, 'explode') && has(said, 'blasted', (e) => e.puck.owner === 'npc'),
   w1_3: ({ said }) => has(said, 'wall') && eggFalls(said),
-  w1_4: ({ said }) => has(said, 'bump') && eggFalls(said),
+  w1_4: ({ said }) => has(said, 'wall') && eggFalls(said),
   w1_5: ({ said }) => has(said, 'fall', (e) => e.puck.unit === 'heavy'),
   w2_1: ({ said }) => said.filter((e) => e.kind === 'crate').length >= 1 && has(said, 'wall'),
   w2_2: ({ said }) => has(said, 'fall', (e) => e.puck.holed),
-  w2_3: ({ said }) => has(said, 'fall', (e) => e.puck.unit === 'light'),
+  w2_3: ({ said }) => said.filter((e) => e.kind === 'goal').map((e) => (e as { what: string }).what).join() === 'in,off',
   w2_4: ({ said }) => has(said, 'machine') && eggFalls(said),
   w2_5: ({ d, said }) => (d.world.mechanics[0]!.state as ArmState).angle > 1 && eggFalls(said), // (it turns with no turn taken)
   w3_1: ({ said }) => eggFalls(said),

@@ -6,6 +6,7 @@
 // over it (`friction` hook); the aim guide integrates it along the path, so
 // the stop marker lands where the puck really stops.
 import { drawNine, elementArt } from '../render/elementArt'
+import { paintButter } from '../render/places'
 import { registerMechanic } from '../sim/mechanics'
 import type { MechanicContext } from '../sim/mechanics'
 
@@ -16,6 +17,8 @@ export interface PatchParams {
   patches: Patch[]
   /** Friction multiplier over a patch (default: ice 0.32, snow 3). */
   friction?: number
+  /** What it looks like: ice (default), a melting pat of butter, or the rink's own floor (nothing more is drawn). */
+  look?: 'butter' | 'rink'
 }
 
 export const ICE_FRICTION = 0.32
@@ -72,6 +75,9 @@ export const iceMechanic = registerMechanic({
   id: 'ice',
   friction: frictionFor(ICE_FRICTION),
   draw(g, ctx, view) {
+    const look = (ctx.params as unknown as PatchParams).look
+    if (look === 'rink') return
+    if (look === 'butter') { for (const [cx, cy, w, h] of patches(ctx.params)) paintButter(g, view.x + cx * view.cell, view.y + cy * view.cell, w * view.cell, h * view.cell); return }
     patches(ctx.params).forEach(([cx, cy, w, h], i) => {
       const x = view.x + cx * view.cell
       const y = view.y + cy * view.cell

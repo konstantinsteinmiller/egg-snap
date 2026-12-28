@@ -10,6 +10,8 @@
 // Reads the sim, never changes it.
 
 import type { BoardRect, Puck, SpecialPuckType } from '../types'
+import { paintPlace } from './places'
+import { wayOff } from '../mechanics/goal'
 import { noteArtChange, noteFirstScreenArt } from './firstScreenArt'
 import { FRAME_UNITS, isAnchored } from '../physics'
 import { blastRadius } from '../sim/explosion'
@@ -472,13 +474,15 @@ const drawBoard: Layer = (ctx, s) => {
       fills = [pl, pd]
     }
   }
-  for (let r = 0; r < units; r++) {
+  const where = s.world?.place
+  if (where) paintPlace(ctx, where, x, y, cell, units)
+  else for (let r = 0; r < units; r++) {
     for (let c = 0; c < units; c++) {
       ctx.fillStyle = fills[(r + c) % 2]!
       ctx.fillRect(x + c * cell, y + r * cell, cell + 0.5, cell + 0.5)
     }
   }
-  if (s.boardSkin === 'neon') {
+  if (s.boardSkin === 'neon' && !where) {
     ctx.strokeStyle = 'rgba(10,200,230,0.5)'
     ctx.lineWidth = Math.max(1, cell * 0.03)
     for (let i = 0; i <= units; i++) {
@@ -541,7 +545,10 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
   let scale = 1
   let alpha = 1
   let dropY = 0
-  if (p.falling && p.holed) {
+  if (p.falling && p.taken) { // the pigeon flies off with it, or it was sent off
+    const l = wayOff(p, s.units)
+    c.x += l.x * cell; dropY = -l.h * 0.6 * cell; scale = l.size
+  } else if (p.falling && p.holed) {
     // Into a hole: it shrinks into the dark where it is, no tumble.
     scale = 1 - p.fallT * 0.85
     alpha = 1 - p.fallT * p.fallT
@@ -557,7 +564,7 @@ const drawPuck = (ctx: CanvasRenderingContext2D, s: BoardScene, p: Puck, ghost =
     dropY = k * k * cell * 3.2
   }
   // An Egg Surprise breaks open: Tock, its wind-up toy, pops out where it goes (3D: view3d/hatch.ts).
-  if (p.falling && !ghost && p.skin === 'egg-surprise' && p.fallT > 0.4) {
+  if (p.falling && !p.taken && !ghost && p.skin === 'egg-surprise' && p.fallT > 0.4) {
     const toy = paintedAt('images/snap/toys/tock.webp')
     if (toy) {
       const u = (p.fallT - 0.4) / 0.6, h = r * 2.6 * Math.min(1, 0.4 + u * 1.8), w = h * toy.naturalWidth / toy.naturalHeight

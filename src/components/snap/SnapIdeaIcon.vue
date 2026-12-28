@@ -30,10 +30,10 @@ const painted = computed(() => bossEggOf(props.idea) ?? shippedSrc(`images/snap/
       span.ii-bomb
       span.ii-fuse
       span.ii-spark
-    template(v-else-if="idea === 'w1_3'")
+    template(v-else-if="idea === 'divider' || idea === 'w1_3'")
       span.ii-wall
       span.ii-puck.is-small
-    template(v-else-if="idea === 'w1_4'")
+    template(v-else-if="idea === 'pinball' || idea === 'w1_4'")
       span.ii-bumper
     template(v-else-if="idea === 'w1_5'")
       span.ii-egg

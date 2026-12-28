@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // World 6 callouts (#worlds-28/30): "The board shrinks!" as a ring falls and
-// "Phase N" as the Grandmaster re-arranges the board. A painted ribbon with
+// "Phase N" as the Grandmaster re-arranges the board, and stage 8's "Goal! Counts double!". A painted ribbon with
 // cream ink-outlined text, centred on the board, pointer-events none.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { vRibbonInk } from '@/use/ribbonInk'
 
-const props = defineProps<{ call: { what: 'ring' | 'phase'; n: number; at: number } }>()
+const props = defineProps<{ call: { what: 'ring' | 'phase' | 'goal'; n: number; at: number } }>()
 const { t } = useI18n()
-const text = computed(() => (props.call.what === 'phase' ? t('snap.masters.phase', { n: props.call.n + 1 }) : t('snap.masters.shrink')))
+const text = computed(() => (props.call.what === 'phase' ? t('snap.masters.phase', { n: props.call.n + 1 }) : props.call.what === 'goal' ? t('snap.masters.goal') : t('snap.masters.shrink')))
 </script>
 
 <template lang="pug">

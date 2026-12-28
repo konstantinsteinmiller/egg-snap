@@ -208,7 +208,7 @@ describe('strings', () => {
 })
 
 describe('stage 3 walls turn (owner 22 Dec 2026)', () => {
-  it('each wall turns about its middle by its own −10° to 23° per match, seeded', async () => {
+  it('the slice of toast turns about its middle by −10° to 23° per match, seeded', async () => {
     const { createWorld } = await import('@/game/snap/sim/world')
     const { getStage } = await import('@/game/snap/stages')
     await import('@/game/snap/mechanics')
@@ -216,15 +216,15 @@ describe('stage 3 walls turn (owner 22 Dec 2026)', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const w = createWorld(getStage('w1-3'), { rng: createRng(seed) })
       const segs = (w.mechanics.find((m) => m.def.id === 'walls')!.params as { segments: number[][] }).segments
-      expect(segs).toHaveLength(2)
-      segs.forEach((sg, i) => {
+      expect(segs).toHaveLength(1)
+      segs.forEach((sg) => {
         const [x1, y1, x2, y2] = sg as [number, number, number, number]
         const deg = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI
         expect(deg).toBeGreaterThanOrEqual(-10 - 1e-9)
         expect(deg).toBeLessThanOrEqual(23 + 1e-9)
-        expect(Math.hypot(x2 - x1, y2 - y1)).toBeCloseTo(1.9, 6)
-        expect((x1 + x2) / 2).toBeCloseTo(i === 0 ? 2.15 : 5.85, 6)
-        expect((y1 + y2) / 2).toBeCloseTo(4, 6)
+        expect(Math.hypot(x2 - x1, y2 - y1)).toBeCloseTo(1.6, 6)
+        expect((x1 + x2) / 2).toBeCloseTo(4.8, 6)
+        expect((y1 + y2) / 2).toBeCloseTo(3.7, 6)
         angles.add(Math.round(deg))
       })
     }

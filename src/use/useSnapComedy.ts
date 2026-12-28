@@ -5,7 +5,7 @@
  */
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { isGamePaused } from '@/use/useGamePause'
-import { cuesOf, SETUP_S, setupOf, THUMP_S } from '@/game/snap/setup'
+import { cuesOf, mineOf, SETUP_S, setupOf, THUMP_S } from '@/game/snap/setup'
 import { setOnPlay, type PlayWhat } from '@/game/snap/engine'
 import type useSnapEngine from '@/game/snap/engine'
 import { Comedy, FINALE, type ActKind } from '@/game/snap/comedy'
@@ -89,19 +89,19 @@ export const useSnapComedy = (h: ComedyHost) => {
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, brings = !!kind && !calm
     // The helper sets the table every time: `begin` starts it. Until then the table waits without them; only where a menu
     // was opened over a match that is over do they stand there already.
-    if (kind) playFeed.setup = { kind, at: brings && !(o.quiet && shown) ? Infinity : -99, cut: null, again: !brings }
+    if (kind) playFeed.setup = { kind, mine: mineOf(stageId), mineCut: null, at: brings && !(o.quiet && shown) ? Infinity : -99, cut: null, again: !brings }
     pending = () => whenSeen(() => {
       const t = now(), q = playFeed.setup, begins = brings && !!q && !skipped && view3dOn.value; if (q && begins) q.at = t; else if (q?.at === Infinity) { q.at = -99; q.again = true }
       if (comes) { act('arrive', ['snap/arrive', 0.05]); later(0.42, () => h.shake('small')) } else if (begins && !o.sleeping && act('thump')) { later(THUMP_S, () => { playSound('snap/slam', 0.035, 0.8); h.shake('small') }) }
       if (o.bomb) gulp(1.35)
-      if (begins && kind) { for (const [name, s, volume, rate] of cuesOf(kind)) setting.push(window.setTimeout(() => playSound(name, volume, rate), s * 1000)); setting.push(window.setTimeout(() => { setting = []; if (o.first) h.onSetup('seen') }, SETUP_S * 1000)) }
+      if (begins && kind) { const mine = mineOf(stageId); for (const [k, loud] of [[kind, 1], [mine, 0.5]] as const) if (k) for (const [name, s, volume, rate] of cuesOf(k)) setting.push(window.setTimeout(() => { if (loud === 1 || playFeed.setup?.mineCut === null) playSound(name, volume * loud, rate) }, s * 1000)); setting.push(window.setTimeout(() => { setting = []; if (o.first) h.onSetup('seen') }, SETUP_S * 1000)) }
     }); skipped = false; firstVisit = !!o.first
   }
   /** The match laid out by `seat` starts: the rival comes in or thumps the table, and its helper sets it. */
   const begin = (): void => { const f = pending; pending = null; f?.() }
   /** The player touched something: it was awake all the time. */
   const touch = (): void => { if (stage.at(now())?.kind === 'nap') { act('wake', ['snap/bubble', 0.07]); later(0.35, () => playSound('snap/whistle', 0.04)) } }
-  watch(engine.isDragging, (d) => { if (d) { playFeed.pulls++; touch() } })
+  watch(engine.isDragging, (d) => { if (!d) return; playFeed.pulls++; touch(); const q = playFeed.setup; if (q && !q.again && q.at !== Infinity && q.mineCut === null) q.mineCut = Math.max(0, now() - q.at) }) // (never wait for a helper: its piece is in place at once)
 
   // The first piece it loses in a shot takes its breath away.
   watch(engine.lastFall, (f) => {

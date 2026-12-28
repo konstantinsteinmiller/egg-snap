@@ -35,7 +35,7 @@ describe('result card (#base-33)', () => {
     expect(w.text()).toContain('Keep 3 pucks')
     expect(w.text()).toContain('2 shots or fewer')
     expect(w.text()).toContain('+93')
-    expect(w.find('.result__next').text()).toContain('The Divider')
+    expect(w.find('.result__next').text()).toContain('Breakfast')
     expect(w.find('.result__new').exists()).toBe(true)
     // No rematch on any card (owner 22 Dec 2026, #rec-13): old stages are replayed from the stage map.
     expect(w.text()).not.toContain('Rematch')

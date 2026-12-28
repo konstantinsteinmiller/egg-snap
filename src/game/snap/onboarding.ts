@@ -44,6 +44,11 @@ export const ONBOARDING_STAGES = 3
 export const SOFT_EGG_STAGES = 5
 /** The egg's slack per stage for a player who has not won stage 5 yet (the measured numbers are in the header). */
 export const SOFT_EGG: Readonly<Record<string, NpcHandicap>> = Object.freeze({
+  // 28 Dec 2026: stages 1-5 became places with line-ups of their own (stages/world1.ts), so every number below this note is
+  // of an older board. The new ones, 36 seeds each, one that only shoots hard at the nearest | follower / fumbler, without specials:
+  // stage 3 17 | 77 / 27 (48 seeds, the player opens), stage 4 13 | 65 / 44 (48 seeds), stage 5 17 | 55 / 40 (40 seeds at 0.6;
+  // the pigeon helps the clumsy one).
+  // Stage 2 with both bombs, 40 seeds: fumbler 45, rough aimer 63, follower 55 % (the bow of five on the plain board: 40, 70, 77)
   // 27 Dec 2026, later: from two pieces behind on the egg never misses (sim/ai/planner.ts `behindBy`), so it is looser
   // until then. First tries, 40 seeds, follower / fumbler, old slack → this one:
   // stage 2 68 / 33 → 80 / 53, stage 3 50 / 38 → 45 / 48, stage 4 43 / 38 → 50 / 48
@@ -53,10 +58,10 @@ export const SOFT_EGG: Readonly<Record<string, NpcHandicap>> = Object.freeze({
   // Stages 3 and 4 again with an egg that minds its walls (27 Dec 2026), 40 seeds, follower / fumbler:
   // stage 3 55 / 43 % (was 45 / 45), stage 4 70 / 48 % (was 70 / 40)
   'w1-3': { aimError: 0.4, fullPower: 0.8 },
-  'w1-4': { aimError: 0.65, fullPower: 0.8 },
+  'w1-4': { aimError: 0.5, fullPower: 0.75 },
   // Big Yolk (#rec-16): a 0.2.2 playtester lost its first try after a clean 4-min run and left. 0.2 → 0.5 aim
   // slack, 40 seeds: lesson follower 10 → 48 %, fumbler 5 → 15 % (scripts/balance/boss-first-try.mjs)
-  'w1-5': { aimError: 0.5, fullPower: 0.9 }
+  'w1-5': { aimError: 0.6, fullPower: 0.95 }
 })
 /** The stage whose egg throws the match until the player first wins it. */
 export const THROWN_STAGE = 'w1-1'

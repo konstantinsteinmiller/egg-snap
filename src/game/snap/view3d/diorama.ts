@@ -9,7 +9,9 @@ import { BLAST_S, type HitKind, type Vfx } from '../render/vfx'
 import { blastRadius, isLiveBomb } from '../sim/explosion'
 import type { World } from '../sim/world'
 import type { Puck } from '../types'
-import { eggPop, eggShift, helperParts, puffsOf, SETUP_S, wallsUp, type Moment, type Place, type SetupKind, type Spot } from '../setup'
+import { eggPop, eggShift, helperParts, minePuffs, mineParts, mineShift, puffsOf, roundOf, SETUP_S, type Moment, type Place, type SetupKind, type Spot } from '../setup'
+import type { Puff } from '../setupMoves'
+import { wayOff } from '../mechanics/goal'
 import { HOST_BOX } from '../view/hostSpot'
 import { ELEVATION, fitCamera, project, scaleAt, unproject, WAIST, type Camera, type Seat } from '../view/projection'
 import { AIR_MODELS, Airship } from './airship'
@@ -106,7 +108,7 @@ export class Diorama {
   private table: Table; private props = new Props(); private air = new Airship(); private eggs: Eggs; private lives = new Lives(); private light: Light; private hands: Hands; private holds: Hold[] = []
   /** Where the big egg's middle is on the stage (css px), for its close-up. */ hostAt: { x: number; y: number } | null = null; private hatchery = new Hatchery(); private last = 0; private hostHop = 0; private show: Show | null = null
   private toys: Toys; private gel: Gel; private broken = new Broken(); private headed = new Map<number, { kind: string; at: number }>()
-  private helper = new Helper(); /** The line-up as it was set: which egg is which. */ private lineup = new Map<number, number>(); /** … and where, on the table. */ private line: Spot[] = []; /** Where a hat sits on the big egg. */ private head: Place | null = null;
+  private helper = new Helper(); private butler = new Helper(); /** The player's own line-up, as its helper sees it (`roundOf`). */ private mineup = new Map<number, number>(); private mine: Spot[] = []; /** The line-up as it was set: which egg is which. */ private lineup = new Map<number, number>(); /** … and where, on the table. */ private line: Spot[] = []; /** Where a hat sits on the big egg. */ private head: Place | null = null;
   private flyers = new Flyers(); private fear: { k: number; x: number; z: number; dx: number; dz: number } | null = null; private danced = false; private tiptoe = 0; private matchOf: unknown = null; /** Where a piece stands on the stage (css px), for the close-up. */ watched: { id: number; at: { x: number; y: number } | null } = { id: -1, at: null }
   private get seen(): Seen { const v = this.view!; return { yaw: v.yaw, pitch: v.pitch, now: this.last } }
   private bits(list: readonly Bit[], x: number, y: number, z: number, r: number, f: Frame): void { const v = this.seen; for (const b of list) if (b.alpha > 0.01 && !putBit(this.toys, this.gel, b, x + b.x * r, y + b.y * r, z + b.z * r, b.w * r, v)) this.mid.art(f.atlas.get(b.art), x + b.x * r, y + b.y * r, z + b.z * r, b.w * r, b.rot, b.alpha, true) }
@@ -117,7 +119,7 @@ export class Diorama {
     const n = small ? 0.5 : 1; this.under = new Marks(2, false, lite); this.floor = new Marks(420 * n, false, lite); this.mid = new Marks(420 * n, false, lite); this.mid.mesh.renderOrder = 20; this.over = new Marks(200 * n, true, lite)
     this.eggs = new Eggs(this.scene, lite); this.toys = new Toys(this.scene, lite); this.gel = new Gel(this.scene, lite); this.hands = new Hands(this.scene, o.calm, small ? 0.45 : 1.2, lite)
     this.under.mesh.renderOrder = 4; this.under.mesh.layers.enable(BACKDROP)
-    this.scene.add(this.table.mesh, this.table.occluder, this.under.mesh, this.props.mesh, this.helper.mesh, this.floor.mesh, this.mid.mesh, this.over.mesh)
+    this.scene.add(this.table.mesh, this.table.occluder, this.under.mesh, this.props.mesh, this.helper.mesh, this.butler.mesh, this.floor.mesh, this.mid.mesh, this.over.mesh)
     this.cam.matrixAutoUpdate = false; this.cam.position.set(0, Math.sin(ELEVATION), Math.cos(ELEVATION)); this.cam.updateMatrix()
   }
   /** The picture's size (css px) and where the board's own px start in it. */
@@ -158,22 +160,22 @@ export class Diorama {
     this.aimCamera(show.zoom, show.shift)
     for (const m of [this.floor, this.mid, this.over]) m.begin()
     this.eggs.begin(); this.toys.begin(); this.gel.begin()
-    if (this.matchOf !== w) { const theirs = w.pucks.filter((p) => p.owner === 'npc'); this.lineup = new Map(theirs.map((p, i) => [p.id, i])); this.line = theirs.map((p) => ({ x: f.X(p.x, p.y), z: f.Z(p.x, p.y), r: p.radius })) }
-    const mo = this.setup = this.moment(f, flip), hide = !!mo && !mo.again && !wallsUp(mo.kind, mo); f.bare = hide && !this.lite
-    this.props.update(w, f, flip); const still = this.lite ? { ...this.props.still, pop: 1 } : f.bare ? { ...this.props.still, pop: -0.02 } : this.props.still // (weak devices: the walls stand at once, every step of their rise is a new picture)
+    if (this.matchOf !== w) { const theirs = w.pucks.filter((p) => p.owner === 'npc'); this.lineup = new Map(theirs.map((p, i) => [p.id, i])); const spots = (l: Puck[]): Spot[] => l.map((p) => ({ x: f.X(p.x, p.y), z: f.Z(p.x, p.y), r: p.radius })), own = w.pucks.filter((p) => p.owner === 'player'); this.line = spots(theirs); this.mineup = new Map(own.map((p, i) => [p.id, i])); this.mine = roundOf(spots(own)) }
+    this.setup = this.moment(f, flip)
+    this.props.update(w, f, flip); const still = this.lite ? { ...this.props.still, pop: 1 } : this.props.still // (weak devices: the walls stand at once, every step of their rise is a new picture)
     if (this.table.update(s, now, show.world, flip, still)) this.light.dirty = true
     this.under.begin(); this.under.add(M.boxShadow, 0.12, -SLAB + 0.004, 0.1, H + 0.95, H + 0.95, 0, '#120803', 0.8, 0.55, 0.4); this.under.end()
     if (this.matchOf !== w) { this.matchOf = w; this.flyers.fresh(); this.broken.clear(); this.headed.clear(); this.tiptoe = 0 }
     this.watched.at = null; const att = this.attention(s, f)
     this.dt = dt; this.lives.step(w.pucks, now, dt, flip, this.o.calm)
-    this.holds.length = 0; for (const [key, a] of show.aims) this.hold(key, a, s, f) // the hand first: it says when a piece leaves
+    this.holds.length = 0; for (const [key, a] of show.aims) if (!this.early(a)) this.hold(key, a, s, f) // the hand first: it says when a piece leaves
     if (this.o.hand) { this.hands.set(this.o.hand); this.hands.update(now, dt, this.holds, w.pucks.filter((p) => p.alive && !p.falling).map((p) => ({ id: p.id, x: f.X(p.x, p.y), z: f.Z(p.x, p.y), r: p.radius, moving: Math.hypot(p.vx, p.vy) > 0.3 }))) }
     for (const p of w.pucks) if (p.alive || p.falling) this.puck(p, s, f, att)
     this.hatched(f); this.flights(f); this.messes(f); this.secret(f); this.ghosts(s, f, att)
-    for (const a of show.aims.values()) this.aim(a, s, f)
+    for (const a of show.aims.values()) if (!this.early(a)) this.aim(a, s, f)
     this.fx(s.vfx, f, 1)
     this.air.update(s, f, flip, { eggs: this.eggs, shelf: this.o.shelf, toys: this.toys, seen: this.seen, still: this.still })
-    this.host(f); this.help(w, f)
+    this.host(f); this.help(f); this.helpMine()
     for (const q of show.sprites ?? []) this.over.sprite(this.o.atlas.get(q.path), q.x, q.y, q.z, q.w, q.h, q.rot, q.alpha)
     this.o.atlas.flush(); this.eggs.end(); this.toys.end(); this.gel.end(); for (const m of [this.floor, this.mid, this.over]) m.end()
     this.light.cast(this.o.renderer, this.scene)
@@ -188,14 +190,14 @@ export class Diorama {
     this.table.cull(this.cam); this.table.hurry(!!show.turning); this.o.renderer.render(this.scene, this.cam); this.table.hurry(false)
   }
 
-  private setup: (Moment & { kind: SetupKind; again: boolean }) | null = null
+  private setup: (Moment & { kind: SetupKind; mine: SetupKind | null; mineCut: number | null; again: boolean }) | null = null
   /** Where the setting of the table is (setup.ts), or null: nothing of it is left to show. */
   private moment(f: Frame, flip: boolean): typeof this.setup {
     const q = playFeed.setup; if (!q || flip || !this.show!.host) return null
-    const t = f.calm ? 99 : f.now - q.at, v = this.view!, per = scaleAt(v, v.units / 2, v.units / 4); return { kind: q.kind, again: q.again, t: q.again && q.kind === 'rack' ? 99 : t, cut: f.calm ? null : q.cut, off: Math.max(6.6, this.W / 2 / per + 3) }
+    const t = f.calm ? 99 : f.now - q.at, v = this.view!, per = scaleAt(v, v.units / 2, v.units / 4); return { kind: q.kind, mine: q.mine, mineCut: f.calm ? null : q.cut === null ? q.mineCut : q.mineCut === null ? q.cut : Math.min(q.cut, q.mineCut), again: q.again, t: q.again && q.kind === 'rack' ? 99 : t, cut: f.calm ? null : q.cut, off: Math.max(6.6, this.W / 2 / per + 3) }
   }
   /** The helper itself: it brings the line-up; the rack stays as a hat until the shell under it bursts. */
-  private help(w: World, f: Frame): void {
+  private help(f: Frame): void {
     const m = this.setup, fin = this.show!.host?.finale, ft = fin ? f.now - fin.at - FINALE.burst : -1
     if (m && !m.again) this.helper.build(m.kind, this.line) // (its model stands ready before it comes)
     if (!m || (m.again && m.kind !== 'rack')) { this.helper.hide(); return }
@@ -203,9 +205,17 @@ export class Diorama {
       const h = this.head; if (!h || ft > 0.9 || m.kind !== 'rack') { this.helper.hide(); return }
       this.helper.show('rack', this.line, [{ ...h, x: h.x + ft * 3, y: h.y + 5 * ft - 7 * ft * ft, rx: ft * 5, rz: ft * 9 }, null, null]); return
     }
-    const walls = m.kind === 'box' && m.t < SETUP_S ? ((liveMechanics(w).find((q) => q.id === 'walls')?.params.segments as number[][] | undefined) ?? []).map(([ax, ay, bx, by]) => ({ x: f.X((ax! + bx!) / 2, 0), z: f.Z(0, (ay! + by!) / 2), ry: -Math.atan2(by! - ay!, bx! - ax!) })) : []
-    this.helper.show(m.kind, this.line, helperParts(m.kind, m, this.head, this.line, walls))
-    if (!m.again && m.t < 1.3) for (const [x, z, at, size] of puffsOf(m.kind, this.line)) { const u = (m.t - at) / 0.4; if (u > 0 && u < 1 && (m.cut === null || at < m.cut)) this.toys.add('puff', x, 0.12 + u * 0.3, z, size * (0.45 + 0.5 * u) * Math.min(1, (1 - u) * 2.5), '#e9d3ae', x, u) }
+    this.helper.show(m.kind, this.line, helperParts(m.kind, m, this.head, this.line))
+    if (!m.again && m.t < 1.3) this.clouds(puffsOf(m.kind, this.line), m.t, m.cut)
+  }
+  private clouds(list: readonly Puff[], t: number, cut: number | null): void { for (const [x, z, at, size] of list) { const u = (t - at) / 0.4; if (u > 0 && u < 1 && (cut === null || at < cut)) this.toys.add('puff', x, 0.12 + u * 0.3, z, size * (0.45 + 0.5 * u) * Math.min(1, (1 - u) * 2.5), '#e9d3ae', x, u) } }
+  /** A lesson has nothing to show on a piece its helper has not set down yet. */
+  private early(a: AimFeed): boolean { const m = this.setup; return !!a.teach && !!m?.mine && !m.again && m.mineCut === null && m.t < SETUP_S }
+  /** … and the one that brings the player's own (setup.ts `MINE`). */
+  private helpMine(): void {
+    const m = this.setup; if (!m?.mine || m.again) { this.butler.hide(); return }
+    this.butler.build(m.mine, this.mine); const at = { t: m.t, cut: m.mineCut, off: m.off }
+    this.butler.show(m.mine, this.mine, mineParts(m.mine, at, this.mine)); if (m.t < 1.3) this.clouds(minePuffs(m.mine, this.mine), m.t, m.mineCut)
   }
 
   /** A special's emblem on its enamel pin. */
@@ -237,25 +247,27 @@ export class Diorama {
   private puck(p: Puck, s: BoardScene, f: Frame, att: Attention, ghost: { alpha: number } | null = null): void {
     const m = this.o.shelf.model(p.skin, p.owner); if (!m) return
     const inside = ghost ? undefined : HATCHES[p.skin]; if (inside) { this.o.shelf.model(inside.shell, p.owner); this.o.shelf.model(inside.toy, p.owner) } // on their way before one breaks
-    let x = f.X(p.x, p.y), z = f.Z(p.x, p.y); const r = p.radius, tall = m.top > 1.5, { now, atlas } = f
+    const up = p.taken && p.falling ? wayOff(p, s.units) : null // the pigeon has it, or it was sent off (mechanics/pigeon.ts, goal.ts)
+    let x = f.X(p.x + (up?.x ?? 0), p.y), z = f.Z(p.x + (up?.x ?? 0), p.y); const r = p.radius, tall = m.top > 1.5, { now, atlas } = f
     const late = this.hands.onItsWay(p.id, now); if (late) { x = late.x + (x - late.x) * late.k; z = late.z + (z - late.z) * late.k } // it leaves when the nail meets it
     const o = this.lives.pose(p, x, z, now, att, f.calm); let ground = 1
-    const su = this.setup, nth = su && su.t < 1.4 && !ghost && p.owner === 'npc' && !p.falling && Math.hypot(p.vx, p.vy) < 0.05 ? this.lineup.get(p.id) : undefined
+    const su = this.setup, nth = su && su.t < 1.4 && !ghost && !p.falling && Math.hypot(p.vx, p.vy) < 0.05 && (p.owner === 'npc' || su.mine) ? (p.owner === 'npc' ? this.lineup : this.mineup).get(p.id) : undefined, theirs = p.owner === 'npc'
     if (su && nth !== undefined) { // the helper still has it
       if (su.again) { const k = eggPop(su.t, nth); o.r *= k; ground = Math.min(1, k) } else {
-        const q = eggShift(su.kind, su, nth, this.line, FOOT * r); if (q) { x += q.x; z += q.z; o.x += q.x; o.y += q.y; o.z += q.z; o.pitch += q.pitch; o.roll += q.roll; o.tall *= q.tall; o.r *= q.size; ground = Math.min(1, q.size); if (q.scared) { o.mouth = 'oh'; o.brow = -0.3 } }
+        const q = theirs ? eggShift(su.kind, su, nth, this.line, FOOT * r) : mineShift(su.mine!, { t: su.t, cut: su.mineCut, off: su.off }, nth, this.mine, FOOT * r); if (q) { x += q.x; z += q.z; o.x += q.x; o.y += q.y; o.z += q.z; o.pitch += q.pitch; o.roll += q.roll; o.tall *= q.tall; o.r *= q.size; ground = Math.min(1, q.size); if (q.scared) { o.mouth = 'oh'; o.brow = -0.3 } }
       }
     }
     if (!ghost) this.play(p, o, m, s, f, x, z)
     const look = p.owner === 'npc' && tall ? playFeed.look : null, wears = look ? wearOf(look, p.skin)[(this.lineup.get(p.id) ?? p.id) % 2]! : null; if (look) o.hue = look.hue
-    if (!p.falling || ghost) { /* it stands */ } else if (this.broken.has(p.id)) return
+    if (!p.falling || ghost || up) { /* it stands, or flies off whole */ } else if (this.broken.has(p.id)) return
     else if (tall && !inside && !p.holed && !p.blasted && p.fallT >= LAND && !this.flyers.has(p.id)) { const g = this.show!.flip ? -1 : 1; this.broken.add(p, look?.hue ?? 0, now, x, z, s.units / 2, p.vx * g, p.vy * g, m.top); playFeed.onBreak?.(); return }
     const dim = ghost ? undefined : s.ghost?.dim; if (ghost) o.alpha = ghost.alpha; else if (dim !== undefined && s.ghost!.movedAt?.has(p.id) && s.ghost!.t >= s.ghost!.movedAt.get(p.id)!) o.alpha = dim
     if (!tall) { o.tall = 1; o.roll *= 0.25; o.pitch *= 0.25 }
     const ride = rideAt(x, z, s.units); if (!p.falling) o.y += ride
-    if (!p.falling) this.flyers.forget(p.id); else if (!ghost && !inside && !p.holed && !p.blasted && !this.show!.flip && playFeed.room > 0 && this.flyers.take(p, now, playFeed.room, x, z)) return
+    if (!p.falling) this.flyers.forget(p.id); else if (!ghost && !up && !inside && !p.holed && !p.blasted && !this.show!.flip && playFeed.room > 0 && this.flyers.take(p, now, playFeed.room, x, z)) return
     if (p.falling) {
       const k = p.fallT; ground = 0; o.mouth = 'oh'; o.brow = -0.3
+      if (up) { o.y = up.h; o.r *= up.size; o.roll = f.calm ? 0 : p.sentOff ? -p.sentOff * f.X(1, 0) / (Math.abs(f.X(1, 0)) || 1) * Math.max(0, k - 0.3) * 1.6 : 0.16 * Math.sin(k * 26); ground = Math.max(0, 1 - k * 2.2) } else
       if (p.holed) { o.y = -r * 3.4 * k * k; o.r = r * (1 - 0.35 * k); o.tint = [0.1, 0.06, 0.04, k * 0.8] }
       else if (p.blasted) { o.y = 2.6 * k * (1.25 - k); o.yaw += k * 9; o.roll = k * 5; o.r = r * Math.max(0, 1 - k * k); ground = 1 - k }
       else { // over the edge: it tips, lands on the table with a hop, and is gone
@@ -264,7 +276,7 @@ export class Diorama {
         if (u > 0 && u < 0.5) for (const q of [-1, 0, 1]) this.toys.add('puff', x + q * r * (0.7 + u), -SLAB + 0.08 + u * 0.2, z + r * 0.8, r * (0.3 + 0.3 * u) * Math.min(1, (0.5 - u) * 4), '#e9d3ae', q, u)
       }
     }
-    if (inside && p.falling && this.hatchery.fell(p, now, x, p.holed || p.blasted ? 0 : -SLAB, z)) return
+    if (inside && p.falling && !up && this.hatchery.fell(p, now, x, p.holed || p.blasted ? 0 : -SLAB, z)) return
     const born = p.bornAt != null ? f.sim - p.bornAt : 9; if (born < 0.35) o.r *= 0.2 + 0.8 * Math.sin((born / 0.35) * Math.PI * 0.62) / Math.sin(Math.PI * 0.62)
     if (!ghost && s.refused?.id === p.id) o.x += Math.sin(s.refused.t * 60) * (1 - s.refused.t / 0.4) * r * 0.22
     // its trade, the special it was flicked with, or the one about to fire: its head
@@ -281,9 +293,9 @@ export class Diorama {
     } else if (!ghost) this.headed.delete(p.id)
     if (o.r > 0.01) { this.drips(m, o); this.eggs.add(m, o); const xm = wears ? this.o.shelf.model(wears, 'npc') : null; if (xm) this.eggs.add(xm, o) }
     if (ground > 0) this.floor.add(M.shadow, x + r * 0.22, 0.013 + ride, z + r * 0.16, r * 1.42, r * 1.2, 0, '#1c0f08', 0.55 * ground * o.alpha * (1 - Math.min(0.6, o.y * 1.4)), 0.35)
-    if (p.falling && !p.holed && !p.blasted && p.fallT > 0.12) this.floor.add(M.shadow, x + r * 0.22, -SLAB + 0.005, z + r * 0.16, r * 1.3, r * 1.1, 0, '#1c0f08', 0.5 * o.alpha * Math.min(1, o.r / r), 0.35)
+    if (p.falling && !up && !p.holed && !p.blasted && p.fallT > 0.12) this.floor.add(M.shadow, x + r * 0.22, -SLAB + 0.005, z + r * 0.16, r * 1.3, r * 1.1, 0, '#1c0f08', 0.5 * o.alpha * Math.min(1, o.r / r), 0.35)
     if (!tall && kind && !p.holed && o.r > 0.02) this.wear(o, f, kind)
-    if (p.falling || ghost || (su && nth !== undefined && !su.again && su.t < SETUP_S && su.cut === null)) return // (nor a ring where it does not stand yet)
+    if (p.falling || ghost || (su && nth !== undefined && !su.again && su.t < SETUP_S && (theirs ? su.cut : su.mineCut) === null)) return // (nor a ring where it does not stand yet)
     const speed = Math.hypot(p.vx, p.vy)
     if (p.trail > 0 && speed > 2 && !(late && late.k < 0.5)) { const a = f.A(Math.atan2(p.vy, p.vx)), L = Math.min(0.9, speed * 0.05); this.floor.sprite(atlas.get(FX('trail')), x - Math.cos(a) * L, 0.03, z - Math.sin(a) * L, r + L, r * 0.95, a + Math.PI, Math.min(1, speed / 9) * 0.85, false) }
     if (isAnchored(p)) { // its goo: it runs out as the piece sticks, then lies there
@@ -533,5 +545,5 @@ export class Diorama {
   private shell = new Broken(); private shellOf = -1; private shellAt = 0
   private skeletons = new Map<EggModel, Skeleton>()
   private skeleton(m: EggModel): Skeleton | null { let k = this.skeletons.get(m); if (!k && m.rig) this.skeletons.set(m, (k = new Skeleton(m.rig))); return k ?? null }
-  dispose(): void { this.eggs.dispose(); this.hands.dispose(); this.table.dispose(); this.props.dispose(); this.helper.dispose(); this.toys.dispose(); this.gel.dispose(); this.light.dispose(); for (const m of [this.under, this.floor, this.mid, this.over]) m.dispose() }
+  dispose(): void { this.eggs.dispose(); this.hands.dispose(); this.table.dispose(); this.props.dispose(); this.helper.dispose(); this.butler.dispose(); this.toys.dispose(); this.gel.dispose(); this.light.dispose(); for (const m of [this.under, this.floor, this.mid, this.over]) m.dispose() }
 }

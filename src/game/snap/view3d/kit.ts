@@ -40,7 +40,8 @@ export class Kit {
     if (g.index) for (let i = 0; i < g.index.count; i++) this.idx.push(base + g.index.getX(i)); else for (let i = 0; i < p.count; i++) this.idx.push(base + i)
     g.dispose(); return this
   }
-  box(w: number, h: number, d: number, r: number, paint: Paint, o: PartLook = {}): this { return this.add(r > 0 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3)) : new BoxGeometry(w, h, d), paint, o) }
+  /** (An edge of up to 0.02 units is 2-3 px on the screen: one step of rounding, a third of the triangles. Stage 6's crates alone were 72k.) */
+  box(w: number, h: number, d: number, r: number, paint: Paint, o: PartLook = {}): this { return this.add(r > 0 ? new RoundedBoxGeometry(w, h, d, r > 0.02 ? 2 : 1, Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3)) : new BoxGeometry(w, h, d), paint, o) }
   /** A turned shape from [radius, height] pairs, bottom to top. */
   turned(profile: [number, number][], paint: Paint, o: PartLook = {}, seg = 28): this { return this.add(new LatheGeometry(profile.map(([x, y]) => new Vector2(Math.max(x, 1e-4), y)), seg), paint, o) }
   torus(R: number, r: number, paint: Paint, o: PartLook = {}, arc = Math.PI * 2): this { return this.add(new TorusGeometry(R, r, 10, 32, arc), paint, o) }

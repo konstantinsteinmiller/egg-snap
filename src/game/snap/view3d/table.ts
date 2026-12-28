@@ -9,6 +9,7 @@ import { getBoardSkin } from '../cosmetics'
 import { FRAME_UNITS } from '../physics'
 import { BOARD_LAYERS, boardFrameArt, renderBoard, type BoardLayerId, type BoardScene } from '../render/boardRenderer'
 import { drawNine, drawBar, drawRound, elementArt } from '../render/elementArt'
+import { paintButter } from '../render/places'
 import { artEpoch } from '../render/firstScreenArt'
 import { createVfx } from '../render/vfx'
 import { voidRects, type VoidRect, type VoidState } from '../mechanics/voids'
@@ -34,7 +35,7 @@ export const liveMechanics = (w: World): LiveMechanic[] => w.mechanics.flatMap((
   return (s.ids[s.phase] ?? []).map((id, i) => ({ id, params: s.params[s.phase]![i]!, state: s.states[s.phase]![i], world: w }))
 })
 
-export const holesOf = (l: LiveMechanic[], U: number): Vector4[] => l.filter((m) => m.id === 'holes').flatMap((m) => ((m.params.holes ?? []) as [number, number, number?][]).map(([x, y, r]) => new Vector4(x - U / 2, y - U / 2, r ?? 0.5, 0)))
+export const holesOf = (l: LiveMechanic[], U: number): Vector4[] => l.filter((m) => m.id === 'holes').flatMap((m) => ((m.params.holes ?? []) as [number, number, number?][]).map(([x, y, r]) => new Vector4(x - U / 2, y - U / 2, r ?? 0.5, m.params.look === 'pan' ? 1 : m.params.look === 'cup' ? 2 : 0)))
 export const voidsOf = (l: LiveMechanic[], U: number): VoidRect[] => l.filter((m) => m.id === 'voids').flatMap((m) => voidRects(m.params, U, (m.state as VoidState).ring))
 
 /** Elements painted flat on the squares: they change rarely, so they are baked with the board. */
@@ -45,7 +46,8 @@ const paintFlat = (g: CanvasRenderingContext2D, l: LiveMechanic[], X: (u: number
     if (art) drawNine(g, art, x, y, W, H, inset); else { g.fillStyle = drawn; g.beginPath(); g.roundRect(x, y, W, H, c * 0.2); g.fill() }
   }
   for (const m of l) {
-    if (m.id === 'ice') rects('patches', m).forEach((p) => nine('ice', p, '#9fd8f2'))
+    if (m.id === 'ice' && m.params.look) { if (m.params.look === 'butter') rects('patches', m).forEach(([cx, cy, w, h]) => paintButter(g, X(cx!), X(cy!), w! * c, h! * c)) }
+    else if (m.id === 'ice') rects('patches', m).forEach((p) => nine('ice', p, '#9fd8f2'))
     else if (m.id === 'snow') rects('patches', m).forEach((p) => nine('snow', p, '#f4fbff'))
     else if (m.id === 'wind') rects('lanes', m).forEach((p) => { g.globalAlpha = 0.9; nine('fizz', p, '#f7b9d2'); g.globalAlpha = 1 })
     else if (m.id === 'thinIce') rects('tiles', m).forEach((p, i) => { const s = m.state as { crossed: number[]; brokeAt: number[] }; nine((s.brokeAt[i] ?? -1) >= 0 ? 'fx/open-water' : (s.crossed[i] ?? 0) > 0 ? 'thin-ice-cracked' : 'thin-ice', p, (s.brokeAt[i] ?? -1) >= 0 ? '#1f5f8a' : '#cdeefa', 0.22, 0) })
@@ -169,9 +171,9 @@ export const boardKit = (U: number, holes: Vector4[], v: Vector4[], rim: string,
   kit.kind = 0; kit.paint = null
   moulding(kit, H, H, SIDE_CUT, { c: shade(rim, 0.94), ao: (y) => (y > -0.28 ? 1 : 0.62), gloss: 0.5 }, stops, solid, -SLAB)
   for (const h of holes) { // a pit: its turned wall and a dark floor
-    const N = PIT_SIDES
-    for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, b = ((i + 1) / N) * Math.PI * 2, p = (q: number, y: number, r = h.z): number[] => [h.x + Math.cos(q) * r, y, h.y + Math.sin(q) * r]; kit.quad(p(b, 0), p(a, 0), p(a, -SLAB + 0.04), p(b, -SLAB + 0.04), [-Math.cos(a), 0.2, -Math.sin(a)], ['#7a4a24', '#1c0f08'], 0.1); kit.face([p(b, -SLAB + 0.04), p(a, -SLAB + 0.04), [h.x, -SLAB + 0.04, h.y]], [up, up, up], '#170c06', [0.6, 0.6, 0.6], 0) }
-    kit.torus(h.z + 0.02, 0.04, '#c98b3e', { at: [h.x, 0.006, h.y], turn: [Math.PI / 2, 0, 0], scale: [1, 1, 0.8], gloss: 0.8, metal: 0.5, foot: 1 })
+    const N = PIT_SIDES, deep = -SLAB + (h.w === 1 ? 0.16 : 0.04) // a pan is shallow, and has oil in it
+    for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, b = ((i + 1) / N) * Math.PI * 2, p = (q: number, y: number, r = h.z): number[] => [h.x + Math.cos(q) * r, y, h.y + Math.sin(q) * r]; kit.quad(p(b, 0), p(a, 0), p(a, deep), p(b, deep), [-Math.cos(a), 0.2, -Math.sin(a)], h.w ? ['#8b939c', '#3a3d44'] : ['#7a4a24', '#1c0f08'], h.w ? 0.7 : 0.1); kit.face([p(b, deep), p(a, deep), [h.x, deep, h.y]], [up, up, up], h.w ? '#4b3d22' : '#170c06', [0.6, 0.6, 0.6].map((q) => (h.w ? 1 : q)), h.w ? 0.9 : 0) }
+    kit.torus(h.z + 0.02, h.w === 1 ? 0.065 : h.w ? 0.05 : 0.04, h.w === 1 ? '#aab3bc' : h.w ? '#fdfaf0' : '#c98b3e', { at: [h.x, 0.006, h.y], turn: [Math.PI / 2, 0, 0], scale: [1, 1, 0.8], gloss: 0.8, metal: 0.5, foot: 1 })
   }
   return kit
 }
@@ -239,11 +241,11 @@ export class Table {
   /** `still`: the stage's fixed elements (props.ts) and their version. True when the standing picture changed. */
   update(s: BoardScene, now: number, world: number, flip: boolean, still: { geometry: BufferGeometry | null; version: number; pop: number }): boolean {
     if (!s.world) return false
-    const l = liveMechanics(s.world), U = s.units, k = `${U}/${s.boardSkin}/${flatKey(l)}`; let fresh = false
+    const l = liveMechanics(s.world), U = s.units, k = `${U}/${s.boardSkin}/${s.world.place ?? ''}/${flatKey(l)}`; let fresh = false
     if (k !== this.key || (this.epoch !== artEpoch() && now >= this.bakeAt)) { this.key = k; this.epoch = artEpoch(); this.bakeAt = now + 0.25; this.bake(s, l) } // pictures land in bursts
     void this.want(world)
-    const holes = holesOf(l, U), built = JSON.stringify([U, holes.map((h) => h.toArray()), this.voids = voidsOf(l, U), this.rim, world, flip, still.version, !!this.things.get(world)])
-    if (built !== this.built) { this.built = built; this.build(U, holes, world, flip, still.geometry); fresh = true }
+    const holes = holesOf(l, U), built = JSON.stringify([U, holes.map((h) => h.toArray()), this.voids = voidsOf(l, U), this.rim, world, flip, s.world.place, still.version, !!this.things.get(world)])
+    if (built !== this.built) { this.built = built; this.build(U, holes, world, flip, still.geometry, !!s.world.place); fresh = true }
     if (this.u.uPop.value !== still.pop) { this.u.uPop.value = still.pop; fresh = true }
     if (fresh) this.version++
     return fresh
@@ -263,10 +265,10 @@ export class Table {
   }
   /** The board's picture is up to date. */
   get baked(): boolean { return this.key !== '' && this.epoch === artEpoch() }
-  private build(U: number, holes: Vector4[], world: number, flip: boolean, still: BufferGeometry | null): void {
+  private build(U: number, holes: Vector4[], world: number, flip: boolean, still: BufferGeometry | null, plain: boolean): void {
     const H = U / 2, span = U + REACH * 2, look = LOOKS[world] ?? LOOKS[1]!, room = ROOMS[world] ?? ROOMS[1]!, u = this.u
     this.furnish(world)
-    u.uTop.value.set(H, flip ? -1 : 1, look.style, 0)
+    u.uTop.value.set(H, flip ? -1 : 1, look.style, plain ? 1 : 0)
     const set = (c: Color, hex: string): void => { const n = parseInt(hex.slice(1), 16); c.setRGB((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255) } // display space, like every colour here
     set(u.uRim.value, this.rim); set(u.uTopA.value, look.a); set(u.uTopB.value, look.b); set(u.uRoomLo.value, room.lo); set(u.uHaze.value, room.haze); set(u.uBeam.value, room.beam)
     const board = boardKit(U, holes, this.voids.map((r) => new Vector4(r[0] - H, r[1] - H, r[2] - H, r[3] - H)), this.rim, (x, z) => [x / span + 0.5, 0.5 - z / span]).build(), things = this.things.get(world), parts = [board]

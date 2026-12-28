@@ -282,7 +282,7 @@ describe('Clank\'s arm (#worlds-6)', () => {
 describe('world 2 stages (#worlds-1)', () => {
   it('stages 6-10 are registered, valid, in order, each with its own idea, Clank last as the boss', () => {
     expect(WORLD2_STAGES.map((s) => s.id)).toEqual(['w2-1', 'w2-2', 'w2-3', 'w2-4', 'w2-5'])
-    expect(WORLD2_STAGES.map((s) => s.mechanics?.[0]?.id)).toEqual(['crates', 'holes', 'crates', 'conveyor', 'arm'])
+    expect(WORLD2_STAGES.map((s) => s.mechanics?.[0]?.id)).toEqual(['crates', 'holes', 'goal', 'conveyor', 'arm'])
     for (const [i, s] of WORLD2_STAGES.entries()) {
       expect(getStage(s.id)).toBe(s)
       expect(validateStage(s), s.id).toEqual([])
@@ -295,7 +295,7 @@ describe('world 2 stages (#worlds-1)', () => {
     expect(CAMPAIGN.slice(5, 10)).toEqual(WORLD2_STAGES)
   })
 
-  it('V-Formation fields light units on both sides', () => {
+  it('the football pitch fields light units on both sides', () => {
     const s = getStage('w2-3')
     for (const side of ['player', 'npc'] as const) expect(s.formation[side].filter((u) => u.unit === 'light').length).toBeGreaterThan(0)
   })

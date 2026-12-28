@@ -39,8 +39,8 @@ export interface GhostShowShot {
 export const GHOST_SHOW: Readonly<Record<string, GhostShowShot>> = Object.freeze({
   // the second puck from the left, straight up a little to the left: two eggs of the row go over the top edge
   'w1-1': { puck: 1, angle: -1.6655, power: 0.7, special: null, knocks: 2, untilCleared: 1 },
-  // the middle egg of the bow, its bomb already loaded, into the pins: eight of the ten go
-  'w1-2': { puck: 4, angle: -1.7813, power: 0.7, special: 'bomb', knocks: 8, untilCleared: 2, loaded: true, waitS: 4 }
+  // the tip of the player's six, its bomb already loaded, into the pins: seven of the ten go
+  'w1-2': { puck: 5, angle: -1.4211, power: 0.7, special: 'bomb', knocks: 7, untilCleared: 2, loaded: true, waitS: 4 }
 })
 
 /** The ghost show of a campaign match of `stageId` by a player who has won `cleared` stages, or null. */

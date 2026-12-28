@@ -53,7 +53,7 @@ export interface PlayFeed {
   /** Counts the pulls: every pull deals the fears anew. */
   pulls: number
   /** The helper that sets this stage's table (setup.ts): since when (s; Infinity: not yet), when a shot ended it (s after that), or `again`: a later visit, the eggs only pop up. */
-  setup: { kind: SetupKind; at: number; cut: number | null; again: boolean } | null
+  setup: { kind: SetupKind; /** Who sets the player's own line-up, and when the player took hold of a piece of it (that ends this one). */ mine: SetupKind | null; mineCut: number | null; at: number; cut: number | null; again: boolean } | null
   /** How the rival's eggs look this round (looks.ts). */
   look: Look
   /** One of them broke on the table. */

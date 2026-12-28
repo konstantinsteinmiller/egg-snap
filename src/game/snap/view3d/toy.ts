@@ -262,7 +262,8 @@ void main() {
   } else if (vKind > 0.5) {
     vec2 q = vW.xz * uTop.y;
     vec4 t = texture2D(uBoard, vUv2, -0.8); base = mix(uRim, t.rgb / max(t.a, 0.02), smoothstep(0.35, 0.8, t.a));
-    if (max(abs(q.x), abs(q.y)) < uTop.x - 0.03) { // each square its own tile: a soft bevel, a fine joint
+    if (uTop.w > 0.5) { if (max(abs(q.x), abs(q.y)) < uTop.x - 0.03) gloss = 0.5; } // a place's floor has no squares
+    else if (max(abs(q.x), abs(q.y)) < uTop.x - 0.03) { // each square its own tile: a soft bevel, a fine joint
       vec2 f = fract(q + uTop.x), e = min(f, 1.0 - f); float w = max(0.045, fwidth(q.x) + fwidth(q.y)); vec2 b = 1.0 - smoothstep(vec2(0.0), vec2(w), e);
       n = normalize(n + 0.45 * vec3(b.x * sign(f.x - 0.5), 0.0, b.y * sign(f.y - 0.5)) * uTop.y); ao *= 1.0 - 0.34 * max(b.x * b.x, b.y * b.y); gloss = 0.62;
     }

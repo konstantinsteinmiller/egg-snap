@@ -40,6 +40,8 @@ export interface HintJob {
   /** A board that never stands still (Clank's arm): how it will be later on. The hint stays up until the player shoots,
    *  so it prefers a shot that works at any of these moments too (`holds`: at how many). */
   later: World[]
+  /** A good shot whose later moments are being tried, one playout at a time, and the next of them. */
+  check?: { e: Evaluated & { holds?: number }; k: number }
   /** Only shots of this puck. */
   puckId?: number
   /** The finer fan has been added (or was not needed). */
@@ -76,23 +78,30 @@ const fan = ({ world, side, puckId }: HintJob): Candidate[] => {
   return FAN_DEG.flatMap((deg) => aims.map(({ p, a }) => ({ puckId: p.id, angle: a + deg * Math.PI / 180, power: FAN_POWER, key: `fan${p.id}` })))
 }
 
-/** Good now, and at every later moment that is tried. */
-const lasting = (job: HintJob) => (e: HintJob['done'][number]): boolean => good(e) && (e.holds ?? 0) === job.later.length
+/** Good shots compared on a board that never stands still: each costs a playout for every later moment as well. */
+const ENOUGH = 8
 
 export const workHint = (job: HintJob, n = 2): void => {
-  for (let i = 0; i < n && job.todo.length; i++) {
-    const c = job.todo.shift()!, e: HintJob['done'][number] = evaluateCandidate(job.world, job.side, c)
-    if (job.later.length && good(e)) { e.holds = job.later.filter((w) => good(evaluateCandidate(w, job.side, c))).length; i = n } // (enough for one step)
-    job.done.push(e)
-    if (job.wide && lasting(job)(e)) job.todo = []
+  for (let i = 0; i < n && hintPending(job); i++) {
+    if (job.check) {
+      const { e, k } = job.check; if (good(evaluateCandidate(job.later[k]!, job.side, e))) e.holds = (e.holds ?? 0) + 1
+      job.check = k + 1 < job.later.length ? { e, k: k + 1 } : undefined; if (!job.check && job.done.filter(good).length >= ENOUGH) job.todo = []
+      continue
+    }
+    const e: HintJob['done'][number] = evaluateCandidate(job.world, job.side, job.todo.shift()!); job.done.push(e)
+    if (good(e)) { if (job.later.length) job.check = { e, k: 0 }; else if (job.wide) job.todo = [] }
   }
-  if (!job.todo.length && !job.wide) { job.wide = true; if (!job.done.some(good)) job.todo = fan(job) }
+  // (no fan on a board that never stands still: the next search meets the arm somewhere else)
+  if (!hintPending(job) && !job.wide) { job.wide = true; if (!job.later.length && !job.done.some(good)) job.todo = fan(job) }
 }
 
-export const hintPending = (job: HintJob): boolean => job.todo.length > 0
+/** Has it found a shot worth showing? If not, `finishHint` would only play out quiet ones. */
+export const hintFound = (job: HintJob): boolean => job.done.some(good)
+
+export const hintPending = (job: HintJob): boolean => job.todo.length > 0 || !!job.check
 
 export const finishHint = (job: HintJob): HintPlan | null => {
-  while (job.todo.length) workHint(job, 8)
+  while (hintPending(job)) workHint(job, 8)
   const safe = job.done.filter((e) => e.ownLost === 0)
   // Shots that reach an enemy first: by score alone the quiet ones can fill every place that is tried below (stage 3
   // since its two rows, 27 Dec 2026: on 3 of 10 boards the hand showed a shot that touches nobody).

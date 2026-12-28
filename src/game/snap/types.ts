@@ -59,6 +59,10 @@ export interface Puck {
   blasted?: boolean
   /** Dropped into a hole (#worlds-3): it sinks in place instead of falling off. */
   holed?: boolean
+  /** The pigeon has it (stage 5): it is carried up and away instead of falling off. */
+  taken?: boolean
+  /** … or shown the red card (mechanics/goal.ts): it hops off to this side by itself. */
+  sentOff?: 1 | -1
   /** Orbit puck (#base-46): seconds of curving left, and the turn direction (±1). */
   orbitT?: number
   orbitDir?: number

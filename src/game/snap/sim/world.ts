@@ -9,7 +9,7 @@
 import type { Puck, PuckOwner, SpecialPuckType } from '../types'
 import { FRICTION_K, FRAME_UNITS, STOP_SPEED, applyFriction, isCenterOffBoard, resolveCollision } from '../physics'
 import { dragPiece } from './drag'
-import type { NpcSpecialId, StageDef } from '../stages/types'
+import type { NpcSpecialId, PlaceId, StageDef } from '../stages/types'
 import { canLaunch, unitType } from '../stages/units'
 import { ctxOf, getMechanic } from './mechanics'
 import { stepBlasts, touch } from './explosion'
@@ -20,6 +20,8 @@ import { createRng, type Rng } from './rng'
 
 /** Fall animation duration (s): a puck over the edge is removed after it. */
 export const FALL_TIME = 0.7
+/** How long the pigeon flies off with an egg (s, mechanics/pigeon.ts). */
+export const TAKE_S = 0.95
 
 /** Orbit Puck (#base-46): after its first impact it curves this long (s) … */
 export const ORBIT_TIME = 1.1
@@ -71,6 +73,10 @@ export type SimEvent =
   | { kind: 'teeter'; puck: Puck; falls: boolean }
   /** The player's piece braced: the egg's shot bounced off, or went back at full force. */
   | { kind: 'block'; puck: Puck; x: number; y: number; perfect: boolean }
+  /** The pigeon (stage 5) lands beside an egg, takes it, or leaves with nothing. */
+  | { kind: 'pigeon'; what: 'land' | 'take' | 'leave'; puck: Puck | null }
+  /** Stage 8: an egg of the rival's went into the goal; another one of its eggs is sent off for it. */
+  | { kind: 'goal'; what: 'in' | 'off'; puck: Puck }
   /** The player's fists hit the table. */
   | { kind: 'slam' }
   /** An egg stumbled backwards from fright. */
@@ -86,6 +92,8 @@ export interface ShotInfo {
 
 export interface World {
   units: number
+  /** What the board is (stages/types.ts); looks only, its rules are mechanics like any other. */
+  place?: PlaceId
   pucks: Puck[]
   /** Sim seconds since the world was made. */
   time: number
@@ -217,6 +225,7 @@ export const scatterParams = (stage: StageDef, params: Record<string, unknown>, 
 export const createWorld = (stage: StageDef, opts: WorldOptions = {}): World => {
   const world: World = {
     units: stage.units ?? 8,
+    ...(stage.place ? { place: stage.place } : {}),
     pucks: [],
     time: 0,
     nextId: 1,
@@ -443,6 +452,16 @@ export const stepWorld = (w: World, dt: number): void => {
       else { p.teeter -= dt; if (p.teeter <= 0) startFall(w, p); continue }
     }
     if (p.falling) {
+      if (p.taken) { // carried off
+        p.fallT += dt / TAKE_S
+        if (p.fallT >= 1) {
+          p.alive = false
+          p.falling = false
+          w.knockedOff[p.owner] += 1
+          emit(w, { kind: 'fallen', puck: p })
+        }
+        continue
+      }
       if (p.blasted || p.holed) {
         // A destroyed unit pops in place, a little faster than a fall; a
         // holed one slides to the hole's middle as it drops in.

@@ -29,11 +29,12 @@ const h = (aimError: number, fullPower: number): NpcHandicap => Object.freeze({ 
 
 export const STAGE_EASE: Readonly<Record<string, NpcHandicap>> = Object.freeze({
   // World 2: the Workshop
-  'w2-1': h(0.6, 0.9), // 54 / 59 (the first board of world 2: the easiest)
-  'w2-2': h(0.55, 0.85), // 72 / 71
-  'w2-3': h(0.3, 0.8), // 56 / 30
-  'w2-4': h(0.6, 0.85), // 69 / 52
-  'w2-5': h(0.6, 0.88), // 71 / 55 (Clank; its arm turns all the time since 27 Dec 2026)
+  // (line-ups, crates and rails of their own since 28 Dec 2026; the numbers of all five are those boards', 30-36 seeds)
+  'w2-1': h(0.7, 0.9), // 80 / 63 (the first board of world 2: the easiest)
+  'w2-2': h(0.7, 1), // 62 / 42 (90 seeds; 61 / 31 with 0.9)
+  'w2-3': h(0.4, 0.85), // 67 / 48 (the football pitch with its goal; 60 seeds)
+  'w2-4': h(0.6, 0.85), // 75 / 53
+  'w2-5': h(0.6, 0.95), // 64 / 39 (Clank; its arm turns all the time since 27 Dec 2026)
   // World 3: ice
   'w3-1': h(0.45, 0.85), // 73 / 64
   'w3-2': h(0.35, 0.85), // 69 / 38

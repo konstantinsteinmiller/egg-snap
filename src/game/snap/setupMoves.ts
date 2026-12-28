@@ -7,7 +7,7 @@ import type { Place, Shift } from './setup'
 
 /** One egg of the line-up: where it stands (cells from the board's middle) and its radius. */
 export interface Spot { x: number; z: number; r: number }
-export type MoveKind = 'quilt' | 'plank' | 'crate' | 'holes' | 'geese' | 'trolley' | 'claws' | 'stones' | 'snow' | 'floe' | 'ship' | 'whirl' | 'gum' | 'cloche' | 'portal' | 'balloons' | 'mould' | 'magnet' | 'springs' | 'hat' | 'ufo' | 'capsule' | 'curtain' | 'coffin' | 'bats' | 'mirror' | 'gloves'
+export type MoveKind = 'quilt' | 'plank' | 'crate' | 'holes' | 'geese' | 'trolley' | 'claws' | 'stones' | 'snow' | 'floe' | 'ship' | 'whirl' | 'gum' | 'cloche' | 'portal' | 'balloons' | 'mould' | 'magnet' | 'springs' | 'hat' | 'ufo' | 'capsule' | 'curtain' | 'coffin' | 'bats' | 'mirror' | 'gloves' | 'hen' | 'balls' | 'toaster' | 'zamboni' | 'pigeons'
 export type Puff = readonly [x: number, z: number, at: number, size: number]
 export type Cue = readonly [name: string, at: number, volume: number, rate?: number]
 /** `t`: s since it began; `off`: how far to the right one is out of the picture. */
@@ -356,7 +356,73 @@ const gloveMove: Moves = {
 }
 const held = (c: Ctx, i: number): { x: number; y: number } => { const a = setAt(c.line, i), e = c.line[i]!, b = e.r > 0.5 ? 0.42 : 0.22, d = (i % 3) * 0.02; return { x: (c.off + 3.6) * (1 - out(at(c.t, d + (e.r > 0.5 ? 0.12 : 0), b + d * 0.5))), y: 0.75 * (1 - inn(at(c.t, a - 0.13, a))) } }
 
+// ─── The places (owner 28 Dec 2026): five made for the line-ups of stages 1-5; setup.ts says who sets whose ──────────
+/** Something that crosses the line-up from the right: in to its right end, along it, and out on the left. `margin`: room beside the ends. */
+const IN = 0.21, ALONG = 0.62
+const crossing = (c: Ctx, margin: number): number => { const b = extent(c.line), a = b.x1 + margin, z = b.x0 - margin; return c.t < IN ? mix(c.off + 4, a, out(at(c.t, 0, IN))) : c.t < ALONG ? mix(a, z, at(c.t, IN, ALONG)) : mix(z, -(c.off + 4), inn(at(c.t, ALONG, END))) }
+/** When it has gone `past` cells beyond x. */
+const passes = (line: readonly Spot[], margin: number, x: number, past: number): number => { const b = extent(line), a = b.x1 + margin, z = b.x0 - margin; return mix(IN, ALONG, cl((a - (x - past)) / (a - z))) }
+
+// A hen struts along and drops the eggs behind her (the player's arrowhead at stage 1).
+const henMove: Moves = {
+  egg: ({ t, line }, i, o) => { const e = line[i]!, b = extent(line), t0 = passes(line, 0.8, e.x, 0.4); if (t < t0) { o.size = 0; return } const k = at(t, t0, t0 + 0.17); o.size = 0.6 + 0.4 * out(at(t, t0, t0 + 0.08)); o.z = (b.cz - e.z) * (1 - out(k)); o.y = 0.5 * (1 - k) + 0.3 * arc(k); o.roll = -0.7 * (1 - k); land(o, t, t0 + 0.17, i, 0.24) },
+  parts: (c) => {
+    const { t } = c, b = extent(c.line), x = crossing(c, 0.8), step = t * 52, y = 0.1 * abs(sin(step)), z = b.cz, q: Partial<Place> = { rz: 0.12 * sin(step * 0.5) }, flap = 0.35 + 0.5 * abs(sin(t * 40))
+    return [place(x, y, z, q), place(x + 0.05, y + 0.95, z - 0.4, { rx: flap }), place(x + 0.05, y + 0.95, z + 0.4, { rx: -flap }), place(x, y + 0.42, z - 0.17, { rz: 0.9 * sin(step) }), place(x, y + 0.42, z + 0.17, { rz: -0.9 * sin(step) }), place(x - 0.42 - 0.12 * sin(step), y + 1.15, z, { rz: 0.15 * sin(step) })]
+  },
+  puffs: (line) => line.slice(0, 5).map((e) => [e.x + 0.2, e.z + 0.3, passes(line, 0.8, e.x, 0.4) + 0.12, 0.3] as const),
+  cues: [['snap/tap', 0.02, 0.04, 1.4], ['snap/squeak', 0.18, 0.05, 0.7], ['snap/plop', 0.33, 0.05, 1.1], ['snap/plop', T, 0.05, 1.3], ['snap/plop', 0.52, 0.05, 1.2], ['snap/squeak', 0.64, 0.05, 0.75]]
+}
+
+// The ball return of the bowling alley: a hood beside the lane, and they come rolling out of it like balls.
+const BALL = 0.25
+const ballAt = (line: readonly Spot[], i: number): number => { const far = line.filter((e) => e.x < line[i]!.x - 1e-6).length; return T + far * min(0.016, 0.13 / max(1, line.length)) }
+export const hoodX = (line: readonly Spot[]): number => extent(line).x1 + 1.25
+const ballsReturn: Moves = {
+  egg: ({ t, line }, i, o) => {
+    const e = line[i]!, b = extent(line), t0 = ballAt(line, i), u = at(t, t0, t0 + BALL), k = 1 - (1 - u) ** 2; if (t < t0) { o.size = 0; return }
+    o.size = 0.5 + 0.5 * out(at(t, t0, t0 + 0.07)); o.x = (hoodX(line) - 0.3 - e.x) * (1 - k); o.z = (b.cz - e.z) * (1 - k); o.roll = -PI * 2 * (1 - k); o.y = (TALL * e.r * (1 - cos(o.roll))) / 2; o.scared = t < t0 + BALL + 0.25
+    if (t > t0 + BALL) o.roll = 0.16 * ring(t, t0 + BALL, 7, 26)
+  },
+  parts: (c) => { const { t, line } = c, b = extent(line), go = back(c, 0.6, END), x = hoodX(line) + way(c) + go, kick = 0.1 * ring(t, T, 7, 34); return [place(x + kick, 0, b.cz, { rz: -kick * 0.4 }), place(x + kick - 0.02, 1.06, b.cz, { rx: t * 16 })] },
+  puffs: (line) => { const b = extent(line); return [[hoodX(line) - 0.9, b.cz + 0.3, T, 0.6], ...feet(line, T + BALL, 0.3, 4)] },
+  cues: [['snap/whirr', 0.02, 0.05, 0.9], ['snap/rattle', 0.3, 0.05, 0.8], ['snap/clack', T, 0.06, 0.8], ['snap/clack', 0.62, 0.05, 1.2], ['snap/clack', 0.7, 0.04, 1.35]]
+}
+
+// The toaster: clack, and they are done (the player's eggs fly to their places round the plate).
+const POP = 0.27
+const toasterMove: Moves = {
+  egg: ({ t, line }, i, o) => { const e = line[i]!, b = extent(line), t0 = T + (i % 4) * 0.012; if (t < t0) { o.size = 0; return } const k = at(t, t0, t0 + POP); o.size = 0.55 + 0.45 * out(at(t, t0, t0 + 0.08)); o.x = (b.cx + 0.12 * (e.x - b.cx) - e.x) * (1 - k); o.z = (b.cz - e.z) * (1 - k); o.y = 0.9 * (1 - k) + 1.7 * arc(k); o.roll = odd(i) * 1.6 * (1 - k) * k * 2; o.scared = true; land(o, t, t0 + POP, i, 0.34) },
+  parts: (c) => {
+    const { t, line } = c, b = extent(line), go = back(c, 0.52, END), x = b.cx + way(c) + go, hum = t > 0.27 && t < T ? 0.03 * sin(t * 160) : 0, y = height(t) + 0.3 * arc(at(t, T, T + 0.16)) + go * 0.1, down = t < T ? 0.34 : 0.34 * (1 - out(at(t, T, T + 0.05))), up = (s: number): number => (t < T ? -0.32 : -0.32 + 1.9 * arc(at(t, T, 0.76 + s * 0.05)))
+    return [place(x + hum, y, b.cz, { rz: hum }), place(x + 1.13 + hum, y + 1.02 - down, b.cz), ...[-1, 1].map((s) => place(x + s * 0.12, y + 0.72 + up(s), b.cz + s * 0.2, { rz: s * (t < T ? 0 : 2.4 * at(t, T, 0.8)) }))]
+  },
+  puffs: (line) => { const b = extent(line); return [[b.cx - 0.6, b.cz, T, 0.6], [b.cx + 0.6, b.cz, T, 0.6], ...feet(line, T + POP, 0.32, 6)] },
+  cues: [['snap/tap', 0.25, 0.05, 0.9], ['snap/whirr', 0.27, 0.03, 1.5], ['snap/ding', T, 0.06, 1.3], ['snap/boing', T, 0.05, 1.4], ['snap/plop', 0.7, 0.05]]
+}
+
+// The ice machine: it drives over the rink, and where it was the ice shines and a team is on it, still spinning.
+const zamboniMove: Moves = {
+  egg: ({ t, line }, i, o) => { const e = line[i]!, b = extent(line), t0 = passes(line, 1.5, e.x, 1.3); if (t < t0) { o.size = 0; return } const k = out(at(t, t0, t0 + 0.18)); o.size = 0.5 + 0.5 * out(at(t, t0, t0 + 0.07)); o.x = -0.5 * (1 - k); o.z = (b.cz - e.z) * 0.8 * (1 - k); o.y = 0.12 * arc(k); o.roll = 0.5 * (1 - k) + 0.14 * ring(t, t0 + 0.1, 5, 24) * odd(i); o.scared = t < t0 + 0.3 },
+  parts: (c) => { const { t } = c, b = extent(c.line), x = crossing(c, 1.5), y = 0.02 * sin(t * 90), wheel = t * 60; return [place(x, y, b.cz, { rz: 0.012 * sin(t * 70) }), ...[[-0.72, -0.62], [0.72, -0.62], [-0.72, 0.62], [0.72, 0.62]].map(([dx, dz]) => place(x + dx!, 0.26, b.cz + dz!, { rz: wheel })), place(x + 0.62, y + 1.52, b.cz, { ry: t * 22 })] },
+  puffs: (line) => { const b = extent(line); return line.slice(0, 6).map((e) => [e.x + 0.3, b.cz + 0.6, passes(line, 1.5, e.x, 0.9), 0.42] as const) },
+  cues: [['snap/whirr', 0, 0.06, 0.6], ['snap/whirr', 0.3, 0.05, 0.7], ['snap/whistle', T, 0.03, 1.5], ['snap/tap', 0.5, 0.04, 1.6], ['snap/tap', 0.62, 0.04, 1.8]]
+}
+
+// Pigeons: one for every egg; they let go one after the other and flap on (the player's wedge at stage 5).
+const FLOCK = 13
+const pigeonsMove: Moves = {
+  egg: (c, i, o) => { const h = held(c, i), a = setAt(c.line, i); o.x = h.x; o.y = h.y; o.roll = c.t < a ? 0.16 * sin(c.t * 26 + i) * min(1, h.y * 2) : 0; o.scared = c.t < a + 0.15; land(o, c.t, a, i, 0.24) },
+  parts: (c) => c.line.slice(0, FLOCK).flatMap((e, i) => {
+    const h = held(c, i), a = setAt(c.line, i), s = sz(e), k = at(c.t, a, END), x = e.x + h.x + onward(c, a, END), y = h.y + TALL * e.r - 0.05 + 2.2 * io(k), flap = 0.35 + 0.95 * sin(c.t * 46 + i * 1.7); if (c.t >= END) return [null, null, null]
+    const w = (q: number): Place => place(x + 0.02 * s, y + 0.36 * s, e.z - q * 0.15 * s, { ry: PI, rx: q * flap, s }); return [place(x, y, e.z, { ry: PI, rz: -0.12, s }), w(-1), w(1)]
+  }),
+  puffs: (line) => feet(line, 0.5, 0.3, 6),
+  cues: [['snap/squeak', 0.02, 0.03, 0.55], ['snap/puff', 0.14, 0.04, 1.5], ['snap/puff', 0.28, 0.04, 1.7], ['snap/plop', T, 0.05], ['snap/plop', 0.52, 0.04, 1.2], ['snap/puff', 0.62, 0.04, 1.6]]
+}
+
 export const MOVES: Readonly<Record<MoveKind, Moves>> = Object.freeze({
+  hen: henMove, balls: ballsReturn, toaster: toasterMove, zamboni: zamboniMove, pigeons: pigeonsMove,
   quilt: quiltMove, plank: plankMove, crate: crateMove, holes: holesMove, trolley: trolleyMove, claws: clawsMove, stones: stonesMove, floe: floeMove, ship: shipMove, whirl: whirlMove, cloche: clocheMove, balloons: balloonsMove, mould: mouldMove, magnet: magnetMove, springs: springsMove, ufo: ufoMove, curtain: curtainMove, coffin: coffinMove, mirror: mirrorMove, gloves: gloveMove,
   geese: wingsMove([['snap/whistle', 0, 0.03, 1.1], ['snap/squeak', 0.14, 0.04, 0.6], ['snap/plop', 0.45, 0.05], ['snap/plop', 0.52, 0.04, 1.2], ['snap/squeak', 0.6, 0.03, 0.8]]),
   bats: wingsMove([['snap/squeak', 0, 0.03, 1.9], ['snap/squeak', 0.12, 0.03, 2.1], ['snap/squeak', 0.24, 0.03, 1.8], ['snap/plop', 0.46, 0.05], ['snap/plop', 0.54, 0.04, 1.2]]),

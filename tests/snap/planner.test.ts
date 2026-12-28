@@ -135,7 +135,8 @@ describe('an egg that has fallen behind never misses', () => {
     expect(behindBy(w, 'npc')).toBe(2)
   })
   it('on a turning arm\'s board a piece the arm pushes is no hit', () => {
-    const w = createWorld(getStage('w2-5'), { rng: createRng(1) }), hit = candidateShots(w, 'npc', createRng(1)).find((c) => (evaluateCandidate(w, 'npc', c).foeHits ?? 0) > 0)
+    const w = createWorld(getStage('w2-5'), { rng: createRng(1) }); (w.mechanics.find((m) => m.def.id === 'arm')!.state as { angle: number }).angle = 1.3 // (level it shuts every lane)
+    const hit = candidateShots(w, 'npc', createRng(1)).find((c) => (evaluateCandidate(w, 'npc', c).foeHits ?? 0) > 0)
     expect(hit).toBeDefined()
     // every piece said to move by itself from the start: none of them counts as hit
     expect(evaluateCandidate(w, 'npc', hit!, new Map(w.pucks.map((q) => [q.id, 0]))).foeHits).toBe(0)

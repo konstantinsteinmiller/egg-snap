@@ -16,16 +16,16 @@ export interface VersusArena {
   id: string
   /** The campaign idea that unlocks it (null: always open). */
   unlock: string | null
-  /** The campaign idea it is built on: names it (`snap.stageName.<idea>`)
-   *  and gives its glyph. */
+  /** Names it (`snap.stageName.<idea>`) and gives its glyph: the campaign idea it is built on, or its own where the
+   *  campaign's stage has become another place since (stages 3 and 4, 28 Dec 2026). */
   idea: string
   stage: StageDef
 }
 
-const arena = (id: string, unlock: string | null, bottom: UnitSpawn[], mechanics?: StageMechanic[]): VersusArena => ({
+const arena = (id: string, unlock: string | null, bottom: UnitSpawn[], mechanics?: StageMechanic[], idea = unlock ?? 'w1_1'): VersusArena => ({
   id,
   unlock,
-  idea: unlock ?? 'w1_1',
+  idea,
   stage: {
     id: `vs-${id}`,
     world: 0,
@@ -42,9 +42,9 @@ export const VERSUS_ARENAS: VersusArena[] = [
   arena('table', null, row([1.6, 2.8, 4, 5.2, 6.4], 7.1)),
   arena('fuse', 'w1_2', [...row([1.2, 2.6, 5.4, 6.8], 7.3), { x: 4, y: 6.6, unit: 'bomb' }, { x: 4, y: 7.6 }]),
   arena('divider', 'w1_3', [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), ...row([2.9, 5.1], 6.2)],
-    [{ id: 'walls', params: { segments: [[1.2, 4, 3.1, 4], [4.9, 4, 6.8, 4]] } }]),
+    [{ id: 'walls', params: { segments: [[1.2, 4, 3.1, 4], [4.9, 4, 6.8, 4]] } }], 'divider'),
   arena('pinball', 'w1_4', [...row([1.1, 2.3, 3.5, 4.5, 5.7, 6.9], 7.3), ...row([2.9, 5.1], 6.2)],
-    [{ id: 'bumpers', params: { posts: [[2.9, 4], [5.1, 4], [1.2, 4], [6.8, 4]] } }]),
+    [{ id: 'bumpers', params: { posts: [[2.9, 4], [5.1, 4], [1.2, 4], [6.8, 4]] } }], 'pinball'),
   arena('yolk', 'w1_5', [{ x: 4, y: 5.4, unit: 'heavy' }, ...row([1.4, 2.6, 5.4, 6.6], 7.3)])
 ]
 

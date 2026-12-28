@@ -270,7 +270,7 @@ describe('bumpers (#base-23)', () => {
     expect(p.boosts).toBeLessThanOrEqual(BUMPER_MAX_BOOSTS)
   })
 
-  it('no endless bouncing: two posts facing each other, and random shots on stage 4, all settle', () => {
+  it('no endless bouncing: two posts facing each other, and random shots on the rink, all settle', () => {
     const w = world(stage([{ x: 4, y: 4 }], [{ x: 7.4, y: 0.6 }], [{ id: 'bumpers', params: { posts: [[2.6, 4], [5.4, 4]] } }]))
     shoot(w, w.pucks[w.pucks.length - 1]!, 0, 20)
     expect(settle(w, 30)).toBeLessThan(12)
@@ -322,7 +322,7 @@ describe('world 1 stages (#base-24..28)', () => {
     expect(row - bombs[0]!.y).toBeGreaterThanOrEqual(1.25)
   })
 
-  it('stage 2: ten pins, the tip to the player, one bomb at the back; the player\'s five stand far apart and carry none (#rec-20, owner 27 Dec 2026)', () => {
+  it('stage 2: ten pins, the tip to the player, one bomb at the back; the player\'s six stand far apart and carry none (#rec-20, owner 27 Dec 2026)', () => {
     const s = getStage('w1-2')
     expect(s.formation.player.filter((u) => u.unit)).toHaveLength(0)
     const rows = [...new Set(s.formation.npc.map((u) => u.y))].sort((a, b) => a - b).map((y) => s.formation.npc.filter((u) => u.y === y))
@@ -330,27 +330,17 @@ describe('world 1 stages (#base-24..28)', () => {
     const bombs = s.formation.npc.filter((u) => u.unit === 'bomb')
     expect(bombs).toHaveLength(1)
     expect(rows[0]).toContain(bombs[0])
-    const xs = s.formation.player.map((u) => u.x).sort((a, b) => a - b)
-    expect(xs).toHaveLength(5)
-    for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThanOrEqual(1.19)
+    const mine = s.formation.player
+    expect(mine).toHaveLength(6)
+    mine.forEach((u, i) => mine.slice(i + 1).forEach((v) => expect(Math.hypot(u.x - v.x, u.y - v.y)).toBeGreaterThanOrEqual(1.35)))
   })
 
-  it('stage 3: the walls block most straight lanes', () => {
-    const w = createWorld(getStage('w1-3'))
-    const walls = getMechanic('walls')!
-    const ctx = { world: w, state: undefined, params: w.mechanics[0]!.params }
-    const blocked = livingOnBoard(w, 'player').filter((p) => walls.castRay!(ctx, p.x, p.y, 0, -1, p.radius) !== null)
-    expect(blocked.length).toBeGreaterThanOrEqual(6)
-  })
-
-  it('stage 4: bumpers stand in the straight lanes of the front pucks', () => {
-    // The authored posts: rng 0.5 is a zero scatter offset (the scatter moves
-    // posts up to 0.25 and made this flaky about one run in four).
-    const w = createWorld(getStage('w1-4'), { rng: () => 0.5 })
-    const bumpers = getMechanic('bumpers')!
-    const ctx = { world: w, state: w.mechanics[0]!.state, params: w.mechanics[0]!.params }
-    const front = livingOnBoard(w, 'player').filter((p) => p.y < 7)
-    expect(front.every((p) => bumpers.castRay!(ctx, p.x, p.y, 0, -1, p.radius) !== null)).toBe(true)
+  it('stage 3: one slice of toast turns in the middle, the straight lanes beside it are open', () => {
+    const w = createWorld(getStage('w1-3'), { rng: () => 0.5 }), m = w.mechanics.find((q) => q.def.id === 'walls')!
+    expect((m.params as { segments: unknown[] }).segments).toHaveLength(1)
+    const ctx = { world: w, state: undefined, params: m.params }
+    const blocked = livingOnBoard(w, 'player').filter((p) => getMechanic('walls')!.castRay!(ctx, p.x, p.y, 0, -1, p.radius) !== null)
+    expect(blocked.length).toBeGreaterThanOrEqual(1); expect(blocked.length).toBeLessThanOrEqual(5)
   })
 
   it('stage 5: Big Yolk takes several full-power hits, and a head-on hit throws the striker back', () => {
@@ -379,14 +369,12 @@ describe('world 1 stages (#base-24..28)', () => {
     expect(unitType('heavy').launch).toBeLessThan(0.5)
   })
 
-  it('from stage 3 on, the full-power-at-the-nearest-puck habit loses (smoke; `pnpm balance` has the full sample)', () => {
-    for (const id of ['w1-3', 'w1-4']) {
-      let wins = 0
-      const N = 24
-      for (let i = 0; i < N; i++) {
-        if (playMatch({ stage: getStage(id), bot: straightBot, seed: 11 + i * 7919, playerFirst: true }).result === 'win') wins++
-      }
-      expect(wins / N, id).toBeLessThan(0.25)
+  it.each(['w1-3', 'w1-4'])('from stage 3 on, the full-power-at-the-nearest-puck habit loses: %s (smoke; `pnpm balance` has the full sample)', (id) => {
+    let wins = 0
+    const N = 24
+    for (let i = 0; i < N; i++) {
+      if (playMatch({ stage: getStage(id), bot: straightBot, seed: 11 + i * 7919, playerFirst: true }).result === 'win') wins++
     }
-  }, 120_000)
+    expect(wins / N, id).toBeLessThan(0.25)
+  }, 600_000)
 })

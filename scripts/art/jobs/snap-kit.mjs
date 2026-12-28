@@ -501,7 +501,7 @@ export const jobs = [
     'HOLE — a round dark pit in a wooden floor with a cream rim, a small brass screw lying beside it.',
     'LIGHT PUCK — a small pale sky-blue puck with a little white feather on it and two speed lines behind it.',
     'CONVEYOR BELT — a short horizontal conveyor belt seen from above, dark rubber with three cream chevrons pointing right, a grey roller at each end.'
-  ], ICON_STYLE, ['w1_1', 'w1_2', 'w1_3', 'w1_4', 'w1_5', 'w2_1', 'w2_2', 'w2_3', 'w2_4'].map((n) => ui(`ideas/${n}`)), 256),
+  ], ICON_STYLE, ['w1_1', 'w1_2', 'divider', 'pinball', 'w1_5', 'w2_1', 'w2_2', 'w2_3', 'w2_4'].map((n) => ui(`ideas/${n}`)), 256),
   job('snap-ideas-b', 4, 2, 'Paint a sprite sheet of game icons, one for each board-game idea.', [
     'ROBOT ARM BOSS — a chunky grey steel arm bar pivoting on a round brass bolt hub, a curved arrow showing it turns.',
     'BLACK ICE — a slick dark-blue patch of ice with white shine streaks and a small white-cream puck gliding across it.',
@@ -752,6 +752,20 @@ export const jobs = [
     'GRANDMASTER BOSS — a wise old egg face with a long white beard, bushy white eyebrows, a small round monocle and a tall dark velvet hat with a gold band.',
     'REMIX — two tumbling dice with tiny drawn symbols on their faces and a looping arrow round them.'
   ], ICON_STYLE, ['w6_1', 'w6_2', 'w6_3', 'w6_4', 'w6_5', 'remix'].map((n) => ui(`ideas/${n}`)), 256),
+  // Stages 3 and 4 since 28 Dec 2026: the breakfast table and the ice hockey rink (their old wall and bumper icons
+  // went to the versus arenas, `divider` and `pinball` of snap-ideas-a).
+  // The first return came back as two app icons on beige tiles, finely drawn: hence the cut-out and the thick line.
+  job('snap-ideas-e', 2, 1, 'Paint a sprite sheet of two CUT-OUT game icons, one for each board-game idea. Each object floats directly on the flat magenta: NO tile, NO card, NO rounded square, NO beige paper, NO floor and NO cast shadow behind or under it.', [
+    'BREAKFAST PAN — a simple chunky toy frying pan seen from slightly above: a round dark slate-grey pan with a thick rim, a short fat handle pointing to the upper right, one fried egg in it (one smooth cream-white blob, one big round golden yolk with a single cream glint). Two short thick wavy dark-brown ink strokes above it for steam. No smoke, no grease, no rust.',
+    'HOCKEY GOAL — a simple chunky toy ice hockey goal seen straight from the front, symmetric: a very thick brick-red pipe frame (two posts and a crossbar), the whole opening filled with solid opaque pale ice blue, over it a net of only four upright and three level thick cream cords, a small wavy-edged slab of pale blue ice as its foot with one fat dark puck in the middle in front.'
+  ], ICON_STYLE + ' Every object has one bold, even, dark-brown outline as thick as a marker stroke, only three or four flat tones inside, and no small detail: it is shown 40 pixels wide.', ['w1_3', 'w1_4'].map((n) => ui(`ideas/${n}`)), 256),
+  // Stages 6-9 since 28 Dec 2026: the harbour, mini golf, the football pitch, the checkout (stage 10 shows its boss).
+  job('snap-ideas-f', 2, 2, 'Paint a sprite sheet of four CUT-OUT game icons, one for each board-game idea. Each object floats directly on the flat magenta: NO tile, NO card, NO rounded square, NO beige paper, NO floor and NO cast shadow behind or under it.', [
+    'HARBOUR CRATE — a simple chunky toy cargo crate of honey-coloured planks hanging from one big fat dark steel crane hook by two short thick tan ropes; one diagonal brace plank across its front.',
+    'MINI GOLF HOLE — a simple chunky toy mini golf green: a small thick round island of teal-green carpet seen from slightly above, a dark round hole with a thick white rim in its middle, a short thick white flag pole standing in the hole with one fat triangular brick-red flag pointing to the right.',
+    'FOOTBALL GOAL — a simple chunky toy football goal seen straight from the front, symmetric: a very thick WHITE frame (two posts and a crossbar), the whole opening filled with solid opaque dark green, over it a net of only four upright and two level thick cream cords, a small slab of bright grass green as its foot, and one big white football with a few large dark patches in the middle in front.',
+    'CASH REGISTER — a simple chunky toy cash register seen straight from the front, symmetric: a rounded brick-red body, nine fat cream keys in three rows, a pale green display window on top, a closed dark drawer with one golden knob at the bottom. No letters, no numbers, no signs on it.'
+  ], ICON_STYLE + ' Every object has one bold, even, dark-brown outline as thick as a marker stroke, only three or four flat tones inside, and no small detail: it is shown 40 pixels wide.', ['w2_1', 'w2_2', 'w2_3', 'w2_4'].map((n) => ui(`ideas/${n}`)), 256),
   // Roadmap #15 audit, owner 21 Dec 2026 (UIP-04): the 2-player seats were
   // navy glass pills. A short walnut name plate with a puck socket on the left
   // and a score window on the right; a lit take for the side whose turn it is.

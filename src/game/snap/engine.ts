@@ -26,7 +26,7 @@ import type { PathEnd, StageBounds } from '@/game/snap/sim/aim'
 import { firstHit, playout } from '@/game/snap/sim/playout'
 import { nudgeShot } from '@/game/snap/sim/nudge'
 import { BRACE_S, PERFECT_S, rageNeed } from '@/game/snap/sim/play'
-import { beginHint, finishHint, hintPending, workHint } from '@/game/snap/sim/ai/hint'
+import { beginHint, finishHint, hintFound, hintPending, workHint } from '@/game/snap/sim/ai/hint'
 import type { HintJob, HintPlan } from '@/game/snap/sim/ai/hint'
 import { getPuckSkin } from '@/game/snap/cosmetics'
 import type { BlobEmotion } from '@/game/snap/blob'
@@ -412,6 +412,7 @@ const resetHint = (): void => {
   hintPuck.value = null
   suggested.value = null
   ghostStart = -1
+  hintRest = 0
 }
 
 const mirror = (): void => {
@@ -623,6 +624,15 @@ const drainEvents = (): void => {
       spawnImpactVfx(vfx, e.x, e.y, e.broken ? 16 : Math.min(10, e.impact * 0.7), '#c98a4b', 'wall')
       if (e.broken) beatHitStop(HITSTOP_HIT)
       onCrateCb?.(e.broken, Math.min(1, e.impact / 18))
+    } else if (e.kind === 'pigeon') {
+      // the bird's doing, not the shot's: it counts as fallen, but not among the shot's own
+      if (e.what === 'take') { liveDirty = true; lastFall.value = { owner: e.puck!.owner, at: w.time }; spawnFallDust(vfx, e.puck!.x, e.puck!.y) }
+      onMachineCb?.(`pigeon-${e.what}`)
+    } else if (e.kind === 'goal') {
+      if (e.what === 'in') spawnImpactVfx(vfx, e.puck.x, 0.1, 18, '#ffffff')
+      else { liveDirty = true; lastFall.value = { owner: e.puck.owner, at: w.time }; spawnFallDust(vfx, e.puck.x, e.puck.y) }
+      // a goal by the last egg takes nobody along
+      onMachineCb?.(e.what === 'off' ? 'goal-off' : livingOnBoard(w, 'npc').length ? 'goal-double' : 'goal')
     } else if (e.kind === 'machine') {
       onMachineCb?.(e.id)
     } else if (e.kind === 'frozen') {
@@ -1238,6 +1248,11 @@ const stepGhostShow = (dt: number): void => {
 
 /** A suggested piece that was pushed this far from where the hint was planned (cells) needs a new one. */
 const HINT_STALE = 0.12
+/** A board that never stands still is searched again and again (Clank's arm shuts every lane at some moments), and each try
+ *  there plays the whole look-ahead: one candidate every few steps, and a rest (steps) after a search that found nothing.
+ *  Without this it took two thirds of the main thread for the whole turn (28 Dec 2026: 20 fps on a fast desktop). */
+const LIVE_EVERY = 4, LIVE_REST = 144
+let hintRest = 0
 
 /** Which round of the demo runs. */
 let ghostRound = 0
@@ -1281,14 +1296,23 @@ const stepHint = (): void => {
     if (hint.value) { hint.value = null; hintPuck.value = null; ghostStart = -1 }
     return
   }
-  if (!hintPlan && !hintJob) hintJob = beginHint(match.world, 'player', 0x41a7 + match.shots.player)
   // On a board that never stands still (Clank's arm) the pieces may have been pushed on since: then it is planned anew.
   const live = livePeriod(match.world) > 0
+  if (hintRest > 0) hintRest--
+  if (!hintPlan && !hintJob && (!live || !hintRest)) hintJob = beginHint(match.world, 'player', 0x41a7 + match.shots.player)
   if (hintPlan && live) { const p = puckById(hintPlan.puckId); if (!p || Math.hypot(p.x - hintPlan.x, p.y - hintPlan.y) > HINT_STALE) { resetHint(); hintJob = beginHint(match.world, 'player', 0x41a7 + match.shots.player) } }
-  if (hintJob) {
+  if (hintJob && live) {
+    if (!hintRest) {
+      workHint(hintJob, 1); hintRest = LIVE_EVERY - 1
+      if (!hintPending(hintJob)) {
+        // (nothing worth showing while the arm stands just so: it has turned on by the time of the next search)
+        const h = hintFound(hintJob) ? finishHint(hintJob) : null; hintJob = null
+        if (h?.play.hitEnemy && h.play.ownLost === 0) hintPlan = h; else hintRest = LIVE_REST
+      }
+    }
+  } else if (hintJob) {
     workHint(hintJob, 2)
-    // (nothing worth showing while the arm stands just so: it has turned on by the time the next search ends)
-    if (!hintPending(hintJob)) { const h = finishHint(hintJob); hintJob = null; if (!live || (h?.play.hitEnemy && h.play.ownLost === 0)) hintPlan = h }
+    if (!hintPending(hintJob)) { hintPlan = finishHint(hintJob); hintJob = null }
   }
   if (hintPlan && !suggested.value) {
     const p = puckById(hintPlan.puckId)

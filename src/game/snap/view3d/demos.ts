@@ -34,12 +34,15 @@ export const DEMOS: Readonly<Record<string, Script>> = {
   w1_1: { own: [[3, 4.6], [1.5, 5.1], [4.5, 5.1]], foe: [[3, 1.2], [1.6, 0.8], [4.4, 0.8]], beats: [{ at: 0.9, n: 0, to: [3, 1.2], power: 0.8 }] },
   // a plain piece is made a bomb first (1.5 s), then takes the group with it
   w1_2: { own: [[3, 4.7], [1.4, 5.1], [4.6, 5.1]], foe: [[2.45, 1.75], [3.55, 1.75], [3, 0.85]], beats: [{ at: 2.5, n: 0, to: [3, 1.7], power: 0.8, bomb: true }] },
-  w1_3: { own: [[1.5, 4.9], [3, 5]], foe: [[3, 1.1], [1.5, 1.1]], with: [{ id: 'walls', params: { segments: [[0.5, 3, 2.2, 3], [3.8, 3, 5.5, 3]] } }], beats: [{ at: 0.7, n: 0, to: [1.5, 3], power: 0.25 }, { at: 1.55, n: 1, to: [3, 1.1], power: 0.85 }] },
-  w1_4: { own: [[1.6, 5]], foe: [[0.71, 4.11]], with: [{ id: 'bumpers', params: { posts: [[3, 2.4], [4.8, 4]] } }], beats: [{ at: 0.8, n: 0, to: [2.7, 2.4], power: 0.26 }] },
+  // breakfast: the toast throws one back, the other one goes into the pan
+  w1_3: { own: [[1.4, 5], [2.4, 4.7]], foe: [[3.6, 2.9], [1.4, 1.1]], with: [{ id: 'walls', params: { segments: [[0.6, 3, 2.2, 3]], look: 'toast' } }, { id: 'holes', params: { holes: [[4.6, 1.4, 0.55]], look: 'pan' } }], beats: [{ at: 0.7, n: 0, to: [1.4, 3], power: 0.25 }, { at: 1.5, n: 1, to: [3.6, 2.9], power: 0.55 }] },
+  // the rink: the boards give one back, the goal between them is open
+  w1_4: { own: [[0.9, 5], [3, 5.1]], foe: [[3, 2.4], [4.9, 1.2]], with: [{ id: 'rails', params: { segments: [[-0.17, -0.17, 1.9, -0.17], [4.1, -0.17, 6.17, -0.17]], look: 'boards' } }], beats: [{ at: 0.7, n: 0, to: [0.9, 1], power: 0.5 }, { at: 1.6, n: 1, to: [3, 2.4], power: 0.8 }] },
   w1_5: { own: [[1, 5], [3.6, 5.1]], foe: [[5.1, 0.9, 'heavy']], beats: [{ at: 0.9, n: 0, to: [5.1, 0.9], power: 0.85 }] },
   w2_1: { own: [[1.9, 5], [4.1, 5]], foe: [[3, 1.2]], with: [{ id: 'crates', params: { crates: [[3, 2.9, 1.3, 0.8]] } }], beats: [{ at: 0.7, n: 0, to: [2.8, 3.2], power: 0.6 }, { at: 1.6, n: 1, to: [3.15, 3.2], power: 0.8 }] },
-  w2_2: { own: [[1.7, 4.7]], foe: [[3.1, 2.95], [1.4, 1.2]], with: [{ id: 'holes', params: { holes: [[4.1, 1.7, 0.5]] } }], beats: [{ at: 0.9, n: 0, to: [3.1, 2.95], power: 0.55 }] },
-  w2_3: { own: [[3, 4.6]], foe: [[3, 2.3, 'light'], [1.5, 1.5, 'light'], [4.5, 1.5, 'light']], beats: [{ at: 0.9, n: 0, to: [3, 2.3], power: 0.42 }] },
+  w2_2: { own: [[1.7, 4.7]], foe: [[3.1, 2.95], [1.4, 1.2]], with: [{ id: 'holes', params: { holes: [[4.1, 1.7, 0.5]], look: 'cup' } }], beats: [{ at: 0.9, n: 0, to: [3.1, 2.95], power: 0.55 }] },
+  // the pitch: one goes into the net, and another one is sent off for it
+  w2_3: { own: [[3, 4.6]], foe: [[3, 1.9, 'light'], [1.4, 2.3], [4.7, 2]], with: [{ id: 'goal', params: { from: 1.8, to: 4.2 } }], beats: [{ at: 0.8, n: 0, to: [3, 1.9], power: 0.45 }, { at: 1.9, turn: 'player' }] },
   w2_4: { own: [[2.2, 4.1]], foe: [[4.6, 2], [2.6, 2]], with: [{ id: 'conveyor', params: { belts: [[0, 2, 6, 2], [6, 4.1, 0, 4.1]], width: 1 } }], beats: [{ at: 0.35, turn: 'player' }, { at: 1.45, turn: 'npc' }] },
   // (it turns without a pause, faster than on the stage: the lane is shut, then open, and that is when to shoot)
   w2_5: { own: [[1.55, 5.2]], foe: [[1.55, 0.8], [4.8, 3.9]], with: [{ id: 'arm', params: { pivot: [3, 3], reach: 2.2, angle: -10, speed: 58, start: 0.1 } }], beats: [{ at: 1.55, n: 0, to: [1.55, 0.8], power: 0.8 }] },

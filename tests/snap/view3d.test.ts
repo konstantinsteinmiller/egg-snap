@@ -174,7 +174,7 @@ describe('the stage elements', () => {
   })
   it('all its moving parts fit into one mesh for one draw call', () => { for (const id of stages) { const { props } = show(worldOf(id)); expect(props.group.children.length, id).toBeLessThanOrEqual(40); if (props.group.children.length) expect(props.mesh.geometry.index!.count, id).toBe(props.group.children.reduce((n, o) => n + (o as Mesh).geometry.index!.count, 0)) } })
   it('draws bumpers exactly where and as large as they bounce', () => {
-    const w = worldOf('w1-4'), m = w.mechanics.find((q) => q.def.id === 'bumpers')!, posts = m.params.posts as [number, number][], { props } = show(w), R = (m.params.radius as number | undefined) ?? BUMPER_RADIUS
+    const w = worldOf('w3-2'), m = w.mechanics.find((q) => q.def.id === 'bumpers')!, posts = m.params.posts as [number, number][], { props } = show(w), R = (m.params.radius as number | undefined) ?? BUMPER_RADIUS
     posts.forEach(([x, y]) => { const o = props.group.children.find((c) => Math.abs(c.position.x - (x - 4)) < 1e-6 && Math.abs(c.position.z - (y - 4)) < 1e-6) as Mesh; o.geometry.computeBoundingBox(); expect(o.geometry.boundingBox!.max.x).toBeCloseTo(R, 2) })
   })
   it("a magnet's mark is its real reach; the arm's fan ends where the arm does", () => {

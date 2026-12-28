@@ -370,6 +370,18 @@ These came with the donor's roadmap. They are kept as reusable prompt wording an
 - [ ] #27
 - [ ] #28
 - [ ] #29
+- [ ] #tables Places and formations for the later stages. Stages 1-10 are built (28 Dec 2026): chessboard, bowling lane, breakfast table, hockey rink, park bench, harbour, mini golf, football pitch, checkout, Clank's works. Test those first (Player Fit Test on Poki), then pick from here. One place = a floor (`render/places.ts`), what stands round it (`view3d/places.ts`), a look for its bars, ONE rule of its own, a line-up, and a helper for each side (`setup.ts`).
+  - ~~**Football pitch**~~ → done 28 Dec 2026 as stage 8: an egg in the net counts double (a second one is sent off with a red card, so win check, pips and stars stayed as they are). The rival kept its V with a keeper on the line instead of 4-4-2.
+  - **Billiard table:** the diamond rack of nine (`RACK` in `stages/world1.ts`) and its helper, the wooden rack, were stage 4's until the rink came and wait here. The bumpers of the old Pinball Corner stand at the edge as cushions, the holes are pockets in the corners.
+  - **Curling sheet** (stage 11, its line-up is under #lineups): painted rings on the ice, the rink's boards can be used again.
+  - Keep a plain board for some stages in between: if every stage is a new place, none feels special.
+  - No basketball: a hoop needs a throw that goes up, and this game has none.
+  - The flat "New!" card (2D board, card switched off) still draws the old walls and bumpers for stages 3 and 4, and the light puck instead of the goal for stage 8.
+- [ ] #lineups A line-up of its own for each side on stages 11-30. Stages 1-10 are done (28 Dec 2026): twenty line-ups, no two alike. Rules: the middle stays open; what used to stand as a barrier between the two moves to the side or the board's edge; a few rails (`rails`, `railAt` in `mechanics/walls.ts`) catch some eggs at the edge, two to four per board, never symmetric; at least half of the edge stays open. After every change choose both helpers again (`SETUPS` and `MINE` in `setup.ts`), measure the stage and set its slack (`stages/ease.ts`).
+  - **From "Twelve lineups, ranked"** (`reports/places-10/index.html`): stage 11 seven in a ring round one, on curling rings; stage 20 the king in the middle, six round him; stage 21 two arcs of four behind the two magnet posts; stage 29 the mirror image of the player's own ten; stage 30 the master and his six as today.
+  - **Move out of the middle first:** the ice wall across the whole board (15, Frost Queen), the wall between the portals (18), the walls beside the gates (24), the two walls of the Mirror Match (29). A wall that has to stay turns or slides, so that there is always a way through.
+  - **Player's side:** stages 11-30 still use the old rows. The helpers are assigned and work with any line-up.
+  - **"Line formation" update:** a line-up the player chose needs a helper picked by its shape, not by its stage: rows trolley, wedge pigeons, ring toaster, scattered hen, two groups springs.
 
 - [ ] #keyboard-layout  build a controls key-rebinding tab on desktop like in   
   __p/mega-droid project, also add the automatic keyboard layout detection like implemented in mega-droid and make the game UI show the adjusted     

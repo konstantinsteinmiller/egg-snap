@@ -3,6 +3,7 @@
 import { BufferGeometry, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three'
 import { crateSize, curtainSize, DECK, extent, FLOES, FOLDS, MIRROR_H, mirrorSize, onTrolley, quilt, RINGS, shards, type MoveKind, type Spot } from '../setupMoves'
 import { Kit, shade, type PartLook } from './kit'
+import { pigeonKits, pigeonWhole } from './places'
 
 type P2 = [number, number]
 type V3 = [number, number, number]
@@ -201,8 +202,36 @@ const mirror = (line: readonly Spot[]): Kit[] => {
 const whirl = (): Kit[] => Array.from({ length: RINGS }, (_, i) => { const k = new Kit(), c = ['#ffffff', '#cfe9fb', '#e8f5ff'][i % 3]!, n = 26, g = new TubeGeometry(new CatmullRomCurve3(Array.from({ length: n }, (_, j) => { const a = (j / (n - 1)) * 5.1; return new Vector3(cos(a), 0.12 * sin(a * 2 + i), sin(a)) })), 40, 0.1, 8); const p = g.attributes.position!; for (let v = 0; v < p.count; v++) { const u = Math.floor(v / 9) / 40, t = Math.sqrt(Math.max(0, sin(u * PI))), a = u * 5.1, x = cos(a), y = 0.12 * sin(a * 2 + i), z = sin(a); p.setXYZ(v, x + (p.getX(v) - x) * t, y + (p.getY(v) - y) * t, z + (p.getZ(v) - z) * t) } k.add(g, c, { gloss: 0.4, foot: 0.85 }); polar(5, (a, j) => ball(k, 0.05, '#ffffff', [cos(a + i) * 1.2, 0.1 * sin(j * 3), sin(a + i) * 1.2], [1, 1, 1], { gloss: 0.3 }, 8)); return k })
 const BRIGHT = ['#e8574a', '#f1b83a', '#4aa7c9', '#7fbf5a'] as const, CANDY = ['#f0629a', '#ffb03a', '#6fc9b8', '#b27be0', '#f25c54'] as const
 
+// ── The places: hen, ball return, toaster, ice machine (each from the right, its face that way it goes: -x) ──
+const hen = (): Kit[] => {
+  const b = new Kit(), W = '#fbf4e4', LO = '#e9d9ba'; ball(b, 0.56, W, [0, 0.86, 0], [1.12, 0.86, 0.92], { gloss: 0.25, foot: 0.65 }, 24); ball(b, 0.34, W, [-0.42, 1.12, 0], [0.8, 1, 0.8], { gloss: 0.25, foot: 0.8 })
+  kits(5, (i) => pill(b, 0.075, 0.42, i % 2 ? LO : W, [0.6 + 0.05 * (2 - Math.abs(i - 2)), 1.16, (i - 2) * 0.12], [(i - 2) * 0.22, 0, -0.75], { gloss: 0.2, foot: 0.7 })); kits(9, (i) => ball(b, 0.12, i % 2 ? LO : W, [-0.1 + (i % 3) * 0.24, 0.6 + 0.02 * (i % 2), ((i - 4) / 4) * 0.4], [1.2, 0.6, 1], { gloss: 0.2 }, 8))
+  const w = new Kit(); ball(w, 0.3, LO, [0, -0.06, 0], [1.25, 0.8, 0.3], { gloss: 0.2, foot: 0.7 }); kits(3, (i) => pill(w, 0.07, 0.22, W, [0.24 + i * 0.05, -0.02 - i * 0.11, 0], [0, 0, PI / 2 - 0.25], { gloss: 0.2, scale: [1, 1, 0.5] }))
+  const l = new Kit(); rod(l, 0.035, 0.36, '#f0a53a', [0, -0.18, 0], [0, 0, 0], {}, 8); for (const [x, z] of [[-0.13, 0], [-0.1, 0.09], [-0.1, -0.09], [0.08, 0]] as const) pill(l, 0.026, 0.13, '#f0a53a', [x, -0.37, z], [0, -Math.atan2(z, x), PI / 2])
+  const h = new Kit(); ball(h, 0.25, W, [0, 0.42, 0], [1, 1.05, 0.95], { gloss: 0.3, foot: 0.8 }, 20); ball(h, 0.2, W, [0.06, 0.16, 0], [0.95, 1.2, 0.95], { gloss: 0.25, foot: 0.8 }); h.turned([[0.075, 0], [0.05, 0.12], [0, 0.2]], '#f6a52a', { at: [-0.22, 0.42, 0], turn: [0, 0, PI / 2 + 0.1], gloss: 0.6 }, 12)
+  kits(3, (i) => ball(h, 0.09, RED, [-0.1 + i * 0.1, 0.68 - Math.abs(i - 1) * 0.04, 0], [0.9, 1.25, 0.5], { gloss: 0.6 }, 12)); ball(h, 0.07, RED, [-0.2, 0.27, 0], [0.7, 1.3, 0.6], { gloss: 0.6 }, 10); for (const s of [-1, 1]) ball(h, 0.045, INK, [-0.15, 0.48, s * 0.165], [0.8, 1.2, 0.7], { gloss: 0.95, foot: 1 }, 10); return [b, w, w, l, l, h]
+}
+const ballReturn = (): Kit[] => {
+  const k = new Kit(), r = new Kit(), TEAL = '#1f7480'; k.box(1.7, 0.14, 1.5, 0.06, '#3a2a22', { at: [0.1, 0.07, 0], gloss: 0.4 }).box(1.35, 1.05, 1.4, 0.26, TEAL, { at: [0.25, 0.6, 0], gloss: 0.8, foot: 0.6 }).box(1.4, 0.12, 1.44, 0.05, CREAM, { at: [0.25, 0.86, 0], gloss: 0.6 })
+  k.add(new CircleGeometry(0.44, 32), '#140d14', { at: [-0.436, 0.56, 0], turn: [0, -PI / 2, 0], gloss: 0, foot: 1 }).torus(0.45, 0.07, GOLD, { at: [-0.44, 0.56, 0], turn: [0, PI / 2, 0], metal: 0.7, gloss: 0.85 }); flat(k, poly([[-0.98, -0.42], [-0.4, -0.5], [-0.4, 0.5], [-0.98, 0.42]], 0.08), 0.08, 0.13, '#8d98a3', { metal: 0.5, gloss: 0.8 })
+  for (const s of [-1, 1]) upright(k, star(0.24), 0.05, s * 0.725, '#ffd94a', { at: [0.3, 0.5, 0], gloss: 0.7, foot: 1 }, 0.012); kits(3, (i) => ball(k, 0.2, ['#e2452e', '#3478c4', '#7a4fb0'][i]!, [0.62, 1.2, (i - 1) * 0.4], [1, 1, 1], { gloss: 0.98, foot: 0.6 }))
+  rod(r, 0.1, 1.1, '#aab4bd', [0, 0, 0], [PI / 2, 0, 0], { metal: 0.6, gloss: 0.8 }); kits(4, (i) => r.box(0.215, 0.03, 0.9, 0.01, '#5c6670', { turn: [0, 0, (i * PI) / 4], gloss: 0.6 })); return [k, r]
+}
+const toaster = (): Kit[] => {
+  const k = new Kit(), C = '#e2563c', v = new Kit(), t = new Kit(), s = new Shape(); k.box(2.1, 1.05, 1.15, 0.3, C, { at: [0, 0.66, 0], gloss: 0.92, foot: 0.55 }).box(2.16, 0.14, 1.2, 0.06, '#dfe5ea', { at: [0, 0.24, 0], metal: 0.8, gloss: 0.9 }).box(1.7, 0.05, 0.86, 0.02, '#dfe5ea', { at: [0, 1.185, 0], metal: 0.8, gloss: 0.9, foot: 1 })
+  for (const z of [-0.2, 0.2]) k.box(1.4, 0.02, 0.2, 0, '#1a100c', { at: [0, 1.216, z], gloss: 0, foot: 1 }); for (const x of [-0.8, 0.8]) for (const z of [-0.42, 0.42]) rod(k, 0.11, 0.16, INK, [x, 0.08, z], [0, 0, 0], {}, 14); k.box(0.02, 0.62, 0.09, 0, INK, { at: [1.055, 0.72, 0], gloss: 0.1 })
+  for (const z of [-1, 1]) { ball(k, 0.1, INK, [-0.3, 0.74, z * 0.57], [0.9, 1.3, 0.3], { gloss: 0.95 }, 14); ball(k, 0.1, INK, [0.3, 0.74, z * 0.57], [0.9, 1.3, 0.3], { gloss: 0.95 }, 14); k.torus(0.2, 0.035, INK, { at: [0, 0.6, z * 0.58], turn: [0, 0, PI], gloss: 0.6 }, PI) }
+  v.box(0.24, 0.12, 0.42, 0.05, INK, { gloss: 0.7 }); s.moveTo(-0.38, 0); s.lineTo(0.38, 0); s.lineTo(0.36, 0.4); s.bezierCurveTo(0.48, 0.5, 0.42, 0.7, 0.24, 0.7); s.lineTo(-0.24, 0.7); s.bezierCurveTo(-0.42, 0.7, -0.48, 0.5, -0.36, 0.4); s.closePath(); upright(t, s, 0.12, 0, '#a8612a', { gloss: 0.15 }); t.box(0.6, 0.42, 0.135, 0.02, '#eebd74', { at: [0, 0.3, 0], gloss: 0.08, foot: 0.8 }); return [k, v, t, t]
+}
+const zamboni = (): Kit[] => {
+  const k = new Kit(), w = new Kit(), l = new Kit(), B = '#3478c4', W = '#f7fbff'; k.box(2.3, 0.5, 1.2, 0.1, B, { at: [0, 0.52, 0], gloss: 0.8, foot: 0.6 }).box(1.35, 0.66, 1.16, 0.14, W, { at: [-0.42, 0.98, 0], gloss: 0.8, foot: 0.75 }).box(1.37, 0.12, 1.18, 0.03, '#e2452e', { at: [-0.42, 0.88, 0], gloss: 0.7 }).box(0.55, 0.3, 0.8, 0.08, INK, { at: [0.62, 0.86, 0], gloss: 0.4 }).box(0.14, 0.44, 0.76, 0.06, INK, { at: [0.92, 1.08, 0], gloss: 0.4 })
+  k.box(0.46, 0.34, 1.36, 0.06, '#8d98a3', { at: [1.22, 0.22, 0], metal: 0.6, gloss: 0.8 }).box(0.1, 0.1, 1.42, 0.04, '#bfe6f7', { at: [1.44, 0.07, 0], gloss: 0.95, foot: 1 }).torus(0.16, 0.03, INK, { at: [0.3, 1.16, 0], turn: [0, PI / 2, 0.4], gloss: 0.5 }); rod(k, 0.03, 0.3, STEEL, [0.62, 1.36, 0], [0, 0, 0], { metal: 0.6 }); for (const s of [-1, 1]) ball(k, 0.1, '#fff2b0', [-1.13, 0.62, s * 0.4], [0.5, 1, 1], { gloss: 0.95, foot: 1 }, 12)
+  w.add(new CylinderGeometry(0.27, 0.27, 0.2, 20), INK, { turn: [PI / 2, 0, 0], gloss: 0.3 }).add(new CylinderGeometry(0.13, 0.13, 0.215, 14), '#dfe5ea', { turn: [PI / 2, 0, 0], metal: 0.6, gloss: 0.8 }).box(0.2, 0.05, 0.22, 0, '#8d98a3', { gloss: 0.6 }); ball(l, 0.12, '#ff9a2a', [0, 0.04, 0], [1, 1, 1], { gloss: 0.98, foot: 1 }); l.box(0.02, 0.14, 0.2, 0, '#fff2b0', { at: [0.1, 0.05, 0], gloss: 0.9, foot: 1 }); return [k, w, w, w, w, l]
+}
+
 /** All parts of a helper for a line-up. */
 export const MODELS: Readonly<Record<MoveKind, (line: readonly Spot[]) => Kit[]>> = {
+  hen, balls: ballReturn, toaster, zamboni, pigeons: (line) => { const b = pigeonWhole(), [, l, r] = pigeonKits() as [Kit, Kit, Kit, Kit]; return line.slice(0, 13).flatMap(() => [b, r, l]) },
   quilt: (line) => { const { n, pads } = quilt(line), c = [pad('#c9473c', GOLD), pad('#f1dfb8', RED), pad('#3d8792', GOLD), pad('#e3a63a', CREAM)]; return pads.map((_, j) => c[((j % n) + Math.floor(j / n) * 3) % 4]!) },
   plank: () => [plank(-1), plank(1)], crate, trolley, floe: floes, ship, mould, magnet, portal, hat, ufo, curtain, mirror, whirl,
   holes: (line) => { const k = hole(); return line.map(() => k) }, geese: (line) => { const k = wing(); return line.flatMap(() => [k, k]) }, bats: (line) => { const k = batWing(); return line.flatMap(() => [k, k]) },

@@ -7,6 +7,11 @@ export type UnitTypeId = 'normal' | 'bomb' | 'heavy' | 'light' | 'freezer' | 'sp
 /** The specials an NPC may fire (#worlds-7). */
 export type NpcSpecialId = 'bomb' | 'glue' | 'orbit'
 
+/** What the board is (roadmap "Places and formations", owner 28 Dec 2026): its floor and what stands round it
+ *  (render/places.ts, view3d/places.ts). Its rule (gutters, ice, walls, holes, a pigeon) is in `mechanics` like any other.
+ *  None: the chessboard. */
+export type PlaceId = 'bowling' | 'kitchen' | 'rink' | 'bench' | 'harbour' | 'golf' | 'pitch' | 'checkout' | 'forge'
+
 export interface UnitSpawn {
   /** Board units; the board spans [0, units]². */
   x: number
@@ -42,6 +47,8 @@ export interface StageDef {
   index: number
   /** Board side in units (default 8). */
   units?: number
+  /** What the board is (default: the chessboard). */
+  place?: PlaceId
   formation: { player: UnitSpawn[]; npc: UnitSpawn[] }
   mechanics?: StageMechanic[]
   ai: {
