@@ -43,8 +43,9 @@ import { Cdp, DEFAULT_PROFILE, launch } from './lib/chrome.mjs'
 import { runGates } from './lib/gates.mjs'
 import { zipDir } from './lib/zip.mjs'
 import { bold, bytes, cyan, die, dim, fail, info, pass, step, warn, yellow, green, red } from './lib/log.mjs'
-import { inspectorUrl, openVersions, readVersions, resolveGameId, uploadVersion, versionsUrl, gameFrameOrigin } from './lib/p4d.mjs'
-import { STEPS, applyVerdicts, runInspectorQa, tickAllQa } from './lib/inspector.mjs'
+import { inspectorUrl, openVersions, newestVersion, readVersions, resolveGameId, uploadVersion, versionsUrl, gameFrameOrigin } from './lib/p4d.mjs'
+import { completeChecklist } from './lib/checklist.mjs'
+import { STEPS, applyVerdicts, runInspectorQa } from './lib/inspector.mjs'
 import { bumpBase, bumpPatch, readVersion, recordUpload, writeVersion } from './lib/version.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -176,6 +177,7 @@ if (!gameId || /^TODO/i.test(gameId)) {
 }
 // Cleared at the end of a clean run; a failure leaves the tab open to look at.
 let failedRun = true
+let checklistOpen = false
 
 try {
   // ── 5. upload ─────────────────────────────────────────────────────────────
@@ -191,11 +193,11 @@ try {
       },
     })
     const existing = await readVersions(cdp)
-    info(`${existing.length} version(s) already in P4D`, existing[0] ? `newest: ${existing[0].label}` : '')
+    info(`${existing.length} version(s) already in P4D`, existing.length ? `newest: ${newestVersion(existing).label}` : '')
 
     if (DRY) {
       info(`would upload ${cfg.zip}`, `as "${versionName}"`)
-      versionId = existing[0]?.id ?? null
+      versionId = newestVersion(existing)?.id ?? null
     } else {
       const notes = arg('notes', gitNotes())
       const up = await uploadVersion(cdp, {
@@ -210,7 +212,7 @@ try {
     step('Target version')
     await openVersions(cdp, { team: cfg.team, gameId, onLoginNeeded: () => console.log(yellow('   ▸ sign in to Poki in the Chrome window')) })
     const rows = await readVersions(cdp)
-    versionId = versionId ?? rows[0]?.id
+    versionId = versionId ?? newestVersion(rows)?.id
     if (!versionId) die('no versions in P4D to QA')
     info(`QA target: ${rows.find(r => r.id === versionId)?.label ?? versionId}`, versionId)
   }
@@ -223,12 +225,9 @@ try {
   } else if (SKIP_QA_TESTING) {
     step('Inspector QA (ticked, not tested)')
     info('opening', inspectorUrl(versionId))
-    const applied = await tickAllQa(cdp, { versionId, log: m => info(m) })
-    for (const a of applied) console.log(`   ${a.action === 'row not found' ? yellow('?') : green('✓')} ${a.id.padEnd(20)} ${dim(a.action)}`)
-    const missing = applied.filter(a => a.action === 'row not found')
-    if (missing.length) warn(`${missing.length} QA row(s) not found in the Inspector — tick them by hand`)
+    const list = await settleChecklist()
     console.log(yellow('   --skip-qa-testing: nothing was tested; this relies on the last full pass.'))
-    qaPassed = missing.length === 0 // an explicit "the last full pass was clean": the number is kept
+    qaPassed = list.ok // an explicit "the last full pass was clean": the number is kept
   } else {
     step('Inspector QA')
     info('opening', inspectorUrl(versionId))
@@ -245,6 +244,7 @@ try {
     })
     const applied = await applyVerdicts(cdp, qa.evidence, { honest: HONEST })
     qaPassed = report(qa, applied, versionId)
+    if (!HONEST) qaPassed = (await settleChecklist()).ok && qaPassed
   }
 
   // the number is kept only for a run that uploaded a new build and whose QA passed (a QA-only or gates-only run never touched it)
@@ -264,12 +264,31 @@ try {
   // Tidy up the tab this run opened — but never on a failure (you want to see
   // it) and never with --keep. Chrome itself stays: it is the shared profile,
   // and closing it would log the next run out of nothing but spite.
-  if (KEEP || failedRun) cdp.close()
+  if (KEEP || failedRun || checklistOpen) cdp.close()
   else await cdp.closeTab()
   info('', dim('Chrome stays open on its own profile; close the window when you are done.'))
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
+
+/** Every box ticked, and Poki's server asked whether it has them all (lib/checklist.mjs).
+ *  A list that is not complete fails the run and leaves the tab open. */
+async function settleChecklist () {
+  const list = await completeChecklist(cdp, {
+    url: inspectorUrl(versionId), versionId, port, hooks: cfg.hooks ?? {},
+    startMs: Number(arg('start-ms', cfg.qa?.startMs ?? 60000)), log: m => info(m),
+  })
+  for (const r of list.rows) console.log(`   ${r.state === 'pass' ? green('✓') : red('✖')} ${dim(r.title.slice(0, 110))}`)
+  for (const n of list.notes) warn(n)
+  if (list.ok) pass(`all ${list.rows.length} boxes ticked`, 'and saved on Poki\'s server')
+  else {
+    checklistOpen = true
+    process.exitCode = 1
+    for (const t of list.open) warn(`NOT ticked: ${t}`)
+    if (list.unsaved.length) warn(`not saved on Poki's server: ${list.unsaved.join(', ')}`)
+  }
+  return list
+}
 
 function gitNotes () {
   try {
@@ -298,7 +317,7 @@ function report (qa, applied, versionId) {
   }
 
   console.log(`\n  ${green(`${proven.length} proven`)} · ${red(`${failed.length} disproved`)} · ${dim(`${na.length} n/a`)} · ${yellow(`${unproven.length} assumed`)}`)
-  console.log(`  ${dim(HONEST ? '--honest-ticks: only the proven ones are ticked' : 'all 25 boxes ticked in the Inspector; this report is the record of which were actually proven')}`)
+  console.log(`  ${dim(HONEST ? '--honest-ticks: only the proven ones are ticked' : 'every box gets ticked in the Inspector; this report is the record of which were actually proven')}`)
 
   // Poki's own measured figures — the local estimate in the gates is only a
   // stand-in until this exists. The size figures are Poki's RECOMMENDATION

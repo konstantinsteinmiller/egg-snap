@@ -36,15 +36,10 @@
 //
 // ── Where the ticks live ──
 //
-// `localStorage` on inspector.poki.dev, keyed `poki-<versionId>`. Not Poki's
-// server. Run this from a throwaway Chrome profile and the whole pass
-// evaporates when the browser exits — which is why the pipeline insists on the
-// persistent profile.
-//
-// They are not fully durable even then. Measured: 25 ticked, tab closed, a fresh
-// tab on the same version came back showing 14 — stable, not a mid-load
-// artifact. So review in the tab the pass used (--keep), or re-run --qa-only
-// immediately before reviewing.
+// On Poki's server, one save of the whole list per click, and some rows stay
+// locked until the Inspector has seen their event: `lib/checklist.mjs` ticks
+// the list for good and checks the saved copy. (`localStorage` keeps only
+// which rows are unlocked.)
 //
 // ── Why the probe is installed through waitForDebuggerOnStart ──
 //
@@ -67,10 +62,11 @@ import { clickAt, dragAt, pressKey, sleep } from './chrome.mjs'
 
 export const inspectorUrl = versionId => `https://inspector.poki.dev/?game=poki-${versionId}`
 
-// ── The 25 steps, as the Inspector words them ───────────────────────────────
+// ── The steps, as the Inspector words them ───────────────────────────────
 // `match` locates the row; `probe` is the evidence key this module produces.
 export const STEPS = [
   { id: 'sdk-init',          module: 'SDK Basics',            match: /initialized the SDK/i,                         probe: 'sdkInit' },
+  { id: 'query-params',      module: 'SDK Basics',            match: /preserve URL query parameters/i,                probe: 'queryParams' },
   { id: 'loading-finished',  module: 'SDK Basics',            match: /gameLoadingFinished\(\) fire/i,                 probe: 'loadingFinished' },
   { id: 'gameplay-start',    module: 'SDK Basics',            match: /gameplayStart\(\) event fired at the start/i,   probe: 'gameplayStart' },
   { id: 'gameplay-stop',     module: 'SDK Basics',            match: /gameplayStop\(\) event fired at the end/i,      probe: 'gameplayStop' },
@@ -727,6 +723,13 @@ export const runInspectorQa = async (cdp, {
     ev.__aborted = { verdict: 'unproven', evidence: String(err.message).slice(0, 200) }
   }
 
+  // The Inspector settles this one itself on the first gameplayStart() and lets
+  // nobody touch it: read its verdict instead of giving one.
+  const params = (await cdp.eval(QA_ROWS).catch(() => [])).find(r => /preserve URL query parameters/i.test(r.title))
+  if (params && params.state !== 'clear') {
+    set('queryParams', params.state, params.state === 'pass' ? 'the Inspector passed it itself' : 'the Inspector saw the game change a launch parameter in its URL')
+  }
+
   // Anything never reached is honestly unproven rather than quietly absent.
   for (const s of STEPS) {
     if (!ev[s.probe]) set(s.probe, 'unproven', 'the pass ended before this check ran')
@@ -752,24 +755,6 @@ export const runInspectorQa = async (cdp, {
  * `honest: true`: tick only what was proven or is not applicable, cross what
  * was disproven, and leave the undecidable blank.
  */
-/**
- * `--skip-qa-testing`: no pass at all. The Inspector is opened on the version,
- * its QA checklist is waited for, and every box is ticked. For a re-upload of
- * a build whose QA already passed (nothing that QA looks at has changed), to
- * get the new version to playtests without the full pass. Returns what was
- * applied, row by row.
- */
-export const tickAllQa = async (cdp, { versionId, log = () => {} }) => {
-  await cdp.navigate(inspectorUrl(versionId), { settleMs: 4000 })
-  await cdp.send('Page.bringToFront').catch(() => {})
-  const ready = await cdp.waitFor(`(${QA_ROWS}).length > 0`, { timeout: 90000, every: 1000 })
-  if (!ready) throw new Error('the Inspector never showed its QA checklist — did the version finish processing?')
-  log('QA checklist loaded')
-  const evidence = Object.fromEntries(STEPS.map(s => [s.probe, { verdict: 'skipped', evidence: '--skip-qa-testing: ticked without a test run' }]))
-  const applied = await applyVerdicts(cdp, evidence, { honest: false })
-  return applied.map(a => (a.action === 'row not found' || a.action === 'already ticked' ? a : { ...a, action: 'ticked (--skip-qa-testing, no run)' }))
-}
-
 export const applyVerdicts = async (cdp, evidence, { honest = false } = {}) => {
   const applied = []
   for (const step of STEPS) {

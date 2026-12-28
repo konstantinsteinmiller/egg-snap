@@ -192,6 +192,13 @@ const READ_ROWS = `(() => {
 
 export const readVersions = cdp => cdp.eval(READ_ROWS)
 
+/** The one uploaded last. NOT the first row: Poki lists the live version on top
+ *  (seen 2026-12-26: 2.8.3 over 3.1.1). By the row's date, else by its place. */
+export const newestVersion = (rows) => {
+  const when = r => Date.parse((/\d{1,2} \w{3} \d{4}, \d{2}:\d{2}/.exec(r.text ?? '') ?? [''])[0].replace(',', '')) || 0
+  return [...rows].sort((a, b) => when(b) - when(a))[0]
+}
+
 /** True once the page is the real Versions page and not an SSO hop. */
 const isSignedIn = async cdp => {
   const href = await cdp.eval('location.href')
