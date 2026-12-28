@@ -1,4 +1,4 @@
-// The camera goes in for half a second on an egg that teeters on the board's edge (useSnapComedy.ts, at most every 6 s).
+// The camera goes in for half a second on an egg that teeters on the board's edge (useSnapComedy.ts, one in three).
 // The picture is scaled and moved as a whole (the seat stays, so pulls and overlays keep their coordinates).
 // Never on the big egg's face: it did after a double hit, and was annoying after the first time (owner 28 Dec 2026).
 export const CLOSE_IN = 0.25, CLOSE_HOLD = 0.5, CLOSE_OUT = 0.25, CLOSE_S = CLOSE_IN + CLOSE_HOLD + CLOSE_OUT

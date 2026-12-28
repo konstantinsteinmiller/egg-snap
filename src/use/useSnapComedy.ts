@@ -23,7 +23,9 @@ const REPLY_SFX: Record<Reply | 'glass', [string, number, number?]> = {
 const DOZE_S = 14, SNEAK_S = 1.1
 /** An entrance waits for the first frame that came this quickly after the one before (s), but no longer than SETTLE_S. */
 const SMOOTH_S = 0.09, SETTLE_S = 1.2
-/** The camera goes in on a teetering egg at most this often (s). */
+/** The camera goes in on the first of every three teetering eggs (owner 28 Dec 2026: each time was too much), and never
+ *  twice within so many seconds. */
+export const WATCH_ONE_IN = 3
 const WATCH_EVERY_S = 6
 
 export interface ComedyHost {
@@ -43,7 +45,7 @@ export interface ComedyHost {
 export const useSnapComedy = (h: ComedyHost) => {
   const { engine, playSound } = h, stage = new Comedy(), now = (): number => performance.now() / 1000
   hostPlay.act = (t) => stage.at(t)
-  let daring = false, sat = '', id = '', timers: number[] = [], watchedAt = -99, gasped = false
+  let daring = false, sat = '', id = '', timers: number[] = [], watchedAt = -99, teeters = 0, gasped = false
   const later = (s: number, f: () => void): void => { timers.push(window.setTimeout(f, s * 1000)) }
   const clear = (): void => { for (const t of timers) clearTimeout(t); timers = [] }
   const act = (kind: ActKind, sound?: [string, number, number?]): boolean => { if (!h.active() || !stage.play(kind, now())) return false; if (sound) playSound(...sound); return true }
@@ -133,7 +135,7 @@ export const useSnapComedy = (h: ComedyHost) => {
     if (!h.active()) return
     if (what === 'teeter') {
       playSound('snap/drumroll', 0.05)
-      if (p && !engine.isDragging.value && now() - watchedAt > WATCH_EVERY_S) { watchedAt = now(); h.table()?.closeUp(p.id) }
+      if (p && teeters++ % WATCH_ONE_IN === 0 && !engine.isDragging.value && now() - watchedAt > WATCH_EVERY_S) { watchedAt = now(); h.table()?.closeUp(p.id) }
     } else if (what === 'saved') playSound('snap/phew', 0.05, p?.owner === 'player' ? 1.15 : 0.9)
     else if (what === 'block') { playSound('snap/shield', 0.07); h.shake('small'); act('dodge') }
     else if (what === 'perfect') { playSound('snap/parry', 0.07); h.shake('strong'); act('gasp') }

@@ -257,3 +257,6 @@ pasted image.)
 - 17:56 [Image #16] 2x button is not using the button ui, check others
 - 18:07 I cannot drag the egg in this corner with a mouse, there is clearly a bug[Image #17].
 - 18:36 commit this and push, then run deploy-quick to Poki
+- 18:38 remove the zoom in on the big egg for his emotions, its quite annoying after the first time.
+- 18:44 remove the teeter zoom too
+- 18:44 make the teeter zoom only happen 1 in 3 times
