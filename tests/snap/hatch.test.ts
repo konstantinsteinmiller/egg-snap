@@ -1,6 +1,6 @@
 // Egg Surprise (owner 27 Dec 2026): a broken one leaves half a shell and Tock, the wind-up toy (view3d/hatch.ts); and
-// the close-up of the big egg after a big hit (view3d/closeUp.ts).
-import { existsSync, statSync } from 'node:fs'
+// the close-up of an egg teetering on the edge (view3d/closeUp.ts).
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PUCK_SKIN_MAP } from '@/game/snap/cosmetics'
 import type { Puck } from '@/game/snap/types'
@@ -35,7 +35,11 @@ describe('Egg Surprise', () => {
   })
 })
 
-describe('the close-up of the big egg', () => {
+describe('the close-up of a teetering egg', () => {
+  it('never goes in on the big egg (owner 28 Dec 2026: annoying after the first time)', () => {
+    expect(readFileSync('src/views/SnapScene.vue', 'utf8')).not.toMatch(/\.closeUp\(/)
+    expect(readFileSync('src/game/snap/view3d/index.ts', 'utf8')).toMatch(/closeUp\(piece: number\)/)
+  })
   it('goes in, holds and comes back within a second, never past the stage\'s edges', () => {
     const W = 1280, H = 720, at = { x: 170, y: 330 }
     expect(CLOSE_S).toBeLessThanOrEqual(1)

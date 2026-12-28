@@ -254,3 +254,6 @@ pasted image.)
 - 16:45 do #tables for stages 6-10 too, so we are in line with the #lineups task, then I run a Player Fit Test on Poki.
 - 17:19 /btw what is the estimated time left?
 - 17:20 commit and push and run deploy-quick to Poki when done with all
+- 17:56 [Image #16] 2x button is not using the button ui, check others
+- 18:07 I cannot drag the egg in this corner with a mouse, there is clearly a bug[Image #17].
+- 18:36 commit this and push, then run deploy-quick to Poki

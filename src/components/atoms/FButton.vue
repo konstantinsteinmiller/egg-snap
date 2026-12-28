@@ -2,28 +2,24 @@
 /**
  * The Rune Forge button (the Trials of Faith `.rk-btn` pattern, re-skinned).
  *
- * Tones: `gold` wears the painted AMBER gem slab (`--rk-btn-primary`), `gem`
- * the painted walnut slab (`--rk-btn-walnut`, UIA-02); the others are candy gems drawn
- * in CSS (moss, ember, violet, stone). A disabled button still answers a tap:
- * it shakes and plays the deny sound instead of doing nothing. `rewarded`
- * adds the film badge of a rewarded ad. Legacy props (`type`, `variant`,
- * `colorFrom/To`, `shadowColor`) keep working.
+ * Every tone wears a PAINTED slab: `gold` the amber gem, `gem` the walnut one
+ * (UIA-02), `leaf` the green one (chosen, or a free extra), `danger` the brick
+ * one. There is no CSS-drawn tone any more (owner 28 Dec 2026: the ×2 button
+ * was one and looked like another game's); a new tone needs a painted slab first.
+ * A disabled button still answers a tap: it shakes and plays the deny sound
+ * instead of doing nothing. `rewarded` adds the film badge of a rewarded ad.
  */
 import { computed, ref } from 'vue'
 import useSounds from '@/use/useSound'
 import IconMovie from '@/components/icons/IconMovie.vue'
 
-type Tone = 'gold' | 'gem' | 'leaf' | 'danger' | 'moss' | 'ember' | 'violet' | 'stone'
+type Tone = 'gold' | 'gem' | 'leaf' | 'danger'
 
 interface Props {
   label?: string
   tone?: Tone
   type?: 'primary' | 'secondary'
-  variant?: 'default' | 'brawl'
   isDisabled?: boolean
-  colorFrom?: string
-  colorTo?: string
-  shadowColor?: string
   size?: 'sm' | 'md' | 'lg' | 'xl'
   attention?: boolean
   rewarded?: boolean
@@ -34,7 +30,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   label: '',
   type: 'primary',
-  variant: 'default',
   size: 'md',
   attention: false,
   rewarded: false
@@ -44,15 +39,6 @@ const emit = defineEmits(['click'])
 const { playSound } = useSounds()
 
 const tone = computed<Tone>(() => props.tone ?? (props.type === 'secondary' ? 'gem' : 'gold'))
-
-// A legacy custom colour pair paints a candy gem in those colours.
-const customStyle = computed(() => {
-  if (!props.colorFrom && !props.colorTo) return undefined
-  return {
-    '--rk-fill': `linear-gradient(180deg, ${props.colorFrom ?? props.colorTo}, ${props.colorTo ?? props.colorFrom})`,
-    '--rk-lip': props.shadowColor ?? 'rgba(0, 0, 0, 0.28)'
-  }
-})
 
 const refusing = ref(false)
 const tap = (): void => {
@@ -71,8 +57,7 @@ const tap = (): void => {
   div.f-button-wrap(:class="{ 'is-attention': attention && !isDisabled }")
     button.f-button(
       type="button"
-      :class="[`tone-${tone}`, `size-${size}`, { 'is-off': isDisabled, 'is-custom': !!customStyle, 'is-refusing': refusing }]"
-      :style="customStyle"
+      :class="[`tone-${tone}`, `size-${size}`, { 'is-off': isDisabled, 'is-refusing': refusing }]"
       :aria-disabled="isDisabled || undefined"
       :aria-label="ariaLabel || undefined"
       @click="tap"
@@ -139,9 +124,6 @@ const tap = (): void => {
   --rk-lip: #c2700e
   --fb-art: var(--rk-btn-primary)
   border-image: var(--rk-btn-primary) 26% 19% fill / 0.6em 1.3em stretch
-  &:not(.is-custom)
-    background: none
-    box-shadow: none
   .f-button__text
     color: #fff8e0
     text-shadow: rk-outline(0.08em, #6a2e04), 0 0.1em 0 #4a1e02
@@ -166,8 +148,6 @@ const tap = (): void => {
   --rk-lip: #8f2414
   --fb-art: var(--rk-btn-brick)
   border-image: var(--rk-btn-brick) 26% 19% fill / 0.6em 1.3em stretch
-  &:not(.is-custom)
-    background: none
   .f-button__text
     color: #fff4e0
     text-shadow: rk-outline(0.08em, #5a0f06), 0 0.1em 0 #3a0802
@@ -179,8 +159,6 @@ const tap = (): void => {
   --rk-lip: #4a7a12
   --fb-art: var(--rk-btn-primary-on)
   border-image: var(--rk-btn-primary-on) 26% 19% fill / 0.6em 1.3em stretch
-  &:not(.is-custom)
-    background: none
   .f-button__text
     color: #fff8e0
     text-shadow: rk-outline(0.08em, #26400a), 0 0.1em 0 #1a2e06
@@ -208,34 +186,15 @@ const tap = (): void => {
 // at the same scale, has its joints where the first is solid and vice versa:
 // together they cover every pixel. Under the label (the text comes later).
 .tone-gold, .tone-gem, .tone-leaf, .tone-danger
-  &:not(.is-custom)::before
+  background: none
+  box-shadow: none
+  &::before
     content: ''
     position: absolute
     inset: -0.11em
     pointer-events: none
     border: 1px solid transparent
     border-image: var(--fb-art) 30% 23% fill / 0.6923em 1.5737em stretch
-  &:not(.is-custom)
-    background: none
-    box-shadow: none
-
-.tone-moss
-  --rk-fill: var(--rk-grad-moss)
-  --rk-lip: #2f8a24
-.tone-ember
-  --rk-fill: var(--rk-grad-ember)
-  --rk-lip: #b44a10
-.tone-violet
-  --rk-fill: var(--rk-grad-violet)
-  --rk-lip: #6a3cc0
-.tone-stone
-  --rk-fill: var(--rk-grad-stone)
-  --rk-lip: var(--rk-bronze-deep)
-  box-shadow: inset 0 0 0 0.12em var(--rk-bronze), inset 0 -0.2em 0 var(--rk-bronze-deep), 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3)
-
-// A custom colour pair never wears a painted slab.
-.is-custom
-  border-image: none
 
 // ─── Off: the painted dull slab, still tappable (it refuses) ──────────────
 .is-off
@@ -256,16 +215,17 @@ const tap = (): void => {
 // ─── The rewarded film badge (top-right) ──────────────────────────────────
 .f-button__film
   position: absolute
-  top: -0.55em
-  right: -0.55em
-  width: 1.7em
-  height: 1.7em
-  padding: 0.2em
+  top: -0.8em
+  right: -0.8em
+  width: 2.2em
+  height: 2.24em
+  padding: 0.33em
   border-radius: 50%
   display: grid
   place-items: center
-  background: radial-gradient(circle at 50% 38%, #3e5170, #1a2436 72%)
-  box-shadow: inset 0 0 0 0.1em var(--rk-bronze), 0 0 0 0.08em var(--rk-ink), var(--rk-depth-1)
+  // the kit's painted round button (it was a disc drawn in CSS)
+  background: var(--rk-btn-round) center / 100% 100% no-repeat
+  filter: drop-shadow(0 0.08em 0.06em rgba(0, 0, 0, 0.45))
   :deep(img)
     width: 100%
     height: 100%

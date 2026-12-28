@@ -90,7 +90,8 @@ const press = (id: SpecialId): void => {
     flex-wrap: wrap-reverse
     row-gap: 0.6rem
     max-width: 14.7rem
-  pointer-events: auto
+  // the gaps let a press through to the table (the scene gives the buttons theirs back)
+  pointer-events: none
 .special-btn
   // The kit's painted round disc (special-ring from ui-todo UI-01 when it
   // ships), the painted puck and emblem inside.

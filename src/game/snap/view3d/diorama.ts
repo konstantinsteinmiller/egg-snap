@@ -106,7 +106,7 @@ export class Diorama {
   backdrop: { picture: Backdrop; dpr: number } | null = null; private shown = ''
   private floor: Marks; private mid: Marks; private over: Marks
   private table: Table; private props = new Props(); private air = new Airship(); private eggs: Eggs; private lives = new Lives(); private light: Light; private hands: Hands; private holds: Hold[] = []
-  /** Where the big egg's middle is on the stage (css px), for its close-up. */ hostAt: { x: number; y: number } | null = null; private hatchery = new Hatchery(); private last = 0; private hostHop = 0; private show: Show | null = null
+  private hatchery = new Hatchery(); private last = 0; private hostHop = 0; private show: Show | null = null
   private toys: Toys; private gel: Gel; private broken = new Broken(); private headed = new Map<number, { kind: string; at: number }>()
   private helper = new Helper(); private butler = new Helper(); /** The player's own line-up, as its helper sees it (`roundOf`). */ private mineup = new Map<number, number>(); private mine: Spot[] = []; /** The line-up as it was set: which egg is which. */ private lineup = new Map<number, number>(); /** … and where, on the table. */ private line: Spot[] = []; /** Where a hat sits on the big egg. */ private head: Place | null = null;
   private flyers = new Flyers(); private fear: { k: number; x: number; z: number; dx: number; dz: number } | null = null; private danced = false; private tiptoe = 0; private matchOf: unknown = null; /** Where a piece stands on the stage (css px), for the close-up. */ watched: { id: number; at: { x: number; y: number } | null } = { id: -1, at: null }
@@ -480,7 +480,7 @@ export class Diorama {
     })
   }
   private host(f: Frame): void {
-    const h = this.show!.host, v = this.home!; this.hostAt = null; if (!h || h.box.w < 30) return
+    const h = this.show!.host, v = this.home!; if (!h || h.box.w < 30) return
     const m = this.o.shelf.model(h.skin, 'npc'); if (!m) { this.head = null; return }
     const H = v.units / 2, wide = this.W > this.H * 1.05, foot = unproject(v, h.box.left + h.box.w / 2 - this.origin.x, h.box.top + h.box.h - this.origin.y, -SLAB); let x = foot.x - H, z = foot.y - H
     const per = scaleAt(v, foot.x, foot.y, -SLAB); let r = (Math.min(h.box.h * 0.92, h.box.w * 1.1) / per) * 0.36; if (!wide) { x = 0; z = -(H + 0.62 + r * 0.95) } else r = h.box.h / HOST_BOX / per // (view/hostSpot.ts chose the spot)
@@ -498,7 +498,6 @@ export class Diorama {
     // walked round behind it: it would stand before the board, so one looks through it
     const c = this.view!, cx = Math.sin(c.yaw), cz = Math.cos(c.yaw)
     o.alpha = 1 - 0.78 * ease((x * cx + z * cz - H * 0.35) / (H * 0.5)) * ease((H + r * 0.7 - Math.abs(x * cz - z * cx)) / (H * 0.4))
-    const mid = project(v, x + H, z + H, -SLAB + r * 1.35); this.hostAt = { x: mid.x + this.origin.x, y: mid.y + this.origin.y }
     if (o.alpha > 0.9) {
       const [snot, rest] = [bits.filter((b) => b.art.includes('bubble')), bits.filter((b) => !b.art.includes('bubble'))]; this.bits(rest, o.x, o.y, o.z, r, f)
       if (m.top > 1.5 && act && (act.kind === 'nap' || act.kind === 'wake')) this.snore(m, o, snot[0], now - act.at, act.kind === 'wake', f)

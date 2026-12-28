@@ -32,7 +32,7 @@ export interface ComedyHost {
   active: () => boolean
   playSound: (name: string, volume?: number, rate?: number) => void
   shake: (how: 'small' | 'strong') => void
-  table: () => { closeUp: (piece?: number) => void } | null
+  table: () => { closeUp: (piece: number) => void } | null
   /** Nobody has been to this stage yet. */
   fresh: (stageId: string) => boolean
   /** The helper set the table (game/snap/setup.ts): it was watched to its end, or a shot cut it short. */

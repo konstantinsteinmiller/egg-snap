@@ -66,6 +66,7 @@ import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import TreasureChest from '@/components/organisms/TreasureChest.vue'
 import AdRewardButton from '@/components/organisms/AdRewardButton.vue'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
+import FButton from '@/components/atoms/FButton.vue'
 import FIconButton from '@/components/atoms/FIconButton.vue'
 import FHudSquare from '@/components/atoms/FHudSquare.vue'
 import FReward from '@/components/atoms/FReward.vue'
@@ -614,11 +615,11 @@ watch(phase, (now, before) => {
   if (now === 'npc_launched') pucksBeforeShot = engine.playerPucksLeft.value
   if (now === 'player_launched' || now === 'npc_launched') eggLostThisShot = 0
   if (before === 'player_launched' && now !== 'game_over' && shotKills.value === 0) reactEgg('taunt', 1300)
-  // A big hit: the camera goes in on the egg's face, in the pause before its turn (view3d/closeUp.ts).
+  // A big hit shocks the big egg. The camera stays where it is: going in on the face was annoying after the first time
+  // (owner 28 Dec 2026).
   if (before === 'player_launched' && now !== 'game_over' && shotKills.value >= 2 && landscape.value && !versus.value && !online.value) {
     // (set past reactEgg: a grumble that is still running would keep the shocked face away)
     eggReact.value = { emotion: 'hit', ms: 1100, at: performance.now() }
-    table3d.view()?.closeUp()
   }
   if (before === 'npc_launched' && now !== 'game_over' && engine.playerPucksLeft.value === pucksBeforeShot) reactEgg('sad', 900)
   // …and cheers when its shot knocked one of yours off (#base-79).
@@ -2402,8 +2403,8 @@ onBeforeUnmount(() => {
       div.online-tray(v-if="online && inMatch")
         div.online-tray__list(v-if="emoteTray")
           template(v-if="!pvp.chatDisabled.value")
-            button.emote-chip.game-text(v-for="id in EMOTES" :key="id" type="button" @click="sendEmote(id)") {{ t('snap.online.emote.' + id) }}
-          button.emote-chip.is-giveup.game-text(type="button" @click="giveUp") {{ giveUpAsk ? t('snap.online.surrenderAsk') : t('snap.online.surrender') }}
+            FButton(v-for="id in EMOTES" :key="id" size="sm" tone="gem" @click="sendEmote(id)") {{ t('snap.online.emote.' + id) }}
+          FButton(size="sm" tone="danger" @click="giveUp") {{ giveUpAsk ? t('snap.online.surrenderAsk') : t('snap.online.surrender') }}
         button.map-btn(type="button" :aria-label="t('snap.online.emotes')" :aria-expanded="emoteTray" @click="emoteTray = !emoteTray; giveUpAsk = false")
           FHudSquare(tone="ochre" icon="emote")
             svg(viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" aria-hidden="true")
@@ -2679,10 +2680,11 @@ onBeforeUnmount(() => {
   display: flex
   align-items: center
   gap: 0.5rem
-  padding: 0.5rem 1.4rem 0.5rem 0.8rem
-  border-radius: 1rem
-  background: linear-gradient(180deg, rgba(70, 140, 196, 0.95), rgba(26, 66, 112, 0.95))
-  box-shadow: 0 0 0 0.18rem #eaf8ff, 0 0.8rem 1.6rem rgba(0, 0, 0, 0.45)
+  // the kit's painted teal badge
+  padding: 0.75rem 2rem 0.75rem 1.4rem
+  border: 1px solid transparent
+  border-image: var(--rk-turn-badge-player) 44% 15% fill / 1.45rem 1.65rem stretch
+  filter: drop-shadow(0 0.4rem 0.6rem rgba(0, 0, 0, 0.45))
   transform: translate(-50%, -50%)
   pointer-events: none
   animation: frozen-skip-in 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) both
@@ -2817,8 +2819,12 @@ onBeforeUnmount(() => {
   display: flex
   justify-content: space-between
   align-items: flex-start
+// The boxes of the HUD let every press through to the table; only what can be pressed takes one. A column is as wide
+// as its widest row, and its empty part lay over the board: the egg in the near right corner could not be grabbed once
+// the player owned a few specials (owner 28 Dec 2026, Image 17).
+.snap-hud, .snap-corner
   pointer-events: none
-  > *
+  :deep(button), :deep(.coin-badge)
     pointer-events: auto
 .hud-right
   display: flex
@@ -2946,11 +2952,15 @@ onBeforeUnmount(() => {
   position: absolute
   left: 50%
   bottom: calc(100% + 6px)
-  padding: 0.3rem 0.7rem
-  border-radius: 0.8rem
-  border: 2px solid #0f1a30
-  background: #fff
-  color: #0f1a30
+  // the kit's painted paper tip, dark ink lettering
+  padding: 0.5rem 0.9rem 0.45rem
+  border: 1px solid transparent
+  border-image: var(--rk-tip-plate) 18% 11% fill / 0.45rem 0.45rem stretch
+  color: #2b1a10
+  // dark ink on paper needs no ink ring (.game-text would smear it)
+  &.game-text
+    text-shadow: none
+    -webkit-text-stroke: 0
   font-size: 0.9rem
   font-weight: 900
   white-space: nowrap
@@ -2964,11 +2974,14 @@ onBeforeUnmount(() => {
   top: calc(64px + env(safe-area-inset-top, 0px))
   left: 50%
   z-index: 40
-  padding: 0.45rem 1rem
-  border-radius: 999px
-  background: rgba(229, 72, 77, 0.92)
-  color: #fff
-  font-weight: 800
+  // the kit's painted red pill, cream lettering in an ink ring
+  padding: 0.6rem 1.6rem 0.55rem
+  border: 1px solid transparent
+  border-image: var(--rk-badge-pill) 32% 25% fill / 0.55rem 0.95rem stretch
+  color: #fff4dc
+  white-space: nowrap
+  text-shadow: 0.09em 0 0 #3a0f06, -0.09em 0 0 #3a0f06, 0 0.09em 0 #3a0f06, 0 -0.09em 0 #3a0f06, 0 0.13em 0 #3a0f06
+  font-weight: 900
   transform: translateX(-50%)
   pointer-events: none
 .online-tray
@@ -2981,18 +2994,6 @@ onBeforeUnmount(() => {
   flex-direction: column
   align-items: flex-end
   gap: 0.3rem
-.emote-chip
-  padding: 0.35rem 0.8rem
-  border: 2px solid #0f1a30
-  border-radius: 999px
-  background: #fff
-  color: #0f1a30
-  font-size: 0.9rem
-  font-weight: 900
-  cursor: pointer
-  &.is-giveup
-    background: #e5484d
-    color: #fff
 @keyframes emote-pop
   from
     transform: translateX(-50%) scale(0.5)

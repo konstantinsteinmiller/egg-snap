@@ -186,17 +186,17 @@ defineExpose({ coinEl })
     div.result__offer(v-if="offer" @pointerdown.capture="onPress('ad')")
       FButton(
         size="sm"
-        tone="moss"
+        tone="leaf"
         :rewarded="true"
         :aria-label="offer === 'double' ? t('snap.ad.doubleAria') : t('snap.ad.bombAria')"
         @click="fire('ad')"
       )
         span.offer(v-if="offer === 'double'")
-          span.game-text ×2
+          span ×2
           IconCoin.offer__coin(class="text-yellow-300")
         //- Wordless, like ×2: a second "Rematch" beside the big one read as a duplicate.
         span.offer(v-else)
-          span.game-text +1
+          span +1
           SnapSpecialIcon.offer__icon(id="bomb")
     div.result__buttons
       div(v-if="showMap" @pointerdown.capture="onPress('map')")
@@ -353,12 +353,15 @@ defineExpose({ coinEl })
   .is-on &
     color: #fff
 .result__best
-  padding: calc(var(--u) * 0.1) calc(var(--u) * 0.7)
-  border-radius: 1rem
-  font-size: max(0.65rem, calc(var(--u) * 0.8))
+  // the kit's painted chip, gold lettering in an ink ring
+  padding: 0.38em 1.1em 0.3em
+  border: 1px solid transparent
+  border-image: var(--rk-chip) 30% 22% fill / 0.5em 0.85em stretch
+  font-size: max(0.7rem, calc(var(--u) * 0.9))
   font-weight: 900
-  color: #3a2200
-  background: linear-gradient(180deg, #ffe680, #ffb31f)
+  line-height: 1.1
+  color: #ffe066
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.12em 0 #1a0d05
   animation: star-pop 0.45s 1.1s cubic-bezier(.2, 1.6, .4, 1) both
 .result__coins
   display: flex

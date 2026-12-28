@@ -20,6 +20,7 @@ import {
 } from '@/use/useSaveStatus'
 import { isCrazyWeb } from '@/use/useUser'
 import { shippedSrc } from '@/use/useArtOverrides'
+import FButton from '@/components/atoms/FButton.vue'
 
 // #base-119: Snap's painted icons instead of the system emoji (coins for the
 // restored-save bonus, the hourglass while the cloud save waits).
@@ -59,8 +60,7 @@ onUnmounted(() => {
 const showOffline = computed(() => isOfflineMode.value && !offlineDismissed.value && !isCrazyWeb)
 const showBonus = computed(() => hasBonusToShow.value && !dismissed.value)
 
-const onRetry = async (e: Event) => {
-  e.stopPropagation()
+const onRetry = async () => {
   await retrySync()
 }
 
@@ -114,30 +114,20 @@ watch(hasBonusToShow, (on) => {
       div.flex-1
         div.ssb__title {{ t('saveStatus.pausedTitle') }}
         div.ssb__body.text-xs {{ t('saveStatus.pausedBody') }}
-      button.ssb__retry.text-xs(
-        class="px-2 py-1 disabled:opacity-50"
-        :disabled="retryInFlight"
-        @click="onRetry"
-      ) {{ retryInFlight ? '…' : t('saveStatus.retry') }}
-      button.ssb__x.text-lg.font-bold.px-1(
-        @click="onDismissOffline"
-        :aria-label="t('saveStatus.dismiss')"
-      ) ×
+      FButton(size="sm" :is-disabled="retryInFlight" @click="onRetry") {{ retryInFlight ? '…' : t('saveStatus.retry') }}
+      button.ssb__x(type="button" @click="onDismissOffline" :aria-label="t('saveStatus.dismiss')")
 </template>
 
 <style scoped lang="sass">
 @use '@/assets/css/rune-kit' as *
 
-// The kit's slate plate; the message's meaning as a wash (moss = restored,
-// ember = cloud save paused).
+// The kit's painted walnut plate; the painted icon says which message it is.
 .ssb
   +rk-plate(var(--rk-r-md))
   // clear the painted plate's end knobs
   padding-inline: 1.9rem !important
-.ssb--bonus
-  background: radial-gradient(120% 120% at 0% 50%, rgba(143, 220, 74, 0.34), transparent 70%), linear-gradient(180deg, rgba(46, 64, 94, 0.97), rgba(22, 31, 48, 0.97))
-.ssb--offline
-  background: radial-gradient(120% 120% at 0% 50%, rgba(255, 138, 42, 0.32), transparent 70%), linear-gradient(180deg, rgba(46, 64, 94, 0.97), rgba(22, 31, 48, 0.97))
+  background: none
+  box-shadow: none
 .ssb__icon
   width: 1.9em
   height: 1.9em
@@ -150,13 +140,16 @@ watch(hasBonusToShow, (on) => {
 .ssb__body
   +rk-body
   opacity: 0.88
-.ssb__retry
-  min-height: 2rem
-  cursor: pointer
-  --rk-fill: var(--rk-grad-gold)
-  +rk-candy(var(--rk-r-sm))
-  +rk-display
 .ssb__x
-  color: var(--rk-bronze-hi)
+  position: relative
+  flex: none
+  width: 1.9rem
+  height: 1.9rem
+  background: var(--rk-btn-close) center / 100% 100% no-repeat
   cursor: pointer
+  // a 44 px target round the small gem
+  &::before
+    content: ''
+    position: absolute
+    inset: -0.45rem
 </style>

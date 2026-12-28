@@ -109,8 +109,8 @@ export class View3d {
   /** Walk round the table (rad). */
   orbit(dYaw: number, dPitch: number): void { this.toYaw += dYaw; this.toPitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, this.toPitch + dPitch)) }
   private closeFrom = -1; private closeOn = -1
-  /** In on the big egg, or on a piece (by its id), for a moment (closeUp.ts); not with reduced motion, not from another seat. */
-  closeUp(piece = -1): void { if (!this.studio.calm && this.toYaw === 0 && this.yaw === 0) { this.closeFrom = -2; this.closeOn = this.main.watched.id = piece } }
+  /** In on a piece (by its id) that teeters on the edge, for a moment (closeUp.ts); not with reduced motion, not from another seat. */
+  closeUp(piece: number): void { if (!this.studio.calm && this.toYaw === 0 && this.yaw === 0) { this.closeFrom = -2; this.closeOn = this.main.watched.id = piece } }
   private lastAt: { x: number; y: number } | null = null
   /** A press: back at once. */
   endCloseUp(): void { this.closeFrom = -1 }
@@ -138,7 +138,7 @@ export class View3d {
     const r = this.renderer; r.info.reset(); this.turn(now)
     if (this.yaw !== this.toYaw || this.pitch !== this.toPitch) this.turnedAt = now
     if (this.closeFrom === -2) this.closeFrom = now
-    const at = this.closeOn >= 0 ? this.main.watched.at ?? this.lastAt : this.main.hostAt; if (at) this.lastAt = at; const shift = this.closeFrom >= 0 && at && this.yaw === 0 ? closeUpAt(now - this.closeFrom, at, this.W, this.H) : null; if (!shift) this.closeFrom = -1
+    const at = this.closeOn >= 0 ? this.main.watched.at ?? this.lastAt : null; if (at) this.lastAt = at; const shift = this.closeFrom >= 0 && at && this.yaw === 0 ? closeUpAt(now - this.closeFrom, at, this.W, this.H) : null; if (!shift) this.closeFrom = -1
     // (while the camera is in, all is drawn at once, as in a turning view: sharp, and the kept picture stays as it is)
     const turning = !!shift || now - this.turnedAt < 0.12, picture = !!this.main.backdrop && !turning; this.sharpen(turning)
     this.card(now)

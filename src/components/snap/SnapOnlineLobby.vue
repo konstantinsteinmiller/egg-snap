@@ -169,12 +169,13 @@ const spaced = computed(() => roomCode.value.toUpperCase().split('').join(' '))
         div.lobby__arena-title.game-text {{ t('snap.online.arena') }}
         ul.lobby__arenas(v-if="role === 'host'")
           li(v-for="a in sharedArenas" :key="a")
-            button.arena-chip(type="button" :class="{ 'is-on': a === arenaId }" @click="pvp.setArena(a)")
-              span.arena-chip__icon(aria-hidden="true")
-                SnapIdeaIcon(:idea="arenaIdea(a)")
-              span.game-text {{ t('snap.stageName.' + arenaIdea(a)) }}
+            FButton(size="sm" :tone="a === arenaId ? 'leaf' : 'gem'" @click="pvp.setArena(a)")
+              span.arena-pick
+                span.arena-chip__icon(aria-hidden="true")
+                  SnapIdeaIcon(:idea="arenaIdea(a)")
+                | {{ t('snap.stageName.' + arenaIdea(a)) }}
         div.lobby__arena-guest(v-else)
-          span.arena-chip.is-on
+          span.arena-chip
             span.arena-chip__icon(aria-hidden="true")
               SnapIdeaIcon(:idea="arenaIdea(arenaId)")
             span.game-text {{ t('snap.stageName.' + arenaIdea(arenaId)) }}
@@ -354,12 +355,13 @@ const spaced = computed(() => roomCode.value.toUpperCase().split('').join(' '))
   align-items: center
   min-width: 7rem
   max-width: 9rem
-  padding: 0.5rem 0.6rem
-  border-radius: 0.8rem
-  background: rgba(0, 0, 0, 0.28)
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.15)
-  &.is-ready
-    background: rgba(23, 163, 74, 0.85)
+  // the painted chip; ready is said by the lit lettering
+  padding: 0.65rem 1.1rem 0.6rem
+  border: 1px solid transparent
+  border-image: var(--rk-chip) 30% 22% fill / 0.6rem 1rem stretch
+  &.is-ready .lobby-card__state
+    color: #b9f06a
+    font-weight: 900
 .lobby-card__name
   max-width: 100%
   overflow: hidden
@@ -390,17 +392,18 @@ const spaced = computed(() => roomCode.value.toUpperCase().split('').join(' '))
   display: inline-flex
   align-items: center
   gap: 0.35rem
-  padding: 0.3rem 0.65rem 0.3rem 0.35rem
-  border: 0
-  border-radius: 999px
-  background: rgba(0, 0, 0, 0.3)
-  color: #fff
-  font-size: 0.85rem
-  font-weight: 800
-  cursor: pointer
-  &.is-on
-    background: linear-gradient(180deg, #8a5a33, #5e3a1f)
-    box-shadow: 0 0 0 2px #ffd76a
+  // the guest's view: a label on the painted chip (the host's are buttons)
+  padding: 0.45rem 1.1rem 0.45rem 0.9rem
+  border: 1px solid transparent
+  border-image: var(--rk-chip) 30% 22% fill / 0.5rem 0.85rem stretch
+  color: #fff4dc
+  font-size: 0.9rem
+  font-weight: 900
+  text-shadow: 0.08em 0 0 #1a0d05, -0.08em 0 0 #1a0d05, 0 0.08em 0 #1a0d05, 0 -0.08em 0 #1a0d05, 0 0.11em 0 #1a0d05
+.arena-pick
+  display: inline-flex
+  align-items: center
+  gap: 0.35rem
 .arena-chip__icon
   display: flex
   font-size: 1.4rem
